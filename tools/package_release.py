@@ -27,7 +27,11 @@ def pe(p):
         if f.read(6)!=b"PE\0\0\x64\x86":raise ValueError("not AMD64")
 def runtime(src,dst):
     directory(src);mp=regular(src/"runtime-manifest.json")
-    ref=load_reference(mp)
+    trusted=directory(src.parent/"trusted")
+    reference=regular(trusted/(src.name+".json"))
+    if reference.stat().st_size>256*1024 or mp.stat().st_size>256*1024:raise ValueError("runtime reference too large")
+    if reference.read_bytes()!=mp.read_bytes():raise ValueError("runtime manifest differs from separate reference")
+    ref=load_reference(reference)
     verify(src,ref)
     dst.mkdir(parents=True)
     for item in ref["files"]:
@@ -39,6 +43,8 @@ def runtime(src,dst):
         shutil.copyfile(regular(src/name),dst/name)
     shutil.copyfile(mp,dst/mp.name)
     verify(dst,ref)
+    outref=dst.parent/'trusted';outref.mkdir(exist_ok=True)
+    shutil.copyfile(reference,outref/(dst.name+'.json'))
 def build(exe,cpu,gpu,out,revision):
     exe,cpu,out=map(pathlib.Path,(exe,cpu,out))
     if len(revision) not in (40,64) or any(c not in "0123456789abcdef" for c in revision):raise ValueError("invalid source revision")

@@ -8,6 +8,7 @@ class PackageTests(unittest.TestCase):
         b=bytearray(70);b[:2]=b"MZ";struct.pack_into("<I",b,60,64);b[64:70]=b"PE\0\0\x64\x86"
         exe=p/"mini.exe";exe.write_bytes(b);(cpu/"llama-server.exe").write_bytes(b)
         (cpu/"runtime-manifest.json").write_text(json.dumps({"schema":1,"files":entries(cpu)}))
+        trusted=p/"trusted";trusted.mkdir();(trusted/"cpu.json").write_bytes((cpu/"runtime-manifest.json").read_bytes())
         return p,exe,cpu
     def test_repeatable(self):
         with tempfile.TemporaryDirectory() as d:
@@ -24,3 +25,11 @@ class PackageTests(unittest.TestCase):
             p,e,c=self.fixture(d);out=p/"a.zip";out.write_bytes(b"keep")
             with self.assertRaises(FileExistsError):build(e,c,None,out,"a"*64)
             self.assertEqual(out.read_bytes(),b"keep")
+
+    def test_manifest_substitution_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d)
+            b=bytearray((c/"llama-server.exe").read_bytes());b[8]=1;(c/"llama-server.exe").write_bytes(b)
+            (c/"runtime-manifest.json").write_text(json.dumps({"schema":1,"files":entries(c)}))
+            with self.assertRaises(ValueError):build(e,c,None,p/"a.zip","a"*64)
+            self.assertFalse((p/"a.zip").exists())

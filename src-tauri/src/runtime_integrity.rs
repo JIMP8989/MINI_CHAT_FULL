@@ -70,6 +70,23 @@ pub fn verify(dir:&Path)->R<()>{
  }
  Ok(())
 }
+// The separately stored reference detects replacement of the local manifest.
+// It is not a signature or a trust anchor against a user who controls the entire installation.
+pub fn verify_for_launch(dir:&Path)->R<()>{
+ verify(dir)?;
+ let parent=dir.parent().ok_or("Ruta runtime inválida")?;
+ let profile=dir.file_name().and_then(|n|n.to_str()).ok_or("Perfil runtime inválido")?;
+ if !matches!(profile,"cpu"|"gpu"){return Err("Perfil runtime inválido".into())}
+ let trusted=parent.join("trusted");metadata(&trusted,true)?;
+ let reference=trusted.join(format!("{profile}.json"));let local=dir.join(MANIFEST);
+ fn bytes(p:&Path)->R<Vec<u8>>{
+  let m=metadata(p,false)?;if m.len()>256*1024{return Err("Referencia demasiado grande".into())}
+  let mut b=Vec::new();fs::File::open(p).map_err(err)?.take(256*1024+1).read_to_end(&mut b).map_err(err)?;
+  if b.len()>256*1024{return Err("Referencia demasiado grande".into())}Ok(b)
+ }
+ if bytes(&reference)?!=bytes(&local)?{return Err("Manifiesto no coincide con referencia separada".into())}
+ Ok(())
+}
 #[cfg(test)]
 mod tests{
  use super::*;
@@ -81,5 +98,13 @@ mod tests{
  #[test]fn modified_exe(){let f=setup();let p=f.0.join("llama-server.exe");let mut b=fs::read(&p).unwrap();b[12]=1;fs::write(p,b).unwrap();assert!(verify(&f.0).is_err());}
  #[test]fn extra_dll(){let f=setup();fs::write(f.0.join("other.dll"),b"unexpected").unwrap();assert!(verify(&f.0).is_err());}
  #[test]fn missing_manifest(){let f=setup();fs::remove_file(f.0.join(MANIFEST)).unwrap();assert!(verify(&f.0).is_err());}
+ #[test]fn separate_reference_required(){
+ let f=setup();let cpu=f.0.join("cpu");fs::create_dir(&cpu).unwrap();for name in [MANIFEST,"llama-server.exe"]{fs::rename(f.0.join(name),cpu.join(name)).unwrap();}
+ assert!(verify_for_launch(&cpu).is_err());
+ let trusted=f.0.join("trusted");fs::create_dir(&trusted).unwrap();fs::copy(cpu.join(MANIFEST),trusted.join("cpu.json")).unwrap();
+ assert!(verify_for_launch(&cpu).is_ok());
+ let mut data=fs::read(cpu.join(MANIFEST)).unwrap();data.push(b' ');fs::write(cpu.join(MANIFEST),data).unwrap();
+ assert!(verify(&cpu).is_ok());assert!(verify_for_launch(&cpu).is_err());
+ }
  #[test]fn ambiguous_name(){let f=setup();let h="0".repeat(64);fs::write(f.0.join(MANIFEST),serde_json::json!({"schema":1,"files":[{"name":"llama-server.exe","sha256":h,"bytes":70},{"name":"LLAMA-SERVER.EXE","sha256":h,"bytes":70}]}).to_string()).unwrap();assert!(verify(&f.0).is_err());}
 }

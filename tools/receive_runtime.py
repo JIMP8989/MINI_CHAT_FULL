@@ -2,7 +2,7 @@
 The lock pins the archive bytes; cryptographic publisher verification is separate."""
 import argparse,hashlib,json,pathlib,re,shutil,stat,tempfile,zipfile
 from verify_runtime import entries,verify
-from stage_runtime import load_reference
+from stage_runtime import load_reference,publish_profile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 def receive(archive,destination,lock):
     archive,destination=map(pathlib.Path,(archive,destination))
@@ -34,7 +34,7 @@ def receive(archive,destination,lock):
         (tmp/"runtime-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
         verify(tmp,manifest)
         if destination.exists() or destination.is_symlink():raise FileExistsError(destination)
-        tmp.rename(destination)
+        publish_profile(tmp,destination)
     return {"status":"RECEIPT_MATCH","files":len(manifest["files"]),"tag":tag,"archive_sha256":a["sha256"],"publisher_verified":False}
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("archive");p.add_argument("destination");p.add_argument("--lock",default=str(ROOT/"config/runtime.lock.json"));a=p.parse_args()

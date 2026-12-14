@@ -12,6 +12,22 @@ def load_reference(path):
             d[k]=v
         return d
     return json.loads(p.read_text(encoding="utf-8"),object_pairs_hook=unique)
+def publish_profile(tmp,destination):
+    """Publish a normalized reviewed reference separately from the runtime.
+    Both paths must be new; a failure leaves no newly reserved reference."""
+    trusted=destination.parent/"trusted"
+    if trusted.is_symlink():raise ValueError("trusted directory is a link")
+    trusted.mkdir(exist_ok=True)
+    if getattr(trusted.lstat(),"st_file_attributes",0)&0x400:raise ValueError("trusted directory is a reparse point")
+    reference=trusted/(destination.name+".json")
+    with reference.open("xb") as out:
+        try:
+            out.write((tmp/"runtime-manifest.json").read_bytes())
+            out.flush();os.fsync(out.fileno())
+            if destination.exists() or destination.is_symlink():raise FileExistsError(destination)
+            tmp.rename(destination)
+        except Exception:
+            out.close();reference.unlink(missing_ok=True);raise
 def stage(source,reference,destination):
     source=pathlib.Path(source); destination=pathlib.Path(destination)
     if destination.exists() or destination.is_symlink(): raise FileExistsError("destination already exists; preserve it")
@@ -30,7 +46,7 @@ def stage(source,reference,destination):
         (tmp/"runtime-manifest.json").write_text(json.dumps(ref,indent=2)+"\n",encoding="utf-8")
         verify(tmp,ref)
         if destination.exists() or destination.is_symlink(): raise FileExistsError("destination appeared")
-        tmp.rename(destination)
+        publish_profile(tmp,destination)
     finally:
         if tmp.exists(): shutil.rmtree(tmp)
     return {"status":"STAGED_MATCH","files":len(ref["files"]),"publisher_verified":False}
