@@ -1,7 +1,8 @@
-use std::{fs, io::Read, path::{Path,PathBuf}, net::TcpListener, process::Stdio, sync::atomic::{AtomicBool,Ordering}, time::Duration};
+use std::{fs, io::Read, path::{Path,PathBuf}, net::TcpListener, sync::atomic::{AtomicBool,Ordering}, time::Duration};
 use serde::{Serialize,Deserialize};
 use serde_json::{json,Value};
-use tokio::{process::{Child,Command},time::{sleep,Instant}};
+use tokio::time::{sleep,Instant};
+use crate::process::ManagedChild;
 use futures_util::StreamExt;
 use eventsource_stream::Eventsource;
 use tauri::ipc::Channel;
@@ -62,7 +63,7 @@ pub struct Ready{pub model:String,pub context:u32,pub profile:String}
 #[derive(Clone,Serialize)]
 #[serde(tag="kind",content="data",rename_all="snake_case")]
 pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Done{finish_reason:String}}
-pub struct Engine{child:Child,http:reqwest::Client,base:String,key:String,pub ready:Ready}
+pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,pub ready:Ready}
 impl Engine{
     pub async fn start(model:Model,p:Profile,cancel:&AtomicBool)->R<Self>{
         crate::gguf::admit(model.native_context, p.context)?;
@@ -73,20 +74,16 @@ impl Engine{
         let listener=TcpListener::bind(("127.0.0.1",0)).map_err(err)?;
         let port=listener.local_addr().map_err(err)?.port();drop(listener);
         let key=uuid::Uuid::new_v4().simple().to_string();
-        let mut cmd=Command::new(bin);
-        cmd.current_dir(&dir).kill_on_drop(true).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-        for (k,_) in std::env::vars_os(){if k.to_string_lossy().to_ascii_uppercase().starts_with("LLAMA_"){cmd.env_remove(k);}}
-        cmd.env("LLAMA_API_KEY",&key)
-            .args(["--host","127.0.0.1","--port",&port.to_string(),"-m",&model.path,"-c",&p.context.to_string(),"-np","1","-t","4","-b","256","-ub","128","--fit","off","--no-context-shift","--no-ui","--no-agent","--no-slots","--cache-ram","0","-ngl",&p.layers.to_string()]);
-        if !p.gpu {cmd.args(["--device","none","--no-kv-offload"]);}
-        if p.quant_kv{cmd.args(["--flash-attn","on","-ctk","q8_0","-ctv","q8_0"]);}else{cmd.args(["--flash-attn","auto","-ctk","f16","-ctv","f16"]);}
+        let mut args:Vec<String>=["--host","127.0.0.1","--port",&port.to_string(),"-m",&model.path,"-c",&p.context.to_string(),"-np","1","-t","4","-b","256","-ub","128","--fit","off","--no-context-shift","--no-ui","--no-agent","--no-slots","--cache-ram","0","-ngl",&p.layers.to_string()].into_iter().map(str::to_owned).collect();
+        if !p.gpu {args.extend(["--device","none","--no-kv-offload"].into_iter().map(str::to_owned));}
+        if p.quant_kv{args.extend(["--flash-attn","on","-ctk","q8_0","-ctv","q8_0"].into_iter().map(str::to_owned));}else{args.extend(["--flash-attn","auto","-ctk","f16","-ctv","f16"].into_iter().map(str::to_owned));}
         let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(2)).timeout(Duration::from_secs(900)).build().map_err(err)?;
-        let child=cmd.spawn().map_err(err)?;
+        let child=ManagedChild::spawn(&bin,&dir,&args,&key)?;
         let mut s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,ready:Ready{model:model.name,context:p.context,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
         let until=Instant::now()+Duration::from_secs(180);
         loop{
             if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
-            if s.child.try_wait().map_err(err)?.is_some(){return Err("Motor terminó antes de estar listo; revisa build, GGUF o memoria".into())}
+            if s.child.exited()?{return Err("Motor terminó antes de estar listo; revisa build, GGUF o memoria".into())}
             if Instant::now()>=until{return Err("Tiempo de carga agotado".into())}
             if let Ok(r)=s.http.get(format!("{}/health",s.base)).timeout(Duration::from_secs(2)).send().await{
                 if r.status().is_success(){
@@ -94,16 +91,13 @@ impl Engine{
                     if props["default_generation_settings"]["n_ctx"].as_u64()!=Some(p.context as u64)||props["total_slots"].as_u64()!=Some(1){return Err("Motor no confirmó contexto y slot único".into())}
                     let denied=s.http.get(format!("{}/props",s.base)).timeout(Duration::from_secs(3)).send().await.map_err(err)?;
                     if !matches!(denied.status().as_u16(),401|403){return Err("El servidor no confirmó autenticación local".into())}
-                    if s.child.try_wait().map_err(err)?.is_none(){return Ok(s)}
+                    if !s.child.exited()?{return Ok(s)}
                 }
             }
             sleep(Duration::from_millis(300)).await;
         }
     }
-    pub async fn stop(&mut self)->R<()>{
-        if self.child.try_wait().map_err(err)?.is_none(){self.child.kill().await.map_err(err)?;}
-        self.child.wait().await.map_err(err)?;Ok(())
-    }
+    pub async fn stop(&mut self)->R<()>{self.child.stop().await}
     async fn post(&self,path:&str,body:Value)->R<Value>{
         self.http.post(format!("{}{}",self.base,path)).bearer_auth(&self.key).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(err)?.error_for_status().map_err(err)?.json().await.map_err(err)
     }

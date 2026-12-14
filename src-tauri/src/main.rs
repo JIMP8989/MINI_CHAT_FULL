@@ -3,6 +3,7 @@ mod engine;
 mod storage;
 mod gguf;
 mod resources;
+mod process;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
 use std::{path::PathBuf, sync::atomic::{AtomicBool, Ordering}};
 use tauri::{Manager, State, ipc::Channel};
