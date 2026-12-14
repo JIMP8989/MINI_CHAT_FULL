@@ -9,3 +9,6 @@ Pendientes P0: Job Object, autenticidad y enforcement runtime, identidad listene
 Política: Conventional Commits, evidencia por commit, cambios y compatibilidad documentados, rollback, dependencias exactas. RC03 es etiqueta de candidato documental/ingeniería, no cambio de semver del binario aún no compilado.
 
 Evidencia RC03: cinco pruebas Node del módulo stream.js PASS en Linux aislado con blobs coincidentes; revisión estructural de 62 archivos y trazabilidad sin omisiones. CI 49199641996 FAIL en checkout, no compilación. Detalles en docs/12_QA.md. Gates abiertos.
+
+## RC04 — native ownership / data integrity / runtime admission
+CI YAML reconstruido y checkout exacto SHA-256 validado en commits intermedios. SQLite WAL FULL, esquema v1 conservado, transacciones idempotentes y rechazo de snapshots divergentes. Job Object asociado al crear llama-server, cierre de árbol, lock de instancia, integridad runtime obligatoria con staging no destructivo, límites HTTP/SSE, métricas usage/TTFT, recuperación de guardado, geometría GGUF, inspección estática Pascal. Sin descargas ni binarios. Nuevas referencias y alcance en RC04_ENGINEERING.md. Candidato, no release. Estado de ejecución consultable por commit.

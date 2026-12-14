@@ -13,3 +13,6 @@ Referencia NIST SSDF 1.1: preparar, proteger, producir y responder. No certifica
 | Dependencias | CI lectura, no persistir credenciales | locks/pines/SBOM |
 | Repo público | no pesos, chats, secretos, fuentes privadas | revisar diff y artefactos |
 No publicar prompts, claves, rutas personales ni logs privados. Reasoning no persistido. Borrado SQLite no garantiza borrado forense. Sin telemetría propia, verificar tráfico de plataforma. Incidente: detener, aislar artefacto, preservar evidencia sin datos sensibles, revisar referencia y notificar propietario. No ejecutar binarios sospechosos. Licencias de GGUF por modelo; CUDA/WebView2 componentes gratuitos propietarios. No certificación ISO/privacidad ni sandbox OS.
+
+## RC04 — controles incorporados
+Job Object con asociación en creación, no asignación tardía; cierre normal verifica procesos activos. Instancia única cooperativa por datos. Verificación obligatoria SHA/PE/inventario del runtime; se exige manifiesto revisado, sin prometer autenticidad del proveedor ni sandbox frente a usuario local. Límites de respuestas antes de JSON/SSE parser; mantener puerto/key privados, no proxy/redirect. SQLite rechaza versiones futuras y sobrescritura divergente; WAL FULL no es backup ni cifrado. Restan identidad listener/PID, autenticación de release, carrera de archivos, SBOM/locks, red y crash físico.
