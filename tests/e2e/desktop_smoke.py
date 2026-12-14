@@ -221,13 +221,31 @@ def native_window_rect(exe):
     return rect(), resize
 
 
-def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evidence=None):
+def model_identity(path):
+    path = pathlib.Path(path).resolve(strict=True)
+    if not path.is_file() or path.suffix.lower() != ".gguf":
+        raise ValueError("explicit GGUF required")
+    with path.open("rb") as stream:
+        return path, hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def lab_model_pair(model, model_b):
+    if model is None:
+        if model_b is not None:
+            raise ValueError("model B requires model A")
+        return None, None, None, None
+    model, sha = model_identity(model)
+    if model_b is None:
+        return model, sha, None, None
+    model_b, sha_b = model_identity(model_b)
+    if model.parent != model_b.parent or model == model_b or sha == sha_b:
+        raise ValueError("LAB pair requires two distinct GGUF identities in one scanned folder")
+    return model, sha, model_b, sha_b
+
+
+def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evidence=None,model_b=None):
     validate_profile(model,profile,layers,quant_kv)
-    model_sha=None
-    if model is not None:
-        model=pathlib.Path(model).resolve(strict=True)
-        if not model.is_file() or model.suffix.lower()!=".gguf":raise ValueError("explicit GGUF required")
-        with model.open("rb") as stream:model_sha=hashlib.file_digest(stream,"sha256").hexdigest()
+    model,model_sha,model_b,model_b_sha=lab_model_pair(model,model_b)
     exe,driver,native=map(lambda p:pathlib.Path(p).resolve(strict=True),(exe,driver,native))
     if exe.name.lower()!="mini-chat-full.exe" or driver.name.lower()!="tauri-driver.exe" or native.name.lower()!="msedgedriver.exe":raise ValueError("unexpected executable name")
     p,q=port(),port()
@@ -558,6 +576,34 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             wait_for(lambda:text("#status").startswith("Finalizado:"),"second turn completed",180)
             check("two_assistant_turns",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==2)
             metric("second_turn");snapshot("after_second_turn")
+            if model_b is not None:
+                stage="native desktop alternating independently hashed GGUF variants A/B/A"
+                pair_matches=[o["value"] for o in options if not o["disabled"] and pathlib.Path(o["value"])==model_b]
+                check("second_gguf_admitted",len(pair_matches)==1)
+                for label, selection, sha in (("switch_B",pair_matches[0],model_b_sha),
+                                               ("return_A",matches[0],model_sha)):
+                    click("#new");click("#toggle")
+                    call("POST","/execute/sync",{"script":"const e=document.querySelector('#models');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}));","args":[selection]})
+                    check(label+"_load_enabled",enabled("#load"))
+                    started=time.monotonic()
+                    click("#load")
+                    wait_for(lambda:text("#engineState")=="Motor listo",label+" ready",200)
+                    check(label+"_sha_and_context",sha in call("GET",element("#active")+"/property/title") and "8192 tokens" in text("#active"))
+                    measurements.append({"stage":label+"_load","ui_elapsed_seconds":time.monotonic()-started})
+                    fill("#prompt","Responde en una frase corta: ¿qué es una pizza?");click("#send")
+                    wait_for(lambda:text("#status").startswith("Finalizado:"),label+" real inference",180)
+                    check(label+"_complete_answer",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length===1 && Boolean(document.querySelector('.msg.assistant[data-raw]')?.dataset.raw.trim());","args":[]}) is True)
+                    metric(label);snapshot(label)
+                pair_state=call("POST","/execute/async",{"script":"""
+                    const ids=arguments[0],done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+                    (async()=>{
+                      const models=await invoke('catalog_models');
+                      const original=await Promise.all(ids.map(id=>invoke('get_chat',{id})));
+                      done({models:models.map(m=>({sha:m.sha256,last:m.last_result})),original});
+                    })().catch(error=>done({error:String(error)}));
+                ""","args":[[portable["one"]["id"],portable["two"]["id"]]]})
+                check("switch_catalog_distinct_ready",sorted((r["sha"],r["last"]) for r in pair_state.get("models",[]))==sorted([(model_sha,"ready"),(model_b_sha,"ready")]))
+                check("switch_original_histories_preserved",all(row["id"]==expected["id"] and row["title"]==fixture["title"] and row["messages"]==fixture["messages"] for row,expected in zip(pair_state.get("original",[]),[portable["one"],portable["two"]])) and len(pair_state.get("original",[]))==2)
             click("#toggle");click("#unload")
             wait_for(lambda:"Sin modelo" in text("#active"),"unload completed",30)
             check("send_disabled_after_unload",not enabled("#send"))
@@ -606,7 +652,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check("cancel_disables_send_and_stop",not enabled("#send") and not enabled("#stop"))
             snapshot("after_cancellation")
         return {"status":"PASS","checks":checks,"model_sha256":model_sha,
-                "requested_profile":profile,"requested_gpu_layers":layers,"requested_kv":"q8_0" if quant_kv else "f16",
+                "second_model_sha256":model_b_sha,"requested_profile":profile,"requested_gpu_layers":layers,"requested_kv":"q8_0" if quant_kv else "f16",
                 "measurements":measurements,
                 "scope":"desktop inference with explicitly supplied GGUF; GPU execution not independently proven" if model is not None else "native desktop smoke with disposable synthetic JSON/SQLite records, no model"}
     except Exception:
@@ -629,9 +675,9 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 diagnostics.close()
 if __name__=="__main__":
     ap=argparse.ArgumentParser();ap.add_argument("--exe",required=True);ap.add_argument("--driver",required=True);ap.add_argument("--native-driver",required=True);ap.add_argument("--isolated-lab",action="store_true",required=True)
-    ap.add_argument("--model",help="Explicit local GGUF; only in disposable LAB");ap.add_argument("--profile",choices=("cpu","gpu"),default="cpu");ap.add_argument("--layers",type=int,default=0);ap.add_argument("--quant-kv",action="store_true");ap.add_argument("--evidence",type=pathlib.Path)
+    ap.add_argument("--model",help="Explicit local GGUF; only in disposable LAB");ap.add_argument("--model-b",help="Second distinct explicit GGUF in same LAB folder");ap.add_argument("--profile",choices=("cpu","gpu"),default="cpu");ap.add_argument("--layers",type=int,default=0);ap.add_argument("--quant-kv",action="store_true");ap.add_argument("--evidence",type=pathlib.Path)
     a=ap.parse_args()
-    result=run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers,a.quant_kv,a.evidence)
+    result=run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers,a.quant_kv,a.evidence,a.model_b)
     output=json.dumps(result,ensure_ascii=False,indent=2)
     if a.evidence is not None:
         with a.evidence.open("x",encoding="utf-8") as file:file.write(output+"\n")

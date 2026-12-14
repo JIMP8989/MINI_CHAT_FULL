@@ -204,18 +204,25 @@ jobs:
 
       - name: Desktop real GGUF multi-turn smoke
         if: github.ref == 'refs/heads/main' && steps.desktop_smoke.conclusion == 'success' && steps.cpu_contract.conclusion == 'success' && steps.install_candidate.conclusion == 'success'
-        timeout-minutes: 12
+        timeout-minutes: 18
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $lock = Get-Content -LiteralPath config/lab_model.lock.json -Raw | ConvertFrom-Json
           $model = Join-Path (Join-Path $env:RUNNER_TEMP 'mcf-reviewed-lab-model') $lock.file
           if ((Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash.ToLowerInvariant() -ne $lock.sha256) { throw 'LAB model changed' }
+          $second = Get-Content -LiteralPath config/lab_model_b.lock.json -Raw | ConvertFrom-Json
+          if ($second.repository -ne $lock.repository -or $second.revision -ne $lock.revision -or $second.file -notmatch '^[a-z0-9._-]+\.gguf$' -or $second.file -eq $lock.file -or $second.sha256 -notmatch '^[0-9a-f]{64}$' -or $second.sha256 -eq $lock.sha256 -or $second.license -ne 'Apache-2.0' -or $second.bytes -le 0 -or $second.bytes -gt 550000000) { throw 'Invalid reviewed second LAB model lock' }
+          $modelB = Join-Path (Split-Path -Parent $model) $second.file
+          $url = "https://huggingface.co/$($second.repository)/resolve/$($second.revision)/$($second.file)"
+          & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 1 --retry-max-time 180 --max-time 180 --max-filesize $second.bytes --output $modelB $url
+          if ($LASTEXITCODE -ne 0) { throw 'Reviewed second LAB model download failed' }
+          if ((Get-Item -LiteralPath $modelB).Length -ne $second.bytes -or (Get-FileHash -LiteralPath $modelB -Algorithm SHA256).Hash.ToLowerInvariant() -ne $second.sha256) { throw 'Second LAB model identity mismatch' }
           $exe = Join-Path $env:RUNNER_TEMP 'mcf-installed-candidate/mini-chat-full.exe'
           $driver=(Get-Command tauri-driver.exe -CommandType Application -ErrorAction Stop).Source
           $native=$env:MCF_NATIVE_DRIVER
           if (-not $native -or -not (Test-Path -LiteralPath $native -PathType Leaf)) { throw 'Reviewed native driver not available' }
-          ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab -Model $model -Profile cpu -Layers 0 -Evidence ci-evidence/desktop-gguf.json
+          ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab -Model $model -ModelB $modelB -Profile cpu -Layers 0 -Evidence ci-evidence/desktop-gguf.json
       - name: Upload native desktop evidence
         if: github.ref == 'refs/heads/main' && !cancelled() && steps.desktop_smoke.conclusion == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

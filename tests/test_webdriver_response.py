@@ -2,6 +2,7 @@
 import io
 import pathlib
 import sys
+import tempfile
 import unittest
 import urllib.error
 from unittest.mock import patch
@@ -9,7 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "e2e"))
 from desktop_smoke import (MAX_RESPONSE, decode_response, log_tail, request,
                            session_payload, validate_profile, validate_session,
-                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture)
+                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture, lab_model_pair)
 
 
 class TestWebDriverResponses(unittest.TestCase):
@@ -101,6 +102,22 @@ class TestWebDriverResponses(unittest.TestCase):
         with self.assertRaises(ValueError):validate_profile("model.gguf","cpu",0,True)
         for args in [(None,"gpu",1),("model.gguf","gpu",0),("model.gguf","cpu",1),("model.gguf","gpu",129),("model.gguf","gpu",True)]:
             with self.subTest(args=args),self.assertRaises(ValueError):validate_profile(*args)
+
+    def test_lab_pair_requires_distinct_data_and_colocated_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder=pathlib.Path(directory)
+            a,b=folder/"a.gguf",folder/"b.gguf"
+            a.write_bytes(b"fixture A");b.write_bytes(b"fixture A")
+            with self.assertRaises(ValueError):lab_model_pair(a,b)
+            with self.assertRaises(ValueError):lab_model_pair(None,b)
+            b.write_bytes(b"fixture B")
+            model,sha,second,sha_b=lab_model_pair(a,b)
+            self.assertEqual((model,second),(a.resolve(),b.resolve()))
+            self.assertNotEqual(sha,sha_b)
+            self.assertEqual(lab_model_pair(a,None)[2:],(None,None))
+            other=folder/"other";other.mkdir()
+            misplaced=other/"c.gguf";misplaced.write_bytes(b"fixture C")
+            with self.assertRaises(ValueError):lab_model_pair(a,misplaced)
 
     def test_backup_checks_content_independent_of_json_key_order(self):
         fixture = {"title": "LAB Unicode", "messages": [
