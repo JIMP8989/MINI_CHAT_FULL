@@ -48,14 +48,9 @@ jobs:
       - name: Rust tests
         working-directory: src-tauri
         run: |
-          if (!(Test-Path Cargo.lock)) {
-            cargo generate-lockfile
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+          if (!(Test-Path Cargo.lock)) { throw 'Cargo.lock required' }
           $lockHash=(Get-FileHash Cargo.lock -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($lockHash -ne 'e72f0bd69d3edbfe0286ac8afe5bf300ec23aca2cdf34abe49e4a2ca36511d04') { throw 'Cargo.lock differs from verified RC05 evidence' }
-          $encoded=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path Cargo.lock)))
-          for($i=0;$i -lt $encoded.Length;$i+=2048){ Write-Host ("MCF_LOCK_CHUNK="+$encoded.Substring($i,[Math]::Min(2048,$encoded.Length-$i))) }
           cargo test --locked
       - name: Build desktop
         working-directory: src-tauri
