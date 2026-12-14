@@ -154,3 +154,7 @@ Revisión `465257f0291dcebe8cf42ebad878139c9fa21fb90723d90c54a73efb56a4b050`, ca
 
 ## MCF-CLOSE-003 — physical campaign automation
 Implementation increment only, not evidence of physical execution. Nine named entry points in scripts/certification and tools/certification, with shared evidence contract, pinned model/candidate identities, strict phase policy and no network modification. See [CERTIFICATION_PHYSICAL.md](CERTIFICATION_PHYSICAL.md). G0–G7 remain open for independent exact-candidate acceptance. AC01–AC14/weighted maturity unchanged until new evidence is accepted. Python unit tests exercise malformed, missing, inconsistent and tampered receipts, context and structural SQLite comparison; Windows CI parses PowerShell recursively and runs certification Plan/CI in NOT_RUN physical scope. Physical CUDA, runtime memory, crash/orphan, offline, rollback and owner acceptance remain to be executed on isolated HP OMEN.
+
+### UX-003 — paridad de tareas y control contextual
+
+Inspección de evidencia nativa real `49352657202/16792760707`: detectados CTA recortado a zoom 200% y foco doble, y fallo de habilitación de envío tras clear. Composer compacto, sincronización de edición y borrado por teclado, selección reciente automática de referencia (sin carga automática), acciones de edición y generación de variante en rama no destructiva por turno. Pruebas ampliadas: 32 simulaciones/66 JS, 23 Python focalizadas PASS; gate visual y E2E nativo del nuevo SHA pendiente. Las mediciones humanas y del HP OMEN no se deducen de los fixtures.

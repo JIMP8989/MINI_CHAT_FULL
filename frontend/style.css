@@ -44,7 +44,7 @@ aside{
 aside>*:not(nav){flex-shrink:0}
 .brand{display:flex;align-items:center;gap:var(--space-3);padding:4px 0 8px}
 .brand-text{min-width:0;font-size:14px;line-height:1.25;font-weight:680;letter-spacing:.015em}
-.brand small{display:block;margin-top:4px;color:var(--muted);font-size:12px;font-weight:400;letter-spacing:0}
+.brand small{display:block;margin-top:4px;color:var(--muted);font-size:13px;font-weight:400;letter-spacing:0}
 .logo{display:grid;place-items:center;flex:none;width:42px;height:42px;background:var(--accent);color:var(--ink);border-radius:12px;font-size:23px;font-weight:700}
 .narrow-close{display:none}
 #new{width:100%;text-align:left;padding-inline:14px}
@@ -74,7 +74,7 @@ aside>*:not(nav){flex-shrink:0}
 .side-actions select,.side-actions textarea{width:100%}
 .sidefoot{display:flex;align-items:flex-start;gap:8px;margin-top:auto;padding-top:var(--space-2);color:var(--text);font-size:12px}
 .sidefoot strong{display:block;font-weight:550}
-.sidefoot small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.sidefoot small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .local-dot{flex:none;width:8px;height:8px;margin-top:6px;background:var(--accent);border-radius:50%}
 
 /* Workspace header: current document and engine state, not a command dashboard. */
@@ -82,10 +82,11 @@ main{min-width:0;min-height:0;display:flex;flex-direction:column}
 .topbar{display:flex;align-items:center;gap:var(--space-3);padding:12px var(--space-6);border-bottom:1px solid var(--line);flex-shrink:0;min-height:68px}
 .active-summary{flex:1;min-width:0}
 .chat-title{font-size:16px;font-weight:640;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
-.engine-summary{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px;line-height:1.5;min-width:0;margin-top:2px}
+.engine-summary{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px;line-height:1.5;min-width:0;margin-top:2px}
 .engine-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--muted)}
 .engine-summary[data-state=ready] .engine-dot{background:var(--accent)}
 .engine-summary[data-state=working] .engine-dot{background:var(--warning)}
+.engine-summary[data-state=empty] #engineState,.engine-summary[data-state=empty] .engine-separator{display:none}
 #engineState{flex:none;white-space:nowrap}
 #active{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .header-actions{flex-shrink:0}
@@ -144,7 +145,8 @@ label input,label select,#models{display:block;width:100%;margin-top:5px;min-hei
 .msg.assistant{padding:0 0 12px}
 .msg .role{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:4px;min-height:32px}
 .msg .role .avatar{display:grid;place-items:center;flex:none;width:28px;height:28px;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:8px;font-weight:700}
-.msg .role button{margin-left:auto;background:transparent;border-color:transparent;font-size:12px;min-height:32px;padding:4px 8px;color:var(--muted)}
+.message-actions{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;min-width:0}
+.msg .role button{background:transparent;border-color:transparent;font-size:13px;min-height:32px;padding:4px 8px;color:var(--muted)}
 .msg .role button:hover:not(:disabled){color:var(--text);background:var(--panel);border-color:var(--control-line)}
 .msg pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0}
 .msg details{color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:4px 0 8px}
@@ -170,7 +172,7 @@ label input,label select,#models{display:block;width:100%;margin-top:5px;min-hei
 #jumpLatest{font-size:12px;min-height:32px;background:transparent}
 form{border:1px solid var(--control-line);border-radius:16px;background:var(--panel);padding:8px 10px 10px}
 form:focus-within{border-color:var(--accent)}
-form:has(#prompt:focus-visible){outline:2px solid var(--focus);outline-offset:1px}
+form:has(#prompt:focus-visible){outline:2px solid var(--focus);outline-offset:-1px;border-color:transparent}
 textarea{width:100%;resize:vertical;min-height:48px;max-height:110px}
 #prompt{display:block;background:transparent;border:0;min-height:52px;max-height:112px;resize:vertical;padding:8px 4px;font-size:15px}
 #prompt:focus-visible{outline:none}
@@ -245,7 +247,16 @@ textarea{width:100%;resize:vertical;min-height:48px;max-height:110px}
  #settings{min-height:280px;flex:1 0 280px}
  .settings-scroll{min-height:140px}
  .compose{flex-shrink:0}
- .welcome{min-height:auto}
+ .welcome{min-height:auto;justify-content:flex-start;gap:6px}
+ #timeline{padding-block:10px}
+ .welcome-action{margin-top:2px}
+ /* Preserve the first-run CTA and the reading area at native 200% zoom.
+    Recovery controls retain a full-width row when present. */
+ form:not(:has(#saveAgain:not([hidden]),#retry:not([hidden]))){display:flex;align-items:flex-end;gap:8px;padding:6px}
+ form:not(:has(#saveAgain:not([hidden]),#retry:not([hidden]))) #prompt{flex:1;width:0;min-height:44px;height:44px}
+ form:not(:has(#saveAgain:not([hidden]),#retry:not([hidden]))) .composer-actions{flex:0 0 auto;margin:0}
+ .shortcut{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #send{min-width:72px}
 }
 @media(max-width:380px){
  .topbar{gap:6px;padding-inline:8px}

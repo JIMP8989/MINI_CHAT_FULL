@@ -20,7 +20,7 @@ async function applyZoom(value,announce=true){
  }finally{zoomBusy=false;$("zoom").disabled=!zoomApi;}
 }
 $("zoom").addEventListener("change",()=>applyZoom($("zoom").value));
-let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, pendingSaveKind=null, operationId=null, historyEpoch=0, historyOffset=0, historyTimer=null, scannedFolder=null, recentCatalog=[];
+let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, pendingSaveKind=null, operationId=null, historyEpoch=0, historyOffset=0, historyTimer=null, scannedFolder=null, recentCatalog=[], recentPending=false;
 const status=s=>{if($("status").textContent!==s)$("status").textContent=s;};
 const narrow=window.matchMedia("(max-width: 640px)");
 function setSidebar(open,focus=false){
@@ -46,6 +46,7 @@ function setSettings(open,focus=false){
  $("toggle").setAttribute("aria-expanded",String(open));
  $("toggle").textContent=open?"Volver al chat":"Modelos y ajustes";
  updateChatTitle();
+ if(open&&!wasOpen&&api)refreshRecent(false);
  if(!open&&wasOpen)syncLatest();
  if(focus)(open?$("settingsTitle"):$("toggle")).focus();
 }
@@ -99,10 +100,10 @@ function controls(){
  $("prompt").placeholder=ready?"Escribe tu mensaje…":"Prepara tu mensaje…";
  setDisabled(["load"],unavailable||!selected||Boolean(issue));
  setDisabled(["scan"],unavailable||!$("folder").value.trim());
- setDisabled(["recentModels","recentRefresh"],unavailable);
- setDisabled(["recentOpen"],unavailable||!recentCatalog.some(row=>row.id===$("recentModels").value));
+ setDisabled(["recentModels","recentRefresh"],unavailable||recentPending);
+ setDisabled(["recentOpen"],unavailable||recentPending||!recentCatalog.some(row=>row.id===$("recentModels").value));
  setDisabled(["estimateMemory"],unavailable||!selected||Boolean(issue));
- setDisabled(["unload"],unavailable||!ready);
+ setDisabled(["unload"],unavailable||!ready);$("unload").hidden=!ready;
  setDisabled(["new"],locked);
  setDisabled(["zoom"],!zoomApi||zoomBusy);
  setDisabled(["historySearch"],unavailable);
@@ -122,6 +123,10 @@ function controls(){
  $("discardSave").textContent=pendingSaveKind==="user"?"Recuperar como borrador":"Descartar sin guardar";
  setDisabled(["toggle"],generating||phase==="saving");
  for(const el of $("history").querySelectorAll("button"))if(el.disabled!==locked)el.disabled=locked;
+ for(const el of $("timeline").querySelectorAll("button[data-turn-action]")){
+  const valid=current?.messages[Number(el.dataset.turnIndex)]?.role===(el.dataset.turnAction==="edit"?"user":"assistant");
+  el.disabled=Boolean(locked||!valid||(el.dataset.turnAction==="regenerate"&&!ready));
+ }
 }
 function active(r){ready=r;$("contextMeter").max=r?.context||8192;$("contextMeter").value=0;$("active").textContent=r? r.model+" · "+r.context+" tokens · "+r.profile:"Sin modelo cargado";$("active").title=r?$("active").textContent+" · SHA-256 local: "+(r.sha256||"no observado")+" · Licencia declarada (no verificada): "+(r.declared_license||"sin declaración GGUF"):"";$("modelIdentity").textContent=r?$("active").title:"Sin identidad de modelo cargado.";$("budget").textContent=r?"Ventana confirmada: "+r.context:"Contexto pendiente";controls();}
 // Query authoritative native state after failure; never assume an old model survived.
@@ -130,12 +135,25 @@ async function reconcileModel(){
  return Boolean(ready);
 }
 async function copyText(text){try{await navigator.clipboard.writeText(text);return true;}catch(_){status("Portapapeles no disponible");return false;}}
-function message(role,text){const box=document.createElement("article");box.className="msg "+role;
+function message(role,text,index=null){const box=document.createElement("article");box.className="msg "+role;
  const title=document.createElement("div");title.className="role";
  if(role==="assistant"){const avatar=document.createElement("span");avatar.className="avatar";avatar.textContent="M";avatar.setAttribute("aria-hidden","true");title.append(avatar);}
  const label=document.createElement("span");label.textContent=role==="user"?"Tú":role==="system"?"Sistema":"Asistente";title.append(label);
  box.setAttribute("aria-label",label.textContent);
- const copy=document.createElement("button");copy.type="button";copy.textContent="Copiar";copy.setAttribute("aria-label","Copiar mensaje de "+(role==="user"?"usuario":role==="assistant"?"asistente":"sistema"));const pre=document.createElement("pre");pre.textContent=text;copy.onclick=async()=>{if(await copyText(box.dataset.raw??pre.textContent))status("Mensaje copiado al portapapeles");};title.append(copy);box.append(title,pre);$("timeline").append(box);return {box,pre};}
+ const actions=document.createElement("div");actions.className="message-actions";
+ const copy=document.createElement("button");copy.type="button";copy.textContent="Copiar";copy.setAttribute("aria-label","Copiar mensaje de "+(role==="user"?"usuario":role==="assistant"?"asistente":"sistema"));const pre=document.createElement("pre");pre.textContent=text;copy.onclick=async()=>{if(await copyText(box.dataset.raw??pre.textContent))status("Mensaje copiado al portapapeles");};actions.append(copy);
+ if(Number.isInteger(index)&&["user","assistant"].includes(role)){
+  const turn=document.createElement("button");turn.type="button";turn.dataset.turnIndex=String(index);
+  if(role==="user"){
+   turn.textContent="Editar";turn.dataset.turnAction="edit";turn.title="Editar este mensaje en una rama independiente";turn.setAttribute("aria-label",turn.title);
+   turn.onclick=()=>branchTurn(true,index);
+  }else{
+   turn.textContent="Crear variante";turn.dataset.turnAction="regenerate";turn.title="Generar otra respuesta en una rama independiente";turn.setAttribute("aria-label",turn.title);
+   turn.onclick=()=>{const prior=current?.messages.slice(0,index).findLastIndex(m=>m.role==="user")??-1;if(prior>=0)return branchTurn(false,prior,true);};
+  }
+  turn.disabled=busy||pendingSave||(role==="assistant"&&(!ready||current?.messages[index]?.role!=="assistant"));actions.append(turn);
+ }
+ title.append(actions);box.append(title,pre);$("timeline").append(box);return {box,pre};}
 function formatReply(view,text){view.box.dataset.raw=text;const body=document.createElement("div");body.className="markdown";MiniRenderer.render(document,body,text,copyText);view.pre.replaceWith(body);}
 
 function render(){
@@ -163,7 +181,7 @@ function render(){
    d.append(options);
   }
   $("timeline").append(d);
- }else for(const m of current.messages){const v=message(m.role,m.content);if(m.role==="assistant")formatReply(v,m.content);}
+ }else current.messages.forEach((m,index)=>{const v=message(m.role,m.content,index);if(m.role==="assistant")formatReply(v,m.content);});
  jumpLatest();
  for(const b of $("history").querySelectorAll("button[data-chat-id]")){if(current?.id===b.dataset.chatId)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");}
 }
@@ -218,14 +236,16 @@ $("importJson").onclick=async()=>{if(busy||pendingSave||!api)return;
   try{await history();status("Conversación importada como copia independiente");}catch(e){status("Importación guardada; no se actualizó la lista: "+String(e));}
  }catch(e){status(String(e))}finally{busy=false;controls();}
 };
-async function branchTurn(edit){
+async function branchTurn(edit,index=MiniConversation.lastUser(current),generate=false){
  if(busy||pendingSave||!current?.messages.length)return;
- const index=MiniConversation.lastUser(current);if(index<0||!confirmDraftChange(null))return;
- let replacement;if(edit){replacement=prompt("Editar último turno de usuario; se creará una rama",current.messages[index].content);if(replacement===null)return;}
+ if(index<0||current.messages[index]?.role!=="user"||!confirmDraftChange(null)||(generate&&!ready))return;
+ let replacement;if(edit){replacement=prompt("Editar este mensaje; se creará una rama sin modificar el original",current.messages[index].content);if(replacement===null)return;}
+ let branched=false;
  try{
   const fork=MiniConversation.branch(current,crypto.randomUUID(),index,replacement);
-  busy=true;controls();await api.invoke("save_chat",{chat:fork});openChat(fork);await history();status("Rama guardada. Original conservada. Pulsa Reintentar turno.");
+  busy=true;controls();await api.invoke("save_chat",{chat:fork});openChat(fork);await history();branched=true;status("Rama guardada. Original conservada. Pulsa Reintentar turno.");
  }catch(e){status(String(e))}finally{busy=false;controls();}
+ if(generate&&branched&&ready)await generateTurn();
 }
 $("regenerateChat").onclick=()=>branchTurn(false);
 $("editTurn").onclick=()=>branchTurn(true);
@@ -314,9 +334,9 @@ $("scan").onclick=async()=>{
   status("No se pudo consultar la carpeta local. Revisa la ruta y vuelve a buscar. "+String(e));
  }finally{busy=false;controls();}
 };
-$("recentRefresh").onclick=async()=>{
- if($("recentRefresh").disabled)return;
- busy=true;controls();
+async function refreshRecent(announce){
+ if(recentPending||!api)return;
+ recentPending=true;const prior=$("recentModels").value,hadRecent=recentCatalog.length>0;controls();
  try{
   recentCatalog=await api.invoke("catalog_models");
   $("recentModels").replaceChildren();
@@ -326,10 +346,14 @@ $("recentRefresh").onclick=async()=>{
    option.textContent=row.model.name+" · "+(row.last_result==="ready"?"Carga confirmada":row.last_result==="cancelled"?"Carga cancelada":"Fallo de carga");
    option.title="SHA-256 observado: "+row.sha256+" · referencia histórica";$("recentModels").append(option);
   }
-  status(recentCatalog.length+" referencias locales; selección pendiente");
- }catch(e){recentCatalog=[];$("recentModels").replaceChildren();status("Catálogo no disponible: "+String(e));}
- finally{busy=false;controls();}
-};
+  const preferred=recentCatalog.find(row=>row.id===prior)||recentCatalog.find(row=>row.last_result==="ready");
+  $("recentModels").value=preferred?.id||"";
+  if(!announce&&!hadRecent&&recentCatalog.length&&!$("settings").hidden&&!$("folder").value.trim())$("recentGroup").open=true;
+  if(announce&&!busy)status(recentCatalog.length+" referencias locales; selección pendiente");
+ }catch(e){recentCatalog=[];$("recentModels").replaceChildren();const option=document.createElement("option");option.value="";option.textContent="Referencias no disponibles";$("recentModels").append(option);if(announce&&!busy)status("Catálogo no disponible: "+String(e));}
+ finally{recentPending=false;controls();}
+}
+$("recentRefresh").onclick=()=>{if(!$("recentRefresh").disabled)return refreshRecent(true);};
 $("recentModels").addEventListener("change",controls);
 $("recentOpen").onclick=async()=>{
  if($("recentOpen").disabled)return;
@@ -371,10 +395,8 @@ $("gpu").addEventListener("change",()=>{
 });
 for(const id of ["context","layers"])$(id).addEventListener("change",controls);
 $("layers").addEventListener("input",controls);
-$("prompt").addEventListener("input",updateComposer);
-// Also reconcile changes committed on blur (native WebView2 editing / accessibility).
-$("prompt").addEventListener("change",updateComposer);
-$("prompt").addEventListener("blur",updateComposer);
+// Native WebDriver clear/autofill can dispatch change rather than input; blur is a final resync.
+for(const event of ["input","change","blur"])$("prompt").addEventListener(event,updateComposer);
 $("settings").addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("toggle").disabled){event.preventDefault();setSettings(false,true);}});
 document.addEventListener("keydown",event=>{
  if(!event.ctrlKey||event.altKey||event.metaKey||event.isComposing||event.repeat)return;
@@ -403,7 +425,7 @@ function validGeneration(){
 async function generateTurn(){
  if(busy||pendingSave||!ready||!current||current.messages.at(-1)?.role!=="user"||!validGeneration())return;
  setSettings(false);
- busy=true;phase="saving";controls();render();status("Guardando mensaje…");$("metrics").textContent="Métricas pendientes";$("finishReason").textContent="";const reply=message("assistant","");
+ busy=true;phase="saving";controls();render();status("Guardando mensaje…");$("metrics").textContent="Métricas pendientes";$("finishReason").textContent="";const reply=message("assistant","",current.messages.length);
  let answer="",reason="",userSaved=false,finished=false,session=null;
  const detail=document.createElement("details");detail.hidden=true;
  const summary=document.createElement("summary");summary.textContent="Razonamiento emitido por el modelo";
@@ -450,6 +472,5 @@ $("retry").onclick=generateTurn;
 $("form").onsubmit=e=>{e.preventDefault();if(busy||pendingSave||!ready)return;const text=$("prompt").value.trim();if(!text||!validGeneration())return;setSettings(false);if(!current)current={id:crypto.randomUUID(),title:"Nueva conversación",messages:[]};if(current.messages.at(-1)?.role==="user")return status("Turno anterior incompleto: pulsa Reintentar turno.");current.messages.push({role:"user",content:text});if(current.messages.length===1)current.title=text.slice(0,70);$("prompt").value="";$("prompt").focus();generateTurn();};
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("form").requestSubmit();}});
 if(api){newChat(false);status("Selecciona un modelo local para enviar.");history().catch(e=>status(String(e)));refreshMemory();try{const saved=Number(localStorage.getItem("mcf-zoom"));if(zoomLevels.includes(saved)&&saved!==1)applyZoom(saved,false);}catch(_){}}else{render();renderHistory();status("Vista estática: abre la aplicación Tauri para usar el motor.");}controls();
-
 
 

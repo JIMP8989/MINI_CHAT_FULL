@@ -40,9 +40,9 @@
       <header class="settingshead"><h1 id="settingsTitle" tabindex="-1">Biblioteca local</h1><p>Elige un archivo GGUF de tu equipo. Puedes preparar un modelo sin perder tus conversaciones.</p></header>
       <section class="settings-card" aria-labelledby="filesHeading"><h2 id="filesHeading">Archivos de modelos</h2>
       <details class="settings-group" id="recentGroup"><summary>Modelos recientes</summary>
-        <label for="recentModels">Referencias guardadas localmente</label><select id="recentModels"><option value="">Consulta las referencias guardadas</option></select>
-        <div class="row wrap"><button id="recentRefresh" type="button">Consultar recientes</button><button id="recentOpen" type="button" disabled>Explorar referencia</button></div>
-        <p class="model-description">Reabre la ubicación guardada. El archivo se vuelve a validar antes de cargar.</p>
+        <label for="recentModels">Modelo usado anteriormente</label><select id="recentModels"><option value="">Buscando referencias locales…</option></select>
+        <div class="row wrap"><button id="recentOpen" type="button" disabled>Seleccionar modelo</button><button id="recentRefresh" type="button">Actualizar lista</button></div>
+        <p class="model-description">No necesitas escribir su ruta de nuevo. Se verificará el archivo antes de cargarlo.</p>
       </details>
       <label for="folder">Carpeta local</label><div class="row folder-row"><input id="folder" placeholder="Ruta de carpeta local"><button id="scan">Buscar modelos</button></div>
       <label for="models">Modelo disponible</label><select id="models" aria-describedby="modelDescription modelValidation"><option value="">Sin modelos</option></select><p id="modelDescription" class="model-description">Busca en una carpeta local para descubrir tus modelos.</p>

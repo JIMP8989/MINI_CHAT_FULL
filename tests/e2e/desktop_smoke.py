@@ -585,11 +585,14 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             screenshot(label+"-library")
             click("#toggle")
             geometry=call("POST","/execute/sync",{"script":"""
-                const send=document.getElementById('send');send.scrollIntoView({block:'center'});
-                const r=send.getBoundingClientRect();
-                return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,top:r.top,bottom:r.bottom,height:innerHeight};
+                const send=document.getElementById('send');send.scrollIntoView({block:'nearest'});
+                const r=send.getBoundingClientRect(),action=document.querySelector('.welcome-action'),timeline=document.getElementById('timeline').getBoundingClientRect();
+                const a=action?.getBoundingClientRect();
+                return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,top:r.top,bottom:r.bottom,height:innerHeight,
+                    welcome_action_visible:!a||(a.top>=Math.max(0,timeline.top)-2&&a.bottom<=Math.min(innerHeight,timeline.bottom)+2)};
             ""","args":[]})
             check(label+"_chat_reflows",geometry["scrollWidth"]<=geometry["width"]+2 and geometry["top"]>=-2 and geometry["bottom"]<=geometry["height"]+2)
+            check(label+"_first_run_action_not_clipped",geometry["welcome_action_visible"])
             screenshot(label+"-conversation")
             if target!="1":click("#toggle")
         # Empty/invalid library state must not tempt a stale or accidental load.
@@ -727,11 +730,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check("suggestion_prepares_unsent_draft",draft.startswith("Ayúdame a explorar") and enabled("#send"))
             click(".suggestions button:nth-child(2)")
             check("suggestion_preserves_existing_draft",call("GET",element("#prompt")+"/property/value")==draft)
-            # Exercise real user editing rather than driver-specific element.clear
-            # event dispatch. Verify both the actual draft and send eligibility.
+            # Real keyboard editing rather than relying on driver-specific element.clear events.
             call("POST",element("#prompt")+"/value",{"text":"\ue009a\ue000\ue003"})
             wait_for(lambda:call("GET",element("#prompt")+"/property/value")=="" and not enabled("#send"),"draft cleared by keyboard and send disabled",10)
-            check("empty_after_suggestion_cleared",call("GET",element("#prompt")+"/property/value")=="" and not enabled("#send"))
+            check("suggestion_value_cleared",call("GET",element("#prompt")+"/property/value")=="")
+            check("empty_after_suggestion_cleared",not enabled("#send"))
             snapshot("after_load")
             check("effective_8192","8192 tokens" in text("#active"))
             active_title=call("GET",element("#active")+"/property/title")
@@ -746,11 +749,14 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 window.__TAURI__.core.invoke('catalog_models').then(value=>done(value.map(r=>({sha:r.sha256,last:r.last_result}))),()=>done([]));
             ""","args":[]})
             check("catalog_records_real_model",catalog==[{"sha":model_sha,"last":"ready"}])
-            click("#recentGroup > summary");click("#recentRefresh")
+            wait_for(lambda:enabled("#recentRefresh"),"automatic recent catalog read",30)
+            check("recent_ready_model_preselected",bool(call("GET",element("#recentModels")+"/property/value")) and enabled("#recentOpen"))
+            if not call("GET",element("#recentGroup")+"/property/open"):click("#recentGroup > summary")
+            click("#recentRefresh")
             wait_for(lambda:enabled("#recentRefresh"),"recent catalog read",30)
             recent=call("POST","/execute/sync",{"script":"return document.querySelector('#recentModels').options[1]?.value || '';","args":[]})
             check("catalog_reference_visible",bool(recent))
-            call("POST","/execute/sync",{"script":"const e=document.querySelector('#recentModels');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}));","args":[recent]})
+            check("recent_reference_selected_without_extra_action",call("GET",element("#recentModels")+"/property/value")==recent)
             click("#recentOpen")
             wait_for(lambda:enabled("#scan") and enabled("#load"),"reference rescanned without starting model",30)
             check("catalog_reference_keeps_active_model",model_sha in call("GET",element("#active")+"/property/title"))
@@ -810,6 +816,22 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             wait_for(lambda:text("#status").startswith("Respuesta guardada"),"second turn completed",180)
             check("two_assistant_turns",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==2)
             metric("second_turn");snapshot("after_second_turn")
+            stage="native desktop contextual response variant"
+            def selected_conversation():
+                return call("POST","/execute/sync",{"script":"return document.querySelector('#history button[aria-current=true]')?.dataset.chatId || '';","args":[]})
+            def persisted_conversation(chat_id):
+                return call("POST","/execute/async",{"script":"""
+                    const id=arguments[0],done=arguments[arguments.length-1];
+                    window.__TAURI__.core.invoke('get_chat',{id}).then(done,error=>done({error:String(error)}));
+                ""","args":[chat_id]})
+            original_id=selected_conversation();original=persisted_conversation(original_id)
+            check("contextual_edit_on_earlier_turn",bool(original_id) and len(original.get("messages",[]))==4 and enabled('.msg.user button[data-turn-action="edit"]'))
+            click('.msg.assistant button[data-turn-action="regenerate"]')
+            wait_for(lambda:selected_conversation() not in ("",original_id) and text("#status").startswith("Respuesta guardada"),"earlier response variant completed",180)
+            variant=persisted_conversation(selected_conversation())
+            check("variant_has_independent_id_and_two_messages",variant.get("id")!=original_id and len(variant.get("messages",[]))==2 and variant["messages"][0]==original["messages"][0] and variant["messages"][1].get("role")=="assistant")
+            check("original_multiturn_preserved",persisted_conversation(original_id)==original)
+            screenshot("contextual-variant")
             if model_b is not None:
                 stage="native desktop alternating independently hashed GGUF variants A/B/A"
                 pair_matches=matching_model_options(options,model_b)
@@ -917,6 +939,5 @@ if __name__=="__main__":
     if a.evidence is not None:
         with a.evidence.open("x",encoding="utf-8") as file:file.write(output+"\n")
     print(output)
-
 
 
