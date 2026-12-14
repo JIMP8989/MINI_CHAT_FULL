@@ -14,7 +14,7 @@ def verify_candidate(archive,expected_sha=None):
             if any(re.match(r"(?i)(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)",part) for part in parts):raise ValueError("reserved ZIP path")
             if n.casefold() in folded or (i.external_attr>>16)&0o170000 not in (0,stat.S_IFREG):raise ValueError("ambiguous ZIP path")
             folded.add(n.casefold());names.add(n)
-        required={"MANIFEST.sha256","VERSION.json","INICIAR.cmd","mini-chat-full.exe","runtime/cpu/llama-server.exe","runtime/cpu/runtime-manifest.json","runtime/trusted/cpu.json"}
+        required={"MANIFEST.sha256","VERSION.json","INICIAR.cmd","THIRD_PARTY_NOTICES.md","mini-chat-full.exe","runtime/cpu/llama-server.exe","runtime/cpu/runtime-manifest.json","runtime/trusted/cpu.json"}
         if not required<=names:raise ValueError("required file missing")
         if z.getinfo("MANIFEST.sha256").file_size>256*1024 or z.getinfo("VERSION.json").file_size>16*1024:raise ValueError("metadata too large")
         manifest={}

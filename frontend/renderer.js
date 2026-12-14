@@ -1,6 +1,24 @@
 /* Small inert Markdown subset. No HTML parsing, URLs, resources or execution. */
 (function(root){
 "use strict";
+// Deliberately bounded table subset: no inline HTML, links, or escaped pipe grammar.
+function cells(line){
+ const s=line.trim();
+ if(!s.startsWith("|")||!s.endsWith("|")||s.length>16384)return null;
+ const items=s.slice(1,-1).split("|").map(x=>x.trim());
+ return items.length>=2&&items.length<=32?items:null;
+}
+function table(lines,i){
+ const header=cells(lines[i]),rule=i+1<lines.length?cells(lines[i+1]):null;
+ if(!header||!rule||header.length!==rule.length||!rule.every(x=>/^:?-{3,}:?$/.test(x)))return null;
+ const rows=[];let next=i+2;
+ while(next<lines.length&&rows.length<256){
+  const row=cells(lines[next]);
+  if(!row||row.length!==header.length)break;
+  rows.push(row);next++;
+ }
+ return {block:{type:"table",header,rows},next};
+}
 function blocks(text){
  const lines=String(text).replace(/\r\n?/g,"\n").split("\n"),out=[];
  for(let i=0;i<lines.length;){
@@ -12,6 +30,8 @@ function blocks(text){
    out.push({type:"code",text:body.join("\n"),language});continue;
   }
   if(!line.trim())continue;
+  const grid=table(lines,i-1);
+  if(grid){out.push(grid.block);i=grid.next;continue;}
   const heading=/^(#{1,6})\s+(.+)$/.exec(line);
   if(heading){out.push({type:"heading",level:heading[1].length,text:heading[2]});continue;}
   const list=/^\s*([-*]|\d+\.)\s+(.+)$/.exec(line);
@@ -34,6 +54,13 @@ function render(doc,target,text,copy){
    const label=doc.createElement("span");label.textContent=block.language||"Código";
    const button=doc.createElement("button");button.type="button";button.textContent="Copiar código";button.onclick=()=>copy(block.text);
    const pre=doc.createElement("pre");pre.textContent=block.text;node.append(label,button,pre);
+  }else if(block.type==="table"){
+   node=doc.createElement("table");
+   const head=doc.createElement("thead"),body=doc.createElement("tbody"),row=doc.createElement("tr");
+   for(const item of block.header){const cell=doc.createElement("th");cell.scope="col";cell.textContent=item;row.append(cell);}
+   head.append(row);
+   for(const values of block.rows){const tr=doc.createElement("tr");for(const item of values){const cell=doc.createElement("td");cell.textContent=item;tr.append(cell);}body.append(tr);}
+   node.append(head,body);
   }else if(block.type==="list"){
    node=doc.createElement(block.ordered?"ol":"ul");
    for(const item of block.items){const li=doc.createElement("li");li.textContent=item;node.append(li);}

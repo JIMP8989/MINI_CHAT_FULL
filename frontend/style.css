@@ -4,3 +4,8 @@
 #contextMeter{flex:1;min-width:60px;max-width:220px;accent-color:var(--accent)}#historySearch{width:100%}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 .markdown{overflow-wrap:anywhere;line-height:1.65}.markdown p{white-space:pre-wrap;margin:.4em 0}.markdown pre{white-space:pre-wrap}.code-block{border:1px solid currentColor;border-radius:8px;padding:10px;margin:10px 0}.code-block button{margin-left:12px}.markdown blockquote{border-left:3px solid currentColor;padding-left:12px}.markdown ul,.markdown ol{padding-left:24px}
+
+/* Inert Markdown tables: readable and horizontally scrollable on narrow screens. */
+.msg table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:.65rem 0;font-size:.95em}
+.msg th,.msg td{padding:.45rem .65rem;border:1px solid currentColor;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.msg th{font-weight:650}
