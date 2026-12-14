@@ -78,6 +78,52 @@ pub fn list(p:&Path)->R<Vec<Chat>>{
  let rows=q.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?))).map_err(err)?;
  let mut out=Vec::new();for row in rows{let(id,title,body)=row.map_err(err)?;out.push(Chat{id,title,messages:serde_json::from_str(&body).map_err(err)?});}Ok(out)
 }
+#[derive(Serialize)]
+pub struct Summary{pub id:String,pub title:String}
+pub fn summaries(p:&Path,query:&str,offset:u32)->R<Vec<Summary>>{
+ if query.len()>512||offset>1_000_000{return Err("Consulta fuera de límites".into())}
+ let c=connect(p,false)?;check_schema(&c)?;
+ let mut q=c.prepare("SELECT id,title FROM chats WHERE instr(lower(title),lower(?1))>0 OR instr(lower(body),lower(?1))>0 ORDER BY updated DESC,id LIMIT 50 OFFSET ?2").map_err(err)?;
+ let rows=q.query_map(params![query,offset],|r|Ok(Summary{id:r.get(0)?,title:r.get(1)?})).map_err(err)?;
+ rows.collect::<Result<Vec<_>,_>>().map_err(err)
+}
+pub fn get(p:&Path,id:&str)->R<Chat>{
+ if !id_ok(id){return Err("ID inválido".into())}
+ let c=connect(p,false)?;check_schema(&c)?;
+ let(title,body):(String,String)=c.query_row("SELECT title,body FROM chats WHERE id=?1",[id],|r|Ok((r.get(0)?,r.get(1)?))).map_err(err)?;
+ if body.len()>1024*1024{return Err("Conversación supera límite".into())}
+ Ok(Chat{id:id.into(),title,messages:serde_json::from_str(&body).map_err(err)?})
+}
+pub fn backup(p:&Path)->R<String>{
+ use std::{fs::{self,OpenOptions},time::Instant};
+ let src=connect(p,false)?;check_schema(&src)?;
+ let root=p.parent().ok_or("Ruta de datos inválida")?.join("backups");
+ fs::create_dir_all(&root).map_err(err)?;
+ let target=root.join(format!("history-{}.sqlite3",uuid::Uuid::new_v4()));
+ let reservation=OpenOptions::new().write(true).create_new(true).open(&target).map_err(err)?;drop(reservation);
+ let result=(||->R<String>{
+  let mut dst=Connection::open_with_flags(&target,OpenFlags::SQLITE_OPEN_READ_WRITE).map_err(err)?;
+  {
+   let b=rusqlite::backup::Backup::new(&src,&mut dst).map_err(err)?;
+   let deadline=Instant::now()+Duration::from_secs(30);
+   loop{
+    if matches!(b.step(128).map_err(err)?,rusqlite::backup::StepResult::Done){break}
+    if Instant::now()>=deadline{return Err("Backup excede tiempo permitido".into())}
+    std::thread::sleep(Duration::from_millis(10));
+   }
+  }
+  check_schema(&dst)?;
+  let check:String=dst.query_row("PRAGMA integrity_check(1)",[],|r|r.get(0)).map_err(err)?;
+  if check!="ok"{return Err("Copia no íntegra".into())}
+  let mode:String=dst.query_row("PRAGMA journal_mode=DELETE",[],|r|r.get(0)).map_err(err)?;
+  if mode!="delete"{return Err("Copia no autocontenida".into())}
+  drop(dst);
+  OpenOptions::new().write(true).open(&target).map_err(err)?.sync_all().map_err(err)?;
+  Ok(target.to_string_lossy().into_owned())
+ })();
+ if result.is_err(){let _=fs::remove_file(&target);}
+ result
+}
 pub fn delete(p:&Path,id:&str)->R<()>{
  if !id_ok(id){return Err("ID inválido".into())}
  let c=connect(p,false)?;check_schema(&c)?;
@@ -101,5 +147,7 @@ mod tests{
  #[test]fn unversioned_data_preserved(){let f=Fixture::new();let p=f.db();Connection::open(&p).unwrap().execute_batch("CREATE TABLE old(x);").unwrap();assert!(init(&p).is_err());assert_eq!(version(&Connection::open(&p).unwrap()).unwrap(),0);}
  #[test]fn legacy_v1_preserved(){let f=Fixture::new();let p=f.db();let c=Connection::open(&p).unwrap();c.execute_batch("CREATE TABLE chats(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,updated INTEGER NOT NULL); PRAGMA user_version=1;").unwrap();let id=uuid::Uuid::new_v4().to_string();c.execute("INSERT INTO chats VALUES(?1,'old','[{\"role\":\"user\",\"content\":\"hello\"}]',1)",[&id]).unwrap();drop(c);init(&p).unwrap();assert_eq!(list(&p).unwrap()[0].messages[0].content,"hello");}
  #[test]fn rejects_invalid_turns(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();assert!(save(&p,chat(&id,&[("user","a"),("user","b")])).is_err());assert!(list(&p).unwrap().is_empty());}
+ #[test]fn backup_is_independent(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","a")])).unwrap();let b=backup(&p).unwrap();save(&p,chat(&id,&[("user","a"),("assistant","b")])).unwrap();assert_eq!(get(Path::new(&b),&id).unwrap().messages.len(),1);assert_eq!(get(&p,&id).unwrap().messages.len(),2);assert_ne!(b,backup(&p).unwrap());}
+ #[test]fn summaries_paginate_and_search(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","needle")])).unwrap();assert_eq!(summaries(&p,"needle",0).unwrap()[0].id,id);assert!(summaries(&p,"needle",50).unwrap().is_empty());assert!(summaries(&p,"missing",0).unwrap().is_empty());assert!(summaries(&p,"",1_000_001).is_err());}
  #[test]fn missing_database_not_recreated(){let f=Fixture::new();let p=f.db();assert!(list(&p).is_err());assert!(!p.exists());}
 }
