@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod engine;
 mod storage;
+mod gguf;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
 use std::{path::PathBuf, sync::atomic::{AtomicBool, Ordering}};
 use tauri::{Manager, State, ipc::Channel};
@@ -13,6 +14,7 @@ async fn load_model(state: State<'_, App>, folder: String, path: String, profile
     let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
     let model = engine::selected(&folder, &path)?;
     profile.validate()?;
+    gguf::admit(model.native_context, profile.context)?;
     state.cancel.store(false, Ordering::SeqCst);
     if let Some(mut old) = guard.take() { old.stop().await?; }
     let runtime = Engine::start(model, profile, &state.cancel).await?;

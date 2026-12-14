@@ -9,14 +9,18 @@ const MIN_CTX:u32=8192;
 type R<T>=Result<T,String>;
 fn err(e:impl std::fmt::Display)->String { e.to_string() }
 #[derive(Clone,Serialize)]
-pub struct Model {pub path:String,pub name:String,pub bytes:u64}
+pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String}
 fn model(p:&Path)->R<Model>{
     if !p.extension().and_then(|x|x.to_str()).is_some_and(|x|x.eq_ignore_ascii_case("gguf")) {return Err("Se exige GGUF".into())}
     let m=fs::symlink_metadata(p).map_err(err)?;
     if !m.is_file() || m.file_type().is_symlink() || m.len()<24 {return Err("GGUF inválido".into())}
     let mut head=[0u8;8]; fs::File::open(p).and_then(|mut f|f.read_exact(&mut head)).map_err(err)?;
     if &head[..4]!=b"GGUF" || ![2,3].contains(&u32::from_le_bytes(head[4..8].try_into().unwrap())) {return Err("Cabecera GGUF no admitida".into())}
-    Ok(Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len()})
+    let (meta, metadata_status)=match crate::gguf::inspect(p) {
+        Ok(x)=>(x,"inspected".to_string()),
+        Err(error)=>(crate::gguf::Metadata::default(),error)
+    };
+    Ok(Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len(),architecture:meta.architecture,native_context:meta.native_context,file_type:meta.file_type,metadata_status})
 }
 pub fn scan(folder:&str)->R<Vec<Model>>{
     let root=fs::canonicalize(folder).map_err(err)?;
@@ -60,6 +64,7 @@ pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Re
 pub struct Engine{child:Child,http:reqwest::Client,base:String,key:String,pub ready:Ready}
 impl Engine{
     pub async fn start(model:Model,p:Profile,cancel:&AtomicBool)->R<Self>{
+        crate::gguf::admit(model.native_context, p.context)?;
         let exe=std::env::current_exe().map_err(err)?;
         let dir=exe.parent().ok_or("Ruta ejecutable inválida")?.join("runtime").join(if p.gpu{"gpu"}else{"cpu"});
         let bin=dir.join("llama-server.exe");
@@ -85,7 +90,9 @@ impl Engine{
             if let Ok(r)=s.http.get(format!("{}/health",s.base)).timeout(Duration::from_secs(2)).send().await{
                 if r.status().is_success(){
                     let props=s.http.get(format!("{}/props",s.base)).bearer_auth(&s.key).timeout(Duration::from_secs(3)).send().await.map_err(err)?.error_for_status().map_err(err)?.json::<Value>().await.map_err(err)?;
-                    if props["default_generation_settings"]["n_ctx"].as_u64()!=Some(p.context as u64){return Err("Motor no confirmó el contexto solicitado".into())}
+                    if props["default_generation_settings"]["n_ctx"].as_u64()!=Some(p.context as u64)||props["total_slots"].as_u64()!=Some(1){return Err("Motor no confirmó contexto y slot único".into())}
+                    let denied=s.http.get(format!("{}/props",s.base)).timeout(Duration::from_secs(3)).send().await.map_err(err)?;
+                    if !matches!(denied.status().as_u16(),401|403){return Err("El servidor no confirmó autenticación local".into())}
                     if s.child.try_wait().map_err(err)?.is_none(){return Ok(s)}
                 }
             }
@@ -105,7 +112,9 @@ impl Engine{
         let template=self.post("/apply-template",json!({"messages":m})).await?;
         let prompt=template["prompt"].as_str().ok_or("Plantilla no disponible")?;
         let tokenized=self.post("/tokenize",json!({"content":prompt,"add_special":true,"parse_special":true})).await?;
-        let n=tokenized["tokens"].as_array().ok_or("Tokenización no disponible")?.len();
+        let tokens=tokenized["tokens"].as_array().ok_or("Tokenización no disponible")?;
+        if tokens.is_empty() || tokens.iter().any(|v|v.as_u64().is_none_or(|id|id>i32::MAX as u64)){return Err("Respuesta de tokenización inválida".into())}
+        let n=tokens.len();
         if n+max as usize+32>self.ready.context as usize{return Err(format!("Contexto insuficiente: {n} entrada + {max} salida + 32 margen. Abre un chat nuevo o reduce entrada/salida."))}
         ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max}).map_err(err)?;
         let request=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true}));

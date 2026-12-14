@@ -13,3 +13,6 @@ Aplicación de escritorio independiente de NEXUSAGENT. Windows 11 x64, HP OMEN i
 src-tauri: núcleo Rust/Tauri e IPC. frontend: HTML/CSS/JS estáticos. core: utilidades C/C++ y compilación reproducible del motor upstream. clients/HardwareDoctor: diagnóstico C# independiente. tools: validación/benchmark Python. scripts: build Windows. docs: 16 familias SDLC y trazabilidad. tests: pruebas. runtime y dist: excluidos de Git. Datos del usuario: app-local-data de Tauri, SQLite.
 ## Límites
 8K es ventana total: plantilla+historial+entrada+salida. No hay RAG, agentes, shell, MCP, descarga de modelos ni multiusuario. No se garantiza que cualquier GGUF quepa. CPU primero; GPU requiere prueba. No se incluyen tiempos de rendimiento inventados. Consultar docs/12_QA.md y docs/15_CHANGELOG.md.
+
+## Preflight RC02
+Modelos sin contexto nativo verificable o inferior al solicitado se rechazan. Inspección de metadatos no equivale a integridad tensorial. Antes de iniciar, revisar runtime con `python tools/verify_runtime.py runtime/cpu --reference REFERENCIA_CONFIABLE.json`; la referencia debe provenir de un inventario independiente confiable. No es aún enforcement dentro de la app. `tools/probe_contract.py` prueba un servidor local de laboratorio iniciado voluntariamente. No ejecuta ni instala nada. Véase docs/REUSE_ENGINEERING.md.
