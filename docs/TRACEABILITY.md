@@ -38,18 +38,18 @@ Corte 13 diciembre 2026 local (14 UTC en Actions). Código auditado: 54ba123e2b8
 | R06 | P0 | 2 | 75 | cancelación por UUID y guardado idempotente probados; E2E pendiente |
 | R07 | P0 | 2 | 75 | SQLite, backup e importación probados; reinicio UI pendiente |
 | R08 | P0 | 2 | 50 | loopback y cliente sin proxy; desconexión física pendiente |
-| R09 | P0 | 2 | 25 | CPU CLI auténtica y script SM61; sin inferencia CPU/GPU |
+| R09 | P0 | 2 | 50 | CPU GGUF real 8192 repetida en CI; SM61/GTX1050 pendientes |
 | R10 | P0 | 2 | 50 | controles y tema en fuente; E2E FAIL |
 | R11 | P1 | 1 | 75 | validaciones NVML sintéticas; medición física pendiente |
 | R12 | P1 | 1 | 75 | inventario, hash, PE probados |
 | R13 | P1 | 1 | 75 | búsqueda y paginación SQLite probadas |
 | R14 | P1 | 1 | 75 | métricas sintéticas probadas; generación real pendiente |
-| R15 | P1 | 1 | 50 | ZIP MATCH, staging; rollback físico pendiente |
+| R15 | P1 | 1 | 75 | ZIP MATCH, instalación Windows y preservación de destino existente probadas; rollback completo pendiente |
 | R16 | P1 | 1 | 75 | renderer probado; JSON v1 incorporado y etapa Rust HEAD PASS; UI pendiente |
 | R17 | P0 | 2 | 75 | Job Object y Drop probados Windows; crash físico pendiente |
 | R18 | P0 | 2 | 75 | audit, SBOM, atestación e integridad previos PASS; release pendiente |
 | R19 | P1 | 1 | 75 | cálculo CPU F16/GQA probado; calibración pendiente |
-Suma ponderada 2050/3100 = **66.13%** (aprox. 66% madurez de ingeniería). No es avance comercial exacto. Gates aceptados 0/8 (0%), documentos presentes 16/16 (100% presencia, no homologación), rama única 1/1 (100%). Fuente asociada 19/19, no requisitos terminados. Actualización documental no incrementa puntuación.
+Suma ponderada vigente 2125/3100 = **68.55%** (+2.42 puntos porcentuales respecto de 66.13% al inicio de MCF-FS-001). No es avance comercial exacto. Gates aceptados 0/8 (0%), documentos presentes 16/16 (100% presencia, no homologación), rama única 1/1 (100%). Fuente asociada 19/19, no requisitos terminados. Actualización documental no incrementa puntuación.
 
 ## Ruta crítica de dependencias (sin duraciones medidas; no CPM temporal)
 | WBS | Predecesor | Trabajo | Evidencia de salida |
@@ -83,3 +83,8 @@ La escala de 66.13% (2050/3100) se mantiene por falta de evidencia de grado supe
 CI 49218931935 / job 151415791308: build Windows, scripts, pruebas, CLI, paquete y `CPU_LAB_PASS`; quality 49218931913 SUCCESS. GGUF Qwen oficial SHA256 `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`. 1 slot, 8192 tokens, prompt cercano al límite 8144, máximo salida 16 y margen 32; usage real 8144 entrada / 3 salida, fin stop. TTFT 38.218 s, tiempo extremo a extremo 38.312 s; carga 0.734 s; prompt corto 41 entrada / 3 salida, TTFT 0.109 s, total 0.140 s. Son muestras del runner Windows CI, no de HP OMEN ni benchmark reproducido tres veces.
 En 49218493340 y 49218931935 el arranque directo confirmó la ventana real en 261 ms y 255 ms respectivamente; el fallo pasó a incompatibilidad explícita: EdgeDriver 158 frente a WebView2 131.0.2903.86 sobre windows-2022. Se implementa selección del driver oficial por versión WebView2 y firma Authenticode Microsoft, exclusivamente en CI LAB; resultado E2E pendiente. No se instala ni degrada el runtime WebView2 del propietario.
 Revaloración puntual R09 de 25 a 50 por inferencia CPU auténtica con 8K, sin SM61 ni GPU física: +50 ponderados, 2100/3100 = **67.74%** madurez provisional de ingeniería. R03/R04/R05 siguen 75, R10 sigue 50: falta integración/aceptación. La evidencia física y exacta de los commits posteriores permanece pendiente. 0/8 gates aceptados, NO-GO.
+
+### Evidencia posterior — revisión d293fb0ed288a4e1503a0f38b05c9f3d5a2a6ed8a4b53da7c80fc99de44fcaf8
+Run [49219299063](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49219299063), job 151416972569, concluyó: 68 Python +22 JS +51 Rust +1 CTest = 142 PASS, 1 Rust ignored; compilación Windows, .NET, CLI CPU, ZIP y verificación de instalación PASS. Candidato ZIP interno 61 archivos, SHA256 `fb3409ab4c27a8858c0bf933846ddecc3f1f2fb28c53421722807f21f152a767`, MATCH, publisher_verified=false, artefacto temporal 16721030262. Instalación en ruta nueva: STAGED_NEW_VERSION; prueba negativa: EXISTING_VERSION_PRESERVED. No activación, rollback integral ni restauración física certificados.
+CPU_LAB_PASS repetido, artefacto 16720561538: 8192 contexto, 1 slot, 8144 entrada/3 salida cercanos al límite; TTFT corto 0.172 s, total 0.203 s; TTFT casi límite 59.953 s, total 60.032 s; carga 0.813 s. Medidas del runner, no HP OMEN. E2E FAIL por EdgeDriver 158/WebView2 131, ventana real en 252 ms. R15 sube de 50 a 75 por prueba focal real del mecanismo de paquete e instalación con preservación; R09 permanece 50. Madurez provisional **68.55%** (2125/3100, +2.42 pp). G0–G7 abiertos; 0/8 aceptados.
+La revisión de corrección del driver `94e4c2c37b3739458efc54e29a8dfff965d30844073b1976fdeff4a348d44fd5` tiene run [49220115061](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49220115061) y audit [49220115109](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49220115109) aún en curso al registrar este corte; no declarar E2E PASS ni certificar el candidato del nuevo HEAD. El avance anterior está vinculado a sus revisiones exactas.

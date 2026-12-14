@@ -49,3 +49,6 @@ Entrada `7f6c212583ba2bf07db2f1a8143c68d9ee0f5e036bbc39bdaf7ee0c8598b443f`; úni
 
 ### Resultado posterior MCF-FS-001
 Run 49218931935 de ac46c858: CPU_LAB_PASS real, 8192 tokens/1 slot y 8144 tokens de entrada medidos sin truncamiento; quality 49218931913 SUCCESS. Madurez provisional 67.74% por R09 (25→50). Ventana Tauri abre; sesión aún falla por EdgeDriver 158 frente a WebView2 131 en win22. Resolver versión/Authenticode oficial en CI, repetir E2E, validar exacto HEAD, GPU y aceptación. 0/8 gates aceptados. Ver TRACEABILITY.md.
+
+### Corte de traspaso posterior MCF-FS-001
+Madurez provisional vigente **68.55%**, 2125/3100 (+2.42 pp sobre 66.13%), 0/8 gates aceptados. Run 49219299063: 142 pruebas PASS, 1 Rust ignored; CPU_LAB_PASS repetido, instalación del ZIP exacto y preservación de destino PASS; E2E FAIL por versión del driver. Revisión de código 94e4c2c37b3739458efc54e29a8dfff965d30844073b1976fdeff4a348d44fd5 implementa la adquisición oficial firmada del driver compatible; runs 49220115061/49220115109 pendientes al corte. No equivale a certificación del HEAD ni a rollback/validación física. Siguiente paso: concluir E2E, ciclo real, CUDA SM61 y hardware, instalación offline/rollback y aceptación. Ver evidencia detallada en TRACEABILITY.md.
