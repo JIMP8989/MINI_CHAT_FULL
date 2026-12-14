@@ -22,7 +22,7 @@ def decode_response(response, status):
     if not isinstance(envelope, dict) or "value" not in envelope:
         raise RuntimeError(f"WebDriver HTTP {status}: missing W3C value")
     value = envelope["value"]
-    if status >= 400 or (isinstance(value, dict) and value.get("error")):
+    if not 200 <= status < 300 or (isinstance(value, dict) and value.get("error")):
         # Keep only bounded error fields in disposable LAB logs, never the full response/stacktrace.
         details = value if isinstance(value, dict) else {}
         error = " ".join(str(details.get("error", "unknown error"))[:160].split())
