@@ -21,3 +21,6 @@ Para recuperar backup pulsa Recuperar respaldo como copias, selecciona archivo y
 
 ## RC07 — versiones conservadas
 `install_candidate.ps1` requiere ZIP, hash exterior obtenido de evidencia independiente y carpeta nueva. No sustituye una instalación. Para volver a una versión previa, cierra el producto y abre la carpeta anterior sólo si su esquema de datos es compatible; conserva un backup. El staging no certifica rollback de bases activas.
+
+### Intercambio local de conversaciones (JSON v1)
+Copia una conversación guardada como JSON con el botón correspondiente. Para recuperarla, abre Importar conversación JSON, pega el contenido y confirma. Se crea una conversación con ID nuevo; no se reemplazan registros. Límite de entrada 2 MiB y cuerpo almacenado 1 MiB. El portapapeles contiene texto privado: controla dónde lo pegas. La aceptación de escritorio requiere prueba real.

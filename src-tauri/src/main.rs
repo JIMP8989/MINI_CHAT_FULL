@@ -85,6 +85,14 @@ fn rename_chat(state:State<'_,App>,id:String,title:String)->Result<(),String>{st
 async fn gpu_memory()->Result<Vec<gpu_probe::GpuMemory>,String>{
  tokio::task::spawn_blocking(gpu_probe::capture).await.map_err(|e|e.to_string())?
 }
+#[tauri::command]
+async fn export_chat_json(state:State<'_,App>,id:String)->Result<String,String>{
+ let db=state.db.clone();tokio::task::spawn_blocking(move||storage::export_json(&db,&id)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn import_chat_json(state:State<'_,App>,raw:String)->Result<storage::Chat,String>{
+ let db=state.db.clone();tokio::task::spawn_blocking(move||storage::import_json(&db,&raw)).await.map_err(|e|e.to_string())?
+}
 fn main() {
     tauri::Builder::default().setup(|app| {
         let dir = app.path().app_local_data_dir()?;
@@ -94,6 +102,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,export_chat_json,import_chat_json])
     .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");
 }

@@ -98,6 +98,34 @@ pub fn get(p:&Path,id:&str)->R<Chat>{
  if body.len()>1024*1024{return Err("Conversación supera límite".into())}
  Ok(Chat{id:id.into(),title,messages:serde_json::from_str(&body).map_err(err)?})
 }
+// Portable conversation interchange, independent of the database schema.
+const INTERCHANGE_LIMIT:usize=2*1024*1024;
+#[derive(Serialize,Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PortableMessage{role:String,content:String}
+#[derive(Serialize,Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PortableChat{version:u32,id:String,title:String,messages:Vec<PortableMessage>}
+pub fn export_json(p:&Path,id:&str)->R<String>{
+ let chat=get(p,id)?;validate(&chat)?;
+ let portable=PortableChat{version:1,id:chat.id,title:chat.title,messages:chat.messages.into_iter().map(|m|PortableMessage{role:m.role,content:m.content}).collect()};
+ let raw=serde_json::to_string(&portable).map_err(err)?;
+ if raw.len()>INTERCHANGE_LIMIT{return Err("Exportación supera límite".into())}Ok(raw)
+}
+pub fn import_json(p:&Path,raw:&str)->R<Chat>{
+ if raw.len()>INTERCHANGE_LIMIT{return Err("Importación supera límite".into())}
+ let portable:PortableChat=serde_json::from_str(raw).map_err(|_|"JSON de conversación inválido")?;
+ if portable.version!=1||!id_ok(&portable.id){return Err("Versión o ID de origen no admitido".into())}
+ let chat=Chat{id:uuid::Uuid::new_v4().to_string(),title:portable.title,messages:portable.messages.into_iter().map(|m|Message{role:m.role,content:m.content}).collect()};
+ validate(&chat)?;
+ let body=serde_json::to_string(&chat.messages).map_err(err)?;
+ if body.len()>1024*1024{return Err("Conversación supera 1 MiB".into())}
+ let mut c=connect(p,false)?;
+ let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+ check_schema(&tx)?;
+ tx.execute("INSERT INTO chats(id,title,body,updated) VALUES(?1,?2,?3,unixepoch())",params![&chat.id,&chat.title,body]).map_err(err)?;
+ tx.commit().map_err(err)?;Ok(chat)
+}
 pub fn backup(p:&Path)->R<String>{
  use std::{fs::{self,OpenOptions},time::Instant};
  let src=connect(p,false)?;check_schema(&src)?;
@@ -206,5 +234,11 @@ mod tests{
  #[test]fn import_invalid_row_rolls_back(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","a")])).unwrap();let b=backup(&p).unwrap();let c=Connection::open(&b).unwrap();c.execute("INSERT INTO chats VALUES('zz-invalid','bad','[]',1)",[]).unwrap();drop(c);assert!(import_backup(&p,Path::new(&b).file_name().unwrap().to_str().unwrap()).is_err());assert_eq!(list(&p).unwrap().len(),1);}
  #[test]fn import_rejects_path(){let f=Fixture::new();let p=f.db();init(&p).unwrap();assert!(import_backup(&p,"../history.sqlite3").is_err());}
  #[test]fn rename_preserves_body(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","a")])).unwrap();rename(&p,&id,"Nuevo").unwrap();let row=get(&p,&id).unwrap();assert_eq!(row.title,"Nuevo");assert_eq!(row.messages[0].content,"a");assert!(rename(&p,&id,"").is_err());}
+ #[test]fn portable_roundtrip_preserves_original(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","á"),("assistant","sí")])).unwrap();let raw=export_json(&p,&id).unwrap();let imported=import_json(&p,&raw).unwrap();assert_ne!(id,imported.id);assert_eq!(imported.messages[1].content,"sí");assert_eq!(get(&p,&id).unwrap().messages[0].content,"á");assert_eq!(list(&p).unwrap().len(),2);}
+ #[test]fn portable_rejects_invalid_without_writes(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();
+ let valid=serde_json::json!({"version":1,"id":id,"title":"T","messages":[{"role":"user","content":"a"}]});
+ for (key,value) in [("version",serde_json::json!(2)),("id",serde_json::json!("bad")),("title",serde_json::json!(" ")),("messages",serde_json::json!([{"role":"assistant","content":"a"}])),("unexpected",serde_json::json!(true))]{let mut v=valid.clone();v[key]=value;assert!(import_json(&p,&v.to_string()).is_err());}
+ assert!(import_json(&p,&"x".repeat(INTERCHANGE_LIMIT+1)).is_err());assert!(list(&p).unwrap().is_empty());}
+ #[test]fn portable_duplicate_fields_rejected(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();let raw=format!(r#"{{"version":1,"version":1,"id":"{id}","title":"T","messages":[{{"role":"user","content":"a"}}]}}"#);assert!(import_json(&p,&raw).is_err());assert!(list(&p).unwrap().is_empty());}
  #[test]fn missing_database_not_recreated(){let f=Fixture::new();let p=f.db();assert!(list(&p).is_err());assert!(!p.exists());}
 }
