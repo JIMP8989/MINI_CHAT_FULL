@@ -18,3 +18,6 @@ Busca título o texto en historial (búsqueda literal, sin indexación avanzada)
 
 ## RC06
 Para recuperar backup pulsa Recuperar respaldo como copias, selecciona archivo y confirma: importa nuevas conversaciones, no sustituye la base activa. Renombrar modifica título. Ramificar último turno o Editar último turno en rama guarda una copia y conserva original; pulsa Reintentar turno para inferir. Guarda/recupera ajustes explícitos sin autocarga. Muestreo vacío conserva defaults del servidor. Medir VRAM NVIDIA consulta NVML si disponible, si no indica desconocido. Runtime requiere referencia separada runtime/trusted/CPU o GPU en minúsculas (.json), generada por staging o recepción. El ZIP candidato no certifica inferencia.
+
+## RC07 — versiones conservadas
+`install_candidate.ps1` requiere ZIP, hash exterior obtenido de evidencia independiente y carpeta nueva. No sustituye una instalación. Para volver a una versión previa, cierra el producto y abre la carpeta anterior sólo si su esquema de datos es compatible; conserva un backup. El staging no certifica rollback de bases activas.

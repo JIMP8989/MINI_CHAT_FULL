@@ -62,3 +62,18 @@ class PackageTests(unittest.TestCase):
             ref=json.dumps({"schema":1,"files":entries(c)})
             (c/"runtime-manifest.json").write_text(ref);(p/"trusted"/"cpu.json").write_text(ref)
             with self.assertRaisesRegex(ValueError,"forbidden runtime payload"):build(e,c,None,p/"a.zip","a"*64)
+
+    def test_install_preserves_existing_directory(self):
+        from install_candidate import install
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d);z=p/"a.zip";result=build(e,c,None,z,"a"*64);dest=p/"existing";dest.mkdir();(dest/"keep").write_text("keep")
+            with self.assertRaises(FileExistsError):install(z,dest,result["sha256"])
+            self.assertEqual((dest/"keep").read_text(),"keep")
+    @unittest.skipUnless(sys.platform=="win32","Windows installation")
+    def test_install_verified_new_version(self):
+        from install_candidate import install
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d);z=p/"a.zip";result=build(e,c,None,z,"a"*64);dest=p/"new"
+            self.assertFalse(install(z,dest,result["sha256"])["activated"])
+            self.assertTrue((dest/"INICIAR.cmd").is_file())
+            self.assertTrue(z.is_file())

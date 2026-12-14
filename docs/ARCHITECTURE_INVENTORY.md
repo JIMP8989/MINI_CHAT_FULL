@@ -105,6 +105,10 @@
 | `deny.toml` | TOML | política dependencias |
 | `docs/RC07_ENGINEERING.md` | Markdown | evidencias RC07 |
 
+| `src-tauri/src/listener.rs` | Rust | comprobar propiedad del listener local |
+| `tools/install_candidate.py` | Python | staging no destructivo |
+| `scripts/install_candidate.ps1` | PowerShell | entrada explícita de staging |
+
 ## Layout operativo objetivo
 ```text
 dist/mini-chat-full.exe
