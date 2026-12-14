@@ -6,7 +6,7 @@ const MAX_KEYS:u64=65536;
 const MAX_ARRAY:u64=2_000_000;
 type R<T>=Result<T,String>;
 #[derive(Default,Debug)]
-pub struct Metadata {pub architecture:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>}
+pub struct Metadata {pub architecture:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
 struct Reader {f:File,pos:u64,end:u64}
 impl Reader {
  fn take<const N:usize>(&mut self)->R<[u8;N]>{self.bound(N as u64)?;let mut b=[0;N];self.f.read_exact(&mut b).map_err(|e|e.to_string())?;self.pos+=N as u64;Ok(b)}
@@ -38,10 +38,15 @@ pub fn inspect(path:&Path)->R<Metadata>{
   if !seen.insert(key.clone()){return Err("Clave GGUF duplicada".into())}
   let kind=r.u32()?;
   if key=="general.architecture"{if kind!=8{return Err("Arquitectura GGUF inválida".into())}out.architecture=r.string(true)?;}
-  else if key=="general.file_type"||key.ends_with(".context_length"){if let Some(n)=r.value(kind,true)?{if key=="general.file_type"{out.file_type=Some(n)}else{contexts.insert(key,n);}}}
+  else if key=="general.file_type"||[".context_length",".block_count",".embedding_length",".attention.head_count",".attention.head_count_kv",".attention.key_length",".attention.value_length"].iter().any(|suffix|key.ends_with(*suffix)){if let Some(n)=r.value(kind,true)?{if key=="general.file_type"{out.file_type=Some(n)}else{contexts.insert(key,n);}}}
   else{r.value(kind,false)?;}
  }
- out.native_context=out.architecture.as_ref().and_then(|a|contexts.get(&format!("{a}.context_length")).copied());
+ if let Some(a)=out.architecture.as_ref(){
+  let get=|suffix:&str|contexts.get(&format!("{a}.{suffix}")).copied();
+  out.native_context=get("context_length");out.block_count=get("block_count");out.embedding_length=get("embedding_length");
+  out.attention_heads=get("attention.head_count");out.kv_heads=get("attention.head_count_kv");
+  out.key_length=get("attention.key_length");out.value_length=get("attention.value_length");
+ }
  Ok(out)
 }
 pub fn admit(native:Option<u64>, requested:u32)->R<()>{
@@ -55,6 +60,11 @@ mod tests{
  fn fixture(ctx:u32,duplicate:bool)->Vec<u8>{let mut b=b"GGUF".to_vec();b.extend(3u32.to_le_bytes());b.extend(1u64.to_le_bytes());b.extend(2u64.to_le_bytes());string(&mut b,"general.architecture");b.extend(8u32.to_le_bytes());string(&mut b,"llama");string(&mut b,if duplicate{"general.architecture"}else{"llama.context_length"});b.extend(4u32.to_le_bytes());b.extend(ctx.to_le_bytes());b}
  fn inspect_bytes(b:&[u8])->R<Metadata>{let p=std::env::temp_dir().join(format!("mini-meta-{}.gguf",uuid::Uuid::new_v4()));std::fs::write(&p,b).unwrap();let r=inspect(&p);std::fs::remove_file(p).unwrap();r}
  #[test]fn native_context(){let m=inspect_bytes(&fixture(8192,false)).unwrap();assert_eq!(m.native_context,Some(8192));assert!(admit(m.native_context,8192).is_ok());assert!(admit(m.native_context,16384).is_err());}
+ #[test]fn geometry_uses_exact_architecture(){
+  let mut b=fixture(8192,false);b[16..24].copy_from_slice(&5u64.to_le_bytes());
+  for (k,n) in [("other.block_count",99u32),("llama.block_count",32),("llama.attention.head_count_kv",8)]{string(&mut b,k);b.extend(4u32.to_le_bytes());b.extend(n.to_le_bytes());}
+  let m=inspect_bytes(&b).unwrap();assert_eq!(m.block_count,Some(32));assert_eq!(m.kv_heads,Some(8));assert_eq!(m.key_length,None);
+ }
  #[test]fn duplicate_key(){assert!(inspect_bytes(&fixture(8192,true)).is_err());}
  #[test]fn truncation(){let b=fixture(8192,false);assert!(inspect_bytes(&b[..b.len()-1]).is_err());}
  #[test]fn refuses_unknown_and_small(){assert!(admit(None,8192).is_err());assert!(admit(Some(4096),8192).is_err());assert!(admit(Some(32768),4096).is_err());}

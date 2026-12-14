@@ -21,7 +21,7 @@ async fn bounded_json(response:reqwest::Response)->R<Value>{
     serde_json::from_slice(&body).map_err(err)
 }
 #[derive(Clone,Serialize)]
-pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String}
+pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
 fn model(p:&Path)->R<Model>{
     if !p.extension().and_then(|x|x.to_str()).is_some_and(|x|x.eq_ignore_ascii_case("gguf")) {return Err("Se exige GGUF".into())}
     let m=fs::symlink_metadata(p).map_err(err)?;
@@ -32,7 +32,7 @@ fn model(p:&Path)->R<Model>{
         Ok(x)=>(x,"inspected".to_string()),
         Err(error)=>(crate::gguf::Metadata::default(),error)
     };
-    Ok(Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len(),architecture:meta.architecture,native_context:meta.native_context,file_type:meta.file_type,metadata_status})
+    Ok(Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len(),architecture:meta.architecture,native_context:meta.native_context,file_type:meta.file_type,metadata_status,block_count:meta.block_count,embedding_length:meta.embedding_length,attention_heads:meta.attention_heads,kv_heads:meta.kv_heads,key_length:meta.key_length,value_length:meta.value_length})
 }
 pub fn scan(folder:&str)->R<Vec<Model>>{
     let root=fs::canonicalize(folder).map_err(err)?;

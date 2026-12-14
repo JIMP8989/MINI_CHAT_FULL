@@ -8,8 +8,8 @@ if($LASTEXITCODE -ne 0 -or $actual -ne $Revision){throw 'Revision mismatch'}
 $dirty=git -C $src status --porcelain
 if($LASTEXITCODE -ne 0){throw 'git status failed'}
 if($dirty){throw 'Upstream checkout is dirty'}
-$b=Join-Path $root "core\build-$Profile"
-$args=@('-S',$src,'-B',$b,'-DLLAMA_CURL=OFF','-DLLAMA_BUILD_SERVER=ON')
+$b=Join-Path $root ("core\build-"+$Profile+"-"+$Revision.Substring(0,12))
+$args=@('-S',$src,'-B',$b,'-DLLAMA_CURL=OFF','-DLLAMA_BUILD_SERVER=ON','-DGGML_NATIVE=OFF','-DBUILD_SHARED_LIBS=ON')
 if($Profile -eq 'gpu'){
     $nvcc=Get-Command nvcc -ErrorAction Stop
     $version=& $nvcc.Source --version | Out-String
