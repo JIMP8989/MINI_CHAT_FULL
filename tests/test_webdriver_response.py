@@ -30,6 +30,10 @@ class TestWebDriverResponses(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "HTTP 200: bad"):
             decode_response(io.BytesIO(b'{"value":{"error":"bad"}}'), 200)
 
+    def test_redirect_is_not_success(self):
+        with self.assertRaisesRegex(RuntimeError, "HTTP 302"):
+            decode_response(io.BytesIO(b'{"value":null}'), 302)
+
     def test_invalid_json(self):
         with self.assertRaisesRegex(RuntimeError, "invalid JSON"):
             decode_response(io.BytesIO(b'not json'), 500)
