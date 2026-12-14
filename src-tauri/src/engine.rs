@@ -77,7 +77,7 @@ pub struct Ready{pub model:String,pub context:u32,pub profile:String}
 #[derive(Clone,Serialize)]
 #[serde(tag="kind",content="data",rename_all="snake_case")]
 pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>},Done{finish_reason:String}}
-pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,pub ready:Ready}
+pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub ready:Ready}
 impl Engine{
     pub async fn start(model:Model,p:Profile,cancel:&AtomicBool)->R<Self>{
         crate::gguf::admit(model.native_context, p.context)?;
@@ -96,19 +96,20 @@ impl Engine{
         if p.quant_kv{args.extend(["--flash-attn","on","-ctk","q8_0","-ctv","q8_0"].into_iter().map(str::to_owned));}else{args.extend(["--flash-attn","auto","-ctk","f16","-ctv","f16"].into_iter().map(str::to_owned));}
         let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(2)).timeout(Duration::from_secs(900)).build().map_err(err)?;
         let child=ManagedChild::spawn(&bin,&dir,&args,&key)?;
-        let mut s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,ready:Ready{model:model.name,context:p.context,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
+        let mut s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,port,ready:Ready{model:model.name,context:p.context,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
         let until=Instant::now()+Duration::from_secs(180);
         loop{
             if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
             if s.child.exited()?{return Err("Motor terminó antes de estar listo; revisa build, GGUF o memoria".into())}
             if Instant::now()>=until{return Err("Tiempo de carga agotado".into())}
+            if !s.child.owns_listener(port)?{sleep(Duration::from_millis(300)).await;continue;}
             if let Ok(r)=s.http.get(format!("{}/health",s.base)).timeout(Duration::from_secs(2)).send().await{
                 if r.status().is_success(){
                     let props=bounded_json(s.http.get(format!("{}/props",s.base)).bearer_auth(&s.key).timeout(Duration::from_secs(3)).send().await.map_err(err)?.error_for_status().map_err(err)?).await?;
                     if props["default_generation_settings"]["n_ctx"].as_u64()!=Some(p.context as u64)||props["total_slots"].as_u64()!=Some(1){return Err("Motor no confirmó contexto y slot único".into())}
                     let denied=s.http.get(format!("{}/props",s.base)).timeout(Duration::from_secs(3)).send().await.map_err(err)?;
                     if !matches!(denied.status().as_u16(),401|403){return Err("El servidor no confirmó autenticación local".into())}
-                    if !s.child.exited()?{return Ok(s)}
+                    if s.child.owns_listener(port)?{return Ok(s)}
                 }
             }
             sleep(Duration::from_millis(300)).await;
@@ -120,6 +121,7 @@ impl Engine{
     }
     pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,cancel:&AtomicBool,ch:Channel<ChatEvent>)->R<()>{
         validate_messages(&m)?;
+        if !self.child.owns_listener(self.port)?{return Err("Listener del motor no confirmado".into())}
         if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err("Parámetros inválidos".into())}
         let template=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/apply-template",json!({"messages":m}))=>r?};
         let prompt=template["prompt"].as_str().ok_or("Plantilla no disponible")?;

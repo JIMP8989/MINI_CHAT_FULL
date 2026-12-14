@@ -4,6 +4,7 @@ mod storage;
 mod gguf;
 mod resources;
 mod process;
+mod listener;
 mod runtime_integrity;
 mod instance;
 mod operations;

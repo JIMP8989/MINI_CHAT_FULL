@@ -9,7 +9,7 @@ mod win {
  use windows_sys::Win32::{
   Foundation::{HANDLE,WAIT_OBJECT_0,WAIT_TIMEOUT},
   System::{JobObjects::{CreateJobObjectW,SetInformationJobObject,QueryInformationJobObject,TerminateJobObject,JobObjectExtendedLimitInformation,JobObjectBasicAccountingInformation,JOBOBJECT_EXTENDED_LIMIT_INFORMATION,JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE},
-  Threading::{CreateProcessW,InitializeProcThreadAttributeList,UpdateProcThreadAttribute,DeleteProcThreadAttributeList,WaitForSingleObject,STARTUPINFOEXW,PROCESS_INFORMATION,LPPROC_THREAD_ATTRIBUTE_LIST,PROC_THREAD_ATTRIBUTE_JOB_LIST,CREATE_NO_WINDOW,CREATE_UNICODE_ENVIRONMENT,EXTENDED_STARTUPINFO_PRESENT}}
+  Threading::{CreateProcessW,GetProcessId,InitializeProcThreadAttributeList,UpdateProcThreadAttribute,DeleteProcThreadAttributeList,WaitForSingleObject,STARTUPINFOEXW,PROCESS_INFORMATION,LPPROC_THREAD_ATTRIBUTE_LIST,PROC_THREAD_ATTRIBUTE_JOB_LIST,CREATE_NO_WINDOW,CREATE_UNICODE_ENVIRONMENT,EXTENDED_STARTUPINFO_PRESENT}}
  };
  fn last()->String{std::io::Error::last_os_error().to_string()}
  fn raw(h:&OwnedHandle)->HANDLE{h.as_raw_handle()}
@@ -76,6 +76,7 @@ mod win {
    let _thread=unsafe{OwnedHandle::from_raw_handle(pi.hThread)};
    Ok(Self{job,process})
   }
+  pub fn owns_listener(&self,port:u16)->R<bool>{if self.exited()?{return Err("Motor ya terminó".into())}let pid=unsafe{GetProcessId(raw(&self.process))};if pid==0{return Err(last())}crate::listener::owns(port,pid)}
   pub fn exited(&self)->R<bool>{match unsafe{WaitForSingleObject(raw(&self.process),0)}{WAIT_OBJECT_0=>Ok(true),WAIT_TIMEOUT=>Ok(false),_=>Err(last())}}
   fn active(&self)->R<u32>{
    let mut a:JOBOBJECT_BASIC_ACCOUNTING_INFORMATION=unsafe{zeroed()};
@@ -115,6 +116,7 @@ pub struct ManagedChild;
 #[cfg(not(windows))]
 impl ManagedChild{
  pub fn spawn(_: &Path,_:&Path,_:&[String],_:&str)->R<Self>{Err("Motor local soportado únicamente en Windows".into())}
+ pub fn owns_listener(&self,_:u16)->R<bool>{Ok(false)}
  pub fn exited(&self)->R<bool>{Ok(true)}
  pub async fn stop(&self)->R<()>{Ok(())}
 }
