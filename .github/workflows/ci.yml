@@ -105,3 +105,13 @@ jobs:
           path: ci-evidence/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Desktop E2E smoke on disposable runner
+        if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
+        shell: pwsh
+        run: |
+          cargo install tauri-driver --version 2.2.0 --locked
+          if ($LASTEXITCODE -ne 0) { throw 'tauri-driver installation failed' }
+          $driver=(Get-Command tauri-driver.exe -CommandType Application -ErrorAction Stop).Source
+          $native=(Get-Command msedgedriver.exe -CommandType Application -ErrorAction Stop).Source
+          ./scripts/run_e2e.ps1 -Exe src-tauri/target/release/mini-chat-full.exe -Driver $driver -NativeDriver $native -IsolatedLab
