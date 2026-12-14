@@ -1,0 +1,16 @@
+{
+  "candidate": "C:/MCF-LAB-INPUTS/current-gpu-candidate.zip",
+  "candidate_sha256": "REPLACE_WITH_INDEPENDENT_SHA256",
+  "previous": "C:/MCF-LAB-INPUTS/previous-candidate.zip",
+  "previous_sha256": "REPLACE_WITH_INDEPENDENT_SHA256",
+  "model": "C:/MCF-LAB-INPUTS/models/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "model_b": "C:/MCF-LAB-INPUTS/models/qwen2.5-0.5b-instruct-q4_0.gguf",
+  "model_b_sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+  "driver": "C:/MCF-LAB-INPUTS/drivers/tauri-driver.exe",
+  "driver_sha256": "REPLACE_WITH_INDEPENDENT_SHA256",
+  "native_driver": "C:/MCF-LAB-INPUTS/drivers/msedgedriver.exe",
+  "native_driver_sha256": "REPLACE_WITH_INDEPENDENT_SHA256",
+  "sbom": "C:/MCF-LAB-INPUTS/sbom.cdx.json",
+  "sbom_sha256": "REPLACE_WITH_INDEPENDENT_SHA256"
+}

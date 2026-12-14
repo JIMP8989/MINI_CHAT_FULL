@@ -150,3 +150,7 @@ Revisión `465257f0291dcebe8cf42ebad878139c9fa21fb90723d90c54a73efb56a4b050`, ca
 ### MCF-UX-E2E-SIM — recuperación de guardado
 
 `tests/test_ux_simulation.cjs` (27 escenarios de DOM/IPC simulados) enlaza el mandato de prevención de pérdida, control del usuario, estados fieles, modelos, reflow lógico y operaciones conversacionales con el código real. Dos defectos detectados en la baseline `e57094533621` fueron corregidos: bloqueo/reintento o borrador recuperable cuando la escritura inicial no se confirma; presentación Markdown aunque la persistencia terminal no se confirme. El harness no reemplaza pruebas físicas ni nativas. 61 JS + 23 Python focalizadas PASS en local; requisitos de aceptación y nueva CI separados.
+
+
+## MCF-CLOSE-003 — physical campaign automation
+Implementation increment only, not evidence of physical execution. Nine named entry points in scripts/certification and tools/certification, with shared evidence contract, pinned model/candidate identities, strict phase policy and no network modification. See [CERTIFICATION_PHYSICAL.md](CERTIFICATION_PHYSICAL.md). G0–G7 remain open for independent exact-candidate acceptance. AC01–AC14/weighted maturity unchanged until new evidence is accepted. Python unit tests exercise malformed, missing, inconsistent and tampered receipts, context and structural SQLite comparison; Windows CI parses PowerShell recursively and runs certification Plan/CI in NOT_RUN physical scope. Physical CUDA, runtime memory, crash/orphan, offline, rollback and owner acceptance remain to be executed on isolated HP OMEN.

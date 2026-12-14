@@ -38,12 +38,17 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          foreach ($script in Get-ChildItem -LiteralPath scripts -Filter *.ps1 -File) {
+          foreach ($script in Get-ChildItem -LiteralPath scripts -Filter *.ps1 -File -Recurse) {
             $tokens = $null; $parseErrors = $null
             $null = [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$parseErrors)
             if ($parseErrors.Count -gt 0) { throw "PowerShell syntax: $($script.Name): $($parseErrors[0].Message)" }
             Write-Host "Parsed $($script.Name)"
           }
+      - name: Certification plan (no physical claims)
+        shell: pwsh
+        run: |
+          & pwsh -NoProfile -File scripts/certification/MCF_BACKEND_MASTER.ps1 -Profile CI
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Python and SDLC
         run: |
           python -m unittest discover -s tests -v
@@ -252,3 +257,4 @@ jobs:
           path: ci-evidence/desktop-*.png
           if-no-files-found: warn
           retention-days: 7
+

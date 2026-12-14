@@ -1,0 +1,57 @@
+# MCF-CLOSE-003 — physical certification campaign
+Status: implementation and laboratory tests; **not physically certified**. No accepted gate is created by these files. Only the owner can accept G7; local JSON hashes are consistency checks, not signatures or independent attestations.
+
+## Architecture and preparation
+Single portable Tauri/Rust application, real llama.cpp b13171 (SHA fixed by config/runtime.lock.json), SQLite and existing external WebDriver. Python 3.11 standard library, PowerShell; no new runtime dependencies or permanent runners. No downloading, installing prerequisites, changing Windows networking, touching real conversations or enabling elevated permissions in the campaign. Do not run under a normal account, even with a separate WebView2 folder.
+
+1. On a **new disposable Windows local user** named MCF-LAB-..., verify clean main and the exact target hardware. Application-local data folder for io.nexusagent.minichat must not exist. Use only synthetic fixtures. Keep any existing personal database untouched. No account creation is automated.
+2. Prepare reviewed sources, tools and dependencies separately (only with owner's authorization); CUDA Toolkit 12.x + compatible MSVC, CMake, Git, Python 3.11+, Rust and cache, preinstalled WebView2 and matching Microsoft-signed EdgeDriver, trusted tauri-driver, pinned cargo-deny 0.22.3/cargo-cyclonedx 0.5.10 and locally cached advisory DB. Check versions and externally obtained SHA-256. A portable ZIP is not an NSIS installer; fresh OS provisioning without WebView2 remains a separate qualification. No automatic model acquisition.
+3. Use the **existing** runtime lock and compile as follows from repository root:
+   ```powershell
+   pwsh -NoProfile -File scripts/certification/01_BUILD_CUDA_PASCAL.ps1 -Compile
+   ```
+   This delegates to build_engine.ps1 with the exact revision and profile gpu, retaining 61-real and two jobs. It does not stage or certify. Inspect the compiled outputs, review runtime inventory/provenance and DLL dependencies independently, and stage them through tools/stage_runtime.py (requires independent reviewed reference and NEW runtime/gpu destination). Retain core/upstream and core/build-gpu-* for later exact byte checks. Obtain the official pinned CPU runtime with the existing acquisition/staging policy; no self-generated reference is considered independent trust. Use scripts/build_windows.ps1 -IncludeGpu -OutputZip with an explicit new ZIP path, build from clean main and retain its independent SHA. Maintain a verified prior compatible portable ZIP with a different revision/SHA, not another active installation. The new campaign stages both into the unique LAB; it never activates a real product version.
+4. Copy config/certification.request.example.json outside the repo. Fill every path and expected SHA with verified values, using the two pinned authentic Qwen model variants in the same LAB folder. Supply the **same source revision** Rust CycloneDX SBOM and independently obtained hash (e.g., exact CI audit artifact). Paths in the example are placeholders, not downloads. Keep all evidence and input paths under the control of the disposable LAB account.
+5. For full offline operation, arrange physical disconnection **manually and with authorization** before the campaign (or before standalone offline phase). Keep loopback available. The network check is conservative: any Up adapter (including virtual/hidden) or default route blocks the offline phase. No network adapters, firewall, or system settings are changed by the scripts. No external test requests are made to prove isolation. Sampled topology cannot prove that no external access was ever attempted.
+
+## One orchestrator
+Read-only plan (works without physical inputs):
+```powershell
+pwsh -NoProfile -File scripts/certification/MCF_BACKEND_MASTER.ps1 -Profile Plan
+```
+Run all phases with an explicit request:
+```powershell
+pwsh -NoProfile -File scripts/certification/MCF_BACKEND_MASTER.ps1 -Profile PhysicalFull -Request 'C:\MCF-LAB-INPUTS\request.json' -EvidenceRoot 'C:\MCF-LAB-EVIDENCE\RUN-001'
+```
+Parent of evidence root must exist; run directory must be **new and outside repository**. No overwrite; no reused PASS from a prior run. Same clean main, same Windows user SID hash, candidate hash and request binding throughout. PhysicalCPU performs CPU work but cannot certify G3; CI/Plan report physical NOT_RUN, not PASS.
+For phased execution, call 00_PREFLIGHT.ps1 with -Request, -Profile and -EvidenceRoot, then 01_BUILD_CUDA_PASCAL.ps1 with -EvidenceRoot (static validation), 03_CALIBRATE_MEMORY.py and 02_BENCHMARK_CPU_GPU.py with --out, 04_TEST_RECOVERY.ps1, 05_TEST_OFFLINE.ps1, 06_TEST_ROLLBACK.ps1 with -EvidenceRoot. Run `python tools/certification/campaign.py --phase quality --out <new-run-dir>`, then `python tools/certification/07_CERTIFY_CANDIDATE.py --out <run-dir>`. Execute only during that run under the same LAB user. A failed receipt is immutable; rectify the cause and start a **new** run/account rather than lab data deletion or edits to receipts.
+
+| Phase | Concrete evidence | Acceptance scope |
+|---|---|---|
+| preflight | exact source/ZIPs/model hashes, CPU/AVX2, Windows x64, RAM/commit, disk, WebView2, observed SM61 VRAM, new LAB extraction | eligibility, not G0 |
+| build_cuda | canonical clean upstream; build cache; actual server/backend hashes + inspect_pascal SM61 ELF | static only |
+| calibrate | conservative positive offload candidates, repeated resource observations through actual near-limit 8192 single-slot probe; sampled reserves | physical fit of explicit fixture/profile only |
+| benchmark | three complete CPU and chosen GPU repetitions, authentic usage, TTFT, E2E tok/s and optional server decode rate, same input/output budgets | slower GPU is not CPU fallback; compare measured rate |
+| recovery | existing native desktop E2E, A/B/A, cancellation, backup and restart digests; clean and deliberate owned-parent termination with exact process handles, post-crash restart | only staged LAB processes |
+| offline | independently verified new extraction during observed network isolation, real CPU and calibrated GPU desktop generation | existing WebView2; not fresh Windows provisioning or packet capture |
+| rollback | independently verified distinct prior archive, intentional SHA mismatch on new copy, prior version real inference, SQLite online backup + integrity/foreign keys + structural original history comparison | side-by-side rollback, not production activation |
+| quality | local cargo build --release --locked --offline, exact candidate exe hash, offline cargo-deny, supplied SBOM component comparison with fresh pinned generator, SHA | Rust dependency inventory plus separate native ZIP manifest; no publisher attestation |
+
+Resource probes record system/adapter totals, not process-exclusive consumption. WDDM shared usage is all-adapter before/after diagnostic when available; unknown is null, not zero. Device utilization plus llama.cpp offload logs are corroborating observations, not process-exclusive GPU accounting. Full thermal soak, GPU-specific process attribution, sustained shared memory sampling, fresh-OS offline prerequisites and performance tuning across additional models are outside these bounded probes. No arbitrary temperature target or inferred optimum. The two pinned small models are LAB fixtures, not a product default.
+
+## Evidence and exit codes
+Every phase receipt has schema/version, shared run_id, git_head, branch, profile, runtime_revision, candidate/model/request hashes, LAB account binding, UTC time, required check IDs, status and artifact SHA inventory. PASS is scoped to a phase; missing, duplicate, invalid, blocked, skipped or changed evidence cannot yield a successful full review. Logs and screenshots contain synthetic content only; paths may reveal local usernames, so inspect before sharing. Keep the directory intact. The final certifier rechecks hashes, required check sets and domain evidence, rejects incomplete runs, and never reports commercial GO. Exit 0 = Plan/CI or individual scoped phase successful. 70 = incomplete/blocked/failed physical evidence. 80 = full technical evidence coherent, ready for independent review, owner still pending. Invalid arguments return 2. An interrupted run lacks complete receipts and remains NO_GO.
+ 
+Quality is deliberately conservative: missing offline advisory cache, unavailable tools or binary mismatch blocks it; no bypass. Exact CI audit and release governance still require independent review. A local user can rewrite all local evidence; this design prevents common accidental false passes, not intentional forgery by someone controlling the machine.
+
+## Primary engineering references
+- NVIDIA Pascal offline compilation: https://developer.nvidia.com/blog/navigating-gpu-architecture-support-a-guide-for-nvidia-cuda-developers
+- CMake CUDA_ARCHITECTURES: https://cmake.org/cmake/help/latest/prop_tgt/CUDA_ARCHITECTURES.html
+- CUDA binary utilities: https://docs.nvidia.com/cuda/archive/12.9.0/cuda-binary-utilities/index.html
+- Microsoft AVX2 detection: https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-isprocessorfeaturepresent
+- Windows commit/RAM: https://learn.microsoft.com/windows/win32/api/psapi/ns-psapi-performance_information
+- Job Objects: https://learn.microsoft.com/windows/win32/procthread/job-objects
+- Microsoft WebView2 deployment: https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution
+- SQLite backup: https://sqlite.org/backup.html
+- cargo-deny advisory freshness: https://embarkstudios.github.io/cargo-deny/checks/advisories/cfg.html
+- Native WebDriver: https://v2.tauri.app/develop/tests/webdriver/
