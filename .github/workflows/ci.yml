@@ -59,7 +59,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --check frontend/conversation.js
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node --test tests/test_stream.cjs tests/test_renderer.cjs tests/test_conversation.cjs
+          node --test tests/test_stream.cjs tests/test_renderer.cjs tests/test_conversation.cjs tests/test_ux_simulation.cjs
       - name: Rust toolchain
         run: rustup default 1.100.1
       - name: Rust tests
