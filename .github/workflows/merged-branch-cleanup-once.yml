@@ -6,7 +6,8 @@ on:
 permissions: {}
 jobs:
   cleanup:
-    if: github.repository == 'JIMP8989/MINI_CHAT_FULL' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'chore: enforce single main and clean fully integrated branch references'
+    if: >-
+      github.repository == 'JIMP8989/MINI_CHAT_FULL' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Run verified one-time cleanup of merged branches'
     runs-on: windows-latest
     timeout-minutes: 5
     permissions:
@@ -38,7 +39,7 @@ jobs:
           $main = git rev-parse FETCH_HEAD
           if ($LASTEXITCODE -ne 0 -or $main -ne $sha) { throw 'main advanced; no deletion' }
           $parent = git rev-parse "$sha^"
-          if ($LASTEXITCODE -ne 0 -or $parent -ne 'fff0a866a02e8fe3081c54b91e6498590545a61388ebd00831d7b4951ab2ed36') { throw 'Unexpected consolidation parent' }
+          if ($LASTEXITCODE -ne 0 -or $parent -ne '3aa8f66b9d6d41a2e9d06a6d3bb630a5bb516624fc284ae91012ed5503781152') { throw 'Unexpected consolidation parent' }
           $pushArgs = @('push', '--atomic')
           $deleteRefs = @()
           foreach ($name in $expected.Keys) {
