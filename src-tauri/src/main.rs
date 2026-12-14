@@ -122,6 +122,10 @@ async fn estimate_memory(folder:String,path:String,context:u32)->Result<memory_p
  tokio::task::spawn_blocking(move||{let model=engine::selected(&folder,&path)?;memory_planner::estimate(&model,context)}).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
+async fn estimate_hybrid_memory(folder:String,path:String,profile:Profile)->Result<memory_planner::HybridEstimate,String>{
+ tokio::task::spawn_blocking(move||{let model=engine::selected(&folder,&path)?;memory_planner::estimate_hybrid(&model,&profile)}).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
 async fn list_backups(state:State<'_,App>)->Result<Vec<String>,String>{
     let db=state.db.clone();
     tokio::task::spawn_blocking(move||storage::backup_names(&db)).await.map_err(|e|e.to_string())?
@@ -156,6 +160,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,export_chat_json,import_chat_json])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json])
     .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");
 }

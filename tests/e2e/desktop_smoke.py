@@ -521,6 +521,28 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 })().catch(()=>done({rejected:false}));
             ""","args":[str(missing),str(model)]})
             check("invalid_selection_preserves_model",rejected=={"rejected":True,"sha":model_sha})
+            # Synthetic metadata-only GGUF in a separate disposable directory:
+            # enough for the old metadata admission, but no tensor directory.
+            import struct
+            with tempfile.TemporaryDirectory(prefix="mcf-invalid-tensor-") as temp:
+                invalid=pathlib.Path(temp)/"truncated.gguf"
+                def ggstr(value):
+                    raw=value.encode("utf-8");return struct.pack("<Q",len(raw))+raw
+                raw=b"GGUF"+struct.pack("<IQQ",3,1,2)+ggstr("general.architecture")
+                raw+=struct.pack("<I",8)+ggstr("llama")+ggstr("llama.context_length")+struct.pack("<II",4,8192)
+                invalid.write_bytes(raw)
+                malformed=call("POST","/execute/async",{"script":"""
+                    const folder=arguments[0],path=arguments[1],done=arguments[arguments.length-1];
+                    const invoke=window.__TAURI__.core.invoke;
+                    (async()=>{
+                      let rejected=false;
+                      try{await invoke('load_model',{operationId:crypto.randomUUID(),folder,path,
+                        profile:{context:8192,gpu:false,layers:0,quant_kv:false}});}catch(_){rejected=true;}
+                      const m=await invoke('current_model');
+                      done({rejected,sha:m?.sha256||null});
+                    })().catch(()=>done({rejected:false}));
+                ""","args":[str(invalid.parent),str(invalid)]})
+                check("malformed_tensor_preserves_model",malformed=={"rejected":True,"sha":model_sha})
             fill("#folder",model.parent);click("#scan")
             wait_for(lambda:enabled("#scan"),"catalog rescanned",30)
             call("POST","/execute/sync",{"script":"const e=document.querySelector('#models');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}));","args":[matches[0]]})

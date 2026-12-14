@@ -1,6 +1,6 @@
-//! Informational dense-attention CPU/F16 estimate; never an admission certificate.
-//! Do not extrapolate hybrid, recurrent, MoE or unspecified geometry.
-use crate::engine::Model;
+//! Informational dense-attention F16 planning; never an admission certificate.
+//! No extrapolation to recurrent, MoE, unspecified geometry or quantized KV.
+use crate::engine::{Model,Profile};
 use serde::Serialize;
 #[derive(Serialize,Debug)]
 pub struct Estimate{pub weights_bytes:u64,pub kv_bytes:u64,pub allowance_bytes:u64,pub estimate_bytes:u64,pub available_ram_bytes:u64,pub available_commit_bytes:u64,pub fits_estimate:bool}
@@ -25,8 +25,61 @@ pub fn estimate(m:&Model,context:u32)->Result<Estimate,String>{
  let mem=crate::resources::capture()?;
  calculate(m.bytes,context,layers,kv,m.key_length.unwrap_or(default),m.value_length.unwrap_or(default),mem.physical_available_bytes,mem.commit_available_bytes)
 }
+#[derive(Serialize,Debug)]
+pub struct HybridEstimate{
+ pub host_estimate_bytes:u64,pub gpu_weight_budget_bytes:u64,pub gpu_kv_bytes:u64,pub gpu_allowance_bytes:u64,
+ pub gpu_estimate_bytes:u64,pub repeating_gpu_layers:u64,pub available_ram_bytes:u64,pub available_commit_bytes:u64,
+ pub available_vram_bytes:u64,pub gpu_name:String,pub fits_estimate:bool
+}
+/// Pinned b13171 assigns the output layer at n_layer_all, then the last N-1 repeating layers.
+/// The complete non-block payload is allowed on GPU conservatively; host keeps the full CPU estimate.
+/// Weight bytes are encoded sizes rather than measured device allocations.
+fn hybrid_calculate(base:Estimate,layers:u64,requested:u32,blocks:&[(u32,u64)],other:u64,payload:u64,gpu_name:String,vram:u64)->Result<HybridEstimate,String>{
+ if layers==0||layers>512||requested==0||u64::from(requested)>layers+1||blocks.len()!=layers as usize{
+  return Err("Geometría de offload no incluida en la estimación".into())
+ }
+ let mut sum=other;
+ for (i,(index,bytes)) in blocks.iter().enumerate(){
+  if *index!=i as u32||*bytes==0{return Err("Inventario de bloques no verificado".into())}
+  sum=sum.checked_add(*bytes).ok_or("Overflow de pesos")?;
+ }
+ if sum!=payload||payload>base.weights_bytes||base.kv_bytes%layers!=0{return Err("Inventario de pesos/KV inconsistente".into())}
+ let repeating=u64::from(requested).saturating_sub(1).min(layers);
+ let weights=blocks.iter().skip((layers-repeating) as usize).try_fold(other,|a,(_,bytes)|a.checked_add(*bytes)).ok_or("Overflow de pesos GPU")?;
+ let kv=(base.kv_bytes/layers).checked_mul(repeating).ok_or("Overflow KV GPU")?;
+ let allowance=512*1024*1024u64;
+ let estimate=weights.checked_add(kv).and_then(|n|n.checked_add(allowance)).ok_or("Overflow memoria GPU")?;
+ Ok(HybridEstimate{host_estimate_bytes:base.estimate_bytes,gpu_weight_budget_bytes:weights,gpu_kv_bytes:kv,
+  gpu_allowance_bytes:allowance,gpu_estimate_bytes:estimate,repeating_gpu_layers:repeating,available_ram_bytes:base.available_ram_bytes,
+  available_commit_bytes:base.available_commit_bytes,available_vram_bytes:vram,gpu_name,fits_estimate:base.fits_estimate&&estimate<=vram})
+}
+pub fn estimate_hybrid(m:&Model,p:&Profile)->Result<HybridEstimate,String>{
+ p.validate()?;
+ if !p.gpu||p.quant_kv{return Err("Estimación híbrida sólo para GPU con KV F16; KV cuantizado requiere medición".into())}
+ if m.tensor_layout_status.as_deref()!=Some("supported_layout_checked"){return Err("Layout tensorial completo no verificado".into())}
+ let base=estimate(m,p.context)?;
+ let layers=m.block_count.ok_or("Capas desconocidas")?;
+ let payload=m.stored_tensor_bytes.ok_or("Pesos almacenados no verificados")?;
+ let other=m.stored_nonblock_bytes.ok_or("Pesos fuera de bloque desconocidos")?;
+ let mut devices=crate::gpu_probe::capture()?;
+ if devices.len()!=1{return Err("Estimación GPU requiere una única NVIDIA observada".into())}
+ let gpu=devices.pop().ok_or("VRAM no observada")?;
+ hybrid_calculate(base,layers,p.layers,&m.stored_block_bytes,other,payload,gpu.name,gpu.free_bytes)
+}
 #[cfg(test)]mod tests{
  use super::*;
+ #[test]fn hybrid_uses_explicit_blocks_and_separate_observations(){
+  let base=calculate(2<<30,8192,2,8,128,128,16<<30,16<<30).unwrap();
+  let expected_kv=base.kv_bytes/2;
+  let h=hybrid_calculate(base,2,2,&[(0,1<<29),(1,1<<29)],1<<29,3<<29,"GPU LAB".into(),4<<30).unwrap();
+  assert_eq!(h.repeating_gpu_layers,1);assert_eq!(h.gpu_weight_budget_bytes,1<<30);assert_eq!(h.gpu_kv_bytes,expected_kv);assert!(h.fits_estimate);
+ }
+ #[test]fn hybrid_refuses_missing_geometry_and_low_vram(){
+  let base=||calculate(2<<30,8192,2,8,128,128,16<<30,16<<30).unwrap();
+  assert!(hybrid_calculate(base(),2,2,&[(0,1<<29)],1<<29,1<<30,"GPU".into(),4<<30).is_err());
+  let h=hybrid_calculate(base(),2,2,&[(0,1<<29),(1,1<<29)],1<<29,3<<29,"GPU".into(),1<<29).unwrap();
+  assert!(!h.fits_estimate);assert_eq!(h.repeating_gpu_layers,1);
+ }
  #[test]fn gqa(){let e=calculate(1<<30,8192,32,8,128,128,16<<30,16<<30).unwrap();assert_eq!(e.kv_bytes,1<<30);assert!(e.fits_estimate);}
  #[test]fn granite_dense_8k_estimate(){let e=calculate(2_244_011_552,8192,40,8,64,64,16<<30,16<<30).unwrap();assert_eq!(e.kv_bytes,671_088_640);assert!(e.fits_estimate);}
  #[test]fn commit_is_separate(){assert!(!calculate(1<<30,8192,32,8,128,128,16<<30,1<<30).unwrap().fits_estimate);}

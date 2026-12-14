@@ -282,7 +282,7 @@ mod tests{
  impl Fixture{fn new()->Self{let d=std::env::temp_dir().join(format!("mini-db-{}",uuid::Uuid::new_v4()));std::fs::create_dir(&d).unwrap();Self(d)} fn db(&self)->std::path::PathBuf{self.0.join("history.sqlite3")}}
  impl Drop for Fixture{fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
  fn chat(id:&str,turns:&[(&str,&str)])->Chat{Chat{id:id.into(),title:"Hola".into(),messages:turns.iter().map(|(r,c)|Message{role:(*r).into(),content:(*c).into()}).collect()}}
- fn catalog_model(p:&Path)->Model{Model{path:p.join("demo.gguf").to_str().unwrap().into(),name:"demo.gguf".into(),bytes:100,architecture:Some("llama".into()),declared_license:None,native_context:Some(8192),file_type:Some(15),metadata_status:"inspected".into(),block_count:Some(2),embedding_length:Some(128),attention_heads:Some(2),kv_heads:Some(1),key_length:None,value_length:None}}
+ fn catalog_model(p:&Path)->Model{Model{path:p.join("demo.gguf").to_str().unwrap().into(),name:"demo.gguf".into(),bytes:100,architecture:Some("llama".into()),declared_license:None,native_context:Some(8192),file_type:Some(15),metadata_status:"inspected".into(),block_count:Some(2),embedding_length:Some(128),attention_heads:Some(2),kv_heads:Some(1),key_length:None,value_length:None,tensor_layout_status:None,stored_tensor_bytes:None,stored_block_bytes:Vec::new(),stored_nonblock_bytes:None}}
  #[test]fn persistent_catalog_reuses_reference_preserves_history(){
   let f=Fixture::new();let p=f.db();init(&p).unwrap();
   let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","original")])).unwrap();

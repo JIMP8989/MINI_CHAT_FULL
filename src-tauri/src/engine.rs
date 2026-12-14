@@ -22,18 +22,34 @@ async fn bounded_json(response:reqwest::Response)->R<Value>{
     serde_json::from_slice(&body).map_err(err)
 }
 #[derive(Clone,Serialize,Deserialize)]
-pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub declared_license:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
-fn model(p:&Path)->R<Model>{
+pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub declared_license:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>,#[serde(default)]pub tensor_layout_status:Option<String>,#[serde(default)]pub stored_tensor_bytes:Option<u64>,#[serde(default)]pub stored_block_bytes:Vec<(u32,u64)>,#[serde(default)]pub stored_nonblock_bytes:Option<u64>}
+fn model_file(p:&Path)->R<fs::Metadata>{
     if !p.extension().and_then(|x|x.to_str()).is_some_and(|x|x.eq_ignore_ascii_case("gguf")) {return Err("Se exige GGUF".into())}
     let m=fs::symlink_metadata(p).map_err(err)?;
     if !m.is_file() || m.file_type().is_symlink() || m.len()<24 {return Err("GGUF inválido".into())}
-    let mut head=[0u8;8]; fs::File::open(p).and_then(|mut f|f.read_exact(&mut head)).map_err(err)?;
+    #[cfg(windows)]{use std::os::windows::fs::MetadataExt;if m.file_attributes()&0x400!=0{return Err("GGUF debe ser un archivo regular".into())}}
+    Ok(m)
+}
+fn model(p:&Path,selected:bool)->R<Model>{
+    let m=model_file(p)?;
+    let mut head=[0u8;8];fs::File::open(p).and_then(|mut f|f.read_exact(&mut head)).map_err(err)?;
     if &head[..4]!=b"GGUF" || ![2,3].contains(&u32::from_le_bytes(head[4..8].try_into().unwrap())) {return Err("Cabecera GGUF no admitida".into())}
-    let (meta, metadata_status)=match crate::gguf::inspect(p) {
-        Ok(x)=>(x,"inspected".to_string()),
-        Err(error)=>(crate::gguf::Metadata::default(),error)
+    let (meta,metadata_status,layout)=if selected {
+        let (meta,layout)=crate::gguf::inspect_selected(p)?;
+        (meta,"inspected".to_string(),Some(layout))
+    } else {
+        match crate::gguf::inspect(p){Ok(x)=>(x,"inspected".to_string(),None),Err(error)=>(crate::gguf::Metadata::default(),error,None)}
     };
-    Ok(Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len(),architecture:meta.architecture,declared_license:meta.declared_license,native_context:meta.native_context,file_type:meta.file_type,metadata_status,block_count:meta.block_count,embedding_length:meta.embedding_length,attention_heads:meta.attention_heads,kv_heads:meta.kv_heads,key_length:meta.key_length,value_length:meta.value_length})
+    let mut result=Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len(),architecture:meta.architecture,declared_license:meta.declared_license,native_context:meta.native_context,file_type:meta.file_type,metadata_status,block_count:meta.block_count,embedding_length:meta.embedding_length,attention_heads:meta.attention_heads,kv_heads:meta.kv_heads,key_length:meta.key_length,value_length:meta.value_length,tensor_layout_status:None,stored_tensor_bytes:None,stored_block_bytes:Vec::new(),stored_nonblock_bytes:None};
+    if let Some(layout)=layout{
+        result.tensor_layout_status=Some(if layout.complete{"supported_layout_checked"}else{"directory_checked_partial_types"}.into());
+        if layout.complete{
+            result.stored_tensor_bytes=Some(layout.stored_tensor_bytes);
+            result.stored_block_bytes=layout.block_bytes;
+            result.stored_nonblock_bytes=Some(layout.nonblock_bytes);
+        }
+    }
+    Ok(result)
 }
 pub fn scan(folder:&str)->R<Vec<Model>>{
     let root=fs::canonicalize(folder).map_err(err)?;
@@ -41,17 +57,17 @@ pub fn scan(folder:&str)->R<Vec<Model>>{
     let mut out=Vec::new();
     for item in fs::read_dir(root).map_err(err)?.take(4096) {
         let p=item.map_err(err)?.path();
-        if let Ok(m)=model(&p){out.push(m)}
+        if let Ok(m)=model(&p,false){out.push(m)}
     }
     out.sort_by(|a,b|a.name.cmp(&b.name)); Ok(out)
 }
 pub fn selected(folder:&str,path:&str)->R<Model>{
     let root=fs::canonicalize(folder).map_err(err)?;
     let original=Path::new(path);
-    model(original)?;
+    model_file(original)?;
     let p=fs::canonicalize(original).map_err(err)?;
     if p.parent()!=Some(root.as_path()){return Err("Modelo fuera de carpeta".into())}
-    model(&p)
+    model(&p,true)
 }
 /// Fingerprint the explicitly selected local file; never hash all catalog entries.
 /// This records observed bytes, not publisher authenticity or an immutable file lock.
