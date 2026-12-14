@@ -109,6 +109,11 @@
 | `tools/install_candidate.py` | Python | staging no destructivo |
 | `scripts/install_candidate.ps1` | PowerShell | entrada explícita de staging |
 
+| `AGENTS.md` | Markdown | reglas de ingeniería |
+| `docs/DIRECTOR_MASTER_PROMPT.md` | Markdown | mandato director |
+| `docs/HANDOFF_MAIN.md` | Markdown | evidencia y backlog |
+| `.github/pull_request_template.md` | Markdown | plantilla de revisión |
+
 ## Layout operativo objetivo
 ```text
 dist/mini-chat-full.exe

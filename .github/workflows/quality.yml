@@ -2,8 +2,9 @@ name: Dependency and license audit
 on:
   workflow_dispatch:
   push:
-    branches: [implementation/mini-chat-rc01]
-    paths: ['src-tauri/Cargo.lock','src-tauri/Cargo.toml','deny.toml','.github/workflows/quality.yml']
+    branches: [main, implementation/mini-chat-rc01]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:

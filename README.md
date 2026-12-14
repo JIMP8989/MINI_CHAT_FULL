@@ -35,3 +35,6 @@ RC05 CI completo PASS, 70 casos activos. Runtime CPU candidato fijado en config/
 
 ## RC07
 Cargo.lock auténtico versionado y obligatorio. RC06 91 pruebas activas PASS y adquisición/CLI CPU auténtico PASS; empaquetado falló por tipo de archivo. RC07 preserva inventario revisado y añade auditoría dependencias/SBOM y E2E opcional con GGUF explícito. Ver docs/RC07_ENGINEERING.md. No producto comercial certificado.
+
+## Línea canónica de desarrollo: main
+RC07 consolidado por orden del propietario. **NO-GO comercial**: consulte [Handoff](docs/HANDOFF_MAIN.md), [dirección del proyecto](docs/DIRECTOR_MASTER_PROMPT.md) y [reglas de ingeniería](AGENTS.md). Último RC07 previo a consolidación: 98 tests activos PASS; paquete CPU auténtico PASS; WebDriver FAIL y auditoría dependencias FAIL. No usar datos reales hasta resolver el advisory SQLite y verificar revisión corregida.

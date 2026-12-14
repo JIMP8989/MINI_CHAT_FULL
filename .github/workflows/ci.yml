@@ -84,20 +84,20 @@ jobs:
           retention-days: 7
 
       - name: Acquire and attest pinned CPU runtime
-        if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/implementation/mini-chat-rc01')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           ./scripts/acquire_runtime.ps1 -OutputDirectory runtime-receipt
       - name: Authentic CPU CLI smoke
-        if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/implementation/mini-chat-rc01')
         shell: pwsh
         run: |
           python tools/smoke_runtime.py runtime-receipt/runtime/cpu | Tee-Object -FilePath ci-evidence/runtime-cli.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package CPU candidate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/implementation/mini-chat-rc01')
         shell: pwsh
         run: |
           Get-Content runtime-receipt/runtime/trusted/cpu.json -Raw
@@ -108,7 +108,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item runtime-receipt/attestation.json ci-evidence/runtime-attestation.json
       - name: Upload CPU candidate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/implementation/mini-chat-rc01')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mini-chat-cpu-candidate
@@ -117,7 +117,7 @@ jobs:
           retention-days: 7
 
       - name: Desktop E2E smoke on disposable runner
-        if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/implementation/mini-chat-rc01')
         shell: pwsh
         run: |
           cargo install tauri-driver --version 2.2.0 --locked
