@@ -129,3 +129,5 @@ Revisión `9f60526170b5549c86a66db7c4d9ed7a05171733c29bfb7b26b15933476b8a2f`: [c
 
 ### MCF-BE-001 — alternancia LAB A/B/A
 Se fija segunda cuantización GGUF Qwen 0.5B oficial (Q4_0) independientemente de Q4_K_M; fuente: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/commit/6dd44a1fb35d11b5d1b28902876ce3cc9e882d0e y puntero LFS https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/raw/main/qwen2.5-0.5b-instruct-q4_0.gguf. CI valida tamaño y SHA de cada variante. El desktop E2E exige identidad distinta, 8192 efectivos, generación real en B y retorno a A, ambas referencias ready y conservación de los dos historiales originales. Misma familia/arquitectura, no dos familias ni prueba física. No acredita ausencia de huérfanos, reinicio, G5 ni avance por sí solo; pendiente CI del commit exacto.
+
+Reinicio nativo CI: tras el cierre de la sesión A/B/A, una sesión WebDriver nueva ejecuta el mismo candidato sin modelos y verifica por UUID/digest los cuatro chats LAB (sin registrar su texto) y las dos referencias listadas, sin carga automática. No borra ni altera SQLite; pendiente ejecución exacta. No equivale a terminación abrupta ni rollback entre versiones.

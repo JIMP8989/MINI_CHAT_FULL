@@ -1,7 +1,8 @@
 # Run only on a disposable test account/runner, without a real model or user data.
-param([Parameter(Mandatory)][string]$Exe,[Parameter(Mandatory)][string]$Driver,[Parameter(Mandatory)][string]$NativeDriver,[switch]$IsolatedLab,[string]$Model,[string]$ModelB,[ValidateSet("cpu","gpu")][string]$Profile="cpu",[ValidateRange(0,128)][int]$Layers=0,[switch]$QuantKv,[string]$Evidence)
+param([Parameter(Mandatory)][string]$Exe,[Parameter(Mandatory)][string]$Driver,[Parameter(Mandatory)][string]$NativeDriver,[switch]$IsolatedLab,[string]$Model,[string]$ModelB,[string]$RestartFrom,[ValidateSet("cpu","gpu")][string]$Profile="cpu",[ValidateRange(0,128)][int]$Layers=0,[switch]$QuantKv,[string]$Evidence)
 $ErrorActionPreference='Stop'
 if(-not $IsolatedLab){throw 'Use an isolated LAB account or runner, not your active data directory'}
+if($RestartFrom -and ($Model -or $ModelB)){throw 'Restart verifies persistence without model loading'}
 if($ModelB -and -not $Model){throw 'Model B requires model A'}
 if($QuantKv -and ($Profile -ne 'gpu' -or -not $Model)){throw 'Quantized KV requires explicit GPU model LAB'}
 $root=Split-Path -Parent $PSScriptRoot
@@ -41,6 +42,7 @@ try {
 $argsList=@((Join-Path $root 'tests/e2e/desktop_smoke.py'),'--exe',$appPath,'--driver',$Driver,'--native-driver',$NativeDriver,'--isolated-lab')
 if($Model){$argsList+=@('--model',$Model)}
 if($ModelB){$argsList+=@('--model-b',$ModelB)}
+if($RestartFrom){$argsList+=@('--restart-from',(Resolve-Path -LiteralPath $RestartFrom).Path)}
 $argsList+=@('--profile',$Profile,'--layers',([string]$Layers))
 if($QuantKv){$argsList+='--quant-kv'}
 if($Evidence){$argsList+=@('--evidence',$Evidence)}

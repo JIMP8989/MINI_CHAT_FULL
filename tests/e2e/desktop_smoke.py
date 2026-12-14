@@ -91,6 +91,49 @@ def backup_matches_fixture(fixture, original_ids, recovered):
     return len(set(original_ids)) == 2 and set(original_ids).issubset(ids)
 
 
+def chat_digest(chat):
+    """Stable structural digest of a synthetic LAB chat; no serialized text in receipt."""
+    data = {key: chat[key] for key in ("id", "title", "messages")}
+    raw = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def restart_fixture(chats, model_shas):
+    entries = [{"id": row["id"], "sha256": chat_digest(row)} for row in chats]
+    return validate_restart_fixture({"chats": entries, "model_shas": list(model_shas)})
+
+
+def validate_restart_fixture(value):
+    if not isinstance(value, dict) or set(value) != {"chats", "model_shas"}:
+        raise ValueError("invalid LAB restart receipt")
+    rows, shas = value["chats"], value["model_shas"]
+    is_sha = lambda s: isinstance(s, str) and re.fullmatch(r"[0-9a-f]{64}", s) is not None
+    if not isinstance(rows, list) or len(rows) != 4 or not isinstance(shas, list) or len(shas) != 2 or not all(is_sha(x) for x in shas) or len(set(shas)) != 2:
+        raise ValueError("restart requires four synthetic chats and two GGUF identities")
+    ids = set()
+    for entry in rows:
+        if not isinstance(entry, dict) or set(entry) != {"id", "sha256"} or not isinstance(entry["id"], str) or not is_sha(entry["sha256"]):
+            raise ValueError("invalid LAB chat receipt")
+        chat_id = entry["id"]
+        if str(uuid.UUID(chat_id)) != chat_id or chat_id in ids:
+            raise ValueError("invalid or duplicate LAB UUID")
+        ids.add(chat_id)
+    return value
+
+
+def verify_restarted_state(call, receipt):
+    expected = validate_restart_fixture(receipt)
+    return call("POST", "/execute/async", {"script": """
+        const ids=arguments[0],done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+        (async()=>{
+          const models=await invoke('catalog_models');
+          const chats=await Promise.all(ids.map(id=>invoke('get_chat',{id})));
+          const active=await invoke('current_model');
+          done({models:models.map(m=>({sha:m.sha256,last:m.last_result})),chats,empty:active===null});
+        })().catch(error=>done({error:String(error)}));
+    """, "args": [[entry["id"] for entry in expected["chats"]]]})
+
+
 def decode_response(response, status):
     """Validate a bounded W3C response; retain diagnostics without treating errors as success."""
     raw = response.read(MAX_RESPONSE + 1)
@@ -243,9 +286,20 @@ def lab_model_pair(model, model_b):
     return model, sha, model_b, sha_b
 
 
-def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evidence=None,model_b=None):
+def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evidence=None,model_b=None,restart_from=None):
     validate_profile(model,profile,layers,quant_kv)
     model,model_sha,model_b,model_b_sha=lab_model_pair(model,model_b)
+    restart_expected=None
+    if restart_from is not None:
+        if model is not None:
+            raise ValueError("restart verification must not load a model")
+        with pathlib.Path(restart_from).open("rb") as stream:
+            raw=stream.read(MAX_RESPONSE+1)
+        if len(raw)>MAX_RESPONSE:raise ValueError("restart receipt too large")
+        previous=json.loads(raw)
+        if previous.get("status")!="PASS":raise ValueError("successful previous LAB receipt required")
+        restart_expected=validate_restart_fixture(previous["restart_fixture"])
+    restart_receipt=None
     exe,driver,native=map(lambda p:pathlib.Path(p).resolve(strict=True),(exe,driver,native))
     if exe.name.lower()!="mini-chat-full.exe" or driver.name.lower()!="tauri-driver.exe" or native.name.lower()!="msedgedriver.exe":raise ValueError("unexpected executable name")
     p,q=port(),port()
@@ -308,6 +362,15 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("stop_disabled_without_operation",not enabled("#stop"))
         check("context_minimum",call("GET",element("#context")+"/property/value")=="8192")
         check("settings_hidden_at_start",not visible("#settings"))
+        if restart_expected is not None:
+            stage="native restart: persisted synthetic chats and catalog"
+            state=verify_restarted_state(call,restart_expected)
+            check("restart_catalog_read",isinstance(state,dict) and "error" not in state)
+            check("restart_no_automatic_model_load",state.get("empty") is True)
+            check("restart_distinct_models_preserved",sorted((r["sha"],r["last"]) for r in state["models"])==sorted((sha,"ready") for sha in restart_expected["model_shas"]))
+            actual={row["id"]:chat_digest(row) for row in state["chats"]}
+            check("restart_four_chat_digests_preserved",len(state["chats"])==4 and actual=={r["id"]:r["sha256"] for r in restart_expected["chats"]})
+            return {"status":"PASS","checks":checks,"scope":"fresh native desktop session; same disposable LAB SQLite; no automatic model loading"}
         screenshot("welcome")
         click("#toggle");check("settings_visible",visible("#settings"))
         check("library_exclusive_workspace",not visible("#prompt") and not visible("#timeline"))
@@ -604,6 +667,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 ""","args":[[portable["one"]["id"],portable["two"]["id"]]]})
                 check("switch_catalog_distinct_ready",sorted((r["sha"],r["last"]) for r in pair_state.get("models",[]))==sorted([(model_sha,"ready"),(model_b_sha,"ready")]))
                 check("switch_original_histories_preserved",all(row["id"]==expected["id"] and row["title"]==fixture["title"] and row["messages"]==fixture["messages"] for row,expected in zip(pair_state.get("original",[]),[portable["one"],portable["two"]])) and len(pair_state.get("original",[]))==2)
+                restart_receipt=restart_fixture(restored,[model_sha,model_b_sha])
             click("#toggle");click("#unload")
             wait_for(lambda:"Sin modelo" in text("#active"),"unload completed",30)
             check("send_disabled_after_unload",not enabled("#send"))
@@ -652,7 +716,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check("cancel_disables_send_and_stop",not enabled("#send") and not enabled("#stop"))
             snapshot("after_cancellation")
         return {"status":"PASS","checks":checks,"model_sha256":model_sha,
-                "second_model_sha256":model_b_sha,"requested_profile":profile,"requested_gpu_layers":layers,"requested_kv":"q8_0" if quant_kv else "f16",
+                "second_model_sha256":model_b_sha,"restart_fixture":restart_receipt,"requested_profile":profile,"requested_gpu_layers":layers,"requested_kv":"q8_0" if quant_kv else "f16",
                 "measurements":measurements,
                 "scope":"desktop inference with explicitly supplied GGUF; GPU execution not independently proven" if model is not None else "native desktop smoke with disposable synthetic JSON/SQLite records, no model"}
     except Exception:
@@ -675,9 +739,9 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 diagnostics.close()
 if __name__=="__main__":
     ap=argparse.ArgumentParser();ap.add_argument("--exe",required=True);ap.add_argument("--driver",required=True);ap.add_argument("--native-driver",required=True);ap.add_argument("--isolated-lab",action="store_true",required=True)
-    ap.add_argument("--model",help="Explicit local GGUF; only in disposable LAB");ap.add_argument("--model-b",help="Second distinct explicit GGUF in same LAB folder");ap.add_argument("--profile",choices=("cpu","gpu"),default="cpu");ap.add_argument("--layers",type=int,default=0);ap.add_argument("--quant-kv",action="store_true");ap.add_argument("--evidence",type=pathlib.Path)
+    ap.add_argument("--model",help="Explicit local GGUF; only in disposable LAB");ap.add_argument("--model-b",help="Second distinct explicit GGUF in same LAB folder");ap.add_argument("--restart-from",type=pathlib.Path,help="Previous disposable A/B/A PASS JSON receipt; no model load");ap.add_argument("--profile",choices=("cpu","gpu"),default="cpu");ap.add_argument("--layers",type=int,default=0);ap.add_argument("--quant-kv",action="store_true");ap.add_argument("--evidence",type=pathlib.Path)
     a=ap.parse_args()
-    result=run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers,a.quant_kv,a.evidence,a.model_b)
+    result=run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers,a.quant_kv,a.evidence,a.model_b,a.restart_from)
     output=json.dumps(result,ensure_ascii=False,indent=2)
     if a.evidence is not None:
         with a.evidence.open("x",encoding="utf-8") as file:file.write(output+"\n")

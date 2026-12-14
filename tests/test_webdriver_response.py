@@ -3,6 +3,7 @@ import io
 import pathlib
 import sys
 import tempfile
+import uuid
 import unittest
 import urllib.error
 from unittest.mock import patch
@@ -10,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "e2e"))
 from desktop_smoke import (MAX_RESPONSE, decode_response, log_tail, request,
                            session_payload, validate_profile, validate_session,
-                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture, lab_model_pair)
+                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture, lab_model_pair, chat_digest, restart_fixture, validate_restart_fixture)
 
 
 class TestWebDriverResponses(unittest.TestCase):
@@ -118,6 +119,16 @@ class TestWebDriverResponses(unittest.TestCase):
             other=folder/"other";other.mkdir()
             misplaced=other/"c.gguf";misplaced.write_bytes(b"fixture C")
             with self.assertRaises(ValueError):lab_model_pair(a,misplaced)
+
+    def test_restart_receipt_never_contains_chat_content_and_rejects_duplicate(self):
+        rows=[{"id":str(uuid.uuid4()),"title":"LAB only","messages":[{"role":"user","content":"¿Unicode?"}]} for _ in range(4)]
+        receipt=restart_fixture(rows,["a"*64,"b"*64])
+        self.assertEqual(receipt["chats"][0]["sha256"],chat_digest(rows[0]))
+        self.assertNotIn("LAB only",str(receipt))
+        self.assertNotIn("Unicode",str(receipt))
+        self.assertEqual(chat_digest(rows[0]),chat_digest(dict(reversed(list(rows[0].items())))))
+        receipt["chats"][1]["id"]=receipt["chats"][0]["id"]
+        with self.assertRaises(ValueError):validate_restart_fixture(receipt)
 
     def test_backup_checks_content_independent_of_json_key_order(self):
         fixture = {"title": "LAB Unicode", "messages": [
