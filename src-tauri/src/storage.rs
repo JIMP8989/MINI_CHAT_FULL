@@ -8,7 +8,11 @@ type R<T>=Result<T,String>;
 fn err(e:impl std::fmt::Display)->String{e.to_string()}
 #[derive(Serialize,Deserialize)]
 pub struct Chat{pub id:String,pub title:String,pub messages:Vec<Message>}
+fn require_patched_sqlite()->R<()>{
+ if rusqlite::version_number()<3_054_000{return Err("SQLite embebido requiere versión 3.54.0 o superior".into())}Ok(())
+}
 fn connect(p:&Path,create:bool)->R<Connection>{
+ require_patched_sqlite()?;
  let mut flags=OpenFlags::SQLITE_OPEN_READ_WRITE;
  if create{flags|=OpenFlags::SQLITE_OPEN_CREATE;}
  let c=Connection::open_with_flags(p,flags).map_err(err)?;
@@ -126,6 +130,7 @@ pub fn backup(p:&Path)->R<String>{
 }
 // Import validated backup rows as new chats. Never replace the active database.
 pub fn import_backup(p:&Path,name:&str)->R<usize>{
+ require_patched_sqlite()?;
  let id=name.strip_prefix("history-").and_then(|n|n.strip_suffix(".sqlite3")).ok_or("Nombre de respaldo inválido")?;
  if !id_ok(id){return Err("Nombre de respaldo inválido".into())}
  let source=p.parent().ok_or("Ruta de datos inválida")?.join("backups").join(name);
@@ -183,6 +188,7 @@ mod tests{
  impl Fixture{fn new()->Self{let d=std::env::temp_dir().join(format!("mini-db-{}",uuid::Uuid::new_v4()));std::fs::create_dir(&d).unwrap();Self(d)} fn db(&self)->std::path::PathBuf{self.0.join("history.sqlite3")}}
  impl Drop for Fixture{fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
  fn chat(id:&str,turns:&[(&str,&str)])->Chat{Chat{id:id.into(),title:"Hola".into(),messages:turns.iter().map(|(r,c)|Message{role:(*r).into(),content:(*c).into()}).collect()}}
+ #[test]fn patched_sqlite_runtime(){assert!(require_patched_sqlite().is_ok());assert!(rusqlite::version_number()>=3_054_000);}
  #[test]fn roundtrip_and_retry(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();
  save(&p,chat(&id,&[("user","á")])).unwrap();save(&p,chat(&id,&[("user","á")])).unwrap();
  assert_eq!(list(&p).unwrap()[0].messages.len(),1);

@@ -15,6 +15,12 @@ class PackageTests(unittest.TestCase):
             p,e,c=self.fixture(d);a=build(e,c,None,p/"a.zip","a"*64);b=build(e,c,None,p/"b.zip","a"*64)
             self.assertEqual(a["sha256"],b["sha256"])
             with zipfile.ZipFile(p/"a.zip") as z:self.assertIn("INICIAR.cmd",z.namelist());self.assertIsNone(z.testzip())
+    def test_notices_packaged_exactly(self):
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d);build(e,c,None,p/"a.zip","a"*64)
+            with zipfile.ZipFile(p/"a.zip") as z:
+                expected=(pathlib.Path(__file__).resolve().parents[1]/"docs"/"THIRD_PARTY_NOTICES.md").read_bytes()
+                self.assertEqual(z.read("THIRD_PARTY_NOTICES.md"),expected)
     def test_reject_mutation(self):
         with tempfile.TemporaryDirectory() as d:
             p,e,c=self.fixture(d);(c/"llama-server.exe").write_bytes(b"modified")

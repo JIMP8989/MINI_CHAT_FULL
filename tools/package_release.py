@@ -60,6 +60,7 @@ def build(exe,cpu,gpu,out,revision):
         runtime(cpu,payload/"runtime"/"cpu")
         if gpu is not None:runtime(pathlib.Path(gpu),payload/"runtime"/"gpu")
         shutil.copyfile(ROOT/"LICENSE",payload/"LICENSE")
+        shutil.copyfile(ROOT/"docs"/"THIRD_PARTY_NOTICES.md",payload/"THIRD_PARTY_NOTICES.md")
         shutil.copyfile(ROOT/"docs"/"16_MANUAL.md",payload/"MANUAL.md")
         (payload/"INICIAR.cmd").write_bytes(b'@echo off\r\ncd /d "%~dp0"\r\nstart "" "%~dp0mini-chat-full.exe"\r\n')
         (payload/"VERSION.json").write_text(json.dumps({"schema":1,"revision":revision,"status":"CANDIDATE_NOT_CERTIFIED","gpu":gpu is not None,"publisher_verified":False},sort_keys=True)+"\n",encoding="utf-8")
