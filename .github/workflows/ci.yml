@@ -5,75 +5,40 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
-      - name: Checkout exact public commit with matching object format
+      - name: Checkout exact public commit
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ($env:GITHUB_SHA -match '^[0-9a-f]{64}
-      - name: Rust toolchain
-        run: rustup default stable
-      - name: Rust tests
-        working-directory: src-tauri
-        run: cargo test
-      - name: Build desktop
-        working-directory: src-tauri
-        run: cargo build --release
-      - name: Native tools
-        run: |
-          cmake -S core -B core/build
-          cmake --build core/build --config Release
-          ctest --test-dir core/build -C Release --output-on-failure
-      - name: Python tools
-        run: python -m unittest discover -s tests -v
-      - name: C# doctor build
-        run: dotnet build clients/HardwareDoctor/HardwareDoctor.csproj --configuration Release
-      - name: JS syntax
-        run: |
-          node --check frontend/app.js
-          node --check frontend/stream.js
-          node --test tests/test_stream.cjs
-          python tools/check_sdlc.py
-) { $format = 'sha256' }
-          elseif ($env:GITHUB_SHA -match '^[0-9a-f]{40}
-      - name: Rust toolchain
-        run: rustup default stable
-      - name: Rust tests
-        working-directory: src-tauri
-        run: cargo test
-      - name: Build desktop
-        working-directory: src-tauri
-        run: cargo build --release
-      - name: Native tools
-        run: |
-          cmake -S core -B core/build
-          cmake --build core/build --config Release
-          ctest --test-dir core/build -C Release --output-on-failure
-      - name: Python tools
-        run: python -m unittest discover -s tests -v
-      - name: C# doctor build
-        run: dotnet build clients/HardwareDoctor/HardwareDoctor.csproj --configuration Release
-      - name: JS syntax
-        run: |
-          node --check frontend/app.js
-          node --check frontend/stream.js
-          node --test tests/test_stream.cjs
-          python tools/check_sdlc.py
-) { $format = 'sha1' }
+          $sha = $env:GITHUB_SHA
+          if ($sha -match '^[0-9a-f]{64}$') { $format = 'sha256' }
+          elseif ($sha -match '^[0-9a-f]{40}$') { $format = 'sha1' }
           else { throw 'Unexpected commit SHA' }
           if ($env:GITHUB_REPOSITORY -ne 'JIMP8989/MINI_CHAT_FULL') { throw 'Unexpected repository' }
           git init "--object-format=$format" .
           if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
           git remote add origin https://github.com/JIMP8989/MINI_CHAT_FULL.git
           if ($LASTEXITCODE -ne 0) { throw 'remote failed' }
-          git -c protocol.version=2 fetch --no-tags --depth=1 origin $env:GITHUB_SHA
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin $sha
           if ($LASTEXITCODE -ne 0) { throw 'Exact commit fetch failed' }
           git checkout --detach FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { throw 'checkout failed' }
           $actual = git rev-parse HEAD
-          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:GITHUB_SHA) { throw 'Commit mismatch' }
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $sha) { throw 'Commit mismatch' }
           Write-Host "Verified checkout $actual ($format)"
+      - name: Python and SDLC
+        run: |
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/check_sdlc.py
+      - name: JavaScript tests
+        run: |
+          node --check frontend/app.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --check frontend/stream.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test tests/test_stream.cjs
       - name: Rust toolchain
         run: rustup default stable
       - name: Rust tests
@@ -85,15 +50,9 @@ jobs:
       - name: Native tools
         run: |
           cmake -S core -B core/build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build core/build --config Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ctest --test-dir core/build -C Release --output-on-failure
-      - name: Python tools
-        run: python -m unittest discover -s tests -v
       - name: C# doctor build
         run: dotnet build clients/HardwareDoctor/HardwareDoctor.csproj --configuration Release
-      - name: JS syntax
-        run: |
-          node --check frontend/app.js
-          node --check frontend/stream.js
-          node --test tests/test_stream.cjs
-          python tools/check_sdlc.py
