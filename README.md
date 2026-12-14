@@ -21,3 +21,5 @@ Diagnóstico: botón Actualizar memoria en Modelos; PowerShell `./scripts/inspec
 
 ## RC03 — desarrollo y SDLC
 16 documentos ampliados, registro de 19 requisitos y 22 escenarios QA; ver docs/ARCHITECTURE_INVENTORY.md, docs/TRACEABILITY.md y docs/SDLC_SOURCES_RC03.md. UI incorpora búsqueda de títulos recientes, tema persistente, progreso contextual y reintento; cierre exige Done y retorno IPC. Ejecutar node --test tests/test_stream.cjs y python tools/check_sdlc.py. No se afirma que hayan pasado hasta ejecución. Código candidato en PR draft; sin release ni binario validado.
+
+Evidencia RC03: cinco pruebas Node del módulo stream.js PASS en Linux aislado con blobs coincidentes; revisión estructural de 62 archivos y trazabilidad sin omisiones. CI 49199641996 FAIL en checkout, no compilación. Detalles en docs/12_QA.md. Gates abiertos.
