@@ -118,7 +118,6 @@
 | `tests/test_probe_contract.py` | Python | contratos de inferencia |
 | `tests/test_webdriver_response.py` | Python | respuestas WebDriver |
 | `docs/history/sqlite-repair-lab.yml.txt` | Texto YAML | workflow de reparación histórico, no activo |
-| `.github/workflows/merged-branch-cleanup-once.yml` | YAML | limpieza puntual de ramas integradas |
 
 ## Layout operativo objetivo
 ```text
