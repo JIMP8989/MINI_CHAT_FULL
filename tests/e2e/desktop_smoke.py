@@ -1,23 +1,47 @@
 """Desktop smoke against the project's own Tauri executable on a disposable Windows LAB.
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
-import argparse,json,pathlib,re,socket,subprocess,time,urllib.request,uuid
+import argparse,json,pathlib,re,socket,subprocess,time,urllib.request,urllib.error,uuid
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*a,**kw):return None
 def port():
     with socket.socket() as s:s.bind(("127.0.0.1",0));return s.getsockname()[1]
+MAX_RESPONSE = 2 * 1024 * 1024
+
+def decode_response(response, status):
+    """Validate a bounded W3C response; retain diagnostics without treating errors as success."""
+    raw = response.read(MAX_RESPONSE + 1)
+    if len(raw) > MAX_RESPONSE:
+        raise RuntimeError(f"WebDriver HTTP {status}: response exceeds limit")
+    try:
+        envelope = json.loads(raw)
+    except (ValueError, UnicodeError) as exc:
+        raise RuntimeError(f"WebDriver HTTP {status}: invalid JSON") from exc
+    if not isinstance(envelope, dict) or "value" not in envelope:
+        raise RuntimeError(f"WebDriver HTTP {status}: missing W3C value")
+    value = envelope["value"]
+    if status >= 400 or (isinstance(value, dict) and value.get("error")):
+        # Keep only bounded error fields in disposable LAB logs, never the full response/stacktrace.
+        details = value if isinstance(value, dict) else {}
+        error = " ".join(str(details.get("error", "unknown error"))[:160].split())
+        message = " ".join(str(details.get("message", ""))[:800].split())
+        raise RuntimeError(f"WebDriver HTTP {status}: {error}: {message}")
+    return value
+
 def request(p,method,path,body=None,timeout=15):
     op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
     req=urllib.request.Request(f"http://127.0.0.1:{p}"+path,method=method,
         data=None if body is None else json.dumps(body).encode(),headers={"Content-Type":"application/json"})
-    with op.open(req,timeout=timeout) as r:
-        raw=r.read(2*1024*1024+1)
-        if len(raw)>2*1024*1024:raise RuntimeError("WebDriver response exceeds limit")
-        value=json.loads(raw).get("value")
-        if isinstance(value,dict) and value.get("error"):raise RuntimeError(value["error"])
-        return value
+    try:
+        with op.open(req,timeout=timeout) as response:
+            return decode_response(response, response.status)
+    except urllib.error.HTTPError as exc:
+        # HTTPError is also a response stream. Read the bounded W3C error
+        # before closing it so a failed session retains its actual cause.
+        with exc:
+            return decode_response(exc, exc.code)
 def run(exe,driver,native,model=None):
     exe,driver,native=map(lambda p:pathlib.Path(p).resolve(strict=True),(exe,driver,native))
     if exe.name.lower()!="mini-chat-full.exe" or driver.name.lower()!="tauri-driver.exe" or native.name.lower()!="msedgedriver.exe":raise ValueError("unexpected executable name")
