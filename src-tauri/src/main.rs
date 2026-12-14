@@ -7,6 +7,7 @@ mod process;
 mod runtime_integrity;
 mod instance;
 mod operations;
+mod memory_planner;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
 use std::{path::PathBuf, sync::atomic::Ordering};
 use tauri::{Manager, State, ipc::Channel};
@@ -63,6 +64,10 @@ async fn backup_history(state: State<'_,App>)->Result<String,String>{
 fn get_chat(state: State<'_,App>,id:String)->Result<storage::Chat,String>{storage::get(&state.db,&id)}
 #[tauri::command]
 fn search_chats(state:State<'_,App>,query:String,offset:u32)->Result<Vec<storage::Summary>,String>{storage::summaries(&state.db,&query,offset)}
+#[tauri::command]
+async fn estimate_memory(folder:String,path:String,context:u32)->Result<memory_planner::Estimate,String>{
+ tokio::task::spawn_blocking(move||{let model=engine::selected(&folder,&path)?;memory_planner::estimate(&model,context)}).await.map_err(|e|e.to_string())?
+}
 fn main() {
     tauri::Builder::default().setup(|app| {
         let dir = app.path().app_local_data_dir()?;
@@ -72,6 +77,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory])
     .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");
 }

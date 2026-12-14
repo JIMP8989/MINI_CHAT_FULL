@@ -63,8 +63,12 @@ impl Profile{
 pub struct Message{pub role:String,pub content:String}
 pub fn validate_messages(m:&[Message])->R<()>{
     if m.is_empty()||m.len()>256||m.iter().map(|x|x.content.len()).sum::<usize>()>512*1024{return Err("Historial demasiado grande o vacío".into())}
+    let mut expected="user";
     for (i,x) in m.iter().enumerate(){
         if x.content.trim().is_empty() || !match x.role.as_str(){"system"=>i==0,"user"|"assistant"=>true,_=>false}{return Err("Mensaje inválido".into())}
+        if i==0&&x.role=="system"{continue}
+        if x.role!=expected{return Err("Secuencia de mensajes inválida".into())}
+        expected=if expected=="user"{"assistant"}else{"user"};
     }
     if m.last().unwrap().role!="user"{return Err("El último turno debe ser de usuario".into())} Ok(())
 }
@@ -177,5 +181,6 @@ mod tests{
     #[test]fn accepts_cpu_8k(){assert!(Profile{context:8192,gpu:false,layers:0,quant_kv:false}.validate().is_ok());}
     #[test]fn rejects_tool_role(){assert!(validate_messages(&[Message{role:"tool".into(),content:"x".into()}]).is_err());}
     #[test]fn rejects_empty(){assert!(validate_messages(&[]).is_err());}
+    #[test]fn rejects_consecutive_users(){assert!(validate_messages(&[Message{role:"user".into(),content:"a".into()},Message{role:"user".into(),content:"b".into()}]).is_err());}
     #[test]fn valid_turn(){assert!(validate_messages(&[Message{role:"user".into(),content:"Hola".into()}]).is_ok());}
 }
