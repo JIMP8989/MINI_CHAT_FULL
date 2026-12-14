@@ -44,3 +44,6 @@ Tema claro/oscuro, zoom nativo 100–200%, sidebar plegable, teclado y acciones 
 | ¿Cómo actualizar/volver atrás? | preparar nueva carpeta y candidato compatible, backup verificado, cerrar app, no sobrescribir datos; rollback físico por certificar |
 
 No compartir DB, copias, portapapeles ni logs con información privada. No manipular datos de producción, pesos ni instalación anterior sin permiso. Consultar 14_RUNBOOKS.md para incidencias y CERTIFICATION_PHYSICAL.md para pruebas del propietario.
+
+### Sugerencia de capas GPU (MCF-KCP-001)
+En Modelos y ajustes: selecciona un GGUF, GPU, KV F16, conserva contexto 8192 o mayor si es admitido. Abre Memoria y diagnóstico y pulsa Estimar memoria. Si se muestra candidato, Usar capas sugeridas modifica únicamente el número solicitado; no inicia ni guarda el perfil. Puedes revisar el cálculo y cargar explícitamente. Si cambia modelo, carpeta, contexto, capas, KV o estado del motor, se invalida el resultado. La VRAM disponible cambia con otros procesos; una sugerencia no garantiza carga, velocidad ni ejecución física.

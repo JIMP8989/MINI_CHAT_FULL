@@ -42,3 +42,6 @@ Lock auténtico versionado, preservación exacta de bytes, corrección de packag
 ## MCF-DIR-001 — consolidación y SDLC
 PR2 y PR3 integrados; dos ramas auxiliares eliminadas, run 49213231840 PASS; sólo main. rusqlite 0.41.0 / libsqlite3-sys 0.39.1, lock auténtico, guard versión SQLite, licencias delimitadas y notices. WebDriver W3C y perfiles LAB, SSE acotado, tablas Markdown, auditor GGUF opcional, preflight SM61. JSON v1 con importación no destructiva en 54ba123e.
 Actualización de 16 documentos, inventario y trazabilidad, sin modificar versión binaria 0.1.0 ni publicar release. 121 pruebas PASS +1 ignored en revisión fff0a866; E2E FAIL. Audit/SBOM PASS de esa revisión; HEAD posterior en CI. SQLite v1 conservado. Reversión con commit correctivo; sin force push. G0–G7 abiertos.
+
+## MCF-KCP-001 · Desarrollo, sin release
+Sugerencia híbrida F16 desde el planificador Rust existente, acción explícita e invalidación en UI, calibración N+1 y conteo parcial/completo en recibos LAB, documentación y pruebas. Sin cambios de runtime, locks, dependencias, SQLite, permisos o rama. Local 115 Python PASS/1 SKIP y 83 JS PASS, checker SDLC PASS. Rust y CI nuevos pendientes. No se certifica GPU ni se cambia versión.

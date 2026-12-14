@@ -21,6 +21,13 @@ async function applyZoom(value,announce=true){
 }
 $("zoom").addEventListener("change",()=>applyZoom($("zoom").value));
 let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, pendingSaveKind=null, operationId=null, cancelPendingId=null, historyEpoch=0, historyOffset=0, historyTimer=null, scannedFolder=null, recentCatalog=[], recentPending=false;
+let estimateSnapshot=null,suggestedLayers=null;
+function estimateKey(){return JSON.stringify(["folder","models","context","gpu","layers","kv"].map(id=>$(id).value))}
+function invalidateEstimate(){
+ if(estimateSnapshot!==null&&estimateSnapshot!==estimateKey()){
+  estimateSnapshot=null;suggestedLayers=null;$("estimateResult").textContent="Perfil cambiado; vuelve a estimar memoria.";
+ }
+}
 const status=s=>{if($("status").textContent!==s)$("status").textContent=s;};
 const narrow=window.matchMedia("(max-width: 640px)");
 function setSidebar(open,focus=false){
@@ -81,6 +88,7 @@ function selectedModelIssue(){
  return MiniConversation.profileIssue({context:Number($("context").value),nativeContext:declared("nativeContext"),gpu:$("gpu").value==="gpu",layers:Number($("layers").value),blockCount:declared("blocks")});
 }
 function controls(){
+ invalidateEstimate();
  const unavailable=busy||!api, locked=busy||pendingSave, generating=phase==="generating"||phase==="processing", loading=phase==="loading";
  const lastRole=current?.messages.at(-1)?.role, hasMessages=Boolean(current?.messages.length), canBranch=MiniConversation.lastUser(current)>=0;
  updateEngineState();$("timeline").setAttribute("aria-busy",String(generating));
@@ -103,6 +111,8 @@ function controls(){
  setDisabled(["recentModels","recentRefresh"],unavailable||recentPending);
  setDisabled(["recentOpen"],unavailable||recentPending||!recentCatalog.some(row=>row.id===$("recentModels").value));
  setDisabled(["estimateMemory"],unavailable||!selected||Boolean(issue));
+ const canApplySuggestion=selected&&gpu&&$("kv").value==="no"&&suggestedLayers!==null&&estimateSnapshot===estimateKey()&&Number($("layers").value)!==suggestedLayers;
+ $("applyGpuSuggestion").hidden=!canApplySuggestion;setDisabled(["applyGpuSuggestion"],unavailable||!canApplySuggestion);
  setDisabled(["unload"],unavailable||!ready);$("unload").hidden=!ready;
  setDisabled(["new"],locked);
  setDisabled(["zoom"],!zoomApi||zoomBusy);
@@ -128,7 +138,7 @@ function controls(){
   el.disabled=Boolean(locked||!valid||(el.dataset.turnAction==="regenerate"&&!ready));
  }
 }
-function active(r){ready=r;$("contextMeter").max=r?.context||8192;$("contextMeter").value=0;$("active").textContent=r? r.model+" · "+r.context+" tokens · "+r.profile:"Sin modelo cargado";$("active").title=r?$("active").textContent+" · SHA-256 local: "+(r.sha256||"no observado")+" · Licencia declarada (no verificada): "+(r.declared_license||"sin declaración GGUF"):"";$("modelIdentity").textContent=r?$("active").title:"Sin identidad de modelo cargado.";$("budget").textContent=r?"Ventana confirmada: "+r.context:"Contexto pendiente";controls();}
+function active(r){if(estimateSnapshot!==null){estimateSnapshot=null;suggestedLayers=null;$("estimateResult").textContent="Estado del motor actualizado; vuelve a estimar memoria.";}ready=r;$("contextMeter").max=r?.context||8192;$("contextMeter").value=0;$("active").textContent=r? r.model+" · "+r.context+" tokens · "+r.profile:"Sin modelo cargado";$("active").title=r?$("active").textContent+" · SHA-256 local: "+(r.sha256||"no observado")+" · Licencia declarada (no verificada): "+(r.declared_license||"sin declaración GGUF"):"";$("modelIdentity").textContent=r?$("active").title:"Sin identidad de modelo cargado.";$("budget").textContent=r?"Ventana confirmada: "+r.context:"Contexto pendiente";controls();}
 // Query authoritative native state after failure; never assume an old model survived.
 async function reconcileModel(){
  try{active(await api.invoke("current_model"));}catch(_){active(null);}
@@ -288,16 +298,30 @@ $("refreshGpu").onclick=async()=>{if(busy||!api)return;busy=true;controls();try{
  const rows=await api.invoke("gpu_memory");const gib=n=>(n/1073741824).toFixed(2);
  $("gpuReading").textContent=rows.map(g=>g.name+" · VRAM libre "+gib(g.free_bytes)+" / "+gib(g.total_bytes)+" GiB").join(" | ")+" (NVML, no presupuesto DXGI)";
 }catch(e){$("gpuReading").textContent="VRAM desconocida: "+String(e);}finally{busy=false;controls();}};
-$("estimateMemory").onclick=async()=>{if(busy||!$("models").value)return;busy=true;controls();try{
+$("estimateMemory").onclick=async()=>{if(busy||$("estimateMemory").disabled)return;estimateSnapshot=estimateKey();suggestedLayers=null;busy=true;controls();try{
  const folder=$("folder").value.trim(),path=$("models").value,context=Number($("context").value),gib=n=>(n/1073741824).toFixed(2);
  if($("gpu").value==="gpu"){
   const e=await api.invoke("estimate_hybrid_memory",{folder,path,profile:{context,gpu:true,layers:Number($("layers").value),quant_kv:$("kv").value==="yes"}});
   $("estimateResult").textContent="Híbrido/F16 (estimación): RAM/commit "+gib(e.host_estimate_bytes)+" GiB · GPU "+gib(e.gpu_estimate_bytes)+" / "+gib(e.available_vram_bytes)+" GiB libres · "+(e.fits_estimate?"dentro del presupuesto observado":"supera presupuesto observado")+"; requiere medición real.";
+  const n=e.suggested_gpu_layers, bytes=e.suggested_gpu_estimate_bytes, reserve=e.suggestion_reserve_bytes;
+  if(Number.isSafeInteger(n)&&n>=2&&n<=128&&Number.isSafeInteger(bytes)&&bytes>0&&Number.isSafeInteger(reserve)&&reserve>0&&bytes+reserve<=e.available_vram_bytes){
+   const blocks=Number($("models").selectedOptions[0]?.dataset.blocks);
+   if(Number.isSafeInteger(blocks)&&blocks>0&&n<=blocks+1)suggestedLayers=n;
+   $("estimateResult").textContent+=" Candidato estimado: "+n+" capas ("+gib(bytes)+" GiB, reserva adicional "+gib(reserve)+" GiB). Puedes ajustar Capas GPU; no se carga automáticamente.";
+  }else if(n===null&&bytes===null){
+   $("estimateResult").textContent+=" No se estima espacio para offload de capas repetidas; considera CPU o un modelo menor.";
+  }
  }else{
   const e=await api.invoke("estimate_memory",{folder,path,context});
   $("estimateResult").textContent="CPU/F16 estimación: "+gib(e.estimate_bytes)+" GiB (KV "+gib(e.kv_bytes)+", margen "+gib(e.allowance_bytes)+") · "+(e.fits_estimate?"dentro del presupuesto observado":"supera presupuesto observado")+"; no garantiza carga.";
  }
 }catch(e){$("estimateResult").textContent=String(e);}finally{busy=false;controls();}};
+$("applyGpuSuggestion").onclick=()=>{
+ if($("applyGpuSuggestion").disabled||suggestedLayers===null||estimateSnapshot!==estimateKey())return;
+ const n=suggestedLayers;$("layers").value=String(n);controls();
+ $("estimateResult").textContent="Se solicitarán "+n+" capas GPU. Vuelve a estimar si deseas revisar el nuevo perfil; la carga aún no se ha iniciado.";
+ $("layers").focus();
+};
 $("historySearch").oninput=()=>{++historyEpoch;clearTimeout(historyTimer);historyTimer=setTimeout(()=>history().catch(e=>status(String(e))),200);};$("new").onclick=()=>newChat();try{document.body.classList.toggle("light",localStorage.getItem("mcf-theme")==="light");}catch(_){}refreshThemeLabel();$("theme").onclick=()=>{const light=document.body.classList.toggle("light");try{localStorage.setItem("mcf-theme",light?"light":"dark");}catch(_){}refreshThemeLabel();};$("toggle").onclick=()=>{setSettings($("settings").hidden,true);};
 function catalogPlaceholder(message){
  $("models").replaceChildren();
@@ -307,6 +331,7 @@ function catalogPlaceholder(message){
 $("scan").onclick=async()=>{
  if($("scan").disabled)return;
  busy=true;scannedFolder=null;
+ if(estimateSnapshot!==null){estimateSnapshot=null;suggestedLayers=null;$("estimateResult").textContent="Catálogo actualizado; vuelve a estimar memoria.";}
  const folder=$("folder").value.trim();
  catalogPlaceholder("Buscando archivos GGUF…");updateModelDescription();status("Buscando modelos en la carpeta local…");controls();
  try{
@@ -395,7 +420,7 @@ $("gpu").addEventListener("change",()=>{
  if($("gpu").value==="gpu"&&Number($("layers").value)===0)$("layers").value="1";
  controls();
 });
-for(const id of ["context","layers"])$(id).addEventListener("change",controls);
+for(const id of ["context","layers","kv"])$(id).addEventListener("change",controls);
 $("layers").addEventListener("input",controls);
 // Native WebDriver clear/autofill can dispatch change rather than input; blur is a final resync.
 for(const event of ["input","change","blur"])$("prompt").addEventListener(event,updateComposer);

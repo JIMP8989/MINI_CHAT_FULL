@@ -46,6 +46,7 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}=
  const backend={Channel:class{},invoke:async(command,args={})=>{calls.push(command);switch(command){
  case 'physical_memory':return {physical_available_bytes:8*2**30,physical_total_bytes:16*2**30,commit_available_bytes:12*2**30,logical_cpus:8};
  case 'search_chats':if(++historyCount===failHistoryAt)throw Error('Historial no disponible');return [...db.values()].filter(c=>c.title.toLowerCase().includes(args.query.toLowerCase())).slice(args.offset,args.offset+50).map(({id,title})=>({id,title}));
+ case 'estimate_hybrid_memory':return {host_estimate_bytes:3*2**30,gpu_estimate_bytes:2**30,available_vram_bytes:3*2**30,fits_estimate:true,suggested_gpu_layers:19,suggested_gpu_estimate_bytes:2*2**30,suggestion_reserve_bytes:256*2**20};
  case 'scan_models':if(nextScan==='missing')throw Error('Carpeta no encontrada');return nextScan==='empty'?[]:[model,bad];
  case 'load_model':if(nextLoad==='oom')throw Error('Memoria insuficiente');recent=true;return activeModel={model:model.name,context:8192,profile:'CPU',sha256:'fixture',declared_license:'MIT',catalog_persisted:true};
  case 'catalog_models':return recent?[{id:'fixture-recent',model,folder:'C:/GGUF',sha256:'fixture',last_result:'ready'}]:[];
@@ -129,4 +130,25 @@ test('a stale cancellation acknowledgment cannot overwrite final persistence; du
  await e.$('stop').dispatch('click');assert.equal(e.calls.filter(c=>c==='cancel').length,1);
  e.releaseChat();await e.wait(()=>e.state.phase==='saving');e.releaseCancel();await click;
  has(e,'Guardando respuesta');e.releaseSave();await e.wait(()=>!e.state.busy);has(e,'Respuesta guardada');
+});
+
+test('GPU fit suggestion is informational, bounded to current profile and never loads automatically',async()=>{
+ const e=environment();await e.tick();await e.click('toggle');
+ await e.change('folder','C:/GGUF','input');await e.click('scan');await e.change('gpu','gpu');
+ await e.click('estimateMemory');
+ assert.ok(e.$('estimateResult').textContent.includes('19 capas'));
+ assert.equal(e.$('layers').value,'1');
+ assert.ok(!e.calls.includes('load_model'));
+ assert.equal(e.$('applyGpuSuggestion').disabled,false);
+ await e.change('layers','2','input');
+ assert.ok(e.$('applyGpuSuggestion').disabled);
+ assert.ok(!e.$('estimateResult').textContent.includes('19 capas'));
+ await e.click('estimateMemory');
+ await e.click('applyGpuSuggestion');
+ assert.equal(e.$('layers').value,'19');
+ assert.ok(e.$('applyGpuSuggestion').disabled);
+ assert.ok(!e.calls.includes('load_model'));
+ assert.ok(e.$('estimateResult').textContent.includes('la carga aún no se ha iniciado'));
+ await e.change('context','16384');
+ assert.ok(e.$('applyGpuSuggestion').disabled);
 });

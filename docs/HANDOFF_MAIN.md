@@ -5,7 +5,9 @@
 
 **Balance:** 71.77% (2225/3100), 0/8 gates, NO-GO; documentación y evidencia actuales en TRACEABILITY.md. El incremento MCF-INT-001 no toca motor, dependencias, DB ni permisos. Las 16 familias SDLC y README describen el sistema disponible y su alcance.
 
-**Siguiente acción:** resolver decisión de durabilidad RFC019 y probar recuperación/idempotencia; mientras tanto preparar autorización y los insumos de la campaña física existente, sin intervenir en la laptop. Congelar revisión exacta, ejecutar CUDA/calibración/benchmark, recuperación, E2E físico y UX humana, offline/rollback, quality y revisión de 8 recibos. No inventar RTO/TPS físicos ni elevar porcentaje por checks, ni sustituir aceptación del propietario. Ver WBS actualizado AC01–AC14.
+**Siguiente acción histórica de MCF-INT-001:** resolver decisión de durabilidad RFC019 y probar recuperación/idempotencia; mientras tanto preparar autorización y los insumos de la campaña física existente, sin intervenir en la laptop. Congelar revisión exacta, ejecutar CUDA/calibración/benchmark, recuperación, E2E físico y UX humana, offline/rollback, quality y revisión de 8 recibos. No inventar RTO/TPS físicos ni elevar porcentaje por checks, ni sustituir aceptación del propietario. Ver WBS actualizado AC01–AC14.
+
+**Prioridad vigente MCF-KCP-001:** transferencia de patrones de KoboldCpp sin incorporar código AGPL ni reemplazar llama.cpp. Sugerencia de capas F16, aplicación voluntaria y barrido N+1 con verificación del agregado GPU integrados. Local: 115 Python PASS/1 SKIP, 83 JS PASS, SDLC PASS; pendiente CI exacto, Rust y física. Tras homologar candidato, medir GPU/CPU con campaña existente; continuar perfiles/hilos/batch/KV mediante mediciones, luego retomar durabilidad y cierre integral. Ver REUSE_ENGINEERING.md.
 
 ---
 

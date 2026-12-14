@@ -29,7 +29,29 @@ pub fn estimate(m:&Model,context:u32)->Result<Estimate,String>{
 pub struct HybridEstimate{
  pub host_estimate_bytes:u64,pub gpu_weight_budget_bytes:u64,pub gpu_kv_bytes:u64,pub gpu_allowance_bytes:u64,
  pub gpu_estimate_bytes:u64,pub repeating_gpu_layers:u64,pub available_ram_bytes:u64,pub available_commit_bytes:u64,
- pub available_vram_bytes:u64,pub gpu_name:String,pub fits_estimate:bool
+ pub available_vram_bytes:u64,pub gpu_name:String,pub fits_estimate:bool,
+ /// Largest candidate within the same snapshot, including an extra free-VRAM reserve.
+ /// None means no candidate with at least one repeating layer is estimated to fit.
+ pub suggested_gpu_layers:Option<u32>,pub suggested_gpu_estimate_bytes:Option<u64>,
+ pub suggestion_reserve_bytes:u64
+}
+const GPU_ALLOWANCE:u64=512*1024*1024;
+const SUGGESTION_RESERVE:u64=256*1024*1024;
+
+fn suggest_layers(base:&Estimate,layers:u64,blocks:&[(u32,u64)],other:u64,vram:u64)->Result<(Option<u32>,Option<u64>),String>{
+ // Called only after full layout validation. One observed snapshot, no model load.
+ if !base.fits_estimate{return Ok((None,None))}
+ let Some(budget)=vram.checked_sub(SUGGESTION_RESERVE) else{return Ok((None,None))};
+ let mut bytes=other.checked_add(GPU_ALLOWANCE).ok_or("Overflow presupuesto GPU")?;
+ let mut result=(None,None);
+ // b13171 offloads the output first; start at 2 to include a repeating layer.
+ let kv_per_layer=base.kv_bytes/layers;
+ for (i,(_,weight)) in blocks.iter().rev().take(127).enumerate(){
+  bytes=bytes.checked_add(*weight).and_then(|n|n.checked_add(kv_per_layer)).ok_or("Overflow presupuesto GPU")?;
+  if bytes>budget{break}
+  result=(Some((i+2) as u32),Some(bytes));
+ }
+ Ok(result)
 }
 /// Pinned b13171 assigns the output layer at n_layer_all, then the last N-1 repeating layers.
 /// The complete non-block payload is allowed on GPU conservatively; host keeps the full CPU estimate.
@@ -47,11 +69,12 @@ fn hybrid_calculate(base:Estimate,layers:u64,requested:u32,blocks:&[(u32,u64)],o
  let repeating=u64::from(requested).saturating_sub(1).min(layers);
  let weights=blocks.iter().skip((layers-repeating) as usize).try_fold(other,|a,(_,bytes)|a.checked_add(*bytes)).ok_or("Overflow de pesos GPU")?;
  let kv=(base.kv_bytes/layers).checked_mul(repeating).ok_or("Overflow KV GPU")?;
- let allowance=512*1024*1024u64;
+ let allowance=GPU_ALLOWANCE;
  let estimate=weights.checked_add(kv).and_then(|n|n.checked_add(allowance)).ok_or("Overflow memoria GPU")?;
+ let (suggested_gpu_layers,suggested_gpu_estimate_bytes)=suggest_layers(&base,layers,blocks,other,vram)?;
  Ok(HybridEstimate{host_estimate_bytes:base.estimate_bytes,gpu_weight_budget_bytes:weights,gpu_kv_bytes:kv,
   gpu_allowance_bytes:allowance,gpu_estimate_bytes:estimate,repeating_gpu_layers:repeating,available_ram_bytes:base.available_ram_bytes,
-  available_commit_bytes:base.available_commit_bytes,available_vram_bytes:vram,gpu_name,fits_estimate:base.fits_estimate&&estimate<=vram})
+  available_commit_bytes:base.available_commit_bytes,available_vram_bytes:vram,gpu_name,fits_estimate:base.fits_estimate&&estimate<=vram,suggested_gpu_layers,suggested_gpu_estimate_bytes,suggestion_reserve_bytes:SUGGESTION_RESERVE})
 }
 pub fn estimate_hybrid(m:&Model,p:&Profile)->Result<HybridEstimate,String>{
  p.validate()?;
@@ -79,6 +102,25 @@ pub fn estimate_hybrid(m:&Model,p:&Profile)->Result<HybridEstimate,String>{
   assert!(hybrid_calculate(base(),2,2,&[(0,1<<29)],1<<29,1<<30,"GPU".into(),4<<30).is_err());
   let h=hybrid_calculate(base(),2,2,&[(0,1<<29),(1,1<<29)],1<<29,3<<29,"GPU".into(),1<<29).unwrap();
   assert!(!h.fits_estimate);assert_eq!(h.repeating_gpu_layers,1);
+ }
+ #[test]fn suggestions_respect_full_count_reserve_and_host_budget(){
+  let base=||calculate(2<<30,8192,2,8,128,128,16<<30,16<<30).unwrap();
+  let blocks=[(0,1<<29),(1,1<<29)];
+  let full=hybrid_calculate(base(),2,1,&blocks,1<<29,3<<29,"GPU".into(),4<<30).unwrap();
+  assert_eq!(full.suggested_gpu_layers,Some(3));
+  let full_estimate=full.suggested_gpu_estimate_bytes.unwrap();
+  let partial=hybrid_calculate(base(),2,1,&blocks,1<<29,3<<29,"GPU".into(),full_estimate+SUGGESTION_RESERVE-1).unwrap();
+  assert_eq!(partial.suggested_gpu_layers,Some(2));
+  let no_fit=hybrid_calculate(base(),2,1,&blocks,1<<29,3<<29,"GPU".into(),1<<30).unwrap();
+  assert_eq!(no_fit.suggested_gpu_layers,None);
+  assert_eq!(no_fit.suggested_gpu_estimate_bytes,None);
+  let host_limited=calculate(2<<30,8192,2,8,128,128,1<<30,16<<30).unwrap();
+  assert_eq!(hybrid_calculate(host_limited,2,1,&blocks,1<<29,3<<29,"GPU".into(),4<<30).unwrap().suggested_gpu_layers,None);
+ }
+ #[test]fn suggestion_never_exceeds_profile_layer_limit(){
+  let base=calculate(1<<30,8192,128,1,1,1,16<<30,16<<30).unwrap();
+  let blocks:Vec<(u32,u64)>=(0..128).map(|i|(i,1024)).collect();
+  assert_eq!(hybrid_calculate(base,128,1,&blocks,0,128*1024,"GPU".into(),4<<30).unwrap().suggested_gpu_layers,Some(128));
  }
  #[test]fn gqa(){let e=calculate(1<<30,8192,32,8,128,128,16<<30,16<<30).unwrap();assert_eq!(e.kv_bytes,1<<30);assert!(e.fits_estimate);}
  #[test]fn granite_dense_8k_estimate(){let e=calculate(2_244_011_552,8192,40,8,64,64,16<<30,16<<30).unwrap();assert_eq!(e.kv_bytes,671_088_640);assert!(e.fits_estimate);}

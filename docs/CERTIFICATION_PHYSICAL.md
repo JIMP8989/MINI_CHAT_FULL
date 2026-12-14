@@ -57,3 +57,6 @@ Quality is deliberately conservative: missing offline advisory cache, unavailabl
 - SQLite backup: https://sqlite.org/backup.html
 - cargo-deny advisory freshness: https://embarkstudios.github.io/cargo-deny/checks/advisories/cfg.html
 - Native WebDriver: https://v2.tauri.app/develop/tests/webdriver/
+
+## MCF-KCP-001: calibration and offload semantics
+The bounded F16 sweep requests output-only, a midpoint including a repeating layer, and the maximum admissible count min(blocks+1,128); Q8_0 is an explicit midpoint alternate. The pinned server reports a numerator/denominator. A positive run requires the observed count to equal the requested count; denominator must match audited GGUF blocks+1. Complete offload is recorded separately from valid partial offload. Missing, contradictory, mismatched or invalid counts fail rather than falling back to CPU; device activity and resource checks remain mandatory. This is not process-exclusive GPU attribution. No changes to certification identities, required phases, runtime lock or owner acceptance. A new run on the definitive candidate is required; earlier partial observations remain historical.

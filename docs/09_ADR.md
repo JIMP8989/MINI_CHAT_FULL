@@ -29,5 +29,6 @@
 | 023 | recepción Channel valida orden y payload | MCF-INT-001, pruebas negativas; no modificar SSE |
 | 024 | separar commit SQLite de refresh de historial | escritura confirmada no depende de vista; aviso de refresh |
 | 025 | certificación física con orquestador existente | receipts/hash/datos LAB; sin aceptación automática |
+| 026 | transferencia de conceptos KoboldCpp sin copiar código AGPL | conserva licencia y motor MIT, perfiles estimados y opt-in; acredita rendimiento sólo por medición |
 
 RFC019 (durabilidad de pendientes) y RFC020 (criterios físicos) **no son decisiones aprobadas**. No prometer cifrado ni migración no probada. Rollback por revisión/commit correctivo y candidato previo con respaldo verificado, no reset, force push ni borrado de datos. Aceptación G7 exclusiva del propietario.

@@ -14,6 +14,7 @@ import campaign
 from evidence import (REQUIRED, check, digest, overall, read_json, receipt,
                       validate_identity, validate_probe, validate_receipt, write_new)
 from desktop import snapshot_db, preserves, reject_missing_runtime
+from physical import parse_offload_summary
 
 IDENTITY = {"run_id": "a"*32, "git_head": "b"*64, "branch": "main",
             "profile": "PhysicalFull", "request_sha256": "c"*64,
@@ -122,6 +123,34 @@ class ProbeTests(unittest.TestCase):
                            ("end_to_end_tokens_per_second", float("nan"))):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 validate_probe({**valid, key: value})
+
+
+class GpuProfileTests(unittest.TestCase):
+    def test_summary_distinguishes_partial_and_full(self):
+        self.assertEqual(parse_offload_summary("load_tensors: offloaded 4/25 layers to GPU\n", 4),
+                         {"observed": 4, "total": 25, "complete": False})
+        self.assertEqual(parse_offload_summary("load_tensors: offloaded 25/25 layers to GPU\n", 25),
+                         {"observed": 25, "total": 25, "complete": True})
+
+    def test_no_requested_offload_on_cpu(self):
+        self.assertEqual(parse_offload_summary("CPU ready", 0),
+                         {"observed": 0, "total": None, "complete": False})
+        with self.assertRaises(RuntimeError):
+            parse_offload_summary("load_tensors: offloaded 1/25 layers to GPU", 0)
+
+    def test_missing_mismatched_or_contradictory_summary_fails(self):
+        for log in ("GPU ready", "offloading 4 layers to GPU", "offloaded 3/25 layers to GPU",
+                    "offloaded 4/2 layers to GPU", "offloaded 4/25 layers to GPU\noffloaded 5/25 layers to GPU"):
+            with self.subTest(log=log), self.assertRaises(RuntimeError):
+                parse_offload_summary(log, 4)
+
+    def test_calibration_includes_output_and_respects_limit(self):
+        plan = campaign.calibration_profiles({str(i): 1 for i in range(24)})
+        self.assertEqual(plan, [(1, "f16"), (13, "f16"), (25, "f16"), (13, "q8_0")])
+        self.assertIn((128, "f16"), campaign.calibration_profiles({str(i): 1 for i in range(128)}))
+        for bad in ({}, {"1": 1}, {"0": 1, "2": 1}):
+            with self.subTest(blocks=bad), self.assertRaises(campaign.Blocked):
+                campaign.calibration_profiles(bad)
 
 
 class RollbackTests(unittest.TestCase):

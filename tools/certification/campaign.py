@@ -247,21 +247,31 @@ def build_cuda(out, identity, req, paths):
                                            "upstream_revision": revision, "cmake_cache_sha256": digest(cache)})
 
 
+def calibration_profiles(blocks):
+    """Bounded sweep: output-only, partial and full (including output layer)."""
+    n = len(blocks)
+    if not 1 <= n <= 128 or set(blocks) != {str(i) for i in range(n)}:
+        raise Blocked("unsupported or incomplete block geometry")
+    full = min(n + 1, 128)
+    partial = min(max(2, n // 2 + 1), full)
+    return [(v, "f16") for v in sorted({1, partial, full})] + [(partial, "q8_0")]
+
+
 def calibrate(out, identity, req, paths):
     from physical import run_profile, smi_path
     layout = inspect_layout(paths["model"])
-    n = len(layout["stored_block_tensor_bytes"])
-    if not 1 <= n <= 128:
-        raise Blocked("unsupported block geometry")
-    # Bounded, conservative F16 first, quantized KV only as explicit alternate.
-    profiles = [(v, "f16") for v in sorted({1, max(1, n//2), n})]
-    profiles += [(max(1, n//2), "q8_0")]
+    blocks = layout["stored_block_tensor_bytes"]
+    n = len(blocks)
+    profiles = calibration_profiles(blocks)
     rows, failures = [], []
     smi = smi_path()
     for i, (layers, kv) in enumerate(profiles):
         try:
-            rows.append(run_profile(out/"candidate-b/runtime/gpu", paths["model"], layers, kv, 1,
-                                    out/f"calibrate-{i}.log", smi))
+            row = run_profile(out/"candidate-b/runtime/gpu", paths["model"], layers, kv, 1,
+                              out/f"calibrate-{i}.log", smi)
+            if row["offload_total_layers"] != n + 1:
+                raise RuntimeError("offload denominator disagrees with GGUF block inventory")
+            rows.append(row)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
             failures.append({"layers": layers, "kv": kv, "reason": str(exc)[:350]})
     if not rows:
@@ -285,6 +295,8 @@ def benchmark(out, identity, req, paths):
         selected = read_json(out/"calibrate-observed.json")["selected"]
         runs["gpu"] = run_profile(out/"candidate-b/runtime/gpu", paths["model"], selected["layers"],
                                   selected["kv"], 3, out/"benchmark-gpu.log", smi)
+        if runs["gpu"]["offload_total_layers"] != len(inspect_layout(paths["model"])["stored_block_tensor_bytes"]) + 1:
+            raise RuntimeError("benchmark offload denominator disagrees with GGUF block inventory")
     for run in runs.values():
         if len(run["records"]) != 3:
             raise RuntimeError("all three repetitions required")
@@ -559,7 +571,8 @@ def verify_semantics(out, identity):
     calibrate = load("calibrate-observed")
     require(calibrate["stable"], "no calibrated profiles")
     for r in calibrate["stable"]:
-        require(r["model_sha256"] == identity["model_sha256"] and r["offloaded_layers_observed"] > 0
+        require(r["model_sha256"] == identity["model_sha256"] and r["offloaded_layers_observed"] == r["layers_requested"] > 0
+                and r["offload_total_layers"] >= r["offloaded_layers_observed"]
                 and r["gpu_activity_observed"] is True, "calibration identity")
         for row in r["records"]:
             validate_probe(row)
@@ -571,7 +584,7 @@ def verify_semantics(out, identity):
             validate_probe(row)
         require(r["resource_series"] and len(r["resource_series"]) >= 2, "resource observations")
     require(bench["gpu"]["layers_requested"] == calibrate["selected"]["layers"] and bench["gpu"]["kv"] == calibrate["selected"]["kv"], "benchmark profile changed")
-    require(bench["gpu"]["offloaded_layers_observed"] > 0 and bench["gpu"]["gpu_activity_observed"] is True, "GPU execution")
+    require(bench["gpu"]["offloaded_layers_observed"] == bench["gpu"]["layers_requested"] > 0 and bench["gpu"]["gpu_activity_observed"] is True, "GPU execution")
     require(bench["gpu"]["inventory"]["server_sha256"] == build["static"]["server_sha256"], "GPU binary changed")
     recovery = load("recovery-observed")
     require(all(recovery[x]["owned_app_exited"] is True and recovery[x]["owned_engine_exited"] is True for x in ("clean", "crash")), "owned process exits")

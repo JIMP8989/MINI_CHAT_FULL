@@ -22,12 +22,16 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 
 CI Windows no acredita hardware del propietario. GTX1050 física, crash/recuperación física, offline/rollback, UX humana y G7 pendientes. Guardados no confirmados conservan copia volátil, no recuperación garantizada ante cierre abrupto; RFC019 propuesto.
 
+## Prioridad P0 · MCF-KCP-001
+
+Transferencia de patrones de KoboldCpp mediante implementación propia: sugerencia explícita de capas híbridas F16 según RAM/commit/VRAM libre, reserva adicional de 256 MiB y barrido físico que distingue offload parcial de completo (bloques + capa de salida). Se conservan el motor llama.cpp y las licencias existentes; no se incluye código AGPL. Véase [matriz de transferencia](docs/REUSE_ENGINEERING.md). Resultado local de este incremento: 115 Python PASS/1 SKIP, 83 JavaScript PASS, checker SDLC PASS. Rust, Windows CI, inferencia GPU física y aceptación del propietario pendientes para esta revisión; no se actualiza la madurez por código nuevo.
+
 ## Funcionalidades disponibles
 
 - Biblioteca GGUF, recientes persistentes, modelo y slot únicos; contexto/tokenización auténticos.
 - Streaming con presupuesto, terminal/retorno verificados, cancelación correlacionada, retry y métricas observadas.
 - Historial, búsqueda, copia/edición/variantes independientes, Markdown inerte, JSON v1 y backup/restore como copias.
-- Tema y zoom nativo, diagnóstico RAM/commit/VRAM y estimación CPU/híbrida no vinculante.
+- Tema y zoom nativo, diagnóstico RAM/commit/VRAM, estimación CPU/híbrida no vinculante y sugerencia de capas con aplicación explícita.
 - Runtime CPU atestado, preparación CUDA12 SM61 separada, ZIP portable e instalación en carpeta nueva.
 
 ## Arquitectura y árbol

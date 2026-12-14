@@ -127,6 +127,20 @@ def verified_runtime(directory: pathlib.Path) -> dict:
             "manifest_sha256": digest(reference)}
 
 
+def parse_offload_summary(raw: str, requested: int) -> dict:
+    """Interpret the pinned llama.cpp total, not a request or buffer count."""
+    counts = {(int(done), int(total)) for done, total in
+              re.findall(r"(?m)^.*?offloaded\s+(\d+)/(\d+)\s+layers to GPU\s*$", raw)}
+    if not counts and requested == 0:
+        return {"observed": 0, "total": None, "complete": False}
+    if len(counts) != 1:
+        raise RuntimeError("GPU offload summary missing or contradictory")
+    done, total = counts.pop()
+    if not 1 <= total <= 513 or not 0 <= done <= total or done != requested:
+        raise RuntimeError(f"GPU offload mismatch: requested {requested}, logged {done}/{total}")
+    return {"observed": done, "total": total, "complete": done == total}
+
+
 def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: str,
                 samples: int, log: pathlib.Path, smi: pathlib.Path | None) -> dict:
     """One owned process, private API key, sequential authentic contract requests."""
@@ -233,8 +247,8 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
     if log.stat().st_size > 16*1024*1024:
         raise RuntimeError("unexpected oversized engine log")
     raw = log.read_text(encoding="utf-8", errors="replace")
-    offload = [int(m) for m in re.findall(r"offloaded\s+(\d+)/\d+\s+layers to GPU", raw)]
-    observed = max(offload, default=0)
+    offload = parse_offload_summary(raw, layers)
+    observed = offload["observed"]
     samples_gpu = [row["gpu"] for row in series if "gpu" in row]
     gpu_active = any(row["stage"] == "generation" and row.get("gpu", {}).get("util_percent", 0) > 0
                      for row in series)
@@ -255,7 +269,8 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
     return {"wddm_all_adapters_shared_before_mib": shared_start,
             "wddm_all_adapters_shared_after_mib": shared_after,
             "profile": directory.name, "layers_requested": layers, "kv": kv,
-            "offloaded_layers_observed": observed, "gpu_activity_observed": gpu_active,
+            "offloaded_layers_observed": observed, "offload_total_layers": offload["total"],
+            "offload_complete": offload["complete"], "gpu_activity_observed": gpu_active,
             "inventory": inventory, "model_sha256": digest(model), "load_seconds": loaded,
             "records": records, "resource_series": series,
             "sampled_system_ram_used_peak_mib": max(r["ram_total_mib"]-r["ram_available_mib"] for r in series),
