@@ -93,6 +93,7 @@
 | `src-tauri/src/sampling.rs` | Rust | Parámetros opcionales validados |
 | `src-tauri/src/gpu_probe.rs` | Rust | NVML nativo pasivo System32 |
 | `tests/e2e/desktop_smoke.py` | Python | WebDriver nativo de LAB sin modelo |
+| `scripts/resolve_webview_driver.ps1` | PowerShell | Resuelve y valida firma/versión EdgeDriver para WebView2 del LAB CI |
 | `scripts/run_e2e.ps1` | PowerShell | Lanzador de campaña aislada |
 | `frontend/conversation.js` | JavaScript | Ramificación no destructiva |
 | `tests/test_conversation.cjs` | JavaScript | Pruebas de ramas |
@@ -225,6 +226,7 @@ scripts/build_windows.ps1
 scripts/inspect_hardware.ps1
 scripts/inspect_pascal.ps1
 scripts/install_candidate.ps1
+scripts/resolve_webview_driver.ps1
 scripts/run_e2e.ps1
 src-tauri/Cargo.lock
 src-tauri/Cargo.toml

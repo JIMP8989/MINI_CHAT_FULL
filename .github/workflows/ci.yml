@@ -189,7 +189,8 @@ jobs:
           cargo install tauri-driver --version 2.2.0 --locked
           if ($LASTEXITCODE -ne 0) { throw 'tauri-driver installation failed' }
           $driver=(Get-Command tauri-driver.exe -CommandType Application -ErrorAction Stop).Source
-          $native=(Get-Command msedgedriver.exe -CommandType Application -ErrorAction Stop).Source
+          $native=./scripts/resolve_webview_driver.ps1 -LabRoot (Join-Path $env:RUNNER_TEMP 'mcf-edge-driver')
+          "MCF_NATIVE_DRIVER=$native" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host "Native driver: $native"
           & $native --version
           if ($LASTEXITCODE -ne 0) { throw 'Cannot read EdgeDriver version' }
@@ -212,5 +213,6 @@ jobs:
           if ((Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash.ToLowerInvariant() -ne $lock.sha256) { throw 'LAB model changed' }
           $exe = Join-Path $env:RUNNER_TEMP 'mcf-installed-candidate/mini-chat-full.exe'
           $driver=(Get-Command tauri-driver.exe -CommandType Application -ErrorAction Stop).Source
-          $native=(Get-Command msedgedriver.exe -CommandType Application -ErrorAction Stop).Source
+          $native=$env:MCF_NATIVE_DRIVER
+          if (-not $native -or -not (Test-Path -LiteralPath $native -PathType Leaf)) { throw 'Reviewed native driver not available' }
           ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab -Model $model -Profile cpu -Layers 0
