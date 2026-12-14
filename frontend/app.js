@@ -3,15 +3,60 @@ const $=id=>document.getElementById(id);
 const api=window.__TAURI__?.core;
 let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, operationId=null, historyEpoch=0, historyOffset=0, historyTimer=null;
 const status=s=>$("status").textContent=s;
+const narrow=window.matchMedia("(max-width: 640px)");
+function setSidebar(open,focus=false){
+ $("shell").classList.toggle("sidebar-closed",!open);$("sidebar").hidden=!open;
+ $("sidebarToggle").setAttribute("aria-expanded",String(open));
+ $("sidebarToggle").setAttribute("aria-label",open?"Ocultar navegación":"Mostrar navegación");
+ $("main").inert=narrow.matches&&open;
+ if(focus){if(open)$("new").focus();else $("sidebarToggle").focus();}
+}
+$("sidebarToggle").onclick=()=>setSidebar($("sidebar").hidden,true);
+$("sidebarClose").onclick=()=>setSidebar(false,true);
+$("sidebar").addEventListener("keydown",e=>{if(e.key==="Escape"&&narrow.matches){e.preventDefault();setSidebar(false,true);}});
+narrow.addEventListener("change",()=>setSidebar(!narrow.matches,narrow.matches&&$("sidebar").contains(document.activeElement)));
+setSidebar(!narrow.matches);
+function setSettings(open,focus=false){
+ $("settings").hidden=!open;$("toggle").setAttribute("aria-expanded",String(open));
+ if(focus)$("toggle").focus();
+}
+function atLatest(){const t=$("timeline");return t.scrollHeight-t.scrollTop-t.clientHeight<=64;}
+function jumpLatest(){$("timeline").scrollTop=$("timeline").scrollHeight;$("jumpLatest").hidden=true;}
+function syncLatest(){ $("jumpLatest").hidden=atLatest(); }
+$("timeline").addEventListener("scroll",syncLatest,{passive:true});
+$("jumpLatest").onclick=jumpLatest;
+function refreshThemeLabel(){
+ const light=document.body.classList.contains("light");
+ $("theme").setAttribute("aria-pressed",String(light));$("theme").setAttribute("aria-label",light?"Activar tema oscuro":"Activar tema claro");
+}
+function updateEngineState(){
+ $("engineState").textContent=phase==="loading"?"Cargando modelo":phase==="generating"?"Generando respuesta":phase==="saving"?"Guardando conversación":busy?"Operación en curso":ready?"Motor listo":"Motor local · sin modelo";
+}
 function samplingValues(){const out={};for(const [id,key] of [["topP","top_p"],["topK","top_k"],["minP","min_p"],["repeatPenalty","repeat_penalty"],["seed","seed"]]){const value=$(id).value.trim();if(value)out[key]=Number(value);}return out;}
-function controls(){for(const id of ["new","scan","load","unload","folder","models","context","gpu","layers","kv","max","temp","backup","moreHistory","estimateMemory","topP","topK","minP","repeatPenalty","seed","refreshGpu"]) $(id).disabled=busy;$("send").disabled=busy||pendingSave||!ready||current?.messages.at(-1)?.role==="user";$("new").disabled=busy||pendingSave;$("saveAgain").hidden=!pendingSave;$("discardSave").hidden=!pendingSave;$("saveAgain").disabled=busy;$("discardSave").disabled=busy;$("stop").disabled=!["loading","generating"].includes(phase);$("retry").disabled=busy||pendingSave||!ready||current?.messages.at(-1)?.role!=="user";$("historySearch").disabled=busy; $("prevHistory").disabled=busy||pendingSave||historyOffset===0; $("moreHistory").disabled=busy||pendingSave||chats.length<50; $("backup").disabled=busy; $("restoreHistory").disabled=busy||pendingSave; $("importBackup").disabled=busy||pendingSave; $("renameChat").disabled=busy||pendingSave||!current?.messages.length; $("regenerateChat").disabled=busy||pendingSave||MiniConversation.lastUser(current)<0; $("editTurn").disabled=busy||pendingSave||MiniConversation.lastUser(current)<0; $("saveProfile").disabled=busy; $("restoreProfile").disabled=busy; $("exportChat").disabled=busy||!current?.messages.length;$("exportJson").disabled=busy||pendingSave||!current?.messages.length||!api;$("showImportJson").disabled=busy||pendingSave||!api;$("importJson").disabled=busy||pendingSave||!api;$("closeJson").disabled=busy;$("jsonInput").disabled=busy; $("forkChat").disabled=busy||pendingSave||!current?.messages.length;for(const el of $("history").querySelectorAll("button"))el.disabled=busy||pendingSave;}
+function controls(){updateEngineState();for(const id of ["new","scan","load","unload","folder","models","context","gpu","layers","kv","max","temp","backup","moreHistory","estimateMemory","topP","topK","minP","repeatPenalty","seed","refreshGpu"]) $(id).disabled=busy;$("send").disabled=busy||pendingSave||!ready||current?.messages.at(-1)?.role==="user";$("new").disabled=busy||pendingSave;$("saveAgain").hidden=!pendingSave;$("discardSave").hidden=!pendingSave;$("saveAgain").disabled=busy;$("discardSave").disabled=busy;$("stop").disabled=!["loading","generating"].includes(phase);$("retry").disabled=busy||pendingSave||!ready||current?.messages.at(-1)?.role!=="user";$("historySearch").disabled=busy; $("prevHistory").disabled=busy||pendingSave||historyOffset===0; $("moreHistory").disabled=busy||pendingSave||chats.length<50; $("backup").disabled=busy; $("restoreHistory").disabled=busy||pendingSave; $("importBackup").disabled=busy||pendingSave; $("renameChat").disabled=busy||pendingSave||!current?.messages.length; $("regenerateChat").disabled=busy||pendingSave||MiniConversation.lastUser(current)<0; $("editTurn").disabled=busy||pendingSave||MiniConversation.lastUser(current)<0; $("saveProfile").disabled=busy; $("restoreProfile").disabled=busy; $("exportChat").disabled=busy||!current?.messages.length;$("exportJson").disabled=busy||pendingSave||!current?.messages.length||!api;$("showImportJson").disabled=busy||pendingSave||!api;$("importJson").disabled=busy||pendingSave||!api;$("closeJson").disabled=busy;$("jsonInput").disabled=busy; $("forkChat").disabled=busy||pendingSave||!current?.messages.length;for(const el of $("history").querySelectorAll("button"))el.disabled=busy||pendingSave;}
 function active(r){ready=r;$("contextMeter").max=r?.context||8192;$("contextMeter").value=0;$("active").textContent=r? r.model+" · "+r.context+" tokens · "+r.profile+(r.sha256?" · SHA-256 "+r.sha256.slice(0,12)+"…":""):"Sin modelo cargado";$("active").title=r?"SHA-256 local: "+(r.sha256||"no observado")+" · Licencia declarada (no verificada): "+(r.declared_license||"sin declaración GGUF"):"";$("budget").textContent=r?"Ventana confirmada: "+r.context:"Contexto pendiente";controls();}
 async function copyText(text){try{await navigator.clipboard.writeText(text);return true;}catch(_){status("Portapapeles no disponible");return false;}}
-function message(role,text){const box=document.createElement("article");box.className="msg "+role;const title=document.createElement("div");title.className="role";title.textContent=role==="user"?"TÚ":role==="system"?"SISTEMA":"ASISTENTE";const copy=document.createElement("button");copy.type="button";copy.textContent="Copiar";const pre=document.createElement("pre");pre.textContent=text;copy.onclick=()=>copyText(box.dataset.raw??pre.textContent);title.append(copy);box.append(title,pre);$("timeline").append(box);return {box,pre};}
+function message(role,text){const box=document.createElement("article");box.className="msg "+role;const title=document.createElement("div");title.className="role";title.textContent=role==="user"?"TÚ":role==="system"?"SISTEMA":"ASISTENTE";const copy=document.createElement("button");copy.type="button";copy.textContent="Copiar";copy.setAttribute("aria-label","Copiar mensaje de "+(role==="user"?"usuario":role==="assistant"?"asistente":"sistema"));const pre=document.createElement("pre");pre.textContent=text;copy.onclick=()=>copyText(box.dataset.raw??pre.textContent);title.append(copy);box.append(title,pre);$("timeline").append(box);return {box,pre};}
 function formatReply(view,text){view.box.dataset.raw=text;const body=document.createElement("div");body.className="markdown";MiniRenderer.render(document,body,text,copyText);view.pre.replaceWith(body);}
 
-function render(){ $("timeline").replaceChildren();if(!current||!current.messages.length){const d=document.createElement("div");d.id="welcome";const h=document.createElement("h1");h.textContent="¿En qué puedo ayudarte?";d.append(h);$("timeline").append(d);}else for(const m of current.messages){const v=message(m.role,m.content);if(m.role==="assistant")formatReply(v,m.content);}$("timeline").scrollTop=$("timeline").scrollHeight;}
-function newChat(){if(busy||pendingSave)return;current={id:crypto.randomUUID(),title:"Nueva conversación",messages:[]};render();controls();}
+function render(){
+ $("timeline").replaceChildren();
+ if(!current||!current.messages.length){
+  const d=document.createElement("div");d.id="welcome";d.className="welcome";
+  const mark=document.createElement("span");mark.className="welcome-mark";mark.textContent="M";mark.setAttribute("aria-hidden","true");
+  const h=document.createElement("h1");h.textContent="¿En qué puedo ayudarte?";
+  const p=document.createElement("p");p.textContent=ready?"Tu espacio de inteligencia artificial local.":"Selecciona un modelo local para comenzar.";
+  d.append(mark,h,p);
+  if(!ready){
+   const choose=document.createElement("button");choose.type="button";choose.className="primary welcome-action";choose.textContent="Elegir modelo local";
+   choose.onclick=()=>{setSettings(true);$("folder").focus();};d.append(choose);
+  }
+  $("timeline").append(d);
+ }else for(const m of current.messages){const v=message(m.role,m.content);if(m.role==="assistant")formatReply(v,m.content);}
+ jumpLatest();
+ for(const b of $("history").querySelectorAll("button[data-chat-id]")){if(current?.id===b.dataset.chatId)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");}
+}
+function newChat(){if(busy||pendingSave)return;current={id:crypto.randomUUID(),title:"Nueva conversación",messages:[]};render();controls();if(narrow.matches)setSidebar(false);$("prompt").focus();}
 async function history(offset=0){
  const epoch=++historyEpoch;
  const rows=await api.invoke("search_chats",{query:$("historySearch").value.trim(),offset});
@@ -20,11 +65,12 @@ async function history(offset=0){
 }
 function renderHistory(){
  $("history").replaceChildren();
+ if(!chats.length){const empty=document.createElement("p");empty.className="history-empty";empty.textContent=$("historySearch").value.trim()?"Sin conversaciones coincidentes":"Todavía no hay conversaciones."; $("history").append(empty);}
  for(const c of chats){
-  const b=document.createElement("button");b.textContent=c.title;b.title=c.title;
-  b.onclick=async()=>{if(busy||pendingSave)return;busy=true;controls();try{current=await api.invoke("get_chat",{id:c.id});render();}catch(e){status(String(e))}finally{busy=false;controls();}};
+  const b=document.createElement("button");b.textContent=c.title;b.title=c.title;b.dataset.chatId=c.id;if(current?.id===c.id)b.setAttribute("aria-current","true");
+  b.onclick=async()=>{if(busy||pendingSave)return;busy=true;controls();try{current=await api.invoke("get_chat",{id:c.id});render();if(narrow.matches){setSidebar(false);$("prompt").focus();}}catch(e){status(String(e))}finally{busy=false;controls();}};
   const row=document.createElement("div");row.append(b);
-  const del=document.createElement("button");del.textContent="Eliminar";
+  const del=document.createElement("button");del.textContent="×";del.title="Eliminar conversación";del.setAttribute("aria-label","Eliminar conversación: "+c.title);
   del.onclick=async()=>{if(busy||pendingSave||!confirm("¿Eliminar esta conversación?"))return;busy=true;controls();try{await api.invoke("delete_chat",{id:c.id});if(current?.id===c.id){current=null;render();}await history();}catch(e){status(String(e))}finally{busy=false;controls();}};
   row.append(del);$("history").append(row);
  }
@@ -39,7 +85,7 @@ $("exportJson").onclick=async()=>{if(busy||pendingSave||!current?.messages.lengt
  busy=true;controls();try{const raw=await api.invoke("export_chat_json",{id:current.id});if(await copyText(raw))status("JSON copiado al portapapeles. Contiene texto de la conversación.");}catch(e){status(String(e))}finally{busy=false;controls();}
 };
 $("showImportJson").onclick=()=>{if(!busy&&!pendingSave){$("jsonPanel").hidden=false;$("jsonInput").focus();}};
-$("closeJson").onclick=()=>{if(!busy){$("jsonInput").value="";$("jsonPanel").hidden=true;}};
+$("closeJson").onclick=()=>{if(!busy){$("jsonInput").value="";$("jsonPanel").hidden=true;$("showImportJson").focus();}};
 $("importJson").onclick=async()=>{if(busy||pendingSave||!api)return;
  const raw=$("jsonInput").value;
  if(!raw.trim()||new TextEncoder().encode(raw).length>2*1024*1024)return status("JSON vacío o demasiado grande");
@@ -89,10 +135,15 @@ $("estimateMemory").onclick=async()=>{if(busy||!$("models").value)return;busy=tr
  const gib=n=>(n/1073741824).toFixed(2);
  $("estimateResult").textContent="CPU/F16 estimación: "+gib(e.estimate_bytes)+" GiB (KV "+gib(e.kv_bytes)+", margen "+gib(e.allowance_bytes)+") · "+(e.fits_estimate?"dentro del presupuesto observado":"supera presupuesto observado")+"; no garantiza carga.";
 }catch(e){$("estimateResult").textContent=String(e);}finally{busy=false;controls();}};
-$("historySearch").oninput=()=>{++historyEpoch;clearTimeout(historyTimer);historyTimer=setTimeout(()=>history().catch(e=>status(String(e))),200);};$("new").onclick=newChat;try{document.body.classList.toggle("light",localStorage.getItem("mcf-theme")==="light");}catch(_){}$("theme").onclick=()=>{const light=document.body.classList.toggle("light");try{localStorage.setItem("mcf-theme",light?"light":"dark");}catch(_){}};$("toggle").onclick=()=>{$("settings").hidden=!$("settings").hidden;};
-$("scan").onclick=async()=>{busy=true;controls();try{const models=await api.invoke("scan_models",{folder:$("folder").value});$("models").replaceChildren();for(const m of models){const o=document.createElement("option");o.value=m.path;o.textContent=m.name+" · "+(m.bytes/1073741824).toFixed(2)+" GiB · "+(m.architecture||"arquitectura ?")+" · "+(m.native_context?m.native_context+" ctx nativo":"contexto no verificado");o.disabled=!m.native_context||m.native_context<8192;o.title=m.metadata_status+" | licencia declarada: "+(m.declared_license||"no informada")+" | capas: "+(m.block_count??"?")+" | cabezas KV: "+(m.kv_heads??"?")+" | embedding: "+(m.embedding_length??"?");$("models").append(o);}status(models.length+" modelos GGUF detectados");}catch(e){status(String(e));}finally{busy=false;controls();}};
-$("load").onclick=async()=>{if(!$("models").value)return status("Selecciona un modelo");busy=true;phase="loading";operationId=crypto.randomUUID();active(null);status("Cargando motor…");refreshMemory();try{const gpu=$("gpu").value==="gpu";const r=await api.invoke("load_model",{operationId,folder:$("folder").value,path:$("models").value,profile:{context:Number($("context").value),gpu,layers:gpu?Number($("layers").value):0,quant_kv:gpu&&$("kv").value==="yes"}});active(r);status("Modelo disponible");$("settings").hidden=true;}catch(e){status(String(e));}finally{operationId=null;busy=false;phase="idle";controls();}};
-$("unload").onclick=async()=>{busy=true;controls();try{await api.invoke("unload");active(null);status("Motor descargado");}catch(e){status(String(e));}finally{busy=false;controls();}};
+$("historySearch").oninput=()=>{++historyEpoch;clearTimeout(historyTimer);historyTimer=setTimeout(()=>history().catch(e=>status(String(e))),200);};$("new").onclick=newChat;try{document.body.classList.toggle("light",localStorage.getItem("mcf-theme")==="light");}catch(_){}refreshThemeLabel();$("theme").onclick=()=>{const light=document.body.classList.toggle("light");try{localStorage.setItem("mcf-theme",light?"light":"dark");}catch(_){}refreshThemeLabel();};$("toggle").onclick=()=>{setSettings($("settings").hidden);};
+$("scan").onclick=async()=>{busy=true;controls();try{const models=await api.invoke("scan_models",{folder:$("folder").value});$("models").replaceChildren();for(const m of models){const o=document.createElement("option");o.value=m.path;o.textContent=m.name+" · "+(m.bytes/1073741824).toFixed(2)+" GiB · "+(m.architecture||"arquitectura ?")+" · "+(m.native_context?m.native_context+" ctx nativo":"contexto no verificado");o.disabled=!m.native_context||m.native_context<8192;o.title=m.metadata_status+" | licencia declarada: "+(m.declared_license||"no informada")+" | capas: "+(m.block_count??"?")+" | cabezas KV: "+(m.kv_heads??"?")+" | embedding: "+(m.embedding_length??"?");$("models").append(o);}if(!models.length){const o=document.createElement("option");o.value="";o.textContent="Sin modelos en esta carpeta";$("models").append(o);}updateModelDescription();status(models.length+" modelos GGUF detectados");}catch(e){status(String(e));}finally{busy=false;controls();}};
+function updateModelDescription(){
+ const option=$("models").selectedOptions[0];
+ $("modelDescription").textContent=option?.value?(option.title||"Metadatos no disponibles"):"Selecciona un archivo de tu biblioteca para consultar sus metadatos.";
+}
+$("models").addEventListener("change",updateModelDescription);
+$("load").onclick=async()=>{if(!$("models").value)return status("Selecciona un modelo");busy=true;phase="loading";operationId=crypto.randomUUID();active(null);status("Cargando motor…");refreshMemory();try{const gpu=$("gpu").value==="gpu";const r=await api.invoke("load_model",{operationId,folder:$("folder").value,path:$("models").value,profile:{context:Number($("context").value),gpu,layers:gpu?Number($("layers").value):0,quant_kv:gpu&&$("kv").value==="yes"}});active(r);status("Modelo disponible");setSettings(false);if(!current?.messages.length)render();$("prompt").focus();}catch(e){status(String(e));}finally{operationId=null;busy=false;phase="idle";controls();}};
+$("unload").onclick=async()=>{busy=true;controls();try{await api.invoke("unload");active(null);status("Motor descargado");if(!current?.messages.length)render();}catch(e){status(String(e));}finally{busy=false;controls();}};
 $("stop").onclick=async()=>{const id=operationId;if(!id)return;try{const accepted=await api.invoke("cancel",{operationId:id});if(operationId===id)status(accepted?"Cancelación solicitada":"Operación no activa todavía o ya finalizada");}catch(e){status(String(e))}};
 async function generateTurn(){
  if(busy||pendingSave||!ready||!current||current.messages.at(-1)?.role!=="user")return;
@@ -101,13 +152,19 @@ async function generateTurn(){
  const detail=document.createElement("details");detail.hidden=true;
  const summary=document.createElement("summary");summary.textContent="Razonamiento emitido por el modelo";
  const reasoning=document.createElement("pre");detail.append(summary,reasoning);reply.box.insertBefore(detail,reply.pre);
+ function paintReply(){
+  const follow=atLatest();reply.pre.textContent=answer;reasoning.textContent=reason;detail.hidden=!reason;
+  if(follow)jumpLatest();else syncLatest();
+ }
+ const batch=MiniStream.frameBatch(paintReply,fn=>requestAnimationFrame(fn),id=>cancelAnimationFrame(id));
+
  try{
   await save();const channel=new api.Channel();
   session=MiniStream.create(5000,event=>{
    const d=event.data;
    if(event.kind==="budget"){$("budget").textContent=d.prompt_tokens+" entrada / "+ready.context+" · salida hasta "+d.output_limit;$("contextMeter").max=ready.context;$("contextMeter").value=d.prompt_tokens+d.output_limit+32;}
-   if(event.kind==="token"){answer+=d;reply.pre.textContent=answer;}
-   if(event.kind==="reasoning"){reason+=d;reasoning.textContent=reason;detail.hidden=false;}
+   if(event.kind==="token"){answer+=d;batch.schedule();}
+   if(event.kind==="reasoning"){reason+=d;batch.schedule();}
    if(event.kind==="metrics"){
     const first=d.ttft_ms==null?"TTFT desconocido":"TTFT "+d.ttft_ms+" ms";
     const count=d.completion_tokens==null?"tokens desconocidos":d.completion_tokens+" tokens";
@@ -115,20 +172,21 @@ async function generateTurn(){
     const decode=Number.isFinite(d.decode_tokens_per_second)?" · "+d.decode_tokens_per_second.toFixed(2)+" tok/s decodificación (motor)":"";
     $("metrics").textContent=first+" · "+count+" · "+rate+decode+" · "+(d.elapsed_ms/1000).toFixed(2)+" s";
    }
-   $("timeline").scrollTop=$("timeline").scrollHeight;
   });
   channel.onmessage=session.receive;
   operationId=crypto.randomUUID();phase="generating";controls();status("Generando…");
   const result=await session.join(api.invoke("chat",{operationId,messages:current.messages,maxTokens:Number($("max").value),temperature:Number($("temp").value),sampling:samplingValues(),onEvent:channel}));
-  if(!answer.trim())throw Error("Sin respuesta textual");
+  batch.flush();if(!answer.trim())throw Error("Sin respuesta textual");
   finished=true;current.messages.push({role:"assistant",content:answer});phase="saving";controls();await save();
-  formatReply(reply,answer);status("Finalizado: "+result.finish_reason);
+  const follow=atLatest();formatReply(reply,answer);if(follow)jumpLatest();else syncLatest();status("Finalizado: "+result.finish_reason);
  }catch(e){
+  batch.flush();
   if(finished){pendingSave=true;status("Respuesta completa, pero no se confirmó el guardado: "+String(e));}
   else{status("Turno incompleto: "+String(e)+". Recarga el modelo y reintenta.");try{await api.invoke("unload");}catch(_){}active(null);if(answer)reply.pre.textContent=answer+"\n[respuesta parcial, no guardada]";}
- }finally{session?.close();operationId=null;busy=false;phase="idle";controls();}
+ }finally{batch.close();session?.close();operationId=null;busy=false;phase="idle";controls();}
 }
 $("retry").onclick=generateTurn;
-$("form").onsubmit=e=>{e.preventDefault();if(busy||pendingSave||!ready)return;const text=$("prompt").value.trim();if(!text)return;if(!current)newChat();if(current.messages.at(-1)?.role==="user")return status("Turno anterior incompleto: pulsa Reintentar turno.");current.messages.push({role:"user",content:text});if(current.messages.length===1)current.title=text.slice(0,70);$("prompt").value="";generateTurn();};
+$("form").onsubmit=e=>{e.preventDefault();if(busy||pendingSave||!ready)return;const text=$("prompt").value.trim();if(!text)return;setSettings(false);if(!current)newChat();if(current.messages.at(-1)?.role==="user")return status("Turno anterior incompleto: pulsa Reintentar turno.");current.messages.push({role:"user",content:text});if(current.messages.length===1)current.title=text.slice(0,70);$("prompt").value="";generateTurn();};
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("form").requestSubmit();}});
-if(api){newChat();history().catch(e=>status(String(e)));refreshMemory();}else status("Vista estática: abre la aplicación Tauri para usar el motor.");controls();
+if(api){newChat();history().catch(e=>status(String(e)));refreshMemory();}else{render();renderHistory();status("Vista estática: abre la aplicación Tauri para usar el motor.");}controls();
+

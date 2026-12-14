@@ -1,7 +1,61 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MINI CHAT FULL</title><link rel="stylesheet" href="style.css"><script src="stream.js" defer></script><script src="renderer.js" defer></script><script src="conversation.js" defer></script><script src="app.js" defer></script></head>
-<body><div class="shell"><aside><div class="brand"><span class="logo">M</span><div>MINI CHAT <small>FULL / LOCAL</small></div></div><button id="new" class="primary">+ Nueva conversación</button><h2>HISTORIAL</h2><input id="historySearch" aria-label="Buscar conversaciones" placeholder="Buscar título o texto…"><nav id="history" aria-label="Conversaciones"></nav><div class="row"><button id="prevHistory" disabled>Anterior</button><span id="pageHistory">Página 1</span><button id="moreHistory" disabled>Siguiente</button></div><button id="backup">Respaldar historial</button><button id="restoreHistory">Recuperar respaldo como copias</button><div id="restorePanel" hidden><label for="backupList">Respaldo local</label><select id="backupList"></select><button id="importBackup">Importar copias</button></div><button id="renameChat" disabled>Renombrar conversación</button><button id="regenerateChat" disabled>Ramificar último turno</button><button id="editTurn" disabled>Editar último turno en rama</button><button id="exportChat" disabled>Copiar conversación (Markdown)</button><button id="exportJson" disabled>Copiar conversación (JSON)</button><button id="showImportJson" type="button">Importar conversación JSON</button><div id="jsonPanel" hidden><label for="jsonInput">JSON de conversación (máximo 2 MiB)</label><textarea id="jsonInput" rows="5" spellcheck="false" maxlength="2097152"></textarea><button id="importJson" type="button">Importar como copia</button><button id="closeJson" type="button">Cerrar y limpiar</button></div><button id="forkChat" disabled>Duplicar conversación</button><div class="sidefoot">● Offline por diseño<br><small>llama.cpp · GGUF · 8K+</small></div></aside>
-<main><header><div><div class="eyebrow">ESTUDIO DE INFERENCIA LOCAL</div><strong id="active">Sin modelo cargado</strong></div><div class="row"><button id="theme">Tema</button><button id="toggle">Modelos y ajustes</button></div></header>
-<section id="settings" aria-label="Modelos y configuración"><div class="settingshead"><div><h1>Modelos locales</h1><p>Elige un GGUF de tu biblioteca. Solo se ejecuta uno.</p></div><span class="badge">8K MÍNIMO</span></div><div class="row"><span id="physical" role="status">Memoria física pendiente</span><button id="refreshMemory" type="button">Actualizar memoria</button><button id="estimateMemory" type="button">Estimar CPU/F16</button><span id="estimateResult" role="status"></span><button id="refreshGpu" type="button">Medir VRAM NVIDIA</button><span id="gpuReading" role="status">VRAM no observada</span></div><label for="folder">Carpeta de modelos GGUF</label><div class="row"><input id="folder" placeholder="Ruta de carpeta local"><button id="scan">Explorar</button></div><label for="models">Modelo</label><select id="models"><option value="">Sin modelos</option></select><div class="grid"><label>Contexto<select id="context"><option>8192</option><option>16384</option><option>32768</option></select></label><label>Motor<select id="gpu"><option value="cpu">CPU</option><option value="gpu">GPU híbrida</option></select></label><label>Capas GPU<input id="layers" type="number" min="0" max="128" value="0"></label><label>KV cuantizada<select id="kv"><option value="no">F16</option><option value="yes">Q8_0 experimental</option></select></label><label>Salida máxima<input id="max" type="number" min="1" max="4096" value="1024"></label><label>Temperatura<input id="temp" type="number" min="0" max="2" step=".1" value=".7"></label></div><details><summary>Muestreo avanzado (opcional)</summary><div class="grid"><label>Top P<input id="topP" type="number" min="0.01" max="1" step=".01"></label><label>Top K<input id="topK" type="number" min="0" max="1000"></label><label>Min P<input id="minP" type="number" min="0" max="1" step=".01"></label><label>Repeat penalty<input id="repeatPenalty" type="number" min=".5" max="2" step=".01"></label><label>Semilla<input id="seed" type="number" min="0" max="4294967295"></label></div><small>Vacío conserva el valor predeterminado del servidor.</small></details><div class="row"><button id="load" class="primary">Cargar modelo</button><button id="unload">Descargar de memoria</button><button id="saveProfile" type="button">Guardar ajustes</button><button id="restoreProfile" type="button">Recuperar ajustes</button></div></section>
-<section id="timeline" aria-label="Conversación"><div id="welcome"><div class="eyebrow">TU IA. TU EQUIPO. TUS DATOS.</div><h1>Inteligencia local,<br>sin intermediarios.</h1><p>Selecciona un modelo GGUF y comienza a conversar.</p></div></section>
-<div class="compose"><div id="status" role="status" aria-live="polite">Sin conexión al motor</div><form id="form"><textarea id="prompt" aria-label="Mensaje" placeholder="Escribe un mensaje… Shift+Enter para salto de línea" rows="3"></textarea><div class="row end"><button type="button" id="saveAgain" hidden>Reintentar guardado</button><button type="button" id="discardSave" hidden>Descartar cambio no guardado</button><button type="button" id="retry" disabled>Reintentar turno</button><button type="button" id="stop" disabled>Detener</button><button type="submit" id="send" class="primary" disabled>Enviar ↑</button></div></form><div class="foot"><span id="budget">Contexto pendiente</span><progress id="contextMeter" max="8192" value="0" aria-label="Presupuesto de contexto verificado"></progress><span id="metrics" role="status">Métricas pendientes</span><span>Inferencia local · Sin API de pago</span></div></div></main></div></body></html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MINI CHAT FULL</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="stream.js" defer></script>
+  <script src="renderer.js" defer></script>
+  <script src="conversation.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<div class="shell" id="shell">
+  <aside id="sidebar" aria-label="Navegación">
+    <div class="brand"><button id="sidebarClose" class="icon-button narrow-close" type="button" aria-label="Cerrar navegación">×</button><span class="logo" aria-hidden="true">M</span><div>MINI CHAT FULL<small>IA LOCAL</small></div></div>
+    <button id="new" class="primary">＋ Nueva conversación</button>
+    <div class="history-head"><h2 id="historyHeading">Conversaciones</h2><label class="sr-only" for="historySearch">Buscar conversaciones</label><input id="historySearch" type="search" placeholder="Buscar historial…"></div>
+    <nav id="history" aria-labelledby="historyHeading"></nav>
+    <div class="pagination"><button id="prevHistory" disabled>Anterior</button><span id="pageHistory">Página 1</span><button id="moreHistory" disabled>Siguiente</button></div>
+    <details id="chatActions" class="side-group"><summary>Conversación actual</summary><div class="side-actions">
+      <button id="renameChat" disabled>Renombrar</button><button id="regenerateChat" disabled>Ramificar último turno</button><button id="editTurn" disabled>Editar último turno en rama</button><button id="forkChat" disabled>Duplicar conversación</button><button id="exportChat" disabled>Copiar Markdown</button><button id="exportJson" disabled>Copiar JSON</button>
+    </div></details>
+    <details id="dataActions" class="side-group"><summary>Datos y respaldos</summary><div class="side-actions">
+      <button id="backup">Respaldar historial</button><button id="restoreHistory">Recuperar como copias</button>
+      <div id="restorePanel" hidden><label for="backupList">Respaldo local</label><select id="backupList"></select><button id="importBackup">Importar copias</button></div>
+      <button id="showImportJson" type="button">Importar JSON</button>
+      <div id="jsonPanel" hidden><label for="jsonInput">JSON de conversación (máximo 2 MiB)</label><textarea id="jsonInput" rows="5" spellcheck="false" maxlength="2097152"></textarea><button id="importJson" type="button">Importar como copia</button><button id="closeJson" type="button">Cerrar y limpiar</button></div>
+    </div></details>
+    <div class="sidefoot"><span class="local-dot" aria-hidden="true"></span> Procesamiento local<br><small>Sin servicio remoto obligatorio</small></div>
+  </aside>
+  <main id="main">
+    <header class="topbar">
+      <button id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Ocultar navegación" class="icon-button">☰</button>
+      <div class="active-summary"><div class="eyebrow" id="engineState">Motor local</div><strong id="active">Sin modelo cargado</strong></div>
+      <div class="row header-actions"><button id="theme" type="button" aria-pressed="false" aria-label="Activar tema claro">Tema</button><button id="toggle" type="button" aria-expanded="false" aria-controls="settings">Modelos y ajustes</button></div>
+    </header>
+    <section id="settings" aria-label="Modelos y configuración" hidden>
+      <div class="settingshead"><div><h1>Biblioteca local</h1><p>Selecciona un modelo GGUF para empezar. Solo se ejecuta uno a la vez.</p></div><span class="badge">8K mínimo</span></div>
+      <label for="folder">Carpeta de modelos GGUF</label><div class="row folder-row"><input id="folder" placeholder="Ruta de carpeta local"><button id="scan">Buscar modelos</button></div>
+      <label for="models">Modelo disponible</label><select id="models"><option value="">Sin modelos</option></select><p id="modelDescription" class="model-description">Selecciona un archivo de tu biblioteca para consultar sus metadatos.</p>
+      <div class="grid basic-grid"><label>Motor<select id="gpu"><option value="cpu">CPU</option><option value="gpu">GPU híbrida</option></select></label><label>Contexto (tokens)<select id="context"><option>8192</option><option>16384</option><option>32768</option></select></label></div>
+      <div class="row wrap load-actions"><button id="load" class="primary">Cargar modelo</button><button id="unload">Descargar de memoria</button></div>
+      <details id="advancedSettings" class="settings-group"><summary>Rendimiento y generación avanzada</summary>
+        <div class="grid"><label>Capas GPU<input id="layers" type="number" min="0" max="128" value="0"></label><label>KV cuantizada<select id="kv"><option value="no">F16</option><option value="yes">Q8_0 experimental</option></select></label><label>Salida máxima<input id="max" type="number" min="1" max="4096" value="1024"></label><label>Temperatura<input id="temp" type="number" min="0" max="2" step=".1" value=".7"></label><label>Top P<input id="topP" type="number" min="0.01" max="1" step=".01"></label><label>Top K<input id="topK" type="number" min="0" max="1000"></label><label>Min P<input id="minP" type="number" min="0" max="1" step=".01"></label><label>Repeat penalty<input id="repeatPenalty" type="number" min=".5" max="2" step=".01"></label><label>Semilla<input id="seed" type="number" min="0" max="4294967295"></label></div><small>Los valores vacíos conservan los parámetros predeterminados del servidor.</small>
+      </details>
+      <details class="settings-group" id="diagnostics"><summary>Memoria y diagnóstico</summary><div class="diagnostic-list"><div><span id="physical" role="status">Memoria física pendiente</span><button id="refreshMemory" type="button">Actualizar memoria</button></div><div><span id="estimateResult" role="status">Estimación no calculada</span><button id="estimateMemory" type="button">Estimar CPU/F16</button></div><div><span id="gpuReading" role="status">VRAM no observada</span><button id="refreshGpu" type="button">Medir VRAM NVIDIA</button></div></div></details>
+      <div class="row wrap profile-actions"><button id="saveProfile" type="button">Guardar ajustes</button><button id="restoreProfile" type="button">Recuperar ajustes</button></div>
+    </section>
+    <section id="timeline" aria-label="Conversación" tabindex="0"></section>
+    <div class="compose">
+      <div class="compose-inner">
+        <div class="status-line"><div id="status" role="status" aria-live="polite">Sin conexión al motor</div><button id="jumpLatest" type="button" hidden>↓ Ir al final</button></div>
+        <form id="form"><label class="sr-only" for="prompt">Mensaje</label><textarea id="prompt" placeholder="Escribe un mensaje…" rows="3"></textarea><div class="row end wrap composer-actions"><span class="shortcut">Enter para enviar · Shift+Enter nueva línea</span><button type="button" id="saveAgain" hidden>Reintentar guardado</button><button type="button" id="discardSave" hidden>Descartar sin guardar</button><button type="button" id="retry" disabled>Reintentar turno</button><button type="button" id="stop" disabled>Detener</button><button type="submit" id="send" class="primary" disabled>Enviar ↑</button></div></form>
+        <div class="foot"><div class="budget-line"><span id="budget">Contexto pendiente</span><progress id="contextMeter" max="8192" value="0" aria-label="Presupuesto de contexto verificado"></progress></div><span id="metrics">Métricas pendientes</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

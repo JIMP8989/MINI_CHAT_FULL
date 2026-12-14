@@ -224,3 +224,12 @@ jobs:
           path: ci-evidence/desktop-*.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Upload native desktop visual evidence
+        if: github.ref == 'refs/heads/main' && !cancelled() && (steps.desktop_smoke.conclusion == 'success' || steps.desktop_smoke.conclusion == 'failure')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mini-chat-obsidian-visual-evidence
+          path: ci-evidence/desktop-*.png
+          if-no-files-found: warn
+          retention-days: 7

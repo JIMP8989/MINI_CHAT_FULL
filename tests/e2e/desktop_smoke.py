@@ -1,7 +1,7 @@
 """Desktop smoke against the project's own Tauri executable on a disposable Windows LAB.
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
-import argparse,hashlib,json,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
+import argparse,base64,hashlib,json,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -137,7 +137,7 @@ def log_tail(stream, limit=8192):
     return stream.read(limit).decode("utf-8", errors="replace")
 
 
-def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False):
+def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evidence=None):
     validate_profile(model,profile,layers,quant_kv)
     model_sha=None
     if model is not None:
@@ -189,16 +189,37 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False):
         def check(name,value):
             if not value:raise AssertionError(name)
             checks.append(name)
+        def screenshot(label):
+            # Explicit disposable LAB evidence only; native WebDriver PNG, never a fixture image.
+            if evidence is None:return
+            try:
+                data=base64.b64decode(call("GET","/screenshot"),validate=True)
+                if not data.startswith(b"\x89PNG\r\n\x1a\n"):raise ValueError("WebDriver did not return PNG")
+                target=evidence.with_name(evidence.stem+"-"+label+".png")
+                with target.open("xb") as stream:stream.write(data)
+                measurements.append({"stage":"visual_"+label,"status":"PASS","file":target.name,"sha256":hashlib.sha256(data).hexdigest()})
+            except (OSError,ValueError,RuntimeError,TypeError) as error:
+                measurements.append({"stage":"visual_"+label,"status":"BLOCKED","reason":str(error)[:200]})
         check("startup_prompt",visible("#prompt"))
         check("model_not_loaded","Sin modelo" in text("#active"))
         check("send_disabled_without_model",not enabled("#send"))
         check("stop_disabled_without_operation",not enabled("#stop"))
         check("context_minimum",call("GET",element("#context")+"/property/value")=="8192")
-        click("#toggle");check("settings_hidden",not visible("#settings"))
+        check("settings_hidden_at_start",not visible("#settings"))
+        screenshot("welcome")
         click("#toggle");check("settings_visible",visible("#settings"))
+        screenshot("model-library")
+        click("#toggle");check("settings_hidden",not visible("#settings"))
         click("#theme");click("#theme");check("theme_toggle_roundtrip",visible("#prompt"))
+        click("#theme");screenshot("light");click("#theme")
         click("#new");check("new_chat",visible("#welcome"))
+        click("#dataActions > summary")
         check("backup_controls",visible("#backup") and visible("#restoreHistory"))
+        click("#dataActions > summary")
+        check("secondary_actions_collapsed",not visible("#backup"))
+        click("#sidebarToggle");check("sidebar_collapsed",not visible("#sidebar"))
+        click("#sidebarToggle");check("sidebar_reopened",visible("#sidebar"))
+        check("sidebar_expanded_a11y",call("GET",element("#sidebarToggle")+"/attribute/aria-expanded")=="true")
         check("native_ipc",call("POST","/execute/sync",{"script":"return typeof window.__TAURI__?.core?.invoke === 'function';","args":[]}) is True)
         def fill(selector,value):
             path=element(selector);call("POST",path+"/clear",{});call("POST",path+"/value",{"text":str(value)})
@@ -245,6 +266,8 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False):
         wait_for(lambda:call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw===arguments[0];","args":[fixture["messages"][1]["content"]]}),"rendered SQLite conversation",30)
         check("imported_content_inert",call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant b')===null;","args":[]}) is True)
         check("both_history_copies_visible",True)
+        check("history_selection_accessible",call("GET",element(history_selector)+"/attribute/aria-current")=="true")
+        screenshot("conversation")
         stage="native SQLite backup and non-destructive recovery"
         backup=call("POST","/execute/async",{"script":"""
             const fixture=arguments[0], originalId=arguments[1], done=arguments[arguments.length-1];
@@ -293,12 +316,15 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False):
                                  "scope":"real UI; end-to-end token rate includes prompt processing"})
         if model is not None:
             snapshot("before_load")
+            click("#toggle");check("library_open_for_inference",visible("#settings"))
             fill("#folder",model.parent);click("#scan")
             wait_for(lambda:enabled("#scan"),"scan completed",30)
             options=call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).map(o=>({value:o.value,disabled:o.disabled}));","args":[]})
             matches=[o["value"] for o in options if not o["disabled"] and pathlib.Path(o["value"]).name==model.name]
             check("model_admitted",len(matches)==1)
             call("POST","/execute/sync",{"script":"document.querySelector('#models').value=arguments[0];document.querySelector('#context').value='8192';document.querySelector('#gpu').value=arguments[1];document.querySelector('#kv').value=arguments[2];","args":[matches[0],profile,"yes" if quant_kv else "no"]})
+            click("#advancedSettings > summary")
+            check("advanced_controls_disclosed",visible("#layers") and visible("#max"))
             fill("#layers",layers);fill("#max","64");fill("#temp","0")
             started=time.monotonic()
             click("#load")
@@ -314,7 +340,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False):
             reply=call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw || '';","args":[]})
             check("nonempty_final_response",bool(reply.strip()))
             check("real_token_budget","entrada / 8192" in text("#budget"))
-            metric("first_turn")
+            metric("first_turn");screenshot("real-response")
             fill("#prompt","Explica tu respuesta en una frase.");click("#send")
             wait_for(lambda:text("#status").startswith("Finalizado:"),"second turn completed",180)
             check("two_assistant_turns",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==2)
@@ -386,8 +412,9 @@ if __name__=="__main__":
     ap=argparse.ArgumentParser();ap.add_argument("--exe",required=True);ap.add_argument("--driver",required=True);ap.add_argument("--native-driver",required=True);ap.add_argument("--isolated-lab",action="store_true",required=True)
     ap.add_argument("--model",help="Explicit local GGUF; only in disposable LAB");ap.add_argument("--profile",choices=("cpu","gpu"),default="cpu");ap.add_argument("--layers",type=int,default=0);ap.add_argument("--quant-kv",action="store_true");ap.add_argument("--evidence",type=pathlib.Path)
     a=ap.parse_args()
-    result=run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers,a.quant_kv)
+    result=run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers,a.quant_kv,a.evidence)
     output=json.dumps(result,ensure_ascii=False,indent=2)
     if a.evidence is not None:
         with a.evidence.open("x",encoding="utf-8") as file:file.write(output+"\n")
     print(output)
+

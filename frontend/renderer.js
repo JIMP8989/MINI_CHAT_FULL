@@ -45,6 +45,18 @@ function blocks(text){
  }
  return out;
 }
+// Deliberately small inline subset, never HTML, URLs, or recursive parsing.
+function inline(doc,target,text){
+ const matches=[...String(text).matchAll(/`([^`\n]{1,1024})`|\*\*([^*\n]{1,1024})\*\*|\*([^*\n]{1,1024})\*/g)];
+ if(!matches.length){target.textContent=text;return;}
+ let offset=0;
+ for(const match of matches){
+  if(match.index>offset)target.append(doc.createTextNode(text.slice(offset,match.index)));
+  const node=doc.createElement(match[1]!==undefined?"code":match[2]!==undefined?"strong":"em");
+  node.textContent=match[1]??match[2]??match[3];target.append(node);offset=match.index+match[0].length;
+ }
+ if(offset<text.length)target.append(doc.createTextNode(text.slice(offset)));
+}
 function render(doc,target,text,copy){
  target.replaceChildren();
  for(const block of blocks(text)){
@@ -63,10 +75,10 @@ function render(doc,target,text,copy){
    node.append(head,body);
   }else if(block.type==="list"){
    node=doc.createElement(block.ordered?"ol":"ul");
-   for(const item of block.items){const li=doc.createElement("li");li.textContent=item;node.append(li);}
+   for(const item of block.items){const li=doc.createElement("li");inline(doc,li,item);node.append(li);}
   }else{
    node=doc.createElement(block.type==="heading"?"h"+Math.min(6,block.level+2):block.type==="quote"?"blockquote":"p");
-   node.textContent=block.text;
+   inline(doc,node,block.text);
   }
   target.append(node);
  }
@@ -77,3 +89,4 @@ function exportMarkdown(chat){
 const api={blocks,render,exportMarkdown};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniRenderer=api;
 })(globalThis);
+

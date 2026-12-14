@@ -27,5 +27,24 @@ function create(waitMs,onEvent){
  function close(){closed=true;if(notify)notify();clearTimeout(timer);}
  return {receive,join,close};
 }
-const api={create};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniStream=api;
+// Coalesce display work without touching the ordered stream protocol.
+// The injected scheduler makes batching and terminal flush deterministic in tests.
+function frameBatch(render,request,cancel){
+ let handle=null,closed=false;
+ function schedule(){
+  if(closed||handle!==null)return;
+  handle=request(()=>{handle=null;if(!closed)render();});
+ }
+ function flush(){
+  if(closed)return;
+  if(handle!==null){cancel(handle);handle=null;}
+  render();
+ }
+ function close(){
+  closed=true;if(handle!==null){cancel(handle);handle=null;}
+ }
+ return {schedule,flush,close};
+}
+const api={create,frameBatch};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniStream=api;
 })(globalThis);
+
