@@ -372,6 +372,9 @@ $("gpu").addEventListener("change",()=>{
 for(const id of ["context","layers"])$(id).addEventListener("change",controls);
 $("layers").addEventListener("input",controls);
 $("prompt").addEventListener("input",updateComposer);
+// Also reconcile changes committed on blur (native WebView2 editing / accessibility).
+$("prompt").addEventListener("change",updateComposer);
+$("prompt").addEventListener("blur",updateComposer);
 $("settings").addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("toggle").disabled){event.preventDefault();setSettings(false,true);}});
 document.addEventListener("keydown",event=>{
  if(!event.ctrlKey||event.altKey||event.metaKey||event.isComposing||event.repeat)return;
@@ -447,5 +450,6 @@ $("retry").onclick=generateTurn;
 $("form").onsubmit=e=>{e.preventDefault();if(busy||pendingSave||!ready)return;const text=$("prompt").value.trim();if(!text||!validGeneration())return;setSettings(false);if(!current)current={id:crypto.randomUUID(),title:"Nueva conversación",messages:[]};if(current.messages.at(-1)?.role==="user")return status("Turno anterior incompleto: pulsa Reintentar turno.");current.messages.push({role:"user",content:text});if(current.messages.length===1)current.title=text.slice(0,70);$("prompt").value="";$("prompt").focus();generateTurn();};
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("form").requestSubmit();}});
 if(api){newChat(false);status("Selecciona un modelo local para enviar.");history().catch(e=>status(String(e)));refreshMemory();try{const saved=Number(localStorage.getItem("mcf-zoom"));if(zoomLevels.includes(saved)&&saved!==1)applyZoom(saved,false);}catch(_){}}else{render();renderHistory();status("Vista estática: abre la aplicación Tauri para usar el motor.");}controls();
+
 
 

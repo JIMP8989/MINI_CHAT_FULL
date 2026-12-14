@@ -727,8 +727,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check("suggestion_prepares_unsent_draft",draft.startswith("Ayúdame a explorar") and enabled("#send"))
             click(".suggestions button:nth-child(2)")
             check("suggestion_preserves_existing_draft",call("GET",element("#prompt")+"/property/value")==draft)
-            call("POST",element("#prompt")+"/clear",{})
-            check("empty_after_suggestion_cleared",not enabled("#send"))
+            # Exercise real user editing rather than driver-specific element.clear
+            # event dispatch. Verify both the actual draft and send eligibility.
+            call("POST",element("#prompt")+"/value",{"text":"\ue009a\ue000\ue003"})
+            wait_for(lambda:call("GET",element("#prompt")+"/property/value")=="" and not enabled("#send"),"draft cleared by keyboard and send disabled",10)
+            check("empty_after_suggestion_cleared",call("GET",element("#prompt")+"/property/value")=="" and not enabled("#send"))
             snapshot("after_load")
             check("effective_8192","8192 tokens" in text("#active"))
             active_title=call("GET",element("#active")+"/property/title")
@@ -914,5 +917,6 @@ if __name__=="__main__":
     if a.evidence is not None:
         with a.evidence.open("x",encoding="utf-8") as file:file.write(output+"\n")
     print(output)
+
 
 
