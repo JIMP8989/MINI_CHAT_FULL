@@ -1,0 +1,4 @@
+# UX/UI
+Design system Obsidian/Mint: fondos #101216 y #171b22, texto #e7edf6, acento #82e4c2; tema claro alternativo. Tipografía del sistema, separación 8/12/16/24, radios 9/14. Sin fuentes CDN.
+Wireframe: barra izquierda 250 px (marca, nuevo, historial, privacidad); header central (modelo y contexto, tema y ajustes); panel de biblioteca y perfiles; timeline scrollable; composer fijo inferior con enviar/detener y presupuesto. 800x560 mínimo. Copiar texto; razonamiento separado en details solo si motor lo devuelve. Texto plano seguro; Markdown renderizado pendiente.
+Estados: vacío, cargando, listo, generando, cancelado, error. No spinner infinito sin explicación. aria-live para estado, etiquetas y focus visible. Pruebas con Narrator, teclado y escalado 100/125/150/200% pendientes. No atribuir equivalencia con LM Studio antes de evaluación.

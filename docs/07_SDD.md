@@ -1,0 +1,6 @@
+# SDD
+WebView2 (assets HTML/CSS/JS) → IPC Tauri → Rust (supervisor, almacenamiento) → HTTP loopback autenticado → llama-server C/C++ → GGUF. No backend web adicional ni runtime Python/.NET.
+Ciclo de vida: un hijo tokio con kill_on_drop, puerto efímero, clave UUID privada, sin proxy ni redirects en cliente. No exponer puerto o clave al frontend. Falta Job Object Windows kill-on-close ante caída abrupta; se debe resolver antes de release. La carrera de reserva/liberación de puerto exige validación y hardening de identidad de proceso.
+DB: chats(id PK,title,body JSON,updated epoch), esquema v1. JSON limita cantidad/tamaño; plaintext, backup/cifrado opcional futuro. No borrar archivos GGUF.
+C/C++: herramienta nativa de inspección y motor upstream, no fork. C#: diagnóstico opcional. Python: hash/benchmark sin dependencias. Rust es único dueño de inferencia en app.
+VRAM: pesos por tensor + KV (depende de arquitectura y precisión) + buffers + memoria ocupada; no dividir tamaño por capas uniformes. CPU baseline, GPU manual conservadora; fit dinámico y NVML pendientes. Q8 KV experimental, FA auto u on según backend. Contexto reportado no demuestra calidad entrenada. Medir modelo nativo 8K y no usar RoPE extrapolada sin aprobación.

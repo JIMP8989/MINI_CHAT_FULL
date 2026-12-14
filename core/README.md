@@ -1,0 +1,2 @@
+# C/C++
+gguf_header.c: comprobación de cabecera mínima, no parser de tensores. inspect.cpp: herramienta de diagnóstico C++20. No duplican inferencia. llama.cpp upstream permanece externo al repositorio y se construye desde una revisión exacta revisada. CMake con GGML_CUDA=ON y CMAKE_CUDA_ARCHITECTURES=61 para Pascal usando CUDA 12.x; CPU con GGML_CUDA=OFF. No usar CUDA 13 para compilar sm_61. Mantener avisos y licencias de redistribución; CUDA y WebView2 son componentes de plataforma propietarios gratuitos, no OSS. CPU-only es la ruta sin CUDA.

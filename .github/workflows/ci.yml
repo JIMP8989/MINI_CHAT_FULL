@@ -1,0 +1,27 @@
+name: Candidate checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: rustup default stable
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test
+      - name: Build desktop
+        working-directory: src-tauri
+        run: cargo build --release
+      - name: Native tools
+        run: |
+          cmake -S core -B core/build
+          cmake --build core/build --config Release
+          ctest --test-dir core/build -C Release --output-on-failure
+      - name: Python tools
+        run: python -m unittest discover -s tests -v
+      - name: JS syntax
+        run: node --check frontend/app.js

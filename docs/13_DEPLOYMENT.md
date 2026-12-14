@@ -1,0 +1,3 @@
+# Deployment / CI
+Windows x64, MSVC, Rust estable, WebView2. Build app sin Node; CI usa Node para sintaxis solamente. CMake native utilities, Python stdlib, .NET SDK opcional. Construcción upstream con revisión exacta y árbol limpio; no instalar drivers ni ejecutar descargas automáticamente. Copiar runtime completo separado CPU/GPU junto al EXE. Cargo.lock y hashes de dependencias deben quedar fijados tras primer build verificado; CI actual es candidato, no release pipeline.
+Release futura: zip portátil único (sin GGUF), manifiesto SHA256, licencias, SBOM, firma/atestación y prueba en instalación limpia. Evitar sobrescribir SQLite o runtime anterior. Rollback: conservar dist previo y backup de datos con app cerrada. No IaC de servidores.

@@ -1,0 +1,58 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod engine;
+mod storage;
+use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
+use std::{path::PathBuf, sync::atomic::{AtomicBool, Ordering}};
+use tauri::{Manager, State, ipc::Channel};
+use tokio::sync::Mutex;
+struct App { engine: Mutex<Option<Engine>>, cancel: AtomicBool, db: PathBuf }
+#[tauri::command]
+fn scan_models(folder: String) -> Result<Vec<Model>, String> { engine::scan(&folder) }
+#[tauri::command]
+async fn load_model(state: State<'_, App>, folder: String, path: String, profile: Profile) -> Result<Ready,String> {
+    let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
+    let model = engine::selected(&folder, &path)?;
+    profile.validate()?;
+    state.cancel.store(false, Ordering::SeqCst);
+    if let Some(mut old) = guard.take() { old.stop().await?; }
+    let runtime = Engine::start(model, profile, &state.cancel).await?;
+    let ready = runtime.ready.clone();
+    *guard = Some(runtime);
+    Ok(ready)
+}
+#[tauri::command]
+async fn unload(state: State<'_, App>) -> Result<(),String> {
+    let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
+    if let Some(mut engine) = guard.take() { engine.stop().await?; }
+    Ok(())
+}
+#[tauri::command]
+fn cancel(state: State<'_, App>) { state.cancel.store(true, Ordering::SeqCst); }
+#[tauri::command]
+async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, temperature: f32, on_event: Channel<ChatEvent>) -> Result<(),String> {
+    let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
+    let engine = guard.as_mut().ok_or("Carga primero un modelo")?;
+    state.cancel.store(false, Ordering::SeqCst);
+    let result = engine.generate(messages, max_tokens, temperature, &state.cancel, on_event).await;
+    if state.cancel.load(Ordering::SeqCst) || result.is_err() {
+        if let Some(mut failed) = guard.take() { failed.stop().await?; }
+    }
+    result
+}
+#[tauri::command]
+fn list_chats(state: State<'_, App>) -> Result<Vec<storage::Chat>,String> { storage::list(&state.db) }
+#[tauri::command]
+fn save_chat(state: State<'_, App>, chat: storage::Chat) -> Result<(),String> { storage::save(&state.db, chat) }
+#[tauri::command]
+fn delete_chat(state: State<'_, App>, id: String) -> Result<(),String> { storage::delete(&state.db, &id) }
+fn main() {
+    tauri::Builder::default().setup(|app| {
+        let dir = app.path().app_local_data_dir()?;
+        std::fs::create_dir_all(&dir)?;
+        let db = dir.join("history.sqlite3");
+        storage::init(&db).map_err(std::io::Error::other)?;
+        app.manage(App {engine: Mutex::new(None), cancel: AtomicBool::new(false), db});
+        Ok(())
+    }).invoke_handler(tauri::generate_handler![scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat])
+    .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");
+}

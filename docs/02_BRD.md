@@ -1,0 +1,3 @@
+# BRD — negocio
+Misión: IA conversacional local, compacta y autónoma de proveedores, gratuita en licencias obligatorias. Visión: referencia para hardware modesto. Objetivo: una app única con experiencia desktop cuidada.
+Costos: software propio MIT, herramientas gratuitas; electricidad, equipo y almacenamiento no son cero. ROI = ahorro verificable frente a alternativa menos costos incrementales; no presupone suscripción evitada. No uso de nube obligatorio, no cuentas, no telemetría, no monetización. GGUF y runtime externos por decisión del usuario; licencia por modelo y aviso de redistribución. No publicar datos del equipo, claves ni pesos en Git.

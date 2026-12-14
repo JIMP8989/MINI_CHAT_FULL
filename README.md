@@ -1,1 +1,15 @@
-# MINI_CHAT_FULL
+# MINI CHAT FULL
+Aplicación de escritorio independiente de NEXUSAGENT. Windows 11 x64, HP OMEN i7-7700HQ / RAM 16 GB / GTX 1050 4 GB. Motor único llama.cpp; GGUF seleccionable; 8192 tokens de contexto mínimo por sesión de inferencia. MIT. Sin cuenta, servicios remotos, Electron ni Node.js en ejecución.
+
+**Estado:** candidato de ingeniería 0.1.0; no compilado ni certificado todavía. No incluye pesos ni ejecutables de terceros. No confundir configuración 8192 con una prueba física de capacidad o calidad.
+
+## Inicio desde código
+1. Instalar deliberadamente Rust estable MSVC, Visual Studio Build Tools (C++), WebView2 y Git; Python/CMake/.NET solo para herramientas opcionales. No hay instalador silencioso.
+2. Obtener una release oficial de llama.cpp compatible con CPU x64; comprobar procedencia, SHA/atestación cuando exista y guardar TODO su directorio de ejecución (DLL incluidas) en runtime/cpu. Para CUDA usar build CUDA 12.x compatible con sm_61, en runtime/gpu; Vulkan es candidato experimental. Nunca copiar solo el EXE si requiere DLL.
+3. Desde PowerShell en la raíz: ./scripts/build_windows.ps1. Ejecutar dist/mini-chat-full.exe. En Modelos escribir carpeta GGUF local y pulsar Explorar; seleccionar archivo y perfil CPU o GPU. No se descarga nada automáticamente.
+4. Ver contexto confirmado antes de enviar. Una sola generación y un solo modelo; si se cancela una generación, recargar el modelo. Los modelos deben ser de procedencia y licencia conocidas.
+
+## Organización
+src-tauri: núcleo Rust/Tauri e IPC. frontend: HTML/CSS/JS estáticos. core: utilidades C/C++ y compilación reproducible del motor upstream. clients/HardwareDoctor: diagnóstico C# independiente. tools: validación/benchmark Python. scripts: build Windows. docs: 16 familias SDLC y trazabilidad. tests: pruebas. runtime y dist: excluidos de Git. Datos del usuario: app-local-data de Tauri, SQLite.
+## Límites
+8K es ventana total: plantilla+historial+entrada+salida. No hay RAG, agentes, shell, MCP, descarga de modelos ni multiusuario. No se garantiza que cualquier GGUF quepa. CPU primero; GPU requiere prueba. No se incluyen tiempos de rendimiento inventados. Consultar docs/12_QA.md y docs/15_CHANGELOG.md.

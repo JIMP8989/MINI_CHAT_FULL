@@ -1,0 +1,5 @@
+# PRD — v0.1.0
+P0: R01 seleccionar GGUF local; R02 cargar un motor a la vez; R03 mínimo 8192 y validación /props; R04 streaming texto con historial; R05 presupuesto mediante plantilla/tokenizador; R06 cancelar y liberar motor; R07 historial SQLite, abrir/nuevo/eliminar; R08 offline, sin shell ni plugins de agentes; R09 CPU y perfil GPU explícito; R10 UI teclado, estados, tema y copia.
+P1: catálogo persistente, importador con licencia/SHA, auto-fit validado, recuperación del último modelo, edición/regeneración, Markdown seguro, búsqueda, exportación, diagnóstico GPU real y métricas TTFT/tok/s. P2: instalador offline, actualización con rollback, accesibilidad humana, perfiles por arquitectura.
+No RAG, herramientas del modelo, voz, cuentas, red LAN, cloud ni fine-tuning.
+Éxito físico: modelo de 2–4B apto 8K, prompt cercano al límite más salida sin OOM, cambio repetido, sin procesos huérfanos, historial íntegro, red externa sin tráfico atribuible. Objetivos sujetos a medida: UI+orquestación idle ≤150 MiB, frontend assets ≤100 KiB, arranque UI P95 ≤3 s, TTFT en prompts de 128 tokens P50 ≤5 s para modelo elegido. No son resultados. Medir árbol de procesos completo.

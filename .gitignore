@@ -1,0 +1,13 @@
+/src-tauri/target/
+/runtime/
+/dist/
+/core/upstream/
+/core/build*/
+/models/
+*.gguf
+*.gguf.part
+*.sqlite*
+__pycache__/
+**/bin/
+**/obj/
+.env
