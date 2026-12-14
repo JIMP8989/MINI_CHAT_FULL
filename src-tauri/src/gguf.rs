@@ -6,7 +6,7 @@ const MAX_KEYS:u64=65536;
 const MAX_ARRAY:u64=2_000_000;
 type R<T>=Result<T,String>;
 #[derive(Default,Debug)]
-pub struct Metadata {pub architecture:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
+pub struct Metadata {pub architecture:Option<String>,pub declared_license:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
 struct Reader {f:File,pos:u64,end:u64}
 impl Reader {
  fn take<const N:usize>(&mut self)->R<[u8;N]>{self.bound(N as u64)?;let mut b=[0;N];self.f.read_exact(&mut b).map_err(|e|e.to_string())?;self.pos+=N as u64;Ok(b)}
@@ -38,6 +38,7 @@ pub fn inspect(path:&Path)->R<Metadata>{
   if !seen.insert(key.clone()){return Err("Clave GGUF duplicada".into())}
   let kind=r.u32()?;
   if key=="general.architecture"{if kind!=8{return Err("Arquitectura GGUF inválida".into())}out.architecture=r.string(true)?;}
+  else if key=="general.license"&&kind==8{out.declared_license=r.string(true)?.filter(|s|!s.trim().is_empty());}
   else if key=="general.file_type"||[".context_length",".block_count",".embedding_length",".attention.head_count",".attention.head_count_kv",".attention.key_length",".attention.value_length"].iter().any(|suffix|key.ends_with(*suffix)){if let Some(n)=r.value(kind,true)?{if key=="general.file_type"{out.file_type=Some(n)}else{contexts.insert(key,n);}}}
   else{r.value(kind,false)?;}
  }
@@ -64,6 +65,12 @@ mod tests{
   let mut b=fixture(8192,false);b[16..24].copy_from_slice(&5u64.to_le_bytes());
   for (k,n) in [("other.block_count",99u32),("llama.block_count",32),("llama.attention.head_count_kv",8)]{string(&mut b,k);b.extend(4u32.to_le_bytes());b.extend(n.to_le_bytes());}
   let m=inspect_bytes(&b).unwrap();assert_eq!(m.block_count,Some(32));assert_eq!(m.kv_heads,Some(8));assert_eq!(m.key_length,None);
+ }
+ #[test]fn license_is_declaration_not_verification(){
+  let mut b=fixture(8192,false);b[16..24].copy_from_slice(&3u64.to_le_bytes());
+  string(&mut b,"general.license");b.extend(8u32.to_le_bytes());string(&mut b,"apache-2.0");
+  let m=inspect_bytes(&b).unwrap();assert_eq!(m.declared_license.as_deref(),Some("apache-2.0"));
+  assert_eq!(inspect_bytes(&fixture(8192,false)).unwrap().declared_license,None);
  }
  #[test]fn duplicate_key(){assert!(inspect_bytes(&fixture(8192,true)).is_err());}
  #[test]fn truncation(){let b=fixture(8192,false);assert!(inspect_bytes(&b[..b.len()-1]).is_err());}

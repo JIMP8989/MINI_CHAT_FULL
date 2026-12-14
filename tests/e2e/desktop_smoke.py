@@ -184,6 +184,8 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
             click("#load")
             wait_for(lambda:enabled("#send"),"requested profile load confirmed",200)
             check("effective_8192","8192 tokens" in text("#active"))
+            active_title=call("GET",element("#active")+"/property/title")
+            check("model_sha_matches_local_file",model_sha in active_title)
             check("requested_profile",("GPU " if profile=="gpu" else "CPU") in text("#active"))
             fill("#prompt","Responde brevemente: ¿cuánto es 2 + 2?");click("#send")
             wait_for(lambda:text("#status").startswith("Finalizado:"),"first turn completed",180)

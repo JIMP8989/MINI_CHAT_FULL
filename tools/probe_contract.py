@@ -1,6 +1,7 @@
 """Localhost-only contracts for a trusted server or an explicit Windows CPU LAB.
 No downloads, private conversations, or physical hardware claims."""
 import argparse,getpass,hashlib,json,os,pathlib,secrets,socket,subprocess,time,urllib.request,urllib.error
+from check_model import inspect_layout
 from stage_runtime import load_reference
 from verify_runtime import verify
 
@@ -135,6 +136,7 @@ def run_cpu_lab(directory, model):
     if model.name!=lock["file"] or model.stat().st_size!=lock["bytes"]:raise ValueError("model identity mismatch")
     with model.open("rb") as stream:model_sha=hashlib.file_digest(stream,"sha256").hexdigest()
     if model_sha!=lock["sha256"]:raise ValueError("model hash mismatch")
+    layout=inspect_layout(model)
     with socket.socket() as reserve:
         reserve.bind(("127.0.0.1",0));port=reserve.getsockname()[1]
     key=secrets.token_hex(32)
@@ -160,7 +162,7 @@ def run_cpu_lab(directory, model):
             short=probe(port,key,8192)
             near=probe(port,key,8192,near_limit=True)
             return {"status":"CPU_LAB_PASS","model_sha256":model_sha,"model":lock["repository"],"license":lock["license"],
-                    "load_seconds":loaded,"short":short,"near_limit":near,"scope":"Windows CI LAB, not owner hardware or desktop E2E"}
+                    "load_seconds":loaded,"layout":layout,"short":short,"near_limit":near,"scope":"Windows CI LAB, not owner hardware or desktop E2E"}
         finally:
             if child.poll() is None:
                 child.terminate()

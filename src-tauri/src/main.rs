@@ -26,12 +26,17 @@ async fn scan_models(folder: String) -> Result<Vec<Model>, String> {
 #[tauri::command]
 async fn load_model(state: State<'_, App>, folder: String, path: String, profile: Profile, operation_id:String) -> Result<Ready,String> {
     let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
-    let model = tokio::task::spawn_blocking(move || engine::selected(&folder, &path)).await.map_err(|e| e.to_string())??;
     profile.validate()?;
-    gguf::admit(model.native_context, profile.context)?;
     let operation=state.operations.begin(&operation_id)?;
     if let Some(mut old) = guard.take() { old.stop().await?; }
-    let runtime = Engine::start(model, profile, &operation.flag).await?;
+    let flag=operation.flag.clone();let context=profile.context;
+    let (model,sha256)=tokio::task::spawn_blocking(move || {
+        let model=engine::selected(&folder,&path)?;
+        gguf::admit(model.native_context,context)?;
+        let sha256=engine::fingerprint(std::path::Path::new(&model.path),model.bytes,&flag)?;
+        Ok::<_,String>((model,sha256))
+    }).await.map_err(|e| e.to_string())??;
+    let runtime = Engine::start(model, profile, sha256, &operation.flag).await?;
     let ready = runtime.ready.clone();
     *guard = Some(runtime);
     Ok(ready)

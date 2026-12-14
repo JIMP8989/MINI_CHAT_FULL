@@ -1,6 +1,7 @@
 use std::{fs, io::Read, path::{Path,PathBuf}, net::TcpListener, sync::atomic::{AtomicBool,Ordering}, time::Duration};
 use serde::{Serialize,Deserialize};
 use serde_json::{json,Value};
+use sha2::{Digest,Sha256};
 use tokio::time::{sleep,Instant};
 use crate::process::ManagedChild;
 use futures_util::StreamExt;
@@ -21,7 +22,7 @@ async fn bounded_json(response:reqwest::Response)->R<Value>{
     serde_json::from_slice(&body).map_err(err)
 }
 #[derive(Clone,Serialize)]
-pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
+pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub declared_license:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
 fn model(p:&Path)->R<Model>{
     if !p.extension().and_then(|x|x.to_str()).is_some_and(|x|x.eq_ignore_ascii_case("gguf")) {return Err("Se exige GGUF".into())}
     let m=fs::symlink_metadata(p).map_err(err)?;
@@ -32,7 +33,7 @@ fn model(p:&Path)->R<Model>{
         Ok(x)=>(x,"inspected".to_string()),
         Err(error)=>(crate::gguf::Metadata::default(),error)
     };
-    Ok(Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len(),architecture:meta.architecture,native_context:meta.native_context,file_type:meta.file_type,metadata_status,block_count:meta.block_count,embedding_length:meta.embedding_length,attention_heads:meta.attention_heads,kv_heads:meta.kv_heads,key_length:meta.key_length,value_length:meta.value_length})
+    Ok(Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len(),architecture:meta.architecture,declared_license:meta.declared_license,native_context:meta.native_context,file_type:meta.file_type,metadata_status,block_count:meta.block_count,embedding_length:meta.embedding_length,attention_heads:meta.attention_heads,kv_heads:meta.kv_heads,key_length:meta.key_length,value_length:meta.value_length})
 }
 pub fn scan(folder:&str)->R<Vec<Model>>{
     let root=fs::canonicalize(folder).map_err(err)?;
@@ -51,6 +52,27 @@ pub fn selected(folder:&str,path:&str)->R<Model>{
     let p=fs::canonicalize(original).map_err(err)?;
     if p.parent()!=Some(root.as_path()){return Err("Modelo fuera de carpeta".into())}
     model(&p)
+}
+/// Fingerprint the explicitly selected local file; never hash all catalog entries.
+/// This records observed bytes, not publisher authenticity or an immutable file lock.
+pub fn fingerprint(path:&Path,expected_bytes:u64,cancel:&AtomicBool)->R<String>{
+    if cancel.load(Ordering::SeqCst){return Err("Operación cancelada".into())}
+    let metadata=fs::symlink_metadata(path).map_err(err)?;
+    if !metadata.is_file()||metadata.file_type().is_symlink()||metadata.len()!=expected_bytes{return Err("El modelo cambió antes de calcular SHA-256".into())}
+    let mut file=fs::File::open(path).map_err(err)?;
+    let before=file.metadata().map_err(err)?;
+    if before.len()!=expected_bytes{return Err("Tamaño GGUF cambió".into())}
+    let mut sum=Sha256::new();let mut buffer=vec![0u8;1024*1024];let mut read=0u64;
+    loop{
+        if cancel.load(Ordering::SeqCst){return Err("Operación cancelada".into())}
+        let n=file.read(&mut buffer).map_err(err)?;if n==0{break}
+        read=read.checked_add(n as u64).ok_or("Tamaño GGUF desbordado")?;
+        if read>expected_bytes{return Err("GGUF cambió durante lectura".into())}sum.update(&buffer[..n]);
+    }
+    let after=file.metadata().map_err(err)?;
+    if read!=expected_bytes||after.len()!=expected_bytes||before.modified().ok()!=after.modified().ok(){return Err("GGUF cambió durante lectura".into())}
+    if cancel.load(Ordering::SeqCst){return Err("Operación cancelada".into())}
+    Ok(format!("{:x}",sum.finalize()))
 }
 #[derive(Clone,Deserialize)]
 pub struct Profile{pub context:u32,pub gpu:bool,pub layers:u32,pub quant_kv:bool}
@@ -73,13 +95,13 @@ pub fn validate_messages(m:&[Message])->R<()>{
     if m.last().unwrap().role!="user"{return Err("El último turno debe ser de usuario".into())} Ok(())
 }
 #[derive(Clone,Serialize)]
-pub struct Ready{pub model:String,pub context:u32,pub profile:String}
+pub struct Ready{pub model:String,pub context:u32,pub profile:String,pub sha256:String,pub declared_license:Option<String>}
 #[derive(Clone,Serialize)]
 #[serde(tag="kind",content="data",rename_all="snake_case")]
 pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>},Done{finish_reason:String}}
 pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub ready:Ready}
 impl Engine{
-    pub async fn start(model:Model,p:Profile,cancel:&AtomicBool)->R<Self>{
+    pub async fn start(model:Model,p:Profile,sha256:String,cancel:&AtomicBool)->R<Self>{
         crate::gguf::admit(model.native_context, p.context)?;
         let exe=std::env::current_exe().map_err(err)?;
         let dir=exe.parent().ok_or("Ruta ejecutable inválida")?.join("runtime").join(if p.gpu{"gpu"}else{"cpu"});
@@ -96,7 +118,7 @@ impl Engine{
         if p.quant_kv{args.extend(["--flash-attn","on","-ctk","q8_0","-ctv","q8_0"].into_iter().map(str::to_owned));}else{args.extend(["--flash-attn","auto","-ctk","f16","-ctv","f16"].into_iter().map(str::to_owned));}
         let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(2)).timeout(Duration::from_secs(900)).build().map_err(err)?;
         let child=ManagedChild::spawn(&bin,&dir,&args,&key)?;
-        let mut s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,port,ready:Ready{model:model.name,context:p.context,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
+        let mut s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,port,ready:Ready{model:model.name,context:p.context,sha256,declared_license:model.declared_license,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
         let until=Instant::now()+Duration::from_secs(180);
         loop{
             if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
@@ -181,6 +203,15 @@ impl Engine{
 #[cfg(test)]
 mod tests{
     use super::*;
+    #[test]fn local_fingerprint_observed_bytes_and_cancel(){
+        let path=std::env::temp_dir().join(format!("mcf-fingerprint-{}.gguf",uuid::Uuid::new_v4()));
+        fs::write(&path,b"abc").unwrap();let cancel=AtomicBool::new(false);
+        let observed=fingerprint(&path,3,&cancel);let wrong=fingerprint(&path,4,&cancel);
+        cancel.store(true,Ordering::SeqCst);let stopped=fingerprint(&path,3,&cancel);
+        fs::remove_file(path).unwrap();
+        assert_eq!(observed.unwrap(),"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert!(wrong.is_err());assert!(stopped.is_err());
+    }
     #[test]fn rejects_small_context(){assert!(Profile{context:4096,gpu:false,layers:0,quant_kv:false}.validate().is_err());}
     #[test]fn accepts_cpu_8k(){assert!(Profile{context:8192,gpu:false,layers:0,quant_kv:false}.validate().is_ok());}
     #[test]fn rejects_tool_role(){assert!(validate_messages(&[Message{role:"tool".into(),content:"x".into()}]).is_err());}

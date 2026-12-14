@@ -14,7 +14,7 @@ fn calculate(weights:u64,context:u32,layers:u64,heads:u64,k:u64,v:u64,ram:u64,co
 }
 pub fn estimate(m:&Model,context:u32)->Result<Estimate,String>{
  crate::gguf::admit(m.native_context,context)?;
- if !matches!(m.architecture.as_deref(),Some("llama"|"qwen2"|"qwen3")){return Err("Arquitectura no incluida en estimación F16 densa".into())}
+ if !matches!(m.architecture.as_deref(),Some("llama"|"qwen2"|"qwen3"|"granite")){return Err("Arquitectura no incluida en estimación F16 densa".into())}
  let layers=m.block_count.ok_or("Capas desconocidas")?;
  let heads=m.attention_heads.ok_or("Cabezas desconocidas")?;
  let kv=m.kv_heads.ok_or("Cabezas KV desconocidas")?;
@@ -28,6 +28,7 @@ pub fn estimate(m:&Model,context:u32)->Result<Estimate,String>{
 #[cfg(test)]mod tests{
  use super::*;
  #[test]fn gqa(){let e=calculate(1<<30,8192,32,8,128,128,16<<30,16<<30).unwrap();assert_eq!(e.kv_bytes,1<<30);assert!(e.fits_estimate);}
+ #[test]fn granite_dense_8k_estimate(){let e=calculate(2_244_011_552,8192,40,8,64,64,16<<30,16<<30).unwrap();assert_eq!(e.kv_bytes,671_088_640);assert!(e.fits_estimate);}
  #[test]fn commit_is_separate(){assert!(!calculate(1<<30,8192,32,8,128,128,16<<30,1<<30).unwrap().fits_estimate);}
  #[test]fn invalid_geometry_and_overflow(){assert!(calculate(1,4096,32,8,128,128,1,1).is_err());assert!(calculate(u64::MAX,8192,32,8,128,128,1,1).is_err());assert!(calculate(1,8192,0,8,128,128,1,1).is_err());}
 }
