@@ -1,39 +1,58 @@
-# FSD — especificación funcional | RC03
-## Flujos
-F01 Explorar: carpeta existente, enumeración no recursiva limitada, metadata GGUF. Mostrar desconocido o <8192 deshabilitado; Rust revalida selección y perfil. Cabecera no certifica tensores.
-F02 Cargar: validar antes de cambiar anterior, detener anterior, iniciar runtime fijo CPU/GPU, puerto efímero, key privada, health, props, slot y auth. No reducir contexto. Cancelación/fallo detiene hijo en flujo normal; Job Object pendiente.
-F03 Enviar: guardar usuario, validar mensajes/parámetros, aplicar plantilla, tokenizar, verificar reserva. Budget informa cálculo efectivo. Transmitir texto y reasoning por Channel. Solo Done y éxito del comando (cualquier orden) admiten final; EOF no equivale a éxito. Guardar asistente después. No contar chunks como tokens.
-F04 Recuperar: error/timeout/cancelación muestra parcial no guardada, descarga motor cuando procede, conserva usuario. Recargar y Reintentar turno reutiliza último usuario; sin duplicación. Si final llegó pero falla DB, advertir escritura no confirmada.
-F05 Historial: hasta 100 chats recientes; filtro por título en ese conjunto; abrir copia, eliminar con confirmación. Tema localStorage; conversaciones SQLite. No exportación ni borrado masivo aún.
-| Estado | Cargar | Enviar/retry | Detener | Historial |
-|---|---|---|---|---|
-| idle sin modelo | sí | no | no | sí |
-| loading | no | no | sí | no |
-| ready | sí | sí | no | sí |
-| saving | no | no | no | no |
-| generating | no | no | sí | no |
-| failed/cancelled | recargar | no | no | sí |
-## Casos borde
-Ruta Unicode, carpeta inexistente, magic incorrecta, metadata truncada/duplicada, contexto nativo insuficiente, runtime/DLL ausente, puerto no disponible, OOM, timeout, JSON inválido, UTF-8 fragmentado, doble envío, cancelación preflight, terminal tardío, disco lleno, cierre abrupto. No guardar parcial como final, no truncar contexto silenciosamente. Identidad listener, crash y multiinstancia pendientes.
+# 04 · FSD — Especificación funcional vigente
 
----
+**14/12/2026 · MINI CHAT FULL.** El código fuente de main y los contratos en 10_API.md son autoridad de comportamiento implementado; las condiciones de cierre no se declaran completas por diseño.
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Flujos vigentes (prevalecen sobre RC03)
-F01: explorar hasta 4096 entradas no recursivas; contexto desconocido/<8192 no admitido. F02: validar perfil y modelo, detener anterior, iniciar motor único con UUID de operación, runtime verificado, health/props/auth/PID; fallo no declara Ready. F03: guardar usuario, tokenizar plantilla, budget, streaming, confirmar terminal y retorno, guardar final. F04: parcial visible no guardada; recargar y retry; fallo de guardado final bloquea navegación. F05: historial de 50 resúmenes por página, búsqueda literal título/cuerpo, detalle por ID, renombrar/borrar explícito, duplicar y ramificar, copia Markdown. F06: backup online e importación como registros nuevos en transacción. F07: JSON v1 desde DB, pegar explícitamente, límite 2 MiB entrada/1 MiB cuerpo, UUID nuevo; rechazo de campos desconocidos, versión y secuencia inválidas. F08: preferencias locales sin cargar automáticamente; RAM/VRAM y estimación F16 informativas.
-| Borde | Resultado |
-|---|---|
-| Ruta/contexto inválido | no cargar |
-| Presupuesto excedido | no truncar |
-| Cancelación obsoleta | no afecta nuevo turno |
-| EOF sin terminal | no éxito |
-| Snapshot divergente | conservar original |
-| JSON/backup inválido | rechazo sin escritura |
-| GPU incompatible | fallo claro, CPU manual |
-| E2E HTTP500 | evidencia FAIL, no mock |
-Ramas de conversación no son ramas Git; sólo main. Prueba UI auténtica pendiente.
+## 1. Flujos funcionales
 
-## MCF-BE-001 — precisión de F02/F04
-F02: prevalidar perfil, modelo, contexto, huella y runtime sin descargar el modelo anterior. Cambiar durante exclusión de operaciones, sin cargar dos modelos. Si un candidato es rechazado antes de descargar, conservar y consultar el activo; un fallo después de descargar puede dejar el motor vacío. F04: entradas/parametrización/contexto rechazados antes de inferencia permiten corregir y reintentar con el mismo motor. Fallo de transporte, contrato, streaming o cancelación implica descarga y recarga; confirmar estado por IPC. Mantener el último usuario y evitar guardar parciales. La aceptación depende de E2E con GGUF real.
+| Flujo | Evento y precondición | Secuencia/resultado | Recuperación |
+|---|---|---|---|
+| F01 Biblioteca | carpeta GGUF explícita | explorar no recursivamente, hasta 4096 entradas; mostrar metadata, elegibilidad 8K; referencias recientes consultadas sin cargar | ruta no disponible/metadata desconocida se explica; reexplorar |
+| F02 Cargar | selección vigente, perfil válido, no operación activa | validar GGUF, tensor layout cuando aplicable, SHA, runtime y contexto antes de detener anterior; único motor; health, props y listener propio confirman Ready; catálogo registra intento | candidato preliminar inválido conserva anterior; fallo posterior puede dejar vacío; consultar current_model |
+| F03 Enviar | modelo Ready, último turno cerrado y texto no vacío | guardar usuario, tokenizar plantilla real, validar budget, generar SSE, emitir Channel, requerir Metrics/Done y retorno IPC, guardar texto completo | contexto rechazado conserva modelo; fallo de motor/cancelación reconcilia estado; parcial no guardada |
+| F04 Retry/guardado | turno incompleto o respuesta completa no confirmada | repetir guardado explícito y comprobar SQLite; retry reutiliza el último usuario; bloquear navegación destructiva hasta resolver | copiar, reintentar o recuperar; no presumir fallo transaccional por fallo de IPC |
+| F05 Historial | lista de 50 resúmenes por página | buscar título/cuerpo literal; abrir por UUID; renombrar/borrar con acción explícita; duplicar, rama y variante conservan original | lista secundaria no invalida escritura confirmada; error de refresh no bloquea variante guardada |
+| F06 Backup | usuario acciona respaldo | copia online SQLite independiente, integridad; import como nuevas conversaciones | respaldo inválido se rechaza; nunca sustituir original |
+| F07 JSON/Markdown | operación explícita | copiar Markdown/JSON; pegar JSON v1, validar roles/secuencia/versión y límites, asignar nuevo UUID | no escribir en error ni ejecutar texto; limpiar panel tras importación |
+| F08 Recursos/ajustes | usuario solicita diagnóstico | RAM/commit/hilos, VRAM NVML, estimación F16; tema, preferencias y zoom; no autocarga | desconocido explícito, no inferir consumo; CPU/modelo menor cuando procede |
+| F09 Cierre | petición normal o incidente | supervisión Job Object y cierre de árbol propio; SQLite preserva confirmados | crash físico y rollback todavía pendientes de certificación |
 
-F01 adicional: consultar referencias recientes persistidas por arranques explícitos, seleccionar una referencia y reexplorar su carpeta antes de cargar. No restaurar un perfil ni iniciar inferencia automáticamente. Actualizar SHA tras revalidación; comunicar un fallo de persistencia por separado de un motor listo.
+## 2. Estados coordinados
+
+```mermaid
+stateDiagram-v2
+    [*] --> SinModelo
+    SinModelo --> Cargando
+    Cargando --> Listo
+    Cargando --> SinModelo
+    Listo --> GuardandoEntrada
+    GuardandoEntrada --> Generando
+    GuardandoEntrada --> GuardadoPendiente
+    Generando --> GuardandoSalida
+    Generando --> Recuperacion
+    GuardandoSalida --> Listo
+    GuardandoSalida --> GuardadoPendiente
+    GuardadoPendiente --> Recuperacion
+    Recuperacion --> Listo
+    Recuperacion --> SinModelo
+    Listo --> SinModelo
+```
+
+Cancelación es una solicitud correlacionada, no éxito terminal; durante su vuelo la UI impide duplicados. Ready sólo proyecta estado validado; descarga fallida consulta current_model. Los eventos tardíos no mutan otra fase. Guardado pendiente es copia volátil: al reiniciar sólo se acredita lo confirmado en SQLite. No prometer durabilidad de la copia que sólo existe en RAM.
+
+## 3. Restricciones de datos y casos borde
+
+Historial con máximo 256 mensajes y 1 MiB cuerpo serializado; entrada de inferencia 512 KiB de texto, salida 1–4096 tokens, temperatura 0–2. JSON portable entrada <=2 MiB. Roles alternos user/assistant, system inicial opcional; último user antes de generar. El presupuesto auténtico no se calcula por caracteres. Entrada inválida, ruta Unicode, contexto pequeño, OOM, GGUF corrupto, referencia obsoleta, cancelación temprana/tardía, terminal ausente/duplicado, payload inválido, SQLite ocupado, refresh fallido, backup incorrecto, reinicio, disco lleno, crash: clasificar y conservar datos confirmados; no truncar ni anunciar éxito sin evidencia.
+
+## 4. Contrato de estados para soporte
+
+| Presentación | Significa | No significa |
+|---|---|---|
+| Referencia reciente | arranque histórico registrado | modelo activo o identidad actual |
+| Motor listo | identidad/contexto confirmados por backend | cualquier prompt cabe |
+| Generando | operación nativa activa | respuesta guardada |
+| Cancelación solicitada | petición aceptada por UUID | proceso ya terminado |
+| Respuesta completa | texto terminal + IPC correcto | SQLite confirmó |
+| Guardado confirmado | transacción confirmada | refresh del historial necesariamente correcto |
+| Pendiente | confirmación ausente, copia en memoria | recuperación garantizada tras crash |
+
+Ver QA T01–T22, mapeo INT-01–30 y evidencia exacta. No modificar código ni datos para obtener un PASS.

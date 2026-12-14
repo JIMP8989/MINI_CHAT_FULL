@@ -1,33 +1,33 @@
-# ADR — decisiones arquitectónicas | RC03
-| ADR | Decisión y justificación | Consecuencia |
-|---|---|---|
-| 001 | Tauri v2 + assets estáticos; evitar framework residente | WebView2 medido |
-| 002 | llama-server sidecar, no binding adicional | ciclo de vida/puerto |
-| 003 | contexto explícito, slot único y tokenizer | no reducción silenciosa |
-| 004 | SQLite local | no cifrado; backup |
-| 005 | C#/Python opcionales, C/C++ nativo | menos procesos |
-| 006 | fuente MIT, release solo con gates | no certificación |
-| 007 | terminal y retorno IPC independientes | 5s espera tras retorno |
-| 008 | cancelar preflight | no final falso |
-| 009 | reintentar mismo usuario | probar persistencia |
-| 010 | progress real, búsqueda y tema | no tokens heurísticos |
-| 011 | nvcc CUDA12/sm_61 | no driver automático |
-| 012 | ampliar 16 docs existentes | sin duplicar árbol |
-| 013 | main intacta con CI fallido | PR draft |
-Estados: decisiones de diseño incorporadas en distinta medida; no aprobación del propietario de release. Alternativas descartadas por compacidad: cinco runtimes residentes, Electron, HTMX SSE directo, HTML crudo, puerto arbitrario, tokens por longitud. Job Object y autenticidad son ADR pendientes de validación; no declarar resueltos. Registro sucesor puede superseder sin borrar historia.
+# 09 · ADR — Registro de decisiones arquitectónicas
 
----
+**Vigente 14/12/2026.** Decisiones de arquitectura registradas, no certificación ni aprobación comercial. Los commits históricos preservan razones y evidencia original. No cambiar sin RFC, revisión y evidencia.
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Decisiones vigentes y sucesoras
-| ADR | Decisión | Motivo / evidencia |
+| ADR | Decisión vigente / histórica | Motivación y consecuencia |
 |---|---|---|
-| 014 | main única | orden propietario, verificación remota; sucede ADR013 |
-| 015 | rusqlite 0.41, libsqlite3-sys 0.39.1 | lock real y auditoría precedente PASS |
-| 016 | licencia delimitada por crate/versión | notices y audit previo; distribución no certificada |
-| 017 | Job Object, lock de instancia | unitarias Windows; física pendiente |
-| 018 | CPU atestado y referencia externa | CI previa PASS |
-| 019 | JSON v1, UUID nuevo | copia independiente; prueba UI pendiente |
-| 020 | auditor tensorial Python opcional | no certifica pesos ni todas cuantizaciones |
-| 021 | CUDA12 SM61, CPU alternativo | GPU física pendiente |
-Reversión por commit correctivo, no reset/force push. No relajar gates. DB v1 conservada; preservar decisiones históricas y distinguir propuesta de autorización.
+| 001 | Tauri v2 + frontend estático | pocos componentes residentes; WebView2 prerrequisito |
+| 002 | llama-server exclusivo sidecar | proceso aislado y supervisable; HTTP local autenticado |
+| 003 | contexto real >=8192 y 1 slot | sin degradación silenciosa; rechazo explícito |
+| 004 | SQLite local v1 | sin servidor DB; plaintext y backup |
+| 005 | Python/C#/PowerShell/C/C++ auxiliares | no runtime extra obligatorio |
+| 006 | MIT fuente, release sujeta a gates | licencias de dependencias y pesos por separado |
+| 007 | Done + retorno IPC | evita falso terminal; espera acotada |
+| 008 | cancel por UUID | obsoleta no afecta sucesor |
+| 009 | reintentar mismo usuario | idempotencia y original preservado |
+| 010 | tokens y métricas reales | no conteos por caracteres/chunks |
+| 011 | CUDA12/SM61 | hardware Pascal; CPU independiente |
+| 012 | 16 familias SDLC canónicas | no duplicar árboles |
+| 013 | PR draft histórico | supersedido por ADR014; preservar historial |
+| 014 | main única, avance no forzado | propietario; sin ramas de respaldo |
+| 015 | rusqlite 0.41.0 y libsqlite3-sys 0.39.1 lock | guard SQLite corregido; audit exacta |
+| 016 | licencias delimitadas | notices/SBOM; no allow global |
+| 017 | Job Object al crear y lock | unidad Windows; validar crash físico |
+| 018 | CPU atestado y referencia externa | staging previo; identidad no sólo hash autogenerado |
+| 019 | JSON portable v1 | UUID nuevo, conservar original |
+| 020 | auditor GGUF tensorial limitado | no reemplaza validador upstream |
+| 021 | CPU y GPU perfiles separados | no fallback silencioso, calibración física |
+| 022 | catálogo model_catalog_v1 aditivo | conservar chats/user_version; referencia no carga automática |
+| 023 | recepción Channel valida orden y payload | MCF-INT-001, pruebas negativas; no modificar SSE |
+| 024 | separar commit SQLite de refresh de historial | escritura confirmada no depende de vista; aviso de refresh |
+| 025 | certificación física con orquestador existente | receipts/hash/datos LAB; sin aceptación automática |
+
+RFC019 (durabilidad de pendientes) y RFC020 (criterios físicos) **no son decisiones aprobadas**. No prometer cifrado ni migración no probada. Rollback por revisión/commit correctivo y candidato previo con respaldo verificado, no reset, force push ni borrado de datos. Aceptación G7 exclusiva del propietario.

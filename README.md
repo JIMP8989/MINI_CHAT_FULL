@@ -1,46 +1,96 @@
 # MINI CHAT FULL
-Aplicación de escritorio independiente de NEXUSAGENT. Windows 11 x64, HP OMEN i7-7700HQ / RAM 16 GB / GTX 1050 4 GB. Motor único llama.cpp; GGUF seleccionable; 8192 tokens de contexto mínimo por sesión de inferencia. MIT. Sin cuenta, servicios remotos, Electron ni Node.js en ejecución.
 
-**Estado:** candidato de ingeniería 0.1.0; no compilado ni certificado todavía. No incluye pesos ni ejecutables de terceros. No confundir configuración 8192 con una prueba física de capacidad o calidad.
+**IA conversacional local para Windows · OBSIDIAN PREMIUM · 0.1.0 candidato**
 
-## Inicio desde código
-1. Instalar deliberadamente Rust estable MSVC, Visual Studio Build Tools (C++), WebView2 y Git; Python/CMake/.NET solo para herramientas opcionales. No hay instalador silencioso.
-2. Obtener una release oficial de llama.cpp compatible con CPU x64; comprobar procedencia, SHA/atestación cuando exista y guardar TODO su directorio de ejecución (DLL incluidas) en runtime/cpu. Para CUDA usar build CUDA 12.x compatible con sm_61, en runtime/gpu; Vulkan es candidato experimental. Nunca copiar solo el EXE si requiere DLL.
-3. Desde PowerShell en la raíz: ./scripts/build_windows.ps1. Ejecutar dist/mini-chat-full.exe. En Modelos escribir carpeta GGUF local y pulsar Explorar; seleccionar archivo y perfil CPU o GPU. No se descarga nada automáticamente.
-4. Ver contexto confirmado antes de enviar. Una sola generación y un solo modelo; si se cancela una generación, recargar el modelo. Los modelos deben ser de procedencia y licencia conocidas.
+Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, RAM 16 GiB y GTX 1050 4 GiB Pascal. Un motor llama.cpp, modelos GGUF seleccionables, contexto efectivo mínimo 8192, historial SQLite, operación local. Sin nube obligatoria, API de pago, Docker, WSL, Ollama, Electron ni Node residente.
 
-## Organización
-src-tauri: núcleo Rust/Tauri e IPC. frontend: HTML/CSS/JS estáticos. core: utilidades C/C++ y compilación reproducible del motor upstream. clients/HardwareDoctor: diagnóstico C# independiente. tools: validación/benchmark Python. scripts: build Windows. docs: 16 familias SDLC y trazabilidad. tests: pruebas. runtime y dist: excluidos de Git. Datos del usuario: app-local-data de Tauri, SQLite.
-## Límites
-8K es ventana total: plantilla+historial+entrada+salida. No hay RAG, agentes, shell, MCP, descarga de modelos ni multiusuario. No se garantiza que cualquier GGUF quepa. CPU primero; GPU requiere prueba. No se incluyen tiempos de rendimiento inventados. Consultar docs/12_QA.md y docs/15_CHANGELOG.md.
+## Estado real — 14/12/2026
 
-## Preflight RC02
-Modelos sin contexto nativo verificable o inferior al solicitado se rechazan. Inspección de metadatos no equivale a integridad tensorial. Antes de iniciar, revisar runtime con `python tools/verify_runtime.py runtime/cpu --reference REFERENCIA_CONFIABLE.json`; la referencia debe provenir de un inventario independiente confiable. No es aún enforcement dentro de la app. `tools/probe_contract.py` prueba un servidor local de laboratorio iniciado voluntariamente. No ejecuta ni instala nada. Véase docs/REUSE_ENGINEERING.md.
+| Indicador | Resultado |
+|---|---|
+| Rama autorizada | main (única) |
+| Fuente de ingeniería acreditada | 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661 |
+| Madurez técnica ponderada | **71.77% (2225/3100)** |
+| Tests automatizados exacta revisión | **262 PASS**, 2 Rust ignored, 0 FAIL en suites |
+| Desktop real WebView2 | 103 checks sin modelo, 158 con GGUF, 14 reinicio (solapan) |
+| CPU GGUF | PASS, 8192 contexto, 1 slot, 8144 tokens entrada al límite |
+| Build/audit/SBOM | SUCCESS |
+| Gates formalmente aceptados | **0/8** |
+| Estado comercial | **NO-GO** |
 
-Diagnóstico: botón Actualizar memoria en Modelos; PowerShell `./scripts/inspect_hardware.ps1` para inventario pasivo NVIDIA (VRAM desconocida si no puede medirse). `python tools/capacity.py --help` para estimación CPU de atención densa; no es autorización de carga ni auto-offload.
+**Última evidencia de producto (no del posterior commit documental):** [Candidate checks](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206), [auditoría y SBOM](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373105975). [ZIP CPU candidato](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16800063711): 31,409,837 bytes, 61 archivos, SHA-256 del archivo interno 94ffc2e59f728f8120260305ce0f8704766b71cc4163037fcb3007091aa539bd. MATCH; no atestación de publisher del ZIP de producto; no release. No confundir digest externo de Actions con SHA del ZIP interno. [Evidencia real GGUF](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16801317733), [desktop y reinicio](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16802346356), [capturas](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16801792306).
 
-## RC03 — desarrollo y SDLC
-16 documentos ampliados, registro de 19 requisitos y 22 escenarios QA; ver docs/ARCHITECTURE_INVENTORY.md, docs/TRACEABILITY.md y docs/SDLC_SOURCES_RC03.md. UI incorpora búsqueda de títulos recientes, tema persistente, progreso contextual y reintento; cierre exige Done y retorno IPC. Ejecutar node --test tests/test_stream.cjs y python tools/check_sdlc.py. No se afirma que hayan pasado hasta ejecución. Código candidato en PR draft; sin release ni binario validado.
+CI Windows no acredita hardware del propietario. GTX1050 física, crash/recuperación física, offline/rollback, UX humana y G7 pendientes. Guardados no confirmados conservan copia volátil, no recuperación garantizada ante cierre abrupto; RFC019 propuesto.
 
-Evidencia RC03: cinco pruebas Node del módulo stream.js PASS en Linux aislado con blobs coincidentes; revisión estructural de 62 archivos y trazabilidad sin omisiones. CI 49199641996 FAIL en checkout, no compilación. Detalles en docs/12_QA.md. Gates abiertos.
+## Funcionalidades disponibles
 
-## RC04 — requisitos de arranque actualizados
-**No ejecutar runtime sin referencia aprobada.** Rust ≥1.89, runtime x64 y manifiesto exacto. Preparar carpeta nueva con `python tools/stage_runtime.py CARPETA_EXTRAIDA REFERENCIA_REVISADA.json runtime/cpu` (o `runtime/gpu`). El manifiesto no autentica al proveedor; verificar procedencia y licencias por separado. La aplicación rechaza paquetes sin referencia o modificados. `scripts/inspect_pascal.ps1 -Directory runtime/gpu` inspecciona objetos sm_61 sin cargar GGUF. Historial schema v1 conservado, WAL FULL; reintentar guardado si fallo. Consultar docs/RC04_ENGINEERING.md y QA. Un único proceso de app por carpeta de datos. No distribuir como release aceptada hasta gates.
+- Biblioteca GGUF, recientes persistentes, modelo y slot únicos; contexto/tokenización auténticos.
+- Streaming con presupuesto, terminal/retorno verificados, cancelación correlacionada, retry y métricas observadas.
+- Historial, búsqueda, copia/edición/variantes independientes, Markdown inerte, JSON v1 y backup/restore como copias.
+- Tema y zoom nativo, diagnóstico RAM/commit/VRAM y estimación CPU/híbrida no vinculante.
+- Runtime CPU atestado, preparación CUDA12 SM61 separada, ZIP portable e instalación en carpeta nueva.
 
-## RC05
-Historial paginado, búsqueda local, backup SQLite, duplicar conversación, copiar Markdown, renderer inerte, cancelación por operación y estimación CPU/F16. `scripts/build_windows.ps1 -OutputZip RUTA_NUEVA.zip` exige Cargo.lock y runtime/cpu revisado; `-IncludeGpu` opcional. `-AllowUnpinnedCandidate` solo laboratorio. Se fija Rust 1.100.1 observado en RC04; no se afirma lock versionado ni paquete funcional sin motor real. Véase docs/RC05_ENGINEERING.md.
+## Arquitectura y árbol
 
-## RC06
-RC05 CI completo PASS, 70 casos activos. Runtime CPU candidato fijado en config/runtime.lock.json; `scripts/acquire_runtime.ps1 -OutputDirectory RUTA_NUEVA` obtiene sólo asset oficial fijado, exige atestación y prepara runtime/cpu y runtime/trusted/cpu.json. CI intenta producir ZIP candidato tras CLI smoke y auditoría independiente. No copiar manifest local como evidencia de autenticidad. Recuperación de backups importa nuevas copias, rama último turno, editar en rama, ajustes explícitos, muestreo y NVML pasivo. Smoke E2E exige LAB aislado y Edge Driver compatible. Ver docs/RC06_ENGINEERING.md; ningún gate aceptado.
+```mermaid
+flowchart TD
+    A["OBSIDIAN PREMIUM / WebView2"] --> B["Tauri IPC"]
+    B --> C["Rust · estado y supervisor"]
+    C --> D["llama.cpp · GGUF"]
+    C --> E["SQLite · historial y catálogo"]
+    C --> F["RAM / VRAM / planner"]
+    D --> G["CPU AVX2"]
+    D --> H["CUDA12 SM61"]
+```
 
-## RC07
-Cargo.lock auténtico versionado y obligatorio. RC06 91 pruebas activas PASS y adquisición/CLI CPU auténtico PASS; empaquetado falló por tipo de archivo. RC07 preserva inventario revisado y añade auditoría dependencias/SBOM y E2E opcional con GGUF explícito. Ver docs/RC07_ENGINEERING.md. No producto comercial certificado.
+129 archivos versionados en 19 directorios, 22 comandos IPC, 19 requisitos, 22 historias y casos QA. Ver [Inventario completo con descripción por archivo y lenguaje](docs/ARCHITECTURE_INVENTORY.md).
 
-## Línea canónica de desarrollo: main
-RC07 consolidado por orden del propietario. **NO-GO comercial**: consulte [Handoff](docs/HANDOFF_MAIN.md), [dirección del proyecto](docs/DIRECTOR_MASTER_PROMPT.md) y [reglas de ingeniería](AGENTS.md). Último RC07 previo a consolidación: 98 tests activos PASS; paquete CPU auténtico PASS; WebDriver FAIL y auditoría dependencias FAIL. No usar datos reales hasta resolver el advisory SQLite y verificar revisión corregida.
+| Carpeta | Software y función |
+|---|---|
+| frontend/ | HTML/CSS/JS, estado y renderer |
+| src-tauri/ | Rust/Tauri, SQLite, GGUF, memoria, Job Object |
+| core/ | C/C++20, CMake y utilidades |
+| clients/HardwareDoctor/ | C# diagnóstico auxiliar |
+| scripts/ | PowerShell build, staging y certificación |
+| tools/ | Python verificación, QA y certificación |
+| tests/ | unitarias, contratos y E2E WebView2 |
+| config/ | locks runtime/modelos y plantilla certificación |
+| .github/ | Windows CI y quality |
+| docs/ | SDLC y evidencia |
 
-## Política definitiva del propietario: sólo main
-PR #2 y avances posteriores integrados en main. No crear ramas adicionales. Commits pequeños, no forzados, CI y preservación de historial. Los gates y NO-GO comercial siguen vigentes. Ver HANDOFF_MAIN.md.
+## Documentación de desarrollo
 
-## Estado de dirección — 13/12/2026
-Rama única main. 16 documentos SDLC actualizados; inventario docs/ARCHITECTURE_INVENTORY.md; avance y ruta docs/TRACEABILITY.md; evidencias docs/HANDOFF_MAIN.md. Madurez provisional 66.13%; 0/8 gates. E2E anterior falla DevToolsActivePort. Sin release comercial.
+| Fase | Documento canónico |
+|---|---|
+| 01 Mercado | [MRD](docs/01_MRD.md) |
+| 02 Negocio | [BRD](docs/02_BRD.md) |
+| 03 Producto | [PRD](docs/03_PRD.md) |
+| 04 Funcional | [FSD](docs/04_FSD.md) |
+| 05 Ágil | [Historias y aceptación](docs/05_STORIES.md) |
+| 06 Diseño | [UX/UI](docs/06_UX_UI.md) |
+| 07 Técnica | [SDD/TDD](docs/07_SDD.md) |
+| 08 Propuestas | [RFC](docs/08_RFC.md) |
+| 09 Arquitectura | [ADR](docs/09_ADR.md) |
+| 10 Contratos | [IPC/API](docs/10_API.md), [OpenAPI upstream](docs/openapi.yaml) |
+| 11 Seguridad | [Security](docs/11_SECURITY.md) |
+| 12 Calidad | [QA y evidencia](docs/12_QA.md) |
+| 13 Distribución | [Deployment CI/CD](docs/13_DEPLOYMENT.md) |
+| 14 Operación | [Runbooks](docs/14_RUNBOOKS.md) |
+| 15 Versiones | [Changelog](docs/15_CHANGELOG.md) |
+| 16 Usuario | [Manual](docs/16_MANUAL.md) |
+
+[Dirección y ruta crítica](docs/TRACEABILITY.md) · [Registro de requisitos](docs/requirements.json) · [Handoff](docs/HANDOFF_MAIN.md) · [Certificación física](docs/CERTIFICATION_PHYSICAL.md) · [Reglas de ingeniería](AGENTS.md).
+
+## Preparación y uso desde cero (sólo LAB autorizado)
+
+1. Verificar fuente limpia main, Windows x64, Rust 1.100.1, MSVC/C++ Build Tools, WebView2 y herramientas auxiliares. No se instala nada en laptop sin permiso.
+2. Preparar runtime CPU b13171 oficial atestado y referencia revisada; GPU CUDA12 SM61 por separado. Seguir [Deployment](docs/13_DEPLOYMENT.md).
+3. Construir con scripts/build_windows.ps1 -OutputZip RUTA_NUEVA.zip (opcional -IncludeGpu sólo con runtime GPU preparado). Verificar hash y ZIP; scripts/install_candidate.ps1 requiere destino nuevo y SHA exterior confiable.
+4. Abrir app en cuenta LAB desechable; Modelos y ajustes → carpeta GGUF → Explorar → seleccionar → 8192 y CPU → Cargar. Confirmar modelo; enviar y esperar guardado. Consultar manual para cancelar, reintentar, exportar y respaldo.
+5. No incluir pesos, binarios, historiales ni secretos en repositorio. El portable requiere WebView2 preexistente o preparación offline autorizada. No usar datos reales antes de aceptación.
+
+## Ruta crítica
+
+CI exacto ya exitoso → decisión de recuperación durable RFC019 → congelar candidato → preparar HP OMEN y compilar CUDA12 SM61 → calibrar CPU/GPU → recuperación/E2E físico + validación humana → offline y rollback → revisar ocho recibos → gates G0–G6 → aceptación expresa propietario G7. Se reutiliza scripts/certification/MCF_BACKEND_MASTER.ps1; Plan no representa física y PhysicalFull requiere inputs de LAB verificados. Ver [ruta AC01–AC14, riesgos y criterios de salida](docs/TRACEABILITY.md).
+
+**Política:** sólo main, commits no forzados, historial conservado, ningún gasto o intervención física sin aprobación. Madurez no sube por crear archivos o contar tests. No publicar ni activar como release hasta 8/8.

@@ -1,26 +1,78 @@
-# Technical/System Design | RC03
-WebView2 assets → IPC Tauri → Rust main/engine → llama-server HTTP loopback autenticado → GGUF. SQLite local. gguf.rs metadata-only; resources.rs Win32 RAM; storage.rs persistencia; stream.js sincronización terminal; Python/C#/C/C++ herramientas independientes. No servidor extra ni runtimes residentes.
-## Ciclo de vida
-selected→validate→admit→stop→start→health→props→auth→Ready. Enviar: guardar usuario→mutex→validar→plantilla→tokenizer→Budget→SSE→Channel→Done+retorno→guardar final. Startup 180s, connect 2s, preflight 30s, inferencia 900s, espera terminal posterior al retorno 5s. Cancelación preflight y stream. Un slot, fit off, context shift off. Identidad listener y Job Object pendientes.
-## Datos
-chats(id TEXT PK UUID,title TEXT NOT NULL,body TEXT JSON NOT NULL,updated INTEGER NOT NULL), user_version=1. 256 mensajes/1 MiB por chat guardado, listado hasta 100. SQLite parametrizado; plaintext. Sin migración nueva; backup app cerrada, multiinstancia/esquema futuro pendientes.
-## Memoria
-F16 KV densa aproximada = ceil(ctx/256)*256 × capas × headsKV × (dimK+dimV) × 2. No válida para todas arquitecturas ni buffers. GPU manual; CPU baseline, CUDA 12.x sm_61, Vulkan experimental. 8K–32K UI según metadata y recursos. No extrapolación ni reducción automática. DLL/runtime separados.
-## Fronteras
-Sin proxy/redirect, key/puerto no frontend, sin shell. Modelos locales no son confiables por extensión. PE/SHA externo no enforcement. Job Object, logs acotados, límites parser y autenticidad pendientes. Inventario completo en ARCHITECTURE_INVENTORY.md.
+# 07 · SDD/TDD — Diseño técnico y de sistema
 
-## RC04 — implementación incremental
-process.rs usa Job Object al crear proceso con STARTUPINFOEX/PROC_THREAD_ATTRIBUTE_JOB_LIST; RAII OwnedHandle, KILL_ON_JOB_CLOSE, espera de ActiveProcesses; sin shell ni heredar handle. Entorno reducido (ruta runtime/System32/Windows, key local). instance.rs bloquea directorio de datos con File::try_lock (Rust ≥1.89). runtime_integrity.rs verifica inventario exacto, PE AMD64, SHA-256 contra runtime-manifest.json antes de lanzar. Referencia debe ser aprobada independientemente; no autentica proveedor ni elimina carrera TOCTOU. Storage v1 permanece, WAL FULL, BEGIN IMMEDIATE, guardado idempotente y append-only, rechazo de divergencia/versión desconocida. JSON HTTP ≤4 MiB, SSE acumulado ≤8 MiB, evento ≤1 MiB, texto ≤1 MiB. GGUF añade capas/embedding/heads KV/dimensiones K/V solo de arquitectura exacta, valores ausentes desconocidos. Métricas a partir del primer texto emitido y usage.completion_tokens opcional, tasa extremo a extremo no tasa de decodificación. No introducir otro motor.
+**Vigente 14/12/2026.** Una aplicación desktop local, no microservicios ni infraestructura distribuida. Inventario de todas las rutas/versiones en ARCHITECTURE_INVENTORY.md.
 
----
+## 1. Arquitectura canónica
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Arquitectura de reconstrucción
-DOM HTML/CSS/JS → IPC Tauri v2 → main.rs → mutex/operations → engine.rs → HTTP loopback autenticado → llama-server → GGUF. SQLite v1 independiente. Runtime: Rust, WebView2, C/C++ llama.cpp; rusqlite 0.41.0 bundled, Tokio, reqwest, serde, windows-sys, sha2. Rust 1.100.1 fijado; Cargo.lock SHA b8bd805aaf355a4ac17e3296b0fe13d8252890b2f1ba25fde1ff58ab39e27bad. CPU b13171 oficial fijado; GPU CUDA12 SM61 separado.
-Datos: chats(id,title,body,updated), JSON cuerpo, 256 mensajes y 1 MiB. WAL FULL y transacciones IMMEDIATE; backup online, recuperación como copia; JSON v1 portable no modifica esquema. Historial fuera de Git. Preferencias/tema localStorage. No catálogo persistente aún.
-Fronteras: UI no recibe key/puerto; Job Object y listener propio, lock instancia, integridad runtime exacta; no shell, CSP. No sandbox OS completo ni cifrado. Estimación CPU/F16 sólo geometría densa soportada, RAM y commit separados; GPU manual con VRAM observada. C/C++ inspector de cabecera, C# doctor, Python QA/ZIP y PowerShell operaciones no residentes. Árbol detallado en ARCHITECTURE_INVENTORY.md. Build upstream y datos no están en Git.
+```mermaid
+flowchart TD
+    U["WebView2 / OBSIDIAN PREMIUM"] --> I["IPC Tauri v2"]
+    I --> R["Rust · main / operations"]
+    R --> E["Engine / supervisor"]
+    R --> S["SQLite v1"]
+    R --> M["Recursos y planner"]
+    E --> L["llama-server b13171"]
+    L --> C["CPU AVX2"]
+    L --> G["CUDA12 SM61"]
+    S --> H["Historial y catálogo"]
+```
 
-## Extensión aditiva de persistencia MCF-BE-001
-`model_catalog_v1` en la misma SQLite, con migración aditiva transaccional en init. Columnas id/path únicos, metadata JSON acotada, SHA-256 observado, perfil solicitado JSON, resultado de arranque y fecha. Conserva tabla chats y user_version=1 (lector histórico compatible), crea la tabla versionada independiente, no reconstruye ni elimina historiales. Upsert por ruta explícitamente seleccionada, ID estable; cambio de identidad actualiza huella histórica. Máximo 256 referencias; al no poder guardar, se informa sin invalidar la carga del motor. Copia SQLite incluye catálogo si existe; import_backup mantiene semántica de importar sólo conversaciones, no reactiva ni copia rutas de un modelo ajeno. La UI permite consultar recientes y reexplorar, sin carga automática. Falta ejecución Windows, reinicio nativo y verificación física del rollback; no afirmar compatibilidad integral por el diseño.
+Frontend estático (HTML/CSS/JS) → IPC autenticado por contexto de app → Rust/Tokio con mutex de motor e identidad UUID → llama-server HTTP loopback con key privada, sin proxy/redirect, supervisor Job Object. SQLite embebido con rusqlite bundled. No red externa requerida en operación preparada. No shell/herramientas privilegiadas desde UI. C/C++ utilitario y upstream, Python/PowerShell/C#/Node/CMake sólo ingeniería.
 
-Preflight MCF-BE-001: lector GGUF existente incorpora directorio tensorial acotado para modelo seleccionado, con reglas del commit upstream b13171: rango enum, nombres y duplicados, geometría, aritmética comprobada, alineación y offsets de tipos mapeados. Tipos conocidos pero sin mapa local producen estado parcial, no certificación; se conserva llama.cpp como validador final. El inventario de bytes almacenados por bloque no equivale a VRAM. El planificador F16 híbrido usa la asignación de la capa de salida y últimos N−1 bloques repetidos de la revisión fijada, permite todos los pesos no bloque en GPU y el presupuesto CPU completo en RAM/commit; NVML informa sólo memoria observada. No fija offload automáticamente ni reduce contexto. Referencias exactas https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/ggml/src/gguf.cpp y https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/src/llama-model.cpp .
+## 2. Versiones, dependencias y límites
+
+| Elemento | Fuente de verdad |
+|---|---|
+| App 0.1.0, MIT, Rust edition 2021, MSRV declarado 1.89 | src-tauri/Cargo.toml |
+| Toolchain Rust 1.100.1 | rust-toolchain.toml |
+| Tauri 2, Tokio 1, reqwest 0.12, serde, eventsource-stream, uuid | Cargo.toml y Cargo.lock exactos |
+| rusqlite =0.41.0, SQLite bundled/backup; guard versión >=3.54.0 | storage.rs y lock |
+| windows-sys =0.61.2, sha2 =0.10.9 | Cargo.toml |
+| llama.cpp b13171 · 88405c1afe4557e6e90e078650d94d61a3a568aa | config/runtime.lock.json |
+| GGUF A/B Qwen 0.5B Q4_K_M/Q4_0, sólo LAB | config/lab_model*.lock.json |
+| CPU x64; CUDA 12.x y CMake 61-real para Pascal | build_engine.ps1 |
+| WebView2 Windows; prerrequisito del host, .exe portable | tauri.conf.json |
+
+## 3. Subsistemas y ownership
+
+| Módulo | Responsabilidad | Invariante |
+|---|---|---|
+| main.rs | 22 comandos, instancia/DB, exclusión | estado nativo autoritativo |
+| operations.rs | UUID/flag y RAII | cancel obsoleto no alcanza sucesor |
+| engine.rs / context.rs / sampling.rs | selección, plantilla, budget, HTTP,SSE,métricas | contexto real, un motor, retorno/terminal confirmados |
+| process.rs / instance.rs / listener.rs | Job Object, lock, PID/listener propio | cerrar árbol propio, no procesos ajenos |
+| runtime_integrity.rs | manifiesto, SHA, PE e inventario | no ejecutar binario sin preparación verificada |
+| gguf.rs | metadata y auditor tensorial limitada | unknown no asumido, backend revalida |
+| memory_planner.rs / resources.rs / gpu_probe.rs | CPU/RAM/commit/NVML e híbrido | presupuesto no es medición ni garantía |
+| storage.rs | historial, catálogo, import/export y backup | transacciones no destructivas |
+| frontend/app.js / stream.js | proyección de estados y recepción estricta | no mostrar guardado sin SQLite |
+| renderer.js / conversation.js | texto inerte y copias | original preservado |
+
+Startup hasta 180 s; connect 2 s; preflight HTTP 30 s; timeout HTTP de generación 900 s; espera terminal tras retorno IPC 5 s. Límites JSON HTTP 4 MiB, SSE acumulado 8 MiB, evento/fragmentos agregados 1 MiB. Budget real: T_entrada + T_salida + 32 <= T_contexto; contexto 8192–32768 seleccionado, máximo salida 4096. Offload/KV solicitado no implica medición. F16 KV densa estimada a partir de capas/cabezas/dimensiones K/V y alineación; no extrapolar a todas arquitecturas.
+
+## 4. Persistencia y ciclo de vida
+
+```mermaid
+erDiagram
+    CHATS {
+        TEXT id PK
+        TEXT title
+        TEXT body
+        INTEGER updated
+    }
+    MODEL_CATALOG_V1 {
+        TEXT id PK
+        TEXT path UK
+        TEXT metadata
+        TEXT sha256
+        TEXT profile
+        TEXT last_result
+        INTEGER updated
+    }
+```
+
+Misma base app-local-data/history.sqlite3, user_version=1. Tablas independientes, **sin relación FK**; catálogo máximo 256, histórico no permiso de lanzamiento. Cuerpo JSON 1 MiB / 256 mensajes. WAL y synchronous FULL, BEGIN IMMEDIATE, busy_timeout 3s; rechazo de versión futura y snapshots divergentes, reenvío idéntico idempotente. Backup online; import como nuevas conversaciones con UUID, no reactiva modelos. Plaintext: no cifrado ni garantía de borrado forense. Preferencias/tema/zoom en almacenamiento local del frontend, no chat durable. No guardar reasoning como mensaje. Fallo de IPC no prueba si commit ocurrió; recuperación volátil actual; propuesta RFC019 no implementada.
+
+## 5. Despliegue y observabilidad
+
+Runtime CPU y GPU en directorios separados, manifiestos y referencias independientes. Git contiene fuente y locks, no pesos, DLL, EXE, dist ni datos de usuario. Logs/evidencia LAB acotados sin conversaciones privadas. Candidato Windows portable; WebView2 debe estar presente o prepararse independientemente con autorización. Python y herramientas de build no residentes. No IaC de nube: infraestructura local y preflight declarativos. Diseño físico y evidencia en CERTIFICATION_PHYSICAL.md. Los controles de ciclo de vida requieren ensayo físico, no se certifican por fuente.

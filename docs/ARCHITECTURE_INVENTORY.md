@@ -1,277 +1,238 @@
-# Inventario de arquitectura RC07
-Árbol real observado + este documento. No incluye binarios ni modelos. Cada ruta corresponde a fuente versionada; no implica compilación.
-
-| Ruta | Lenguaje/formato | Responsabilidad |
+# Inventario canónico — arquitectura, carpetas, archivos y software
+**Corte 14/12/2026.** Árbol Git exacto de entrada: 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661. 129 archivos y 19 directorios versionados; actualización documental no modifica conjunto de rutas. Cada ruta tiene descripción; no se confunden con artefactos generados.
+## 1. Capas y herramientas
+| Capa | Software/lenguaje | Uso |
 |---|---|---|
-| `.github/workflows/ci.yml` | YAML | pipeline Windows |
+| UI | WebView2, Tauri v2, HTML/CSS/JavaScript | residente, OBSIDIAN PREMIUM |
+| Núcleo | Rust 1.100.1/Tokio, serde, reqwest | IPC, estados, lifecycle, HTTP local |
+| IA local | llama.cpp b13171 C/C++, GGUF, CPU AVX2 y CUDA12 SM61 | único motor residente cuando se carga |
+| Datos | SQLite bundled/rusqlite 0.41.0 | archivo local v1 |
+| Ingeniería | Python, PowerShell, CMake, C/C++20, C#/.NET, Node | build, QA, diagnóstico y certificación, no residentes |
+| Config | TOML, JSON, YAML y Git locks | versiones, políticas y evidencia |
+| SDLC | Markdown, OpenAPI YAML y registro JSON | 16 familias más evidencia técnica |
+
+## 2. Estructura real de carpetas
+| Carpeta raíz | Archivos versionados | Responsabilidad |
+|---|---:|---|
+| (raíz) | 7 | README, AGENTS, licencia, locks/políticas e higiene Git |
+| .github | 3 | automatización Windows y auditoría |
+| clients | 2 | doctor C# auxiliar |
+| config | 4 | locks y request física |
+| core | 6 | herramienta C/C++ y CMake |
+| docs | 32 | 16 familias y soporte/trazabilidad |
+| frontend | 6 | UI y módulos JS |
+| scripts | 14 | PowerShell, certificación |
+| src-tauri | 20 | Rust, recursos y configuración desktop |
+| tests | 16 | unitarias, contratos, E2E y simulación |
+| tools | 19 | Python de ingeniería y certificación |
+
+Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/history, scripts/certification, src-tauri/src, src-tauri/capabilities, src-tauri/icons, tests/e2e y tools/certification.
+
+## 3. Inventario por lenguaje/formato
+| Lenguaje/formato (incluye QA) | Archivos |
+|---|---:|
+| C | 3 |
+| C# | 1 |
+| C++20 | 1 |
+| CMake | 1 |
+| CSS | 1 |
+| HTML | 1 |
+| ICO | 1 |
+| JSON | 7 |
+| JavaScript (incluye CommonJS QA) | 8 |
+| Markdown | 33 |
+| PowerShell | 14 |
+| Python (incluye QA) | 31 |
+| Rust | 15 |
+| TOML | 4 |
+| Texto | 3 |
+| Texto YAML | 1 |
+| XML/MSBuild | 1 |
+| YAML | 3 |
+
+## 4. Descripción archivo por archivo (129/129)
+
+### (raíz)
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
+| `.gitattributes` | Texto | preservación binaria del lock |
 | `.gitignore` | Texto | exclusiones Git |
+| `AGENTS.md` | Markdown | reglas de ingeniería |
 | `LICENSE` | Texto | licencia MIT propia |
 | `README.md` | Markdown | Guía de entrada/construcción |
+| `deny.toml` | TOML | política dependencias |
+| `rust-toolchain.toml` | TOML | Rust fijado según runner RC04 |
+
+### .github
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
+| `.github/pull_request_template.md` | Markdown | plantilla de revisión |
+| `.github/workflows/ci.yml` | YAML | pipeline Windows |
+| `.github/workflows/quality.yml` | YAML | auditoría y SBOM |
+
+### clients
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
 | `clients/HardwareDoctor/HardwareDoctor.csproj` | XML/MSBuild | configuración .NET |
 | `clients/HardwareDoctor/Program.cs` | C# | diagnóstico C# opcional |
+
+### config
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
+| `config/certification.request.example.json` | JSON | Plantilla de solicitud física: rutas y hashes independientes, nunca credenciales |
+| `config/lab_model.lock.json` | JSON | Identidad y licencia de un GGUF oficial para CI LAB, nunca distribuido |
+| `config/lab_model_b.lock.json` | JSON | Segundo GGUF A/B auténtico fijado para CI y LAB |
+| `config/runtime.lock.json` | JSON | Asset oficial CPU y atestación fijados |
+
+### core
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
 | `core/CMakeLists.txt` | CMake | construcción nativa y CTest |
 | `core/README.md` | Markdown | Guía de entrada/construcción |
 | `core/gguf_header.c` | C | validador de cabecera C |
 | `core/gguf_header.h` | C | contrato ABI C |
 | `core/header_test.c` | C | prueba de cabecera |
 | `core/inspect.cpp` | C++20 | inspector GGUF C++20 |
-| `docs/01_MRD.md` | Markdown | Documento SDLC de fase 01 |
-| `docs/02_BRD.md` | Markdown | Documento SDLC de fase 02 |
-| `docs/03_PRD.md` | Markdown | Documento SDLC de fase 03 |
-| `docs/04_FSD.md` | Markdown | Documento SDLC de fase 04 |
-| `docs/05_STORIES.md` | Markdown | Documento SDLC de fase 05 |
-| `docs/06_UX_UI.md` | Markdown | Documento SDLC de fase 06 |
-| `docs/07_SDD.md` | Markdown | Documento SDLC de fase 07 |
-| `docs/08_RFC.md` | Markdown | Documento SDLC de fase 08 |
-| `docs/09_ADR.md` | Markdown | Documento SDLC de fase 09 |
-| `docs/10_API.md` | Markdown | Documento SDLC de fase 10 |
-| `docs/11_SECURITY.md` | Markdown | Documento SDLC de fase 11 |
-| `docs/12_QA.md` | Markdown | Documento SDLC de fase 12 |
-| `docs/13_DEPLOYMENT.md` | Markdown | Documento SDLC de fase 13 |
-| `docs/14_RUNBOOKS.md` | Markdown | Documento SDLC de fase 14 |
-| `docs/15_CHANGELOG.md` | Markdown | Documento SDLC de fase 15 |
-| `docs/16_MANUAL.md` | Markdown | Documento SDLC de fase 16 |
+
+### docs
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
+| `docs/01_MRD.md` | Markdown | Oportunidad, segmento, alternativas/piloto |
+| `docs/02_BRD.md` | Markdown | Reglas económicas, RACI y gobernanza |
+| `docs/03_PRD.md` | Markdown | Requisitos R01–R19 y NFR |
+| `docs/04_FSD.md` | Markdown | Flujos, estados y casos borde |
+| `docs/05_STORIES.md` | Markdown | Historias US01–US22 y aceptación |
+| `docs/06_UX_UI.md` | Markdown | OBSIDIAN PREMIUM y accesibilidad |
+| `docs/07_SDD.md` | Markdown | Arquitectura, datos y stack |
+| `docs/08_RFC.md` | Markdown | Propuestas y decisiones pendientes |
+| `docs/09_ADR.md` | Markdown | Decisiones arquitectónicas y sucesiones |
+| `docs/10_API.md` | Markdown | 22 IPC, eventos y HTTP upstream |
+| `docs/11_SECURITY.md` | Markdown | Modelo de amenazas, límites y política |
+| `docs/12_QA.md` | Markdown | Casos T01–T22 y evidencia nativa |
+| `docs/13_DEPLOYMENT.md` | Markdown | Build, CI, entornos y distribución |
+| `docs/14_RUNBOOKS.md` | Markdown | Incidentes, mitigación y recuperación |
+| `docs/15_CHANGELOG.md` | Markdown | Historial de cambios y cortes no comerciales |
+| `docs/16_MANUAL.md` | Markdown | Operación usuario y administrador LAB |
 | `docs/ARCHITECTURE_INVENTORY.md` | Markdown | inventario por ruta y lenguaje |
-| `docs/REUSE_ENGINEERING.md` | Markdown | patrones de ingeniería reutilizados |
+| `docs/CERTIFICATION_PHYSICAL.md` | Markdown | Protocolo ya implementado para certificación Windows física, recibos y gates |
+| `docs/DIRECTOR_MASTER_PROMPT.md` | Markdown | mandato director |
+| `docs/HANDOFF_MAIN.md` | Markdown | Traspaso vigente y evidencia histórica |
+| `docs/RC04_ENGINEERING.md` | Markdown | Revisión fuentes, decisiones y evidencias RC04 |
+| `docs/RC05_ENGINEERING.md` | Markdown | Evidencia y backlog restante |
+| `docs/RC06_ENGINEERING.md` | Markdown | Incremento RC06, fuentes y evidencia |
+| `docs/RC07_ENGINEERING.md` | Markdown | evidencias RC07 |
+| `docs/REUSE_ENGINEERING.md` | Markdown | Opciones y decisiones de reutilización tecnológica |
 | `docs/SDLC_SOURCES_RC03.md` | Markdown | fuentes públicas RC03 |
 | `docs/SOURCES.md` | Markdown | fuentes originales |
-| `docs/TRACEABILITY.md` | Markdown | matriz requisito/historia/prueba/gate |
-| `docs/openapi.yaml` | YAML | contrato HTTP upstream |
-| `docs/requirements.json` | JSON | 19 requisitos trazables |
-| `frontend/app.js` | JavaScript | interacción, historial y control de turnos |
-| `frontend/index.html` | HTML | estructura de interfaz |
-| `frontend/stream.js` | JavaScript | sincronización de terminal y retorno IPC |
-| `frontend/style.css` | CSS | design system y layout |
+| `docs/THIRD_PARTY_NOTICES.md` | Markdown | avisos de dependencias |
+| `docs/TRACEABILITY.md` | Markdown | Matriz requisito/grado/evidencia, gate y WBS de cierre |
+| `docs/history/sqlite-repair-lab.yml.txt` | Texto YAML | workflow de reparación histórico, no activo |
+| `docs/openapi.yaml` | YAML | OpenAPI 3.1 subconjunto upstream llama-server, no IPC |
+| `docs/requirements.json` | JSON | Registro 19 requisitos, historias/test/gate y corte ponderado |
+
+### frontend
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
+| `frontend/app.js` | JavaScript | Coordinación UI/IPC, modelo, historial, guardado y cancelación correlacionada |
+| `frontend/conversation.js` | JavaScript | Estado, etiquetas, validación informativa y ramas no destructivas |
+| `frontend/index.html` | HTML | Estructura semántica OBSIDIAN PREMIUM |
+| `frontend/renderer.js` | JavaScript | Markdown inerte, código, tablas y exportación textual |
+| `frontend/stream.js` | JavaScript | Validación orden/payload Channel, terminal+IPC, batching visual |
+| `frontend/style.css` | CSS | Tokens de tema, reflow, foco y layout |
+
+### scripts
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
+| `scripts/acquire_runtime.ps1` | PowerShell | Recepción explícita y atestación upstream |
 | `scripts/build_engine.ps1` | PowerShell | build llama.cpp CPU/Pascal con revisión |
-| `scripts/build_windows.ps1` | PowerShell | build y staging EXE |
+| `scripts/build_windows.ps1` | PowerShell | Build Rust locked y empaquetado ZIP candidato |
+| `scripts/certification/00_PREFLIGHT.ps1` | PowerShell | Entrada explícita de preflight e inicialización de run LAB |
+| `scripts/certification/01_BUILD_CUDA_PASCAL.ps1` | PowerShell | Build opcional 61-real y entrada de revisión estática |
+| `scripts/certification/04_TEST_RECOVERY.ps1` | PowerShell | Fase recuperación y ciclo de procesos propios LAB |
+| `scripts/certification/05_TEST_OFFLINE.ps1` | PowerShell | Fase operación desconectada sin cambiar red |
+| `scripts/certification/06_TEST_ROLLBACK.ps1` | PowerShell | Fase rollback no destructivo de candidatos LAB |
+| `scripts/certification/MCF_BACKEND_MASTER.ps1` | PowerShell | Único orquestador de campaña Plan/CI/PhysicalCPU/PhysicalFull |
 | `scripts/inspect_hardware.ps1` | PowerShell | inventario pasivo NVIDIA/CPU/RAM |
+| `scripts/inspect_pascal.ps1` | PowerShell | Comprobar objetos CUDA sm_61 estáticos |
+| `scripts/install_candidate.ps1` | PowerShell | entrada explícita de staging |
+| `scripts/resolve_webview_driver.ps1` | PowerShell | Resuelve y valida firma/versión EdgeDriver para WebView2 del LAB CI |
+| `scripts/run_e2e.ps1` | PowerShell | Lanzador de campaña aislada |
+
+### src-tauri
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
+| `src-tauri/Cargo.lock` | TOML | lock auténtico RC05 |
 | `src-tauri/Cargo.toml` | TOML | dependencias Rust y perfil release |
 | `src-tauri/build.rs` | Rust | recursos de compilación Tauri |
 | `src-tauri/capabilities/default.json` | JSON | capacidades IPC sin shell |
 | `src-tauri/icons/icon.ico` | ICO | icono Windows |
+| `src-tauri/src/context.rs` | Rust | Presupuesto contextual comprobado |
 | `src-tauri/src/engine.rs` | Rust | supervisor, admisión, presupuesto y streaming HTTP |
-| `src-tauri/src/gguf.rs` | Rust | lector acotado de metadatos GGUF |
-| `src-tauri/src/main.rs` | Rust | IPC, mutex, ciclo de vida y configuración inicial |
+| `src-tauri/src/gguf.rs` | Rust | Metadata GGUF y auditor tensorial acotado |
+| `src-tauri/src/gpu_probe.rs` | Rust | NVML nativo pasivo System32 |
+| `src-tauri/src/instance.rs` | Rust | Lock de instancia por datos |
+| `src-tauri/src/listener.rs` | Rust | comprobar propiedad del listener local |
+| `src-tauri/src/main.rs` | Rust | Registro 22 comandos IPC, mutex, lifecycle, init DB |
+| `src-tauri/src/memory_planner.rs` | Rust | Estimación F16 CPU/híbrida, recursos observados y límites |
+| `src-tauri/src/operations.rs` | Rust | Cancelación con identidad por operación y RAII |
+| `src-tauri/src/process.rs` | Rust | Job Object en creación y control árbol |
 | `src-tauri/src/resources.rs` | Rust | lectura Win32 de RAM |
-| `src-tauri/src/storage.rs` | Rust | SQLite historial |
+| `src-tauri/src/runtime_integrity.rs` | Rust | Verificación obligatoria SHA/PE del runtime |
+| `src-tauri/src/sampling.rs` | Rust | Parámetros opcionales validados |
+| `src-tauri/src/storage.rs` | Rust | SQLite chats y catálogo, validación transaccional, backups/import/export |
 | `src-tauri/tauri.conf.json` | JSON | ventana, frontend, CSP, bundle |
+
+### tests
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
+| `tests/e2e/desktop_smoke.py` | Python QA | E2E WebView2 nativo sin modelo y con GGUF, A/B/A, zoom, backup y reinicio |
+| `tests/test_benchmark_metrics.py` | Python | Pruebas de métricas y terminal |
 | `tests/test_capacity.py` | Python | unitarias estimador |
+| `tests/test_certification.py` | Python QA | Prueba contratos, recibos, criterios y falta de evidencia física |
+| `tests/test_conversation.cjs` | JavaScript | Pruebas de ramas |
+| `tests/test_ipc_contract.py` | Python QA | Paridad estática 22 comandos Rust, documentación y llamadas JS |
+| `tests/test_package_release.py` | Python | Pruebas de paquete |
+| `tests/test_probe_contract.py` | Python | contratos de inferencia |
+| `tests/test_receive_runtime.py` | Python | Pruebas de recepción |
+| `tests/test_renderer.cjs` | JS | Pruebas renderer |
 | `tests/test_runtime_inventory.py` | Python | unitarias inventario runtime |
-| `tests/test_stream.cjs` | JavaScript QA | cinco casos de orden IPC |
+| `tests/test_stage_runtime.py` | Python | Pruebas de staging e integridad |
+| `tests/test_stream.cjs` | JavaScript QA | Recepción, terminal/retorno, orden, payload y batching |
 | `tests/test_tools.py` | Python | unitarias herramientas GGUF |
+| `tests/test_ux_simulation.cjs` | JavaScript QA | Harness DOM/IPC reducido, casos negativos de estado y recuperación |
+| `tests/test_webdriver_response.py` | Python | respuestas WebDriver |
+
+### tools
+| Ruta exacta | Lenguaje/formato | Responsabilidad |
+|---|---|---|
 | `tools/benchmark.py` | Python | benchmark TTFT y uso |
 | `tools/capacity.py` | Python | estimación memoria F16 CPU |
+| `tools/certification/02_BENCHMARK_CPU_GPU.py` | Python | Entrada benchmark repetido CPU/GPU con uso real |
+| `tools/certification/03_CALIBRATE_MEMORY.py` | Python | Entrada calibración de memoria por perfil explícito |
+| `tools/certification/07_CERTIFY_CANDIDATE.py` | Python | Entrada revisión de recibos/certificación sin GO comercial |
+| `tools/certification/campaign.py` | Python | Orquestación central, preflight, fases y calidad |
+| `tools/certification/desktop.py` | Python | Pruebas desktop, reinicio, crash y recuperación LAB |
+| `tools/certification/evidence.py` | Python | Identidad de run, manifest SHA y validación recibos |
+| `tools/certification/physical.py` | Python | Observación hardware, memoria, proceso, red y CUDA acotadas |
 | `tools/check_model.py` | Python | cabecera y SHA GGUF |
 | `tools/check_sdlc.py` | Python | verificador estructural SDLC |
+| `tools/install_candidate.py` | Python | staging no destructivo |
+| `tools/package_release.py` | Python | ZIP candidato de inputs revisados |
 | `tools/probe_contract.py` | Python | prueba contrato HTTP local |
+| `tools/receive_runtime.py` | Python | Recepción del ZIP CPU fijado |
+| `tools/smoke_runtime.py` | Python | Smoke CLI de runtime auténtico previamente atestado |
+| `tools/stage_runtime.py` | Python | Staging nuevo desde referencia revisada |
+| `tools/verify_candidate.py` | Python | Verificador independiente de inventario ZIP |
 | `tools/verify_runtime.py` | Python | inventario PE/SHA |
 
-| `docs/RC04_ENGINEERING.md` | Markdown | Revisión fuentes, decisiones y evidencias RC04 |
-| `src-tauri/src/process.rs` | Rust | Job Object en creación y control árbol |
-| `src-tauri/src/runtime_integrity.rs` | Rust | Verificación obligatoria SHA/PE del runtime |
-| `src-tauri/src/instance.rs` | Rust | Lock de instancia por datos |
-| `scripts/inspect_pascal.ps1` | PowerShell | Comprobar objetos CUDA sm_61 estáticos |
-| `tools/stage_runtime.py` | Python | Staging nuevo desde referencia revisada |
-| `tests/test_stage_runtime.py` | Python | Pruebas de staging e integridad |
-
-| `src-tauri/src/operations.rs` | Rust | Cancelación con identidad por operación y RAII |
-| `src-tauri/src/memory_planner.rs` | Rust | Estimación informativa CPU F16 |
-| `frontend/renderer.js` | JS | Markdown inerte y exportación textual |
-| `tests/test_renderer.cjs` | JS | Pruebas renderer |
-| `tools/package_release.py` | Python | ZIP candidato de inputs revisados |
-| `tests/test_package_release.py` | Python | Pruebas de paquete |
-| `tests/test_benchmark_metrics.py` | Python | Pruebas de métricas y terminal |
-| `rust-toolchain.toml` | TOML | Rust fijado según runner RC04 |
-| `docs/RC05_ENGINEERING.md` | Markdown | Evidencia y backlog restante |
-
-| `config/lab_model.lock.json` | JSON | Identidad y licencia de un GGUF oficial para CI LAB, nunca distribuido |
-| `config/runtime.lock.json` | JSON | Asset oficial CPU y atestación fijados |
-| `tools/receive_runtime.py` | Python | Recepción del ZIP CPU fijado |
-| `tests/test_receive_runtime.py` | Python | Pruebas de recepción |
-| `scripts/acquire_runtime.ps1` | PowerShell | Recepción explícita y atestación upstream |
-| `src-tauri/src/context.rs` | Rust | Presupuesto contextual comprobado |
-| `src-tauri/src/sampling.rs` | Rust | Parámetros opcionales validados |
-| `src-tauri/src/gpu_probe.rs` | Rust | NVML nativo pasivo System32 |
-| `tests/e2e/desktop_smoke.py` | Python | WebDriver nativo de LAB sin modelo |
-| `scripts/resolve_webview_driver.ps1` | PowerShell | Resuelve y valida firma/versión EdgeDriver para WebView2 del LAB CI |
-| `scripts/run_e2e.ps1` | PowerShell | Lanzador de campaña aislada |
-| `frontend/conversation.js` | JavaScript | Ramificación no destructiva |
-| `tests/test_conversation.cjs` | JavaScript | Pruebas de ramas |
-| `tools/verify_candidate.py` | Python | Verificador independiente de inventario ZIP |
-| `tools/smoke_runtime.py` | Python | Smoke CLI de runtime auténtico previamente atestado |
-| `docs/RC06_ENGINEERING.md` | Markdown | Incremento RC06, fuentes y evidencia |
-
-| `src-tauri/Cargo.lock` | TOML | lock auténtico RC05 |
-| `.gitattributes` | Texto | preservación binaria del lock |
-| `.github/workflows/quality.yml` | YAML | auditoría y SBOM |
-| `deny.toml` | TOML | política dependencias |
-| `docs/RC07_ENGINEERING.md` | Markdown | evidencias RC07 |
-
-| `src-tauri/src/listener.rs` | Rust | comprobar propiedad del listener local |
-| `tools/install_candidate.py` | Python | staging no destructivo |
-| `scripts/install_candidate.ps1` | PowerShell | entrada explícita de staging |
-
-| `AGENTS.md` | Markdown | reglas de ingeniería |
-| `docs/DIRECTOR_MASTER_PROMPT.md` | Markdown | mandato director |
-| `docs/HANDOFF_MAIN.md` | Markdown | evidencia y backlog |
-| `.github/pull_request_template.md` | Markdown | plantilla de revisión |
-
-| `docs/THIRD_PARTY_NOTICES.md` | Markdown | avisos de dependencias |
-| `tests/test_probe_contract.py` | Python | contratos de inferencia |
-| `tests/test_webdriver_response.py` | Python | respuestas WebDriver |
-| `docs/history/sqlite-repair-lab.yml.txt` | Texto YAML | workflow de reparación histórico, no activo |
-
-## Layout operativo objetivo
+## 5. Layout de ejecución y artefactos excluidos del repositorio
 ```text
-dist/mini-chat-full.exe
-dist/runtime/cpu/llama-server.exe + DLL + runtime-manifest.json
-dist/runtime/gpu/llama-server.exe + DLL + runtime-manifest.json (opcional)
-dist/runtime/trusted/cpu.json y gpu.json según perfiles
-carpeta GGUF externa elegida por usuario
-app-local-data/history.sqlite3 (fuera de Git)
+<destino-nuevo>/mini-chat-full.exe
+<destino-nuevo>/runtime/cpu/llama-server.exe + DLL + manifiesto
+<destino-nuevo>/runtime/gpu/llama-server.exe + DLL + manifiesto (si aprobado)
+<destino-nuevo>/runtime/trusted/cpu.json y gpu.json (perfil preparado)
+<carpeta GGUF externa seleccionada>
+<app-local-data>/history.sqlite3 (+ WAL/SHM, backups)
+<evidence-root>/run-nuevo (recibos, hashes y capturas LAB)
 ```
-Rust/Tauri/WebView2 y un motor C/C++ son el runtime principal; SQLite embebido. C#/Python/CMake/PowerShell/Node QA no residentes. Core/upstream separado, dependencias y licencias exactas por fijar. La compacidad se mide incluyendo árbol de procesos, no solo EXE.
-
-## Inventario exacto del árbol auditado
-Commit 54ba123e2b818c205f668df6ecbe26baca711f6d059487414ff9618141c10ee1. 108 archivos versionados; clasificación por extensión:
-
-| Extensión | Archivos |
-|---|---:|
-| (sin extensión) | 1 |
-| c | 2 |
-| cjs | 3 |
-| cpp | 1 |
-| cs | 1 |
-| csproj | 1 |
-| css | 1 |
-| gitattributes | 1 |
-| gitignore | 1 |
-| h | 1 |
-| html | 1 |
-| ico | 1 |
-| js | 4 |
-| json | 4 |
-| lock | 1 |
-| md | 32 |
-| ps1 | 7 |
-| py | 22 |
-| rs | 15 |
-| toml | 3 |
-| txt | 2 |
-| yaml | 1 |
-| yml | 2 |
-
-### Árbol completo (rutas, no carpetas generadas)
-```text
-.gitattributes
-.github/pull_request_template.md
-.github/workflows/ci.yml
-.github/workflows/quality.yml
-.gitignore
-AGENTS.md
-LICENSE
-README.md
-clients/HardwareDoctor/HardwareDoctor.csproj
-clients/HardwareDoctor/Program.cs
-config/lab_model.lock.json
-config/runtime.lock.json
-core/CMakeLists.txt
-core/README.md
-core/gguf_header.c
-core/gguf_header.h
-core/header_test.c
-core/inspect.cpp
-deny.toml
-docs/01_MRD.md
-docs/02_BRD.md
-docs/03_PRD.md
-docs/04_FSD.md
-docs/05_STORIES.md
-docs/06_UX_UI.md
-docs/07_SDD.md
-docs/08_RFC.md
-docs/09_ADR.md
-docs/10_API.md
-docs/11_SECURITY.md
-docs/12_QA.md
-docs/13_DEPLOYMENT.md
-docs/14_RUNBOOKS.md
-docs/15_CHANGELOG.md
-docs/16_MANUAL.md
-docs/ARCHITECTURE_INVENTORY.md
-docs/DIRECTOR_MASTER_PROMPT.md
-docs/HANDOFF_MAIN.md
-docs/RC04_ENGINEERING.md
-docs/RC05_ENGINEERING.md
-docs/RC06_ENGINEERING.md
-docs/RC07_ENGINEERING.md
-docs/REUSE_ENGINEERING.md
-docs/SDLC_SOURCES_RC03.md
-docs/SOURCES.md
-docs/THIRD_PARTY_NOTICES.md
-docs/TRACEABILITY.md
-docs/history/sqlite-repair-lab.yml.txt
-docs/openapi.yaml
-docs/requirements.json
-frontend/app.js
-frontend/conversation.js
-frontend/index.html
-frontend/renderer.js
-frontend/stream.js
-frontend/style.css
-rust-toolchain.toml
-scripts/acquire_runtime.ps1
-scripts/build_engine.ps1
-scripts/build_windows.ps1
-scripts/inspect_hardware.ps1
-scripts/inspect_pascal.ps1
-scripts/install_candidate.ps1
-scripts/resolve_webview_driver.ps1
-scripts/run_e2e.ps1
-src-tauri/Cargo.lock
-src-tauri/Cargo.toml
-src-tauri/build.rs
-src-tauri/capabilities/default.json
-src-tauri/icons/icon.ico
-src-tauri/src/context.rs
-src-tauri/src/engine.rs
-src-tauri/src/gguf.rs
-src-tauri/src/gpu_probe.rs
-src-tauri/src/instance.rs
-src-tauri/src/listener.rs
-src-tauri/src/main.rs
-src-tauri/src/memory_planner.rs
-src-tauri/src/operations.rs
-src-tauri/src/process.rs
-src-tauri/src/resources.rs
-src-tauri/src/runtime_integrity.rs
-src-tauri/src/sampling.rs
-src-tauri/src/storage.rs
-src-tauri/tauri.conf.json
-tests/e2e/desktop_smoke.py
-tests/test_benchmark_metrics.py
-tests/test_capacity.py
-tests/test_conversation.cjs
-tests/test_package_release.py
-tests/test_probe_contract.py
-tests/test_receive_runtime.py
-tests/test_renderer.cjs
-tests/test_runtime_inventory.py
-tests/test_stage_runtime.py
-tests/test_stream.cjs
-tests/test_tools.py
-tests/test_webdriver_response.py
-tools/benchmark.py
-tools/capacity.py
-tools/check_model.py
-tools/check_sdlc.py
-tools/install_candidate.py
-tools/package_release.py
-tools/probe_contract.py
-tools/receive_runtime.py
-tools/smoke_runtime.py
-tools/stage_runtime.py
-tools/verify_candidate.py
-tools/verify_runtime.py
-```
-Los archivos modificados por la actualización SDLC no alteran el conjunto de rutas. runtime/, dist/, core/upstream/, target/ y datos de aplicación son artefactos locales o generados, no fuente presente en Git. No publicar pesos ni historial.
+Los productos compilados, core/upstream, core/build-*, target, runtime, dist, ZIP, evidencias temporales, pesos y datos de usuario no son archivos fuente versionados. No añadirlos a Git. El formato Git SHA-256 es distinto del hash del ZIP. Los archivos listados arriba se derivan del árbol remoto, no de una estimación. La app requiere WebView2; CUDA sólo GPU.

@@ -8,7 +8,7 @@ Lee docs/DIRECTOR_MASTER_PROMPT.md, docs/HANDOFF_MAIN.md, docs/requirements.json
 - C#: dotnet build clients/HardwareDoctor/HardwareDoctor.csproj --configuration Release.
 - PowerShell: revisar parámetros, códigos de salida y PSScriptAnalyzer; usar LAB desechable.
 ## Bloqueadores
-Resolver primero advisory SQLite y licencias, luego sesión E2E, inferencia auténtica CPU 8192 y Pascal. No usar los candidatos con datos reales hasta cierre. No relajar deny.toml ni regenerar lock silenciosamente. Cambiar SHA de lock junto con lock revisado y pruebas. No ejecutar scripts de terceros sin verificar. No introducir servicios de automatización en el release.
+Corte 14/12/2026: candidato y quality SUCCESS en 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661; advisory/licencias, sesión E2E y CPU 8192 acreditados en CI, no en hardware físico. Priorizar la revisión definitiva, Pascal SM61 físico, recuperación, offline/rollback, UX humana y aceptación del propietario. Consultar docs/TRACEABILITY.md y docs/CERTIFICATION_PHYSICAL.md. No usar los candidatos con datos reales hasta cierre. No relajar deny.toml ni regenerar lock silenciosamente. Cambiar SHA de lock junto con lock revisado y pruebas. No ejecutar scripts de terceros sin verificar. No introducir servicios de automatización en el release.
 
 ## Política de rama única (orden expresa del propietario)
 Usar únicamente main. No crear ramas temporales, de trabajo, release ni backup. Trabajar con commits pequeños, verificación de HEAD, actualizaciones no forzadas y CI en main. Conservar historial. No confundir integración de código con aceptación comercial. Si aparece otra rama, comprobar integración íntegra antes de eliminar su referencia; nunca borrar avances no integrados.

@@ -1,42 +1,47 @@
-# PRD — producto y requisitos | RC03
-Producto independiente de NEXUSAGENT, Windows 11 x64; interfaz Tauri v2, Rust, HTML/CSS/JS, SQLite y llama.cpp GGUF. C/C++ núcleo upstream e inspector; C#/Python herramientas optativas. No Electron, Docker, WSL, Node residente ni nube obligatoria.
-| ID | Prioridad | Resultado verificable |
-|---|---|---|
-| R01 | P0 | catálogo local nombre/tamaño/arquitectura/contexto |
-| R02 | P0 | un modelo, un slot, una generación |
-| R03 | P0 | metadata nativa ≥ contexto ≥8192; props confirma |
-| R04 | P0 | SSE Unicode íntegro y terminal confirmado |
-| R05 | P0 | plantilla/tokenizador real, entrada+salida+32≤ventana |
-| R06 | P0 | cancelar y reintentar sin duplicar usuario |
-| R07 | P0 | historial SQLite, nuevo/abrir/eliminar explícito |
-| R08 | P0 | offline, loopback, sin ejecución de herramientas |
-| R09 | P0 | CPU independiente y GPU Pascal compatible |
-| R10 | P0 | teclado, estados, copia, tema persistente |
-| R11 | P1 | RAM observada, VRAM desconocida si no medida |
-| R12 | P1 | inventario SHA/PE sin ejecutar |
-| R13 | P1 | filtro títulos recientes |
-| R14 | P1 | TTFT/tok/s reales; no contar chunks |
-| R15 | P1 | paquete portátil con rollback |
-| R16 | P1 | Markdown seguro y exportación explícita |
-| R17 | P0 | terminación normal/abrupta sin huérfanos |
-| R18 | P0 | dependencias y runtime autenticados |
-| R19 | P1 | estimación F16 CPU sin reducir contexto |
-## NFR y aceptación
-Metas propuestas: assets ≤100 KiB, UI+orquestador idle ≤150 MiB incluyendo WebView2, arranque P95≤3s (10 repeticiones), TTFT P50≤5s para modelo pequeño con prompt 128 tokens (3 repeticiones). No son resultados. NFR privacidad, no HTML activo, durabilidad, accesibilidad WCAG 2.2 AA aplicable. R14–R18 no completos; evidencia en QA. MVP exige todos P0 y G0–G7. No agentes, RAG, OCR, voz, LAN, fine-tuning, multiusuario ni descarga automática. Registro estructurado requirements.json.
+# 03 · PRD — Requisitos de producto
 
----
+**Vigente 14/12/2026.** MINI CHAT FULL, aplicación local Windows x64 0.1.0; independiente de NEXUSAGENT. Tauri v2 y WebView2, HTML/CSS/JS, Rust, SQLite y llama.cpp. C/C++ upstream y herramienta de cabecera; Python, PowerShell, Node, C# y CMake de ingeniería.
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Alcance actual y criterios de producto
-MVP: explorar GGUF, metadata, único modelo, contexto efectivo mínimo 8192, streaming multivuelta, cancelar/reintentar, historial, búsqueda, respaldo/recuperación, Markdown y JSON v1. R01 escaneo no equivale a catálogo persistente P14. R15 paquete no equivale a rollback probado.
-| Bloque | Criterio verificable |
+## 1. Requisitos y criterios de salida
+
+| ID | Prioridad | Condición de producto | Gate principal |
+|---|---|---|---|
+| R01 | P0 | explorar GGUF, metadata, referencia persistente y revalidación explícita | G1 |
+| R02 | P0 | único motor, slot y operación; alternancia A/B/A y cierre confirmado | G5 |
+| R03 | P0 | contexto real >=8192 y coherente con metadata y /props | G2 |
+| R04 | P0 | SSE Unicode, Budget/Token/Reasoning/Metrics/Done e IPC exitoso | G1 |
+| R05 | P0 | plantilla y tokenización reales; entrada + salida + 32 <= ventana | G2 |
+| R06 | P0 | cancelar y reintentar por UUID sin guardar parcial ni duplicar | G4 |
+| R07 | P0 | conversaciones Unicode, persistencia append-only, recuperación y reinicio | G4 |
+| R08 | P0 | inferencia local desconectada, sin nube, ejecución de herramientas ni telemetría propia | G6 |
+| R09 | P0 | CPU AVX2 independiente y perfil CUDA12/SM61 acreditado físicamente | G3 |
+| R10 | P0 | teclado, foco, estados comprensibles, reflow/zoom, tema, copiado | G4 |
+| R11 | P1 | RAM/commit y VRAM observada con unidades y desconocido explícito | G3 |
+| R12 | P1 | inventario PE/SHA exacto y procedencia antes de ejecutar | G6 |
+| R13 | P1 | buscar título/cuerpo, paginar y abrir por ID estable | G4 |
+| R14 | P1 | TTFT, uso, tasa extremo a extremo y decode reportada, sin estimar tokens por caracteres | G3 |
+| R15 | P1 | ZIP verificable, instalación en nueva ruta, rollback no destructivo | G6 |
+| R16 | P1 | Markdown inerte, JSON v1 y copias no destructivas | G4 |
+| R17 | P0 | cierre normal y abrupto, crash de motor, sin huérfanos propios | G5 |
+| R18 | P0 | locks, audit, SBOM, runtime atestado y licencia revisada | G6 |
+| R19 | P1 | presupuesto CPU/híbrido conservador, no reducción automática de 8K | G3 |
+
+IDs y pesos se conservan. Estado por requisito y evidencia en requirements.json y TRACEABILITY.md. No se crean requisitos por número de checks.
+
+## 2. Alcance y entregables
+
+MVP local: exploración y recientes GGUF, modelo único, configuración contextual/muestreo, conversación real multivuelta, cancelación y reintento, variantes y edición en copia, historial/búsqueda, backup/restauración como nuevos registros, Markdown/JSON explícito, tema, zoom y diagnóstico. Candidato CPU portable, GPU opcional preparada separadamente. Prohibidos Electron, Docker, WSL, Ollama, PostgreSQL, APIs de pago, RAG, agentes, OCR, voz, LAN/multiusuario, fine-tuning, instalación/descarga autónoma y nube obligatoria.
+
+## 3. NFR, métricas y restricciones
+
+| NFR | Criterio de aceptación |
 |---|---|
-| Admisión | metadata y ruta válidas, runtime verificado |
-| Motor | un slot, CPU independiente, GPU compatible |
-| Contexto | plantilla completa tokenizada; entrada+salida+32 <= ventana |
-| Respuesta | terminal válido, texto y éxito IPC antes de persistir |
-| Datos | Unicode tras reinicio, importación con ID nuevo |
-| UX | teclado, foco, estado y contenido inerte |
-| Distribución | inventario, licencia, instalación limpia, offline |
-| Rendimiento | TTFT, tokens reales, RAM/VRAM y tres repeticiones |
-NFR anteriores son metas, no mediciones. Excluir RAG, agentes, voz, multiusuario, descargas automáticas y nube. R01–R19 y gates G0–G7 se conservan; puntuación en TRACEABILITY.md.
+| Confiabilidad | terminal + IPC exitosos + confirmación SQLite; si falla, no afirmar guardado |
+| Contexto | 8192 mínimo, 1 slot, 32 reserva; salida 1–4096, contexto seleccionado dentro de 8192–32768 y metadata |
+| Privacidad | historial plain SQLite local; sin afirmar cifrado ni borrado forense; copy/export voluntario |
+| Seguridad | capacidad IPC mínima, CSP, runtime verificado, sin shell y sin key en UI |
+| Rendimiento | mínimo tres repeticiones CPU/GPU idénticas, TTFT, duración, usage, memoria y temperatura; metas a ratificar |
+| UX | tareas esenciales sin asistencia, teclado y foco; WCAG 2.2 AA aplicable como objetivo, no certificación |
+| Distribución | WebView2 prerrequisito; portable, no instalador silencioso; staging en nueva carpeta |
+
+Metas históricas exploratorias (no SLA): UI+orquestador idle <=150 MiB, P95 arranque <=3 s (10 repeticiones), TTFT P50 <=5 s modelo pequeño/prompt 128 tokens. Revisarlas contra hardware real antes de fijar aceptación. No se han medido en equipo objetivo. Ningún nombre de modelo garantiza rendimiento. Diferenciar prueba CI, física y aceptación humana. Cierre sólo mediante G0–G7.

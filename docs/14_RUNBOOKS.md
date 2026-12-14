@@ -1,31 +1,36 @@
-# Runbooks | RC03
-| Incidente | Respuesta | Verificación |
-|---|---|---|
-| checkout ref/128 | comprobar rama/commit, reintentar tras causa | checkout PASS |
-| runtime ausente/DLL | inventario contra referencia; no ejecutar desconocido | hash/PE |
-| OOM | detener, observar memoria, modelo menor o CPU, mantener 8K | ensayo autorizado |
-| contexto | modelo nativo suficiente o reducir historial/salida | Budget válido |
-| SSE/EOF | parcial no final, recargar y reintentar | único usuario y final |
-| DB | aviso, conservar texto visible, cerrar y respaldar copia | quick_check |
-| hijo huérfano | identificar PID propio; cierre manual, no matar todos por nombre | PID ausente |
-| privacidad | parar y aislar, no publicar prompts | revisión |
-| accesibilidad | registrar versión y paso, reproducir con teclado | QA |
-Registrar incidente, fecha, commit, modelo sin ruta personal, perfil, síntoma, acción, resultado, evidencia; no logs con secretos. RTO/RPO no garantizados; medir recuperación. No repetir indefinidamente carga fallida. Restaurar únicamente con app cerrada y respaldo verificado; conservar original. Cerrar incidente solo tras prueba reproducible o evidencia de causa y regresión.
+# 14 · Runbooks y Playbooks operativos
 
----
+**Vigente 14/12/2026 · candidato no comercial.** No ejecutar con historial personal; preservar archivos originales y datos. No asumir acceso a HP OMEN desde CI. Toda intervención física debe estar autorizada.
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Playbooks operativos vigentes
-| Incidente | Diagnóstico | Recuperación / salida |
-|---|---|---|
-| E2E 500 DevToolsActivePort | versiones coinciden en log previo; causa no establecida | inicio app LAB, logs, sesión real |
-| SQLite advisory | lock y versión efectiva | audit y tests corregidos |
-| Licencia | crate/version/obligación | revisar notices; no allow global |
-| Modelo no carga | metadata/runtime/RAM | CPU o menor modelo, mantener 8192 |
-| OOM GPU | VRAM libre medida | detener, liberar recursos propios |
-| SSE incompleto | terminal/EOF/cancelación | no guardar parcial, recargar |
-| DB fallo | estado pendiente | reintentar/copiar, preservar original |
-| Backup inválido | integridad | rechazar, recuperar copia válida |
-| ZIP alterado | SHA externo/manifest | rechazar |
-| Conflicto Git | HEAD inesperado | releer, no force push |
-Registro: fecha, SHA, entorno, síntoma, acción, resultado y evidencia; sin secretos ni chats. RTO/RPO no medidos. No reemplazo destructivo DB sin autorización. Referencias https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/webdriver ; https://tauri.app/develop/tests/webdriver/manual-setup/ .
+## 1. Matriz de incidente y respuesta
+
+| Incidente | Diagnóstico inmediato | Acción segura | Salida |
+|---|---|---|---|
+| HEAD cambió | rama, SHA, diff | detener nueva escritura, releer, integrar de forma no forzada | SHA exacto |
+| CI/checkout | revisar paso, versión y log | corregir causa, reejecutar sólo cuando proceda | evidencia exacta |
+| Driver WebView2 | verificar versiones compatibles, sesión, documento real | usar arnés existente, nunca mock ni bajar seguridad | W3C y clic real |
+| GGUF ausente/inadmisible | carpeta, metadata, SHA | reexplorar; seleccionar candidato válido | estado correcto |
+| Runtime ausente/alterado | manifiesto/referencia PE/SHA | no ejecutar; preparar copia aprobada | inventario exacto |
+| OOM/recursos | RAM/commit/VRAM observados | cancelar operación, liberar sólo recursos propios; CPU/modelo menor, mantener 8192 | prueba real |
+| Contexto excedido | presupuesto backend | reducir salida/historial mediante acción del usuario o elegir otro modelo | rechazo explícito/retry |
+| SSE inválido/timeout | estado nativo, terminal y retorno | no guardar parcial; recargar si motor no disponible, reintentar user | historial sin duplicados |
+| Cancelación tardía | identidad UUID, fase real | esperar reconciliación; no inferir fin por aceptación | resultado y estado real |
+| Descarga fallida | current_model | no marcar Ready sin autoridad, recargar si procede | UI coincide con backend |
+| SQLite ocupado/fallo | guardado pendiente/estado confirmado | copiar texto si lo desea, reintentar o recuperar; no deducir transacción del ack | commit confirmado o copia explícita |
+| Refresh historial falla | escritura vs consulta | refrescar búsqueda, conservar conversación | datos confirmados no se pierden |
+| Backup/JSON inválido | validación/integridad | rechazar sin sustituir; copia independiente válida | originales preservados |
+| Crash motor/app | identificar procesos propios y versión | usar ensayo físico de supervisión; no matar todos por nombre | ausencia huérfanos y restart |
+| ZIP/rollback | hash/compatibilidad, previo verificado | staging nuevo, no sobrescribir original | evidencia no destructiva |
+| Privacidad/licencia/audit | sospecha o advisory | aislar candidato, no ejecutar, revisar y corregir sin excepciones amplias | audit exacta y aprobación |
+| Offline bloqueado | adaptadores/rutas observados | no cambiar configuración automáticamente; solicitar intervención autorizada | aislamiento conservador |
+| UX inaccesible | foco, tamaño, zoom, lector | reproducir y documentar; conservar acciones visibles | revisión física/humana |
+
+## 2. Protocolo de incidente
+
+Registrar ID, fase, commit, entorno, modelo hash/driver/perfil, timestamp real, síntoma, estado, acción reversible, resultado y evidencia. No incluir conversaciones, secretos, rutas personales ni claves. Prioridad P0 para pérdida de datos, falso éxito, acceso a datos reales, crash no recuperable y riesgo de supply chain. Preservar logs LAB, versiones anteriores y copias; no borrar bases ni pesos. Cerrar incidente sólo con causa suficientemente comprobada, regresión y verificación de la revisión exacta.
+
+## 3. Operación física
+
+Seguir CERTIFICATION_PHYSICAL.md y su orquestador (Plan, PhysicalCPU, PhysicalFull); no crear otra campaña. El director revisa recibos, no edita rellena ni reutiliza PASS. Si falta herramienta, cuenta desechable, hash, modelo, GPU, cache o aislamiento, registrar BLOCKED. Si se observa fallo, FAIL y nuevo run limpio tras corrección. No editar recibos históricos.
+
+RTO/RPO, estabilidad térmica y rendimiento sostenido no medidos en HP OMEN. Medir en LAB y ratificar metas antes de aprobación del propietario. Guardado no confirmado puede perderse al cerrar; no cerrar la aplicación antes de resolver/copiar cuando sea posible.

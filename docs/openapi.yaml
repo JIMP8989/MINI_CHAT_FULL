@@ -2,11 +2,13 @@ openapi: 3.1.0
 info:
   title: MINI CHAT FULL upstream subset
   version: 0.1.0
+  description: Contrato interno del runtime llama.cpp fijado por el lock. No es una API pública ni el contrato IPC Tauri. El supervisor asigna el puerto dinámicamente; el valor de OpenAPI es ilustrativo.
 servers:
   - url: http://127.0.0.1:{port}
     variables:
       port:
         default: "8080"
+        description: Valor ilustrativo, no configuración ni puerto fijo del producto.
 security:
   - localKey: []
 paths:
@@ -25,8 +27,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [default_generation_settings]
+                required: [default_generation_settings, total_slots]
                 properties:
+                  total_slots: {type: integer, const: 1}
                   default_generation_settings:
                     type: object
                     required: [n_ctx]
@@ -44,7 +47,15 @@ paths:
               properties:
                 messages: {$ref: '#/components/schemas/Messages'}
       responses:
-        '200': {description: Formatted prompt}
+        '200':
+          description: Formatted prompt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [prompt]
+                properties:
+                  prompt: {type: string}
   /tokenize:
     post:
       requestBody:
@@ -59,7 +70,17 @@ paths:
                 add_special: {type: boolean}
                 parse_special: {type: boolean}
       responses:
-        '200': {description: Token IDs}
+        '200':
+          description: Token IDs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tokens]
+                properties:
+                  tokens:
+                    type: array
+                    items: {type: integer}
   /v1/chat/completions:
     post:
       requestBody:
@@ -68,15 +89,25 @@ paths:
           application/json:
             schema:
               type: object
-              required: [messages, stream, max_tokens]
+              required: [messages, stream, max_tokens, temperature, stream_options]
               properties:
                 messages: {$ref: '#/components/schemas/Messages'}
                 stream: {const: true}
                 max_tokens: {type: integer, minimum: 1, maximum: 4096}
                 temperature: {type: number, minimum: 0, maximum: 2}
+                stream_options:
+                  type: object
+                  required: [include_usage]
+                  properties:
+                    include_usage: {type: boolean, const: true}
+                top_p: {type: number, exclusiveMinimum: 0, maximum: 1}
+                top_k: {type: integer, minimum: 0, maximum: 1000}
+                min_p: {type: number, minimum: 0, maximum: 1}
+                repeat_penalty: {type: number, minimum: 0.5, maximum: 2}
+                seed: {type: integer, minimum: 0, maximum: 4294967295}
       responses:
         '200':
-          description: SSE token deltas followed by DONE
+          description: SSE ordered deltas, confirmed usage and terminal marker; missing or invalid terminal/usage is not success.
           content:
             text/event-stream:
               schema: {type: string}

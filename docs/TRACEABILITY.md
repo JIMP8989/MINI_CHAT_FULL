@@ -1,3 +1,133 @@
+# TRACEABILITY — Estado canónico y ruta crítica
+**Corte acreditado 14/12/2026: revisión de ingeniería 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661.** Candidate [49373106206](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206) / job 151951003807 SUCCESS; quality [49373105975](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373105975) / job 151951003534 SUCCESS. Logs: 112 Python + 82 JavaScript + 67 Rust + 1 CTest = **262 PASS**, 0 FAIL en esas suites, 2 pruebas Rust ignored. WebView2 desktop sin modelo 103, con GGUF auténtico 158, reinicio 14 checks PASS (suites con solapamiento, no sumar como requisitos únicos). Build Windows, C#, CPU CLI auténtico, CPU_LAB_PASS 8192/1 slot, ZIP, staging y preservación del destino, audit/SBOM PASS. ZIP interno: **31,409,837 bytes, 61 archivos**, SHA-256 **94ffc2e59f728f8120260305ce0f8704766b71cc4163037fcb3007091aa539bd**, MATCH, publisher_verified=false; [artefacto temporal CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16800063711). La descarga externa de Actions tiene su propio digest, no confundir con el ZIP interno. No es release comercial. El commit documental posterior no hereda automáticamente los PASS de SHA distinto.
+
+## 1. Metodología de avance y recálculo
+19 requisitos; 12 P0 con peso 2 y 7 P1 con peso 1. Escala: 0 sin evidencia, 25 fuente parcial, 50 mecanismo principal con parte central pendiente, 75 focal relevante aprobada y desarrollo disponible sin aceptación integral, 100 requisito validado integralmente y aceptado. No hay 100 sin aceptación; el denominador ponderado es 3100. El 71.77% es madurez provisional de ingeniería y no probabilidad de éxito, tiempo ni aceptación comercial.
+| ID | Prioridad | Peso | Grado | Mecanismo | Evidencia de laboratorio | Pendiente de cierre |
+|---|---|---:|---:|---|---|---|
+| R01 | P0 | 2 | 75 | catálogo/metadata/referencias | scan/admisión/recientes y reinicio CI | revisión selección en equipo objetivo |
+| R02 | P0 | 2 | 75 | modelo único | A/B/A, cancelación y recarga real CI | crash/cierre físico sin huérfanos |
+| R03 | P0 | 2 | 75 | contexto 8192 | props 8192/1 slot CI | CPU y GPU física |
+| R04 | P0 | 2 | 75 | streaming | validación y nativo real en CI | regresión candidato físico |
+| R05 | P0 | 2 | 75 | presupuesto | 8144+16+32=8192, 3 completados | perfil físico exacto |
+| R06 | P0 | 2 | 75 | cancel/retry | UUID, cancelación real, no parcial guardada | cancel/crash físico y guardado pendiente |
+| R07 | P0 | 2 | 75 | historial | backup, copias, Unicode, 14 checks restart | RFC019 y rollback físico |
+| R08 | P0 | 2 | 50 | offline | fuente local/loopback; CI conectado | ensayo desconectado con prerrequisitos |
+| R09 | P0 | 2 | 50 | CPU/Pascal | CPU LAB auténtico 8192; GPU no certificada | build y GTX1050 4GB SM61 física |
+| R10 | P0 | 2 | 75 | UX | 103/158 checks, 5 tamaños y zoom real | Narrator/DPI/alto contraste y humano |
+| R11 | P1 | 1 | 75 | recursos | snapshots RAM/commit, NVML opcional | GPU/VRAM y estabilidad física |
+| R12 | P1 | 1 | 75 | inventario runtime | recepción, hash, PE y manifest CI | revisión/atestación candidato físico |
+| R13 | P1 | 1 | 75 | búsqueda | historial/copia y búsqueda nativos | flujo físico y error secundario |
+| R14 | P1 | 1 | 75 | métricas | TTFT/usage/tasa UI y CLI reales CI | repeticiones en HP OMEN |
+| R15 | P1 | 1 | 75 | paquete | MATCH, staging sin sustituir | offline/rollback, ZIP GPU final |
+| R16 | P1 | 1 | 75 | Markdown/JSON | renderer y copias E2E reales | revisión UX física |
+| R17 | P0 | 2 | 75 | cierre robusto | Job Object/lock, Rust Windows y restart CI | terminación abrupta de procesos propios LAB |
+| R18 | P0 | 2 | 75 | supply chain | lock graph/SBOM/audit exacto SUCCESS | revisión candidato definitivo |
+| R19 | P1 | 1 | 75 | estimación | unitarias y planner F16 CPU/híbrido | calibración físico-real, no garantía |
+
+**Resultado: 2225/3100 = 71.77419% → 71.77%.** Diecisiete requisitos a 75 y dos (R08/R09) a 50. Incremento 0.00 pp respecto al último 71.77%; 262 pruebas fortalecen grados ya obtenidos pero no cierran física ni aceptación. Brecha ponderada 875/3100 = 28.23 pp: R08/R09 200 puntos; restantes 675 puntos de validación/aceptación. 0/8 gates, NO-GO.
+
+## 2. Gates
+| Gate | Evidencia disponible | Falta para aceptar | Estado formal |
+|---|---|---|---|
+| G0 | build locked, audit/SBOM exactos CI | revisión del candidato definitivo y repetición si cambia SHA | Abierto |
+| G1 | contratos auténticos y receptor estricto, IPC 22 | evidencia integral de consola/app exacta y revisión | Abierto |
+| G2 | CPU 8192/1 slot cercano al límite en CI | validación en hardware objetivo, modelo/perfil y límites acordados | Abierto |
+| G3 | CPU PASS, código build CUDA y campaña | CUDA12 SM61 real, GTX1050 y calibración/benchmark físico | Abierto |
+| G4 | WebView2 real 103/158, geometría, temas/zoom | UX humano, teclado, Narrator, DPI, reflow y regresión candidata | Abierto |
+| G5 | persistencia, A/B/A, reinicio, backup/copia nativos | RFC019/decisión de riesgo, crash físico y recuperación sin huérfanos | Abierto |
+| G6 | ZIP y staging CPU sin sobrescribir | físico offline, previo compatible, rollback y preservación datos | Abierto |
+| G7 | documentación disponible | aceptación expresa del propietario tras G0–G6 | Abierto |
+
+## 3. Métricas reales de CI (no HP OMEN)
+| Escenario | Contexto/uso | TTFT | Duración | Tasa E2E |
+|---|---|---:|---:|---:|
+| CPU contrato corto | 8192, 41 entrada / 3 salida | 0.328 s | 0.359 s | 8.36 tok/s |
+| CPU contrato frontera | 8192, 8144 entrada / 3 salida, salida permitida 16 + reserva 32 | 93.344 s | 93.453 s | 0.0321 tok/s |
+| Desktop turno 1 | Qwen fixture, 8 salida | 454 ms | 0.59 s | 13.58 tok/s |
+| Desktop turno 2 | Qwen fixture, 10 salida | 212 ms | 0.45 s | 22.37 tok/s |
+| Desktop cambio B | Q4_0, 47 salida | 254 ms | 1.00 s | 47.05 tok/s |
+| Desktop regreso A | Q4_K_M, 32 salida | 413 ms | 1.12 s | 28.50 tok/s |
+
+Medidas de runner exacto, no estimaciones físicas; CPU CLI carga 0.656 s; GPU no observada (null). Decode reportado por motor B 61.71 tok/s, regreso A 43.66 tok/s; no confundir con end-to-end. No comparar tasas de preguntas distintas como speedup. CPU contrato cercano al límite muestra costo real de prefill, no una regresión demostrada. [Evidencia CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16801317733), [desktop](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16802346356), [visual](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16801792306), [build](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16801736398), [audit/SBOM](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373105975/artifacts/16802120410).
+
+## 4. Ruta crítica operativa revisada — dependencias y salidas
+
+No existen duraciones físicas observadas ni estimación validada de recursos; es un DAG de precedencias, no cálculo CPM temporal. No regresar a resolver problemas acreditados de checkout SHA-256, WebDriver DevToolsActivePort ni advisory histórico SQLite; reabrir sólo ante regresión real. Congelar **después** del incremento de recuperación o una decisión explícita de aceptación del riesgo (no afirmar persistencia no implementada). No crear infraestructura paralela ni ramas.
+
+| WBS | Dependencia | Estado acreditado | Acción / salida exigible |
+|---|---|---|---|
+| AC01 | — | LAB PASS 56148f60 | CI/audit exactos; repetir al congelar, sin regenerar locks |
+| AC02a | AC01 | LAB PASS | W3C y WebView2 real, ventanas/zoom de runner |
+| AC03 | AC01 | LAB PASS | 22 IPC, runtime CPU atestado, contrato y tokens auténticos |
+| AC04 | AC03 | LAB PASS | CPU 8192/1 slot, frontera, rechazo, retry; repetir físico |
+| AC05 | AC01 | BLOCKED físico | CUDA12 + CMake 61-real con jobs acotados, objeto SASS/DLL, hash exacto |
+| AC06 | AC03 | LAB PASS | dos GGUF revisados, metadata, identidad, catálogo, A/B/A |
+| AC07 | AC02a | LAB PASS focal / humano pendiente | inspección de 5 tamaños/zoom; teclado/Narrator/DPI/piloto y aceptación |
+| AC08 | AC03 | PARCIAL LAB | proceso propio: cierre/crash de app y motor, recarga, cero huérfanos |
+| AC09 | AC01 | PARCIAL LAB | SQLite, reinicio, backup/restore; RFC019 durable o decisión expresa de alcance |
+| AC10 | AC04, AC05, AC06 | BLOCKED físico | preflight HP OMEN, CPU/GPU con modelos y 8192 exactos; calibración y 3 repeticiones |
+| AC11 | AC03, AC05 | PARCIAL LAB | diagnosticar recursos, presupuesto RAM/commit/VRAM; límites y estabilidad reales |
+| AC12a | AC01, AC03 | LAB PASS CPU | preparar ZIP definitivo CPU/GPU después de revisión y CUDA; más candidato previo verificado |
+| AC02b | AC02a,04,06,07,08,09,12a | LAB PASS runner, físico/humano pendiente | repetir E2E desde extracción exacta en entorno autorizado, exigir datos, alternancia y recovery |
+| AC12b | AC08,09,10,11,12a,02b | BLOCKED físico | offline manual conservador, instalación y rollback no destructivos con datos LAB |
+| AC13 | AC12b | NO_RUN | revisar 8 recibos y SHA; resolución formal G0–G6, ninguna excepción oculta |
+| AC14 | AC13 | NO_RUN | propietario G7 y GO sólo 8/8; no activación automática |
+
+### Secuencia de ejecución
+
+```mermaid
+flowchart TD
+    A["CI + audit LAB PASS"] --> B["RFC019 · decisión y regresión"]
+    A --> C["Preparar entorno físico"]
+    A --> D["Validación UX humana"]
+    B --> E["Congelar candidato"]
+    C --> F["SM61 y calibración"]
+    E --> F
+    E --> G["Crash y recuperación"]
+    F --> H["E2E físico + offline"]
+    G --> H
+    D --> H
+    H --> I["Rollback y revisión"]
+    I --> J["G0–G6"]
+    J --> K["G7 propietario"]
+```
+
+### Campañas P0 de entrega, definición de terminado y responsable
+
+| Campaña | Responsable funcional | Acciones y criterio de salida | Dependencia |
+|---|---|---|---|
+| INT-003 / RFC019 | backend + frontend + QA | especificar política y decisión; si se implementa, mismo SQLite, idempotencia, fallo antes/después commit/ack, recuperación crash/restart y rollback, CI real | AC09 |
+| Preparación física | propietario (autoriza), operador LAB | cuenta desechable, inventario Windows/HP OMEN, WebView2, EdgeDriver, Rust/CUDA12/MSVC/caches offline, ZIP actual y previo, dos GGUF lock, SBOM exacto, hashes externos | autorización, AC01 |
+| INT-007 | operador físico, IA ingeniería | 01 build/inspección, 03 calibración, 02 benchmark: 8192, CPU independiente y GPU positiva, 3 repeticiones, mediciones/estabilidad sin valores inventados | AC05/10/11 |
+| INT-004/006 | UX/QA | native E2E en candidato instalado, prueba humana, 5 tamaños y zoom, teclado/Narrator/contraste/DPI; crash del proceso propio y recuperación | AC07/08/02b |
+| INT-008 | QA/operación LAB | 04 recovery, 05 offline, 06 rollback, quality: evidencia transaccional, sin red exterior observada, dos candidatos y originales preservados | AC12b |
+| INT-009 | revisión independiente y propietario | 07 certifier, 8 receipts consistentes, auditoría exacta, aceptación separada G0–G7 | AC13/14 |
+
+No instalar ni descargar en HP OMEN sin autorización. Ejecutar el orquestador existente descrito en [CERTIFICATION_PHYSICAL](CERTIFICATION_PHYSICAL.md): Plan antes de datos físicos; PhysicalFull sólo con inputs verificados. 00 preflight; 01 build_cuda (estático); 03 calibrate; 02 benchmark; 04 recovery; 05 offline; 06 rollback; quality; 07 certifier. Exit 80 = evidencia técnica coherente, no aceptación. Si falta un input, BLOCKED; si hay FAIL, corregir y empezar un run nuevo sin editar recibo.
+
+### Riesgos P0 y remedios
+
+| Riesgo | Disparador | Resolución / evidencia |
+|---|---|---|
+| RSK01 Guardado pendiente volátil | ack ausente / crash | RFC019; decidir y ensayar, no afirmar durabilidad |
+| RSK02 GPU incompatible | SM61/driver/DLL o VRAM insuficiente | inspección estática más inferencia física, sin fallback silencioso |
+| RSK03 Térmica/recursos | presión RAM/commit/VRAM, temperatura alta o bloqueo | límites acordados antes; compilación acotada y parar ante fallo |
+| RSK04 Datos reales | cuenta/DB existente o staging colisiona | BLOCKED, nueva cuenta LAB, preservar originales |
+| RSK05 Offline falso | adaptador/ruta externa o prerrequisito faltante | desconexión manual autorizada, loopback disponible |
+| RSK06 Evidencia no correspondiente | cambio de código, hash o modelo | congelar revisión y emitir nuevos recibos; no aceptar evidencia cruzada |
+| RSK07 UX | tarea no completada o controles recortados | corregir causa, revalidar teclado/DPI/Narrator y humano |
+| RSK08 Rollback | versión previa incompatible / ZIP alterado | candidatos verificados, ensayo no destructivo y soporte |
+| RSK09 Licencia/procedencia | audit/attestation/reference fallan | bloquear entrega, resolver sin relajar controles |
+
+### Evidencia mínima para aceptación
+
+Registro con revisión Git SHA completa, rama, runtime tag/commit, modelo A/B SHA y licencia, perfil/contexto/slot, hardware/driver, cuenta LAB, ZIP actual y anterior y SHA exterior, build/SBOM, tiempo real, pruebas PASS/FAIL/SKIP/BLOCKED, medidas observadas y manifest SHA. Revisar ocho fases y resultados por scope. Preservar no duplicación de casos y revisar si las metas de TTFT/rendimiento/temperatura son apropiadas antes de ejecución. No inventar fechas, holguras ni RTO/RPO.
+
+---
+
+## Historial de evidencia y revisiones anteriores
+
 # Trazabilidad RC06
 19 requisitos; 22 historias; 22 casos QA; 8 gates. Fuente != validación. Evidencia por commit en QA.
 

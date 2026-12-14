@@ -1,27 +1,46 @@
-# BRD — negocio y gobernanza | RC03
-Misión: IA conversacional local, privada, compacta y gratuita en licencias obligatorias. Visión: experiencia desktop de calidad para hardware modesto. Propietario conserva decisión final.
-| Regla | Obligación | Control |
-|---|---|---|
-| B01 | Cero suscripciones y API de pago obligatorias | G6 offline |
-| B02 | Un modelo y una generación | mutex, slot G1/G5 |
-| B03 | Nunca reducir contexto bajo 8192 | G1/G2 |
-| B04 | No alterar modelos ni instalaciones ajenas | catálogo lectura |
-| B05 | Verificar licencias y procedencia | G6 |
-| B06 | Datos bajo control usuario | SQLite y respaldo |
-| B07 | No declarar release aceptada sin evidencia | PR draft, G7 |
-Costo incremental = almacenamiento + energía marginal + preparación/soporte + licencias optativas. Beneficio = gasto alternativo realmente evitado + horas ahorradas × valor hora. ROI=(beneficio-costo)/costo si costo>0; con costo cero informar beneficio neto. No inventar MXN ni retorno. Escenarios sin ahorro/moderado/alto requieren insumos. WebView2/CUDA gratuitos de plataforma, no íntegramente OSS; CPU no necesita CUDA.
-RACI: propietario A para alcance/release/datos; ingeniería R implementación; QA R evidencia; seguridad C; piloto C. Roles pueden coincidir sin convertir implementación en aceptación. Indicadores: flujo exitoso, 8K físico, cero pérdida de turnos confirmados, cero hijos huérfanos, coste obligatorio de licencias cero. Riesgos y controles en 11_SECURITY.md. No autoriza descargas, gastos, drivers ni publicación comercial.
+# 02 · BRD — Negocio, gobernanza y viabilidad
 
----
+**Vigente 14/12/2026 · MINI CHAT FULL.** Objetivo: propiedad y operación local de una IA conversacional Windows, intuitiva y recuperable, sin costo adicional obligatorio de licencia. Visión: herramienta personal confiable en hardware existente, con evidencia objetiva de utilidad. No se presume monetización, ventas o ROI positivo.
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Gobierno, viabilidad y negocio vigente
-Una rama main, Windows 11 x64, cero suscripción/licencia obligatoria, datos locales. B07 sucede política PR draft: commits directos revisados, sin ramas nuevas. Propietario aprueba alcance/gastos/publicación/G7; ingeniería ejecuta y QA contrasta evidencia; no personas ficticias.
-| Insumo | Unidad | Estado |
+## 1. Reglas de negocio vinculantes
+
+| ID | Regla y control | Gate |
 |---|---|---|
-| Ingeniería/soporte | horas | no medido |
-| Energía | kWh × tarifa MXN | no medido |
-| Almacenamiento | GB/MXN | no medido |
-| Licencias obligatorias | MXN | objetivo cero |
-| Gasto evitado | MXN/mes | no medido |
-TCO = inversión inicial + energía + almacenamiento + mantenimiento + licencias. ROI sólo con costo positivo y beneficio observado. Escenarios sin ahorro/moderado/alto requieren insumos reales. Registrar riesgos, dependencias, decisión y reversibilidad. WIP propuesto 1 P0 por responsable. DORA: lead time, frecuencia, recuperación, fallos y retrabajo; sin despliegues no hay serie válida. https://dora.dev/guides/dora-metrics/ . No confundir commits con valor o ingresos.
+| B01 | Sin suscripción/API remota obligatoria; preparar dependencias autorizadas por separado | G6 |
+| B02 | Una instancia por datos, un modelo/slot y una operación de inferencia | G1/G5 |
+| B03 | Contexto efectivo >=8192; no auto-reducir ni truncar silenciosamente | G2 |
+| B04 | No alterar GGUF, instalaciones ni conversaciones ajenas; copias independientes | G5/G6 |
+| B05 | Runtime con procedencia, SHA e inventario, dependencias/licencias revisadas | G0/G6 |
+| B06 | Datos locales, copia y recuperación explícitas, sin telemetría propia | G5/G6 |
+| B07 | main única; cambios pequeños no forzados; release sólo 8/8 y propietario | G7 |
+| B08 | Un resultado no confirmado no es un guardado; no inventar métricas | G1/G5 |
+| B09 | Presupuesto adicional cero; ninguna instalación o descarga física implícitamente autorizada | G6/G7 |
+
+## 2. TCO, ROI y medición económica
+
+| Variable | Unidad | Obtención | Estado |
+|---|---|---|---|
+| Licencias obligatorias | MXN/mes | dependencias, notices y proveedor | objetivo 0 |
+| Tiempo ingeniería/soporte | h | bitácora real | no medido |
+| Energía marginal | kWh × tarifa MXN | medición durante perfil y uso | no medido |
+| Almacenamiento | GB × coste unitario | pesos, runtime, copias y logs | no medido |
+| Gasto alternativo evitado | MXN/mes | facturas comparables | no medido |
+| Productividad atribuible | h × valor hora | comparación tareas con/sin MCF | no medido |
+
+TCO = inversión incremental + energía + almacenamiento + mantenimiento + licencias. Beneficio neto = gasto evitable verificable + valor del tiempo ahorrado − TCO. ROI = beneficio neto/TCO sólo si TCO positivo. Con costo marginal cero mostrar beneficio neto, no división entre cero. El equipo existente puede tener costo de oportunidad y consumo de energía. Escenarios conservador/base/optimista necesitan datos reales y horizonte común; no son cifras fabricadas.
+
+## 3. RACI y control de cambios
+
+| Actividad | Responsable funcional | Aprobador | Consulta/evidencia |
+|---|---|---|---|
+| Alcance, gasto, datos y release | dirección técnica | propietario | BRD/PRD, ADR |
+| Código y contratos | ingeniería | dirección técnica, sin aceptar comercialmente | diff y CI |
+| QA y certificación física | operador LAB/QA | revisión independiente y propietario según gate | receipts, SHA, logs |
+| Seguridad/licencias | revisión técnica | propietario para cambios de licencia | auditoría/SBOM |
+| UX y aceptación | piloto/propietario | propietario | tareas, observaciones |
+
+Roles funcionales, no personas ficticias. Kanban: WIP P0 acotado; primero bloquear falsos PASS, luego cerrar dependencias; no nuevas ramas. Cambios destructivos, publicación, gastos y descargas físicas requieren permiso expreso. DORA se registra por aplicación: tiempo de entrega de cambios, frecuencia de despliegue, tiempo de recuperación de despliegue fallido, tasa de fallos y retrabajo de despliegues; todavía sin serie de producción válida. https://dora.dev/guides/dora-metrics/
+
+## 4. KPI y decisión
+
+KPI de producto: 8K real, cero pérdida de escritura confirmada en ensayos, cero hijos propios huérfanos, éxito de tareas, costo obligatorio cero, TTFT/tok/s físicos, RAM/VRAM y estabilidad medidos. No confundir actividad de desarrollo con valor ni convertir 71.77% en probabilidad de éxito. La matriz oficial está en TRACEABILITY.md. G0–G7 abiertos, NO-GO comercial.

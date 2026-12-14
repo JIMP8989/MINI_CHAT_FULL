@@ -1,6 +1,8 @@
 # MCF-CLOSE-003 — physical certification campaign
 Status: implementation and laboratory tests; **not physically certified**. No accepted gate is created by these files. Only the owner can accept G7; local JSON hashes are consistency checks, not signatures or independent attestations.
 
+**Evidence cut (2026-12-14):** engineering revision 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661, candidate 49373106206 and quality 49373105975 SUCCESS; lab CPU 8192 and desktop authentic GGUF passed. Neither CI nor this documentation certifies the owner's physical GTX 1050, offline isolation, rollback or UX. Start with the current revision and exact same-revision artifact/SBOM, not a historical candidate; see TRACEABILITY.md.
+
 ## Architecture and preparation
 Single portable Tauri/Rust application, real llama.cpp b13171 (SHA fixed by config/runtime.lock.json), SQLite and existing external WebDriver. Python 3.11 standard library, PowerShell; no new runtime dependencies or permanent runners. No downloading, installing prerequisites, changing Windows networking, touching real conversations or enabling elevated permissions in the campaign. Do not run under a normal account, even with a separate WebView2 folder.
 

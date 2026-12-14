@@ -1,35 +1,33 @@
-# Seguridad y cumplimiento | RC03
-Referencia NIST SSDF 1.1: preparar, proteger, producir y responder. No certificación. Actor único propietario Windows; RBAC multiusuario no aplica. Capacidad IPC limitada, usuario normal sin admin en ejecución.
-| Riesgo | Control actual | Pendiente |
+# 11 · Seguridad, privacidad y cumplimiento
+
+**Vigente 14/12/2026.** NIST SSDF como marco de prácticas, no certificación. Usuario local único y ejecución normal sin permisos elevados; RBAC empresarial/multiusuario fuera de alcance. https://csrc.nist.gov/pubs/sp/800/218/final .
+
+## 1. Activos y límites de confianza
+
+Activos: conversación y respaldos, identidad de modelos, integridad de ejecutable/runtime, key local, disponibilidad y evidencia de calidad. Fronteras: contenido no confiable → DOM; IPC → Rust; cliente → listener propio del motor; archivos GGUF y runtime → parsers y proceso; SQLite → export/backup; CI → dependencias y artefactos. No publicar chats, credenciales, rutas privadas ni modelos. La aplicación no ejecuta instrucciones, shell ni herramientas sugeridas por el contenido del modelo.
+
+| Riesgo | Control implementado | Verificación / residual |
 |---|---|---|
-| Contenido activo | textContent/CSP | pruebas E2E/Markdown |
-| Runtime alterado | PE/SHA separado | autenticidad/enforcement |
-| GGUF malformado | cabecera/metadata acotada | tensores/shards |
-| Puerto no esperado | loopback/key/props | identidad PID |
-| Hijo huérfano | kill_on_drop/cierre | Job Object |
-| Agotamiento | límites/slot/contexto | presión real y tamaño previo parser |
-| Pérdida de datos | SQLite y aviso | backup/restore, multiinstancia |
-| Historial expuesto | datos locales | cifrado opcional, prueba red |
-| Dependencias | CI lectura, no persistir credenciales | locks/pines/SBOM |
-| Repo público | no pesos, chats, secretos, fuentes privadas | revisar diff y artefactos |
-No publicar prompts, claves, rutas personales ni logs privados. Reasoning no persistido. Borrado SQLite no garantiza borrado forense. Sin telemetría propia, verificar tráfico de plataforma. Incidente: detener, aislar artefacto, preservar evidencia sin datos sensibles, revisar referencia y notificar propietario. No ejecutar binarios sospechosos. Licencias de GGUF por modelo; CUDA/WebView2 componentes gratuitos propietarios. No certificación ISO/privacidad ni sandbox OS.
+| Contenido activo en Markdown/HTML | renderer inerte, textContent, CSP | fixtures y desktop CI; no sandbox completo OS |
+| Privilegios IPC | capability main, core:default y zoom WebView2; sin shell/filesystem plugins | paridad 22 comandos, revisión de permisos |
+| Motor no auténtico | recepción atestada CPU, PE AMD64, manifiesto SHA/inventario | quality exacta; referencia externa y TOCTOU residual |
+| GGUF malformado | parser acotado, tipo/geometría/offsets según alcance | llama.cpp validador final; no certificar cualquier GGUF |
+| Colisión/huérfanos | instancia por datos, Job Object, ownership listener/PID, mutex | Rust Windows previo PASS; crash y recuperación físicos pendientes |
+| Recursos/denegación | timeouts y límites JSON/SSE/mensajes, un slot, presupuesto real | OOM y estabilidad físicos pendientes |
+| Pérdida de conversación | WAL/FULL, transacciones IMMEDIATE, snapshots divergentes rechazados | backup/restore CI anterior, rollback físico pendiente; RFC019 pendiente |
+| Exposición del historial | SQLite local plaintext; exportación explícita | no cifrado, copias/portapapeles sensibles, riesgo cuenta Windows |
+| Dependencias/licencias | Cargo.lock, cargo-deny, SBOM y THIRD_PARTY_NOTICES | audit 49373105975 del HEAD 56148f60 SUCCESS |
+| Conectividad no deseada | loopback, no proxy/redirect, no telemetría propia | offline físico y tráfico plataforma no certificados |
+| Confusión de evidencia | SHA exacto, recibos por fase, integridad y revisión independiente | hashes locales no firma ni prueba antifraude |
+| Distribución de pesos/licencias | modelos LAB fijados y no empaquetados, notices | revisar licencia por peso y dependencias antes de release |
 
-## RC04 — controles incorporados
-Job Object con asociación en creación, no asignación tardía; cierre normal verifica procesos activos. Instancia única cooperativa por datos. Verificación obligatoria SHA/PE/inventario del runtime; se exige manifiesto revisado, sin prometer autenticidad del proveedor ni sandbox frente a usuario local. Límites de respuestas antes de JSON/SSE parser; mantener puerto/key privados, no proxy/redirect. SQLite rechaza versiones futuras y sobrescritura divergente; WAL FULL no es backup ni cifrado. Restan identidad listener/PID, autenticación de release, carrera de archivos, SBOM/locks, red y crash físico.
+## 2. Política de datos y privacidad
 
----
+- Historial local, copia en memoria de guardados pendientes y backups fuera de Git. Reasoning emitido no se almacena como mensaje. No afirmar SQLCipher ni seguridad criptográfica de SQLite plaintext.
+- Copiar/exportar sólo por acción explícita; importación JSON y backup como registros nuevos. No usar DB personal en pruebas; borrado lógico no garantiza borrado forense. No registrar contenido privado en evidencia.
+- Operación offline física requiere equipo/calibración autorizados, desconexión manual, prerrequisitos preparados y aislamiento observado. No modificar adaptadores/firewall ni instalar controladores sin permiso.
+- Repo público: revisión de diff/artefactos antes de compartir; no subir claves, binarios privados, pesos ni datos de usuario. Credenciales de automatización fuera del repositorio y permisos mínimos.
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Amenazas, activos y controles vigentes
-Activos: historial, runtime, key local, disponibilidad y cadena de entrega. Fronteras DOM/IPC, Rust/loopback, motor/GGUF, SQLite, CI/proveedor.
-| Riesgo | Control | Residual |
-|---|---|---|
-| Dependencia vulnerable | SQLite corregido, lock y cargo-deny | audit HEAD |
-| Licencias | permisos delimitados y notices | revisión distribución |
-| Binario alterado | atestación CPU, inventario exacto | entorno limpio |
-| GGUF malformado | parser y auditor tensorial opcional | carga real |
-| Texto activo | CSP y textContent | E2E |
-| Huérfano/colisión | Job Object, PID y lock | crash físico |
-| Pérdida datos | WAL FULL, transacciones, backup, import como copia | recuperación física |
-| Privacidad | local, sin shell ni telemetría propia | tráfico y permisos SO |
-Usuario local único; no RBAC empresarial, no sandbox completo ni cifrado. NIST SSDF 1.1 prácticas pertinentes: preparar, proteger, producir y responder; sin certificación. https://csrc.nist.gov/pubs/sp/800/218/final . Registrar evidencia sin secretos, evitar datos reales, conservar originales. No ignorar advisory para obtener PASS.
+## 3. Procedimientos SSDF y salida
+
+Preparar: roles, requisitos, reglas AGENTS.md, lock y plan. Proteger: inventario/referencia independiente, no secretos, commits no forzados. Producir: revisión, pruebas negativas, audit/SBOM, reproducibilidad, firma/atestación cuando aplique. Responder: aislar candidato sospechoso, preservar evidencia, corregir con commit y revalidar exacto SHA, comunicar al propietario. No ignorar advisory, no relajar licencias, no ejecutar candidatos con datos reales. Estado: auditoría CI exacta PASS; no certificación ISO, NIST, privacidad, accesibilidad ni GO comercial.

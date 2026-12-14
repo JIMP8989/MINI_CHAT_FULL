@@ -1,24 +1,37 @@
-# Deployment y CI/CD | RC03
-DEV Windows x64, Rust MSVC, C++ Build Tools, Git/CMake/WebView2; Python 3.11+, .NET SDK y Node solo QA. LAB Windows runner. PROD objetivo ZIP portable sin herramientas dev. Sin cloud/IaC. CPU baseline, CUDA12 sm_61 GPU; no instalar drivers automáticamente.
-Pipeline existente: checkout → cargo test/build → CMake/CTest → Python unittest → .NET build → Node syntax/test → checker SDLC. Bloquear si falla. Pendientes: pin actions SHA, Cargo.lock real, SBOM, avisos, artefacto verificado, smoke offline.
-## Construcción
-1. Checkout rama candidata y verificar Git. 2. Obtener upstream oficial, revisión y licencia. 3. scripts/build_engine.ps1 -Revision <sha upstream> -Profile cpu (gpu exige nvcc 12.x). 4. Revisar salida y copiar EXE + DLL requeridas a runtime/cpu o runtime/gpu; comparar SHA con referencia. 5. scripts/build_windows.ps1; verificar EXE dist. 6. Prueba ficticia con GGUF autorizado. 7. ZIP con licencias y manifiesto; extracción limpia. No auto-descarga.
-## Rollback y release
-Conservar dist previo y backup de datos con app cerrada; verificar copia antes de restaurar. Binarios separados de datos. No sobrescribir ni borrar GGUF ajenos. Fallo GPU: conservar CPU y contexto mínimo. Release solo G0–G7. No EXE ni modelos en Git. CI no alcanzó compilación por checkout; corregir ref/infra antes de afirmar build.
+# 13 · Deployment y CI/CD — Windows local
 
-Corrección CI RC03: el runner registró incompatibilidad sha1/sha256. Checkout público sin credenciales ni acción externa, inicializando el formato correspondiente al SHA y verificando HEAD exacto antes de compilar. Si falla, detener; no hacer fallback a otra revisión. Pendiente validación del nuevo workflow.
+**14/12/2026.** Sólo main. Versión 0.1.0 portable de ingeniería, no MSI/NSIS ni publicación comercial. Candidato Windows ya compilado en CI. No utilizar datos reales. Revisión vigente del avance: TRACEABILITY.md; campaña física: CERTIFICATION_PHYSICAL.md.
 
-## RC04 — actualización obligatoria
-Requiere Rust 1.89 o posterior (dependencias pueden requerir versión más reciente). CI reconstruido sin YAML duplicado; formato SHA-1/SHA-256 según GITHUB_SHA, comprobar HEAD exacto. Checkout de commits intermedios RC04 PASS. Preparar runtime revisado en carpeta nueva usando `python tools/stage_runtime.py CARPETA_EXTRAIDA REFERENCIA_REVISADA.json runtime/cpu`; no sobrescribir una instalación, ni construir la confianza generando un hash del propio archivo dudoso. Referencia externa, revisión de licencia/attestation pendientes. Build de llama.cpp por perfil/revisión, CUDA12.x y sm_61 explícitos; `scripts/inspect_pascal.ps1 -Directory runtime/gpu` prueba presencia de objeto estático, no carga física. `build_windows.ps1` todavía no es empaquetador reproducible certificado. Conservar runtime y DB previa; cerrar la app antes de respaldar SQLite (WAL/SHM si presentes); no borrar lock file mientras app activa.
+## 1. Entornos y herramientas
 
----
+| Entorno | Componentes | Datos y salida |
+|---|---|---|
+| DEV | Windows x64, Git, Rust/MSVC 1.100.1, C++ Build Tools, Python, Node, CMake, .NET | fuente y pruebas, no chats |
+| CI | Windows runner desechable, herramientas fijadas, WebView2/EdgeDriver | builds, pruebas y ZIP/SBOM exactos |
+| LAB físico | HP OMEN, cuenta local desechable nueva MCF-LAB; herramientas preparadas con autorización | modelo A/B ficticio, dos candidatos verificados, evidencia fuera del repo |
+| Operación objetivo | Windows 11 x64/WebView2, EXE portable y runtime CPU/GPU | fuera de Git; no Python/Node/.NET residentes |
+| GPU | CUDA Toolkit 12.x/MSVC compatible, CMake 61-real, NVML y driver compatibles | estático no sustituye ejecución GTX1050 |
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Pipeline y distribución actuales
-Sólo main; checkout exacto SHA-256 preserva bytes; Python/SDLC, JS, Rust test/build, CMake/CTest, C# doctor, recepción CPU oficial atestada, CLI smoke, package/verify ZIP y E2E. Quality separado: lock, herramientas fijadas, SBOM y policy. No publicación comercial.
-Windows LAB: Git, Rust MSVC fijado, Build Tools/CMake, WebView2, Python, Node y .NET para ingeniería. CUDA12 sólo GPU. Clonar main, verificar SHA, preparar runtime con acquire_runtime.ps1 y referencia revisada; build_windows.ps1, suite y stage/package/verify con inputs explícitos. Python/Node/.NET no residentes. No descargas/instalaciones en laptop sin permiso.
-Artefacto histórico fff0a866, run 49212862676/artifacts/16717682007: ZIP interno 31,256,046 bytes, 61 archivos, SHA 524eb2b962e4c96151eb5e845e06551fa9b47ccc122fa9ca3bc4ca94520ff7ef, MATCH; E2E posterior FAIL. No release.
-Instalación en directorio nuevo; verificar SHA exterior independiente, conservar anterior, no activar automáticamente. Backup SQLite online y recuperación como copias; rollback binario y datos necesita ensayo. No IaC cloud porque no hay servidor desplegado. GPU requiere SM61 y validación física.
+No IaC cloud, Docker, WSL, servicio externo ni instalación silenciosa. Docker/WSL/PostgreSQL/Ollama/Electron prohibidos. WebView2 prerrequisito: para Windows limpio offline se debe preparar y verificar el instalador standalone apropiado con autorización, ensayo no acreditado. https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution .
 
-## Actualización de evidencia posterior al corte inicial
-Para el código 54ba123e2b818c205f668df6ecbe26baca711f6d059487414ff9618141c10ee1, run 49213663556/job 151398984289 concluyó: 57 Python +22 JS +51 Rust +1 CTest = **131 PASS**, 1 Rust ignored, 0 fallos en esas suites. Las tres pruebas portable JSON v1 pasaron. Build desktop, C#, recepción/atestación CPU, CLI y paquete PASS. E2E global FAIL: HTTP 500 session not created: DevToolsActivePort file doesn't exist. ZIP interno 31,275,830 bytes, 61 archivos, SHA256 f0eec900bee89d29d9234a0cebeadfd9c0892a9ef9a6f6762f835cd9931c651e, MATCH, publisher_verified=false; artefacto temporal 16718207831. Run 49213663558/job 151398984382 concluyó SUCCESS (lock/SBOM/policy). No inferencia GGUF auténtica ni aceptación física. Los resultados citados corresponden al código auditado, no a la ejecución completa del commit documental posterior. La valoración 66.13% no cambia: las pruebas nuevas confirman grado focal, no validación integrada. 0/8 gates aceptados.
+## 2. Reconstrucción controlada desde cero
+
+1. En entorno autorizado, obtener main, verificar HEAD completo en Git y árbol limpio. No generar ramas. Registrar fuente exacta y herramienta; conservar lock, verificar toolchain y cargo build --release --locked; no actualizar lock silenciosamente.
+2. Preparar CPU con scripts/acquire_runtime.ps1 -OutputDirectory <nueva-carpeta> sólo donde esté autorizada la descarga: usa asset oficial b13171 fijado en runtime.lock.json, verifica tamaño/SHA y atestación antes de recepción. Integrar el runtime revisado y referencia independiente en las rutas canónicas; no copiar sólo EXE.
+3. Para GPU autorizada seguir scripts/certification/01_BUILD_CUDA_PASCAL.ps1 -Compile, revisión estática de objetos y DLL, staging nuevo con referencia independiente: python tools/stage_runtime.py <directorio-extraido> <referencia-revisada.json> runtime/gpu. No instalar driver, cambiar PATH global ni aceptar hash autogenerado de ficheros dudosos como identidad.
+4. Construir paquete en ruta nueva, sin fuente sucia: ./scripts/build_windows.ps1 -OutputZip RUTA_NUEVA.zip; -IncludeGpu sólo después de staging GPU verificado. No usar AllowUnpinnedCandidate como bypass. Guardar SHA exterior independiente, inventario de archivos y licencias.
+5. Verificar candidato y preparar en carpeta nueva con ./scripts/install_candidate.ps1 -ZipPath <zip> -ExpectedSha256 <sha-verificado> -NewDirectory <nueva-carpeta>. No reemplazar ni activar automáticamente. Ejecutar sólo LAB, modelos de licencia/hash conocidos.
+6. Validar arranque, CPU 8192, E2E, persistencia, recuperación, GPU y offline/rollback. Si cambia fuente de producto, nueva revisión exacta y candidato. No promover release hasta 8/8.
+
+## 3. Pipelines existentes
+
+| Pipeline | Orden |
+|---|---|
+| ci.yml | checkout exacto SHA-256 → parse PowerShell → certificación Plan → Python/SDLC → JS → Rust tests/build → CTest/C# → build evidence → runtime CPU atestado → CLI smoke → ZIP → staging verificado → desktop sin modelo → CPU GGUF 8192 próximo al límite → desktop multivuelta A/B/A → reinicio → evidencias/capturas |
+| quality.yml | checkout → lock graph → herramientas audit fijadas → CycloneDX SBOM → cargo-deny → evidencia |
+
+No saltar pruebas, no cambiar capacidades de la app para automatización. Los workflows de integración y quality son independientes; CI verde no equivale a G0 aceptado. Consultar runs exactos por revisión. La revisión de entrada 76d2f7ae tuvo candidate 49358004234 y audit 49358003968 SUCCESS. MCF-INT-001 56148f60 tuvo audit 49373105975 SUCCESS y candidate 49373106206; el estado preciso se documenta en TRACEABILITY.md.
+
+## 4. Instalación, rollback y liberación
+
+Preparar A anterior y B actual en carpetas nuevas con SHA independientes; cerrar app antes de alternar. Backup online verificable y comparar registros originales; importación como copias no reemplaza SQLite. No abrir versión incompatible con datos reales. En LAB, demostrar rechazo de candidato alterado/runtime ausente, recuperación de versión anterior, inferencia real y preservación estructural de datos. El orquestador físico preexistente junta ocho recibos y el certificado; su salida 80 significa revisión técnica, no GO. No activar release comercial, ni publicar pesos, ni reusar PASS.

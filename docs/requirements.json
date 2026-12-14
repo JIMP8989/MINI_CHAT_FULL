@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "RC07-main-development",
+  "revision": "MCF-INT-001-current-evidence",
   "requirements": [
     {
       "id": "R01",
@@ -15,7 +15,12 @@
       "gate": "G1",
       "source": "src-tauri/src/gguf.rs",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "scan/admisión/recientes y reinicio CI",
+      "remaining_acceptance": "revisión selección en equipo objetivo",
+      "gate_accepted": false
     },
     {
       "id": "R02",
@@ -30,7 +35,12 @@
       "gate": "G5",
       "source": "src-tauri/src/main.rs",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "A/B/A, cancelación y recarga real CI",
+      "remaining_acceptance": "crash/cierre físico sin huérfanos",
+      "gate_accepted": false
     },
     {
       "id": "R03",
@@ -45,7 +55,12 @@
       "gate": "G2",
       "source": "src-tauri/src/gguf.rs",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "props 8192/1 slot CI",
+      "remaining_acceptance": "CPU y GPU física",
+      "gate_accepted": false
     },
     {
       "id": "R04",
@@ -62,7 +77,12 @@
       "gate": "G1",
       "source": "frontend/stream.js",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "validación y nativo real en CI",
+      "remaining_acceptance": "regresión candidato físico",
+      "gate_accepted": false
     },
     {
       "id": "R05",
@@ -77,7 +97,12 @@
       "gate": "G2",
       "source": "src-tauri/src/context.rs",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "8144+16+32=8192, 3 completados",
+      "remaining_acceptance": "perfil físico exacto",
+      "gate_accepted": false
     },
     {
       "id": "R06",
@@ -94,7 +119,12 @@
       "gate": "G4",
       "source": "frontend/app.js",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "UUID, cancelación real, no parcial guardada",
+      "remaining_acceptance": "cancel/crash físico y guardado pendiente",
+      "gate_accepted": false
     },
     {
       "id": "R07",
@@ -111,7 +141,12 @@
       "gate": "G4",
       "source": "src-tauri/src/storage.rs",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "backup, copias, Unicode, 14 checks restart",
+      "remaining_acceptance": "RFC019 y rollback físico",
+      "gate_accepted": false
     },
     {
       "id": "R08",
@@ -126,7 +161,12 @@
       "gate": "G6",
       "source": "src-tauri/src/engine.rs",
       "status": "PARTIAL",
-      "evidence": "NOT_RUN"
+      "evidence": "PARTIAL_LAB",
+      "weight": 2,
+      "technical_grade_percent": 50,
+      "observed_evidence": "fuente local/loopback; CI conectado",
+      "remaining_acceptance": "ensayo desconectado con prerrequisitos",
+      "gate_accepted": false
     },
     {
       "id": "R09",
@@ -141,7 +181,12 @@
       "gate": "G3",
       "source": "scripts/build_engine.ps1",
       "status": "PARTIAL",
-      "evidence": "NOT_RUN"
+      "evidence": "PARTIAL_LAB",
+      "weight": 2,
+      "technical_grade_percent": 50,
+      "observed_evidence": "CPU LAB auténtico 8192; GPU no certificada",
+      "remaining_acceptance": "build y GTX1050 4GB SM61 física",
+      "gate_accepted": false
     },
     {
       "id": "R10",
@@ -156,7 +201,12 @@
       "gate": "G4",
       "source": "frontend/index.html",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "103/158 checks, 5 tamaños y zoom real",
+      "remaining_acceptance": "Narrator/DPI/alto contraste y humano",
+      "gate_accepted": false
     },
     {
       "id": "R11",
@@ -171,7 +221,12 @@
       "gate": "G3",
       "source": "src-tauri/src/gpu_probe.rs",
       "status": "PARTIAL",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 1,
+      "technical_grade_percent": 75,
+      "observed_evidence": "snapshots RAM/commit, NVML opcional",
+      "remaining_acceptance": "GPU/VRAM y estabilidad física",
+      "gate_accepted": false
     },
     {
       "id": "R12",
@@ -186,7 +241,12 @@
       "gate": "G6",
       "source": "tools/verify_runtime.py",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 1,
+      "technical_grade_percent": 75,
+      "observed_evidence": "recepción, hash, PE y manifest CI",
+      "remaining_acceptance": "revisión/atestación candidato físico",
+      "gate_accepted": false
     },
     {
       "id": "R13",
@@ -201,7 +261,12 @@
       "gate": "G4",
       "source": "src-tauri/src/storage.rs",
       "status": "SOURCE",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 1,
+      "technical_grade_percent": 75,
+      "observed_evidence": "historial/copia y búsqueda nativos",
+      "remaining_acceptance": "flujo físico y error secundario",
+      "gate_accepted": false
     },
     {
       "id": "R14",
@@ -216,7 +281,12 @@
       "gate": "G3",
       "source": "src-tauri/src/engine.rs",
       "status": "PARTIAL",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 1,
+      "technical_grade_percent": 75,
+      "observed_evidence": "TTFT/usage/tasa UI y CLI reales CI",
+      "remaining_acceptance": "repeticiones en HP OMEN",
+      "gate_accepted": false
     },
     {
       "id": "R15",
@@ -231,7 +301,12 @@
       "gate": "G6",
       "source": "tools/package_release.py",
       "status": "PARTIAL",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 1,
+      "technical_grade_percent": 75,
+      "observed_evidence": "MATCH, staging sin sustituir",
+      "remaining_acceptance": "offline/rollback, ZIP GPU final",
+      "gate_accepted": false
     },
     {
       "id": "R16",
@@ -246,7 +321,12 @@
       "gate": "G4",
       "source": "frontend/renderer.js",
       "status": "PARTIAL",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 1,
+      "technical_grade_percent": 75,
+      "observed_evidence": "renderer y copias E2E reales",
+      "remaining_acceptance": "revisión UX física",
+      "gate_accepted": false
     },
     {
       "id": "R17",
@@ -261,7 +341,12 @@
       "gate": "G5",
       "source": "src-tauri/src/process.rs",
       "status": "PARTIAL",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "Job Object/lock, Rust Windows y restart CI",
+      "remaining_acceptance": "terminación abrupta de procesos propios LAB",
+      "gate_accepted": false
     },
     {
       "id": "R18",
@@ -276,7 +361,12 @@
       "gate": "G6",
       "source": "src-tauri/src/runtime_integrity.rs",
       "status": "PARTIAL",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 2,
+      "technical_grade_percent": 75,
+      "observed_evidence": "lock graph/SBOM/audit exacto SUCCESS",
+      "remaining_acceptance": "revisión candidato definitivo",
+      "gate_accepted": false
     },
     {
       "id": "R19",
@@ -291,7 +381,29 @@
       "gate": "G3",
       "source": "src-tauri/src/memory_planner.rs",
       "status": "PARTIAL",
-      "evidence": "NOT_RUN"
+      "evidence": "LAB_PASS",
+      "weight": 1,
+      "technical_grade_percent": 75,
+      "observed_evidence": "unitarias y planner F16 CPU/híbrido",
+      "remaining_acceptance": "calibración físico-real, no garantía",
+      "gate_accepted": false
     }
-  ]
+  ],
+  "assessment": {
+    "date": "2026-12-14",
+    "engineering_revision": "56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661",
+    "candidate_run": 49373106206,
+    "quality_run": 49373105975,
+    "weighted_score": 2225,
+    "weighted_maximum": 3100,
+    "maturity_percent": 71.77,
+    "accepted_gates": 0,
+    "total_gates": 8,
+    "commercial_verdict": "NO_GO",
+    "scope": "LAB evidence, physical and owner acceptance pending",
+    "weight_rule": {
+      "P0": 2,
+      "P1": 1
+    }
+  }
 }

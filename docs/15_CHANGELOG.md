@@ -1,3 +1,17 @@
+# 15 · Changelog — corte vigente
+
+## 14/12/2026 — MCF-INT-001, integración acreditada en laboratorio
+**Corte acreditado 14/12/2026: revisión de ingeniería 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661.** Candidate [49373106206](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206) / job 151951003807 SUCCESS; quality [49373105975](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373105975) / job 151951003534 SUCCESS. Logs: 112 Python + 82 JavaScript + 67 Rust + 1 CTest = **262 PASS**, 0 FAIL en esas suites, 2 pruebas Rust ignored. WebView2 desktop sin modelo 103, con GGUF auténtico 158, reinicio 14 checks PASS (suites con solapamiento, no sumar como requisitos únicos). Build Windows, C#, CPU CLI auténtico, CPU_LAB_PASS 8192/1 slot, ZIP, staging y preservación del destino, audit/SBOM PASS. ZIP interno: **31,409,837 bytes, 61 archivos**, SHA-256 **94ffc2e59f728f8120260305ce0f8704766b71cc4163037fcb3007091aa539bd**, MATCH, publisher_verified=false; [artefacto temporal CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16800063711). La descarga externa de Actions tiene su propio digest, no confundir con el ZIP interno. No es release comercial. El commit documental posterior no hereda automáticamente los PASS de SHA distinto.
+
+Cambios: validación estricta del Channel, 22 comandos verificados, presupuesto coherente, cancelación correlacionada, recuperación de modelo tras descarga fallida, aviso de refresh separado de escritura y recuperación de versión confirmada. 19 pruebas nuevas focales (16 JS y 3 Python). Sin nuevos permisos, dependencias, runtime, schema ni publicación. Versión binaria 0.1.0 sin cambio.
+
+## 14/12/2026 — Actualización SDLC y dirección
+Las 16 familias canónicas, README, contratos y OpenAPI descriptiva, inventario 129/129, registro R01–R19, riesgo RFC019 y ruta crítica se actualizan con evidencia exacta de ingeniería. Es un incremento **documental**, no otro binario ni nuevo porcentaje. 71.77%, 0/8 gates aceptados, NO-GO. Las revisiones históricas siguientes describen su fecha y no representan el estado actual.
+
+---
+
+## Historial de evidencia y revisiones anteriores
+
 # Changelog | RC03
 ## RC01
 Fuente inicial Rust/Tauri, chat, SQLite, C/C++/C#/Python y 16 familias SDLC. No compilado ni validado.

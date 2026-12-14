@@ -1,50 +1,36 @@
-# User stories y aceptación | RC03
-| ID | Dado / Cuando / Entonces | Test |
-|---|---|---|
-| US01 | carpeta válida / explorar / catálogo GGUF metadata | T01 |
-| US02 | modelo activo / cambiar / termina anterior | T02 |
-| US03 | contexto insuficiente / cargar / rechaza | T03 |
-| US04 | flujo Unicode / recibir / texto íntegro e inerte | T04 |
-| US05 | presupuesto excedido / enviar / no inferir | T05 |
-| US06 | generación / cancelar / no guardar parcial final | T06 |
-| US07 | chat guardado / reiniciar / recuperar Unicode | T07 |
-| US08 | red desconectada / usar / sin nube | T08 |
-| US09 | CPU sin CUDA / cargar / funciona a 8K | T09 |
-| US10 | teclado y tema / operar / controles accesibles | T10 |
-| US11 | RAM observada / actualizar / lectura o desconocido | T11 |
-| US12 | runtime modificado / comparar / rechazo | T12 |
-| US13 | historial / buscar título / filtra sin borrar | T13 |
-| US14 | inferencia real / medir / TTFT y tok/s separados | T14 |
-| US15 | ZIP limpio / arrancar / recuperación comprobada | T15 |
-| US16 | código generado / mostrar / inerte; exportar a elección | T16 |
-| US17 | motor activo / cierre abrupto / no huérfanos | T17 |
-| US18 | runtime no confiable / cargar / no ejecutar | T18 |
-| US19 | presión RAM / estimar / contexto fijo | T19 |
-| US20 | turno incompleto / reintentar / un usuario y final | T20 |
-| US21 | Done tardío / retorno IPC / espera o timeout | T21 |
-| US22 | disco lleno / guardar / aviso sin falso éxito | T22 |
-Definition of Ready: ID, prioridad, criterio, dependencias, caso negativo. DoD: revisión, pruebas ejecutadas, evidencia por commit y entorno, docs, no P0 abierto. WBS: catálogo→motor→UI/DB→paquete y seguridad→Windows físico→aceptación. No estimación de esfuerzo ficticia; estados SOURCE/PARTIAL/PLANNED no prueban ejecución.
+# 05 · User stories y criterios de aceptación
 
----
+**14/12/2026.** Mantener 22 historias existentes; la matriz requirements.json enlaza R01–R19 con T01–T22. Los escenarios INT son cobertura de esos casos y no nuevas historias contables.
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Criterios Given/When/Then vigentes
-| Historia | Caso positivo | Caso negativo / salida |
-|---|---|---|
-| US01 | explorar carpeta GGUF | inválido/desconocido no admitido |
-| US02 | cambio de modelo | nunca dos motores |
-| US03, US05 | 8192 y presupuesto exacto | menor/exceso rechazado |
-| US04, US21 | Unicode y terminal | EOF no éxito |
-| US06, US20 | cancelar/reintentar | sin duplicar ni guardar parcial |
-| US07, US22 | persistir y recuperar | error DB no falso éxito |
-| US08 | red desconectada | sin dependencia externa |
-| US09 | CPU y Pascal 8K | perfil incompatible falla |
-| US10 | teclado, tema, copia | foco y exclusión |
-| US11, US19 | recursos medidos/estimados | desconocido no cero |
-| US12, US18 | runtime de referencia | alteración rechazada |
-| US13 | título/cuerpo paginado | vacío sin modificar |
-| US14 | TTFT y usage real | desconocido si ausente |
-| US15 | ZIP limpio, recuperación | no sobrescribir |
-| US16 | Markdown inerte, JSON v1 | import inválido no escribe |
-| US17 | cierre/cancelación | verificar árbol propio |
-DoR: ID, dependencias, alcance y datos ficticios. DoD: revisión, prueba relevante, evidencia SHA, manual, riesgos; aceptación separada. Mantener 22 historias, no crear requisitos sin aprobación. P14 catálogo persistente y P15 offload calibrado siguen pendientes.
+| ID | Dado / Cuando / Entonces | Negativo y aceptación | Test |
+|---|---|---|---|
+| US01 | carpeta local / explorar / GGUF y recientes visibles | referencia obsoleta o 4K no carga, sin autocarga | T01 |
+| US02 | A listo / cargar B / modelo B confirmado | A/B/A; candidato preliminar inválido preserva A; no dos motores | T02 |
+| US03 | GGUF elegible / solicitar 8192 / props confirma | contexto inferior/desconocido rechazado | T03 |
+| US04 | flujo real / recibir / texto Unicode ordenado | evento desconocido, presupuesto/métricas inválidos rechazados | T04 |
+| US05 | entrada próxima a límite / enviar / presupuesto exacto | exceder entrada+salida+32 rechaza antes de inferir | T05 |
+| US06 | operación activa / detener / resultado nativo reconciliado | petición vieja no cancela nuevo UUID; sin parcial persistida | T06 |
+| US07 | chat y catálogo guardados / reiniciar / datos correctos | guardar snapshot divergente no sobrescribe | T07 |
+| US08 | LAB realmente desconectado / conversar / inferencia local | adapter/ruta externa observada bloquea offline | T08 |
+| US09 | CPU o GPU explícito / cargar / 8K real | GPU sin SM61/VRAM/driver compatible no acredita | T09 |
+| US10 | usuario teclado / navegar / operaciones comprensibles | zoom/reflow, foco y Narrator no deben ocultar funciones esenciales | T10 |
+| US11 | diagnóstico / medir / unidades y disponibilidad reales | desconocido se representa como desconocido | T11 |
+| US12 | runtime recibido / inventariar / coincidencia referencia | archivo extra, SHA/PE incorrectos rechazados | T12 |
+| US13 | historial / buscar / resultados título/cuerpo y paginación | búsqueda fallida no modifica chat ni invalida commit | T13 |
+| US14 | inferencia real / medir / TTFT, usage y tasas distintas | fragmentos no se cuentan como tokens | T14 |
+| US15 | ZIP verificado / staging y rollback LAB / versiones preservadas | colisión/SHA incorrectos no sustituye datos | T15 |
+| US16 | conversación / copiar/importar / Markdown inerte y copia UUID nueva | JSON inválido no escribe, sin HTML activo | T16 |
+| US17 | motor / cerrar o provocar fallo LAB / sin huérfanos propios | identificar procesos propios, no matar otros | T17 |
+| US18 | runtime no confiable / cargar / se rechaza | key/puerto no expuestos, audit exacta | T18 |
+| US19 | presión memoria / estimar / presupuesto orientativo | no auto-reducir 8192 ni garantizar carga | T19 |
+| US20 | último user pendiente / retry / usuario único | variantes y edición en ramas independientes | T20 |
+| US21 | stream / terminal y retorno / éxito sólo con ambos | terminal prematuro/tardío, rechazo IPC, timeout | T21 |
+| US22 | fallo DB o ack / reintentar o recuperar / estado explícito | no marcar persistido, conservar copia en memoria y originales | T22 |
+
+## DoR y DoD
+
+Ready: requisito, prioridad, dependencia, criterio positivo y negativo, datos LAB, riesgo/reversibilidad y entorno. Done de ingeniería: cambio pequeño en main, revisión del diff, pruebas ejecutadas, docs, log/commit exacto y ausencia de regresión abierta en el alcance. Done de producto: validación real, gate y aprobación correspondiente. Las historias no se marcan aceptadas por pruebas de fixtures.
+
+## Backlog de cierre
+
+P0 inmediato: terminar CI exacto; resolver recuperación durable pendiente y diseño de reenvío idempotente (RFC019); congelar revisión final; preparar entorno físico autorizado y ejecutar campaña existente; revisar UX humano y gates. P1: calibración ampliada y rendimiento, accesibilidad adicional y simplificación de diagnóstico antes de cierre. No añadir funciones ajenas. Enlace [ruta crítica](TRACEABILITY.md).

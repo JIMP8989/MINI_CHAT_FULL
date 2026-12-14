@@ -1,3 +1,16 @@
+# Handoff vigente — 14/12/2026
+
+**Orden:** sólo main; preservar historia, ninguna release comercial hasta G0–G7 aceptados. No recuperar bloqueos históricos ya acreditados sin evidencia nueva.
+**Corte acreditado 14/12/2026: revisión de ingeniería 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661.** Candidate [49373106206](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206) / job 151951003807 SUCCESS; quality [49373105975](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373105975) / job 151951003534 SUCCESS. Logs: 112 Python + 82 JavaScript + 67 Rust + 1 CTest = **262 PASS**, 0 FAIL en esas suites, 2 pruebas Rust ignored. WebView2 desktop sin modelo 103, con GGUF auténtico 158, reinicio 14 checks PASS (suites con solapamiento, no sumar como requisitos únicos). Build Windows, C#, CPU CLI auténtico, CPU_LAB_PASS 8192/1 slot, ZIP, staging y preservación del destino, audit/SBOM PASS. ZIP interno: **31,409,837 bytes, 61 archivos**, SHA-256 **94ffc2e59f728f8120260305ce0f8704766b71cc4163037fcb3007091aa539bd**, MATCH, publisher_verified=false; [artefacto temporal CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16800063711). La descarga externa de Actions tiene su propio digest, no confundir con el ZIP interno. No es release comercial. El commit documental posterior no hereda automáticamente los PASS de SHA distinto.
+
+**Balance:** 71.77% (2225/3100), 0/8 gates, NO-GO; documentación y evidencia actuales en TRACEABILITY.md. El incremento MCF-INT-001 no toca motor, dependencias, DB ni permisos. Las 16 familias SDLC y README describen el sistema disponible y su alcance.
+
+**Siguiente acción:** resolver decisión de durabilidad RFC019 y probar recuperación/idempotencia; mientras tanto preparar autorización y los insumos de la campaña física existente, sin intervenir en la laptop. Congelar revisión exacta, ejecutar CUDA/calibración/benchmark, recuperación, E2E físico y UX humana, offline/rollback, quality y revisión de 8 recibos. No inventar RTO/TPS físicos ni elevar porcentaje por checks, ni sustituir aceptación del propietario. Ver WBS actualizado AC01–AC14.
+
+---
+
+## Historial de evidencia y revisiones anteriores
+
 # Handoff — consolidación main de RC07 (13 diciembre 2026 local / 14 UTC)
 El propietario ordenó consolidar en main. Esto es integración del código de desarrollo con historial preservado, no aceptación ni publicación. Baseline previa f7bff665515d98cd1770b60fa550d656a038a480e5806118dcdf6c8494d6fc59 (39 commits de PR).
 ## Evidencia exacta anterior a consolidación

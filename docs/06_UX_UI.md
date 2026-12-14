@@ -1,29 +1,45 @@
-# UX/UI design specs | RC03
-Obsidian/Mint: fondo #101216, panel #171b22, texto #e7edf6, acento #82e4c2; tema claro; fuentes de sistema, espaciado 8/12/16/24, radios 9/14. Sin CDN. Ventana 1200×800, mínimo 800×560; sidebar 250 px (190 estrecho).
-## Wireflow
-Sidebar (marca, nuevo, búsqueda, historial) | header (modelo/ctx, tema/ajustes) | panel modelos (RAM, carpeta, selector, perfil) | timeline scroll | composer (prompt, enviar/detener/reintentar) | contexto progress y estado. Inicio→Explorar→Seleccionar→Cargar→Enviar→Budget→Streaming→Done→Persistir. Error→recargar→reintentar.
-| Componente | Estados y accesibilidad |
-|---|---|
-| Catálogo | no modelo, inválido, desconocido, elegible; texto explícito |
-| Header | sin modelo, listo; contexto confirmado |
-| Composer | Enter/Shift+Enter, no enviar durante IME; bloqueo ocupado |
-| Timeline | rol, texto seguro, reasoning separado, parcial marcado |
-| Contexto | pendiente o tokenizado, progress nativo; reserva 32 |
-| Historial | búsqueda título, copia, eliminar con confirmación |
-| Estado | aria-live, error accionable; sin números inventados |
-WCAG 2.2 AA referencia: contraste normal 4.5:1, grande 3:1, foco perceptible, teclado/Narrator, zoom 100/125/150/200%, reducción movimiento. Prueba humana pendiente. Tema persiste sin almacenar chats en localStorage. No contar caracteres como tokens, ni fragmentos como tok/s. Markdown seguro, exportación, perfiles, métricas reales y accesibilidad física pendientes. No afirmar paridad LM Studio.
+# 06 · UX/UI — OBSIDIAN PREMIUM
 
----
+**Vigente 14/12/2026.** Diseño original de escritorio conversacional, centrado en tareas. No copia visual de aplicaciones propietarias. Assets locales sin CDN ni framework residente; fuente: frontend/index.html, style.css, app.js, conversation.js, renderer.js, stream.js.
 
-# Actualización vigente MCF-DIR-001 — 13/12/2026
-## Wireflow actual y diseño verificable
-Sidebar: nuevo, búsqueda, páginas, respaldo/recuperación, renombrar, ramificar/editar, exportar Markdown/JSON, duplicar. Header: estado modelo, tema, ajustes. Panel: carpeta, modelo, RAM/VRAM, estimación CPU, contexto, capas, KV y muestreo. Timeline: roles, reasoning separado, Markdown inerte, tablas/código. Composer: presupuesto, métricas, estado, enviar/detener/retry.
-Inicio → ajustes → Ready → usuario → stream → Done → persistir. Error → recargar/retry. Fallo DB → copiar/reintentar/descartar. JSON → pegar → confirmar copia → limpiar.
-| Componente | Prueba |
-|---|---|
-| Selector | modelo inválido deshabilitado |
-| Recursos | unidades GiB y desconocido explícito |
-| Composer | Enter/Shift+Enter, IME, no doble envío |
-| Historial | original preservado al duplicar/importar |
-| Tema | contraste, foco y zoom |
-WCAG 2.2 aplicable, referencia https://www.w3.org/TR/WCAG22/ ; probar teclado, lector, zoom 100–200%, contraste y estados. Sin acreditación de conformidad ni sesión E2E exitosa. No añadir framework residente.
+## 1. Arquitectura de información
+
+- Chat como superficie primaria: título, estado del motor, timeline, composer, feedback y acceso discreto a métricas.
+- Navegación: nuevo, búsqueda, historial paginado, acciones de datos bajo demanda; sidebar plegable en viewport estrecho.
+- Modelos y ajustes: recientes, carpeta y exploración, metadata, selección admitida, contexto y perfil, avanzada (capas/KV/muestreo), memoria y diagnóstico. Nunca carga espontánea.
+- Conversación: roles explícitos, razonamiento emitido por el modelo separado, contenido inerte, tablas/código copiable; editar turno o generar variante en copia, preservar original.
+
+```mermaid
+flowchart TD
+    A["Inicio"] --> B["Modelos y ajustes"]
+    B --> C{"Modelo confirmado"}
+    C -->|No| D["Explicar y corregir"]
+    D --> B
+    C -->|Sí| E["Chat"]
+    E --> F["Respuesta y estado"]
+    F --> G{"Guardado confirmado"}
+    G -->|Sí| E
+    G -->|No| H["Reintentar o recuperar"]
+    H --> E
+```
+
+## 2. Sistema de diseño y componentes
+
+El CSS versionado define tokens de superficies, contraste, tipografía, contorno de foco, espaciado y tema claro/oscuro. No duplicar valores hardcoded en documentación como fuente normativa; inspeccionar style.css. Ventana configurada 1200×800 inicial / 800×560 mínima. Zoom nativo 100/125/150/200% y navegación adaptativa. No confundir zoom de WebView2 con DPI físico.
+
+| Área | Comportamiento | Caso negativo |
+|---|---|---|
+| Sidebar | foco predecible, aria-current, overlay inerte en estrecho, Escape | no abandonar borrador no consentido |
+| Modelo | contexto/tipo/tamaño/licencia declarados; carga y Ready separados | selección obsoleta bloquea carga |
+| Composer | Enter, Shift+Enter, IME; sugerencia no autoenvía/borra | ocupado/no modelo/turno incompleto deshabilitan envío |
+| Texto | agrupación por frame, flush terminal, scroll respetuoso | parcial claramente marcada; jamás HTML activo |
+| Estado | aria-live, mensajes claros, recuperación explícita | cancelar solicitado no equivale a cancelado; error de refresh no invalida guardado |
+| Datos | confirmaciones de borrado/importación, copiado explícito | datos privados visibles sólo a solicitud; no sustituir originales |
+| Ajustes | progresivos, perfil explícito y memoria medida/estimada | desconocido no cero, sin garantía de cabida |
+| Accesibilidad | teclado, foco, contraste, reflow, texto sin depender sólo de color | Narrator, DPI y alto contraste físicos pendientes |
+
+## 3. Evaluación y métrica humana
+
+Aplicar HAX: antes de usar, comunicar capacidades y límites; durante, feedback real y control; cuando falle, facilitar corrección y alternativas; después, conservar historial y facilitar edición/variantes. https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/ . WCAG 2.2 como objetivo aplicable: contraste, teclado, foco, mensajes de estado, reflow 320 CSS px para contenido vertical (excepciones justificadas); probar además zoom del producto. https://www.w3.org/WAI/WCAG22/Understanding/reflow . No afirmar conformidad AA por capturas ni fixtures.
+
+Protocolo: tareas selección/carga/primer mensaje/multivuelta/cancelar/retry/búsqueda/exportación/recuperación; medir éxito sin asistencia, tiempo, errores, satisfacción; 5 participantes propuestos y revisión de propietario. Evidencia UI real exacta: CI del HEAD 56148f60, ejecución 49373106206 SUCCESS: 103 checks sin modelo, 158 con GGUF (escenarios compartidos), 14 reinicio; 82 JS de suite focal. Capturas anteriores no demuestran calidad humana ni paridad de todos DPI.

@@ -1,24 +1,7 @@
-# API e IPC | RC03
-| IPC | Entrada | Salida |
-|---|---|---|
-| physical_memory | ninguna | physical_total_bytes, physical_available_bytes, commit_available_bytes, logical_cpus |
-| scan_models | folder | Model[] path,name,bytes,architecture,native_context,file_type,metadata_status |
-| load_model | folder,path,profile{context,gpu,layers,quant_kv} | Ready{model,context,profile} |
-| unload | ninguna | void |
-| cancel | ninguna | void, señal |
-| chat | messages,maxTokens,temperature,onEvent | Channel y void |
-| list_chats | ninguna | Chat[] hasta 100 |
-| save_chat | chat{id,title,messages} | void upsert |
-| delete_chat | id UUID | void |
-Message {role,content}; roles system inicial,user,assistant; último user. Ejemplo Budget: {"kind":"budget","data":{"prompt_tokens":120,"output_limit":1024}}. Token/Reasoning data string. Done: {"kind":"done","data":{"finish_reason":"stop"}}. Se requiere terminal y retorno exitoso; EOF/HTTP/error IPC no éxito. Errores string actuales, códigos estructurados futuros.
-HTTP upstream, no API propia: GET /health público; GET /props bearer confirma n_ctx/total_slots; POST /apply-template; POST /tokenize; POST /v1/chat/completions SSE. Ver openapi.yaml (3.1); contrato ligado al build exacto. Cliente localhost sin proxy/redirect. No shell ni key/puerto expuesto a UI. Actualizar frontend y backend juntos si cambia contrato. Test G1/G2.
+# 10 · Especificación API/IPC y contratos de datos
 
-## RC04 — ampliación aditiva
-Model añade block_count, embedding_length, attention_heads, kv_heads, key_length, value_length (u64 opcional; null si no disponible). ChatEvent Metrics {ttft_ms: u64|null, elapsed_ms:u64, completion_tokens:u64|null,tokens_per_second:f64|null}, emitido antes de Done. TTFT incluye primer texto/reasoning tras POST, no preflight; tasa usa tokens del servidor y tiempo desde POST hasta terminal, no velocidad pura de decode. Sin usage se indica desconocido. save_chat valida secuencia y solo permite extensión del historial exacto; reenvío idéntico es idempotente. No sobrescribe snapshots divergentes. load_model falla sin manifiesto de runtime válido. No se expone puerto ni API key.
+**Vigente 14/12/2026.** 22 comandos registrados en src-tauri/src/main.rs, invocados mediante IPC Tauri desde frontend/app.js. No HTTP público propio, shell, ni key/puerto del motor en UI. [openapi.yaml](openapi.yaml) documenta únicamente el subconjunto HTTP de llama-server b13171 utilizado, no IPC ni servidor comercial.
 
----
-
-# Actualización vigente MCF-DIR-001 — 13/12/2026
 ## IPC vigente
 | Comando | Entrada | Resultado |
 |---|---|---|
@@ -44,8 +27,56 @@ Model añade block_count, embedding_length, attention_heads, kv_heads, key_lengt
 | gpu_memory | ninguna | GpuMemory[] |
 | export_chat_json | id | string JSON v1 |
 | import_chat_json | raw | Chat UUID nuevo |
-Ejemplo portable: {"version":1,"id":"00000000-0000-4000-8000-000000000001","title":"Ejemplo","messages":[{"role":"user","content":"Hola"}]}. 2 MiB raw, 1 MiB cuerpo, 256 mensajes. Generación: entrada 512 KiB de texto, salida 1–4096, temperatura 0–2; 8192–32768 según metadata. Roles alternos, system inicial opcional. Done + retorno IPC obligatorios. Errores string, no registrar contenido privado. OpenAPI describe subset HTTP upstream, no servicio público ni IPC REST. https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md .
+Ejemplo portable: {"version":1,"id":"00000000-0000-4000-8000-000000000001","title":"Ejemplo","messages":[{"role":"user","content":"Hola"}]}. JSON v1 con UUID nuevo al importar; máximo 2 MiB entrada, 1 MiB cuerpo persistido y 256 mensajes. Roles alternos user/assistant, system inicial opcional; último user antes de generar.
 
+## Tipos y autoridad
+
+| Tipo | Campos principales | Autoridad |
+|---|---|---|
+| Profile | context u32, gpu bool, layers u32, quant_kv bool | Rust valida 8192–32768; 0 capas CPU, GPU 1–128 según modelo |
+| Ready | model, context, profile, sha256, declared_license nullable, catalog_persisted bool | consulta del proceso/nativo |
+| Model | path/name/bytes/architecture/native_context/file_type/metadata_status y geometría opcional | GGUF; metadatos no certifican ejecución |
+| CatalogEntry | id, model, folder, sha256, profile, last_result, updated | registro histórico SQLite, no Ready |
+| Message | role y content string | validación backend; texto inerte |
+| Chat/Summary | id UUID, title; messages para chat | SQLite fuente de verdad |
+| Sampling | top_p (0,1], top_k 0–1000, min_p 0–1, repeat_penalty 0.5–2, seed u32 opcionales | valores ausentes conservan defaults upstream |
+| MemoryReading/Estimate/HybridEstimate | bytes, fits_estimate, unidades, observado vs estimado | Win32/NVML/planner |
+| Error | texto Rust recuperable o fallo motor | UI no inventa códigos, clasificar por contexto |
+
+## Secuencia y fronteras
+
+```mermaid
+sequenceDiagram
+    participant F as Frontend
+    participant R as Rust
+    participant L as llama-server
+    participant S as SQLite
+    F->>R: save_chat usuario
+    R->>S: transacción
+    S-->>F: confirmado vía IPC
+    F->>R: chat UUID + Channel
+    R->>L: plantilla, tokenize
+    R-->>F: Budget real
+    R->>L: POST stream
+    L-->>R: SSE + usage + terminal
+    R-->>F: Token/Reasoning/Metrics/Done
+    R-->>F: retorno IPC
+    F->>R: save_chat respuesta
+    R->>S: transacción idempotente
+    S-->>F: confirmado vía IPC
+```
+
+| Evento | Payload | Invariante |
+|---|---|---|
+| budget | prompt_tokens positivo, output_limit 1–4096 | único, antes de contenidos, exacto a solicitud y límite contextual |
+| token / reasoning | string no vacío | sólo después de budget y antes de metrics; reasoning no se persiste como respuesta |
+| metrics | ttft_ms nullable, elapsed_ms, completion_tokens, tokens_per_second nullable, decode_tokens_per_second nullable | único; cantidad dentro de budget, tiempos/tasas coherentes |
+| done | finish_reason stop o length | después de metrics; no basta por sí solo |
+| rechazo IPC | error string | nunca guardar respuesta como completa |
+
+Rust emite los campos serde snake_case dentro del payload, invocaciones Tauri usan argumentos camelCase. Eventos desconocidos, inválidos u orden incorrecto se rechazan; tardíos después de terminal no mutan resultado; esperar retorno exitoso incluso si terminal ya llegó. Timeout de espera terminal 5s tras retorno. La UI agrupa pintura por frame sin reordenar protocolo. Cancelación por UUID; false indica que la operación no está activa, true recepción de solicitud, no fin confirmado.
+
+HTTP upstream: /health para readiness, /props protegido para contexto/slots, /apply-template para texto de plantilla, /tokenize para IDs, /v1/chat/completions para SSE con include_usage. El backend exige identidad de listener y confirmación de autenticación previa. Máximo de mensajes y texto declarado en PRD; salida 1–4096, temperatura 0–2. No se presenta OpenAPI como endpoint de la app.
 ## MCF-BE-001 — estado del motor y recuperabilidad
 `load_model` valida perfil, selección, contexto, SHA-256 observado y runtime antes de descargar el modelo anterior. Mantiene un único motor, sin iniciar dos pesos simultáneamente. Si falla la validación preliminar, el frontend consulta `current_model` para recuperar el estado confirmado; si falla el inicio después de descargar, no promete restaurar el anterior. `current_model` no devuelve credenciales, puerto ni rutas privadas. El rechazo local antes de generación por historial, parámetros, muestreo o presupuesto es recuperable; los fallos de contratos/transporte/streaming y la cancelación siguen descargando el motor. El frontend reconcilia el estado nativo sin guardar una respuesta parcial ni anunciar éxito. Verificación nativa de esta modificación pendiente de CI.
 
