@@ -25,11 +25,12 @@ def server_decode_rate(event, maximum):
     return rate if abs(rate-expected)<=expected*.05+.01 else None
 
 
-def stream_evidence(stream,started=None,maximum=4096):
+def stream_evidence(stream,started=None,maximum=4096,clock=None):
     """Require a complete bounded SSE response containing visible model text."""
-    size=0;pending=[];finish=None;content=False;usage=None;started=time.monotonic() if started is None else started;first=None;decode=None
+    clock=time.monotonic if clock is None else clock
+    size=0;pending=[];finish=None;content=False;usage=None;started=clock() if started is None else started;first=None;decode=None
     while True:
-        if time.monotonic()-started>180:raise TimeoutError("SSE contract deadline exceeded")
+        if clock()-started>180:raise TimeoutError("SSE contract deadline exceeded")
         line=stream.readline(MAX_LINE+1)
         if not line:break
         size+=len(line)
@@ -39,7 +40,7 @@ def stream_evidence(stream,started=None,maximum=4096):
             raw=b"\n".join(pending);pending=[]
             if raw==b"[DONE]":
                 if not finish or not content:raise ValueError("incomplete stream")
-                elapsed=time.monotonic()-started
+                elapsed=clock()-started
                 return {"finish_reason":finish,"usage":usage,"ttft_seconds":first-started,
                         "elapsed_seconds":elapsed,
                         "end_to_end_tokens_per_second":usage["completion_tokens"]/elapsed if usage and elapsed>0 else None,
@@ -52,18 +53,25 @@ def stream_evidence(stream,started=None,maximum=4096):
             if reported is not None:
                 if not isinstance(reported,dict):raise ValueError("invalid usage")
                 counts={name:reported.get(name) for name in ("prompt_tokens","completion_tokens")}
-                if any(type(n) is not int or n<0 for n in counts.values()):raise ValueError("invalid usage counts")
+                if any(type(n) is not int or n<0 for n in counts.values()) or not 0<counts["prompt_tokens"] or counts["completion_tokens"]>maximum:
+                    raise ValueError("invalid usage counts")
+                total=reported.get("total_tokens")
+                if total is not None and (type(total) is not int or total!=sum(counts.values())):
+                    raise ValueError("inconsistent total usage")
                 if usage is not None and usage!=counts:raise ValueError("inconsistent usage")
                 usage=counts
             choices=event.get("choices")
-            if not isinstance(choices,list):raise ValueError("invalid choices")
+            if not isinstance(choices,list) or len(choices)>1:raise ValueError("invalid choices")
             for choice in choices:
                 if not isinstance(choice,dict) or choice.get("index",0)!=0:raise ValueError("invalid choice")
                 delta=choice.get("delta",{})
                 if not isinstance(delta,dict):raise ValueError("invalid delta")
                 text=delta.get("content")
-                if text is not None and not isinstance(text,str):raise ValueError("invalid content")
-                if text and text.strip() and first is None:first=time.monotonic()
+                reasoning=delta.get("reasoning_content")
+                if any(v is not None and not isinstance(v,str) for v in (text,reasoning)):
+                    raise ValueError("invalid content")
+                if finish is not None and (text or reasoning):raise ValueError("content after finish")
+                if first is None and (text or reasoning):first=clock()
                 content=content or bool(text and text.strip())
                 reason=choice.get("finish_reason")
                 if reason is not None:
@@ -98,7 +106,7 @@ def near_limit_messages(count_tokens, ctx, maximum=16):
     return best
 
 
-def probe(port,key,ctx,near_limit=False,uncached=False):
+def probe(port,key,ctx,near_limit=False,uncached=False,max_tokens=None):
     if type(port) is not int or not 1<=port<=65535 or ctx not in (8192,16384,32768): raise ValueError("invalid port/context")
     if not isinstance(key,str) or not key or "\r" in key or "\n" in key:raise ValueError("invalid key")
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
@@ -128,7 +136,8 @@ def probe(port,key,ctx,near_limit=False,uncached=False):
         if not isinstance(tokens,list) or not tokens or any(type(t) is not int or not 0<=t<=2147483647 for t in tokens):raise ValueError("invalid tokens")
         return len(tokens)
     messages=[{"role":"user","content":"Responde únicamente con una palabra: hola."}]
-    maximum=16 if near_limit else 64
+    maximum=(16 if near_limit else 64) if max_tokens is None else max_tokens
+    if type(maximum) is not int or not 1<=maximum<=256:raise ValueError("output limit outside diagnostic range")
     if near_limit:messages,n=near_limit_messages(count,ctx,maximum)
     else:n=count(messages)
     if n+32+maximum>ctx:raise ValueError("invalid token budget")

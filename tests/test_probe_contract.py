@@ -45,6 +45,20 @@ class TestContractStream(unittest.TestCase):
             with self.subTest(bad=bad),self.assertRaises(ValueError):
                 stream_evidence(io.BytesIO(TEXT+FINISH+bad+DONE))
 
+    def test_reject_over_limit_and_inconsistent_total(self):
+        for bad in (
+            {"prompt_tokens":8100,"completion_tokens":17},
+            {"prompt_tokens":8100,"completion_tokens":1,"total_tokens":999},
+        ):
+            data=b"data: "+json.dumps({"choices":[],"usage":bad}).encode()+b"\n\n"
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                stream_evidence(io.BytesIO(TEXT+FINISH+data+DONE),maximum=16)
+    def test_reasoning_ttft_and_visible_response(self):
+        reasoning=b'data: {"choices":[{"delta":{"reasoning_content":"paso"}}]}\n\n'
+        times=iter((0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4,1.5,1.6))
+        r=stream_evidence(io.BytesIO(reasoning+TEXT+FINISH+USAGE+DONE),started=0,clock=lambda:next(times))
+        self.assertAlmostEqual(r["ttft_seconds"],0.2)
+        with self.assertRaises(ValueError):stream_evidence(io.BytesIO(reasoning+FINISH+USAGE+DONE))
     def test_conflicting_usage(self):
         with self.assertRaises(ValueError):
             stream_evidence(io.BytesIO(TEXT+FINISH+USAGE+USAGE.replace(b"8100",b"8101")+DONE))

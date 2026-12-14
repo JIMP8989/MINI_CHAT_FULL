@@ -1,5 +1,5 @@
 """Read-only GGUF header and SHA-256 inventory. No network."""
-import argparse, hashlib, json, pathlib, struct
+import argparse, hashlib, json, pathlib, re, struct
 def inspect(path):
     p=pathlib.Path(path)
     if p.suffix.lower()!=".gguf" or not p.is_file(): raise ValueError("GGUF required")
@@ -71,7 +71,7 @@ def inspect_layout(path):
                 alignment=r.uint(4)
                 if not 1<=alignment<=4096 or alignment&(alignment-1):raise ValueError("unsupported alignment")
             else:r.value(kind)
-        seen=set();ranges=[];kinds=set()
+        seen=set();ranges=[];kinds=set();block_weights={};other_weights=0;payload_bytes=0
         for _ in range(tensors):
             name=r.string(True);ndim=r.uint(4)
             if name in seen or not 1<=ndim<=4:raise ValueError("invalid tensor name or rank")
@@ -87,6 +87,15 @@ def inspect_layout(path):
                 if length>size:raise ValueError("tensor size exceeds file")
             if length>size or offset>size or offset+length>size:raise ValueError("tensor range exceeds file")
             ranges.append((offset,offset+length))
+            payload_bytes+=length
+            # Common llama.cpp GGUF block names; unknown/non-block names remain separate.
+            # These are stored tensor bytes, not resident VRAM or offload predictions.
+            match=re.match(r"^blk\.(0|[1-9][0-9]{0,3})\.",name)
+            if match:
+                block=int(match.group(1))
+                block_weights[block]=block_weights.get(block,0)+length
+            else:
+                other_weights+=length
         data_start=(f.tell()+alignment-1)//alignment*alignment
         if data_start>size:raise ValueError("tensor data missing")
         end=0
@@ -95,7 +104,10 @@ def inspect_layout(path):
             end=stop
         return {"status":"SUPPORTED_TENSOR_LAYOUT_PASS","tensor_count":tensors,"alignment":alignment,
                 "data_offset":data_start,"tensor_types":sorted(kinds),
-                "scope":"structural ranges only; not model authenticity, decoded values, or inference"}
+                "stored_tensor_bytes":payload_bytes,
+                "stored_block_tensor_bytes":{str(k):block_weights[k] for k in sorted(block_weights)},
+                "stored_nonblock_tensor_bytes":other_weights,
+                "scope":"structural stored tensor ranges only; not VRAM placement, model authenticity, decoded values, or inference"}
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("path");parser.add_argument("--expected-sha256");parser.add_argument("--tensor-layout",action="store_true")
