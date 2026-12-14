@@ -25,6 +25,7 @@ Model añade block_count, embedding_length, attention_heads, kv_heads, key_lengt
 | physical_memory | ninguna | RAM/commit/CPU |
 | scan_models | folder | Model[] metadata |
 | load_model | folder,path,profile,operationId | Ready |
+| catalog_models | ninguna | CatalogEntry[] hasta 256; observaciones históricas |
 | current_model | ninguna | Ready o null; sólo si se confirman health y listener del proceso propio |
 | unload | ninguna | void |
 | cancel | operationId | bool |
@@ -39,6 +40,7 @@ Model añade block_count, embedding_length, attention_heads, kv_heads, key_lengt
 | import_backup | name | número importado |
 | rename_chat | id,title | void |
 | estimate_memory | folder,path,context | Estimate |
+| estimate_hybrid_memory | folder,path,profile | HybridEstimate |
 | gpu_memory | ninguna | GpuMemory[] |
 | export_chat_json | id | string JSON v1 |
 | import_chat_json | raw | Chat UUID nuevo |
@@ -52,3 +54,10 @@ Ejemplo portable: {"version":1,"id":"00000000-0000-4000-8000-000000000001","titl
 
 ## Estimación de placement híbrido y prevalidación tensorial
 `estimate_hybrid_memory(folder,path,profile)` devuelve estimación F16 densa sólo tras comprobar el directorio de tensores del GGUF y observar exactamente una NVIDIA mediante NVML. Campos: host_estimate_bytes, gpu_weight_budget_bytes, gpu_kv_bytes, gpu_allowance_bytes, gpu_estimate_bytes, repeating_gpu_layers, available_ram_bytes, available_commit_bytes, available_vram_bytes, gpu_name, fits_estimate. Mantiene presupuesto host completo; permite todos los pesos fuera de bloques en GPU, suma últimos bloques de pesos en el layout conocido y KV F16 de capas repetidas estimadas. No es consumo físico ni garantiza carga, no se aplica a KV cuantizado, tipos parciales o geometrías no soportadas. `Model` añade tensor_layout_status, stored_tensor_bytes, stored_block_bytes, stored_nonblock_bytes tras selección; la exploración de carpeta continúa limitada a metadata. Registros antiguos siguen deserializándose con campos opcionales.
+
+## MCF-INT-001 — contrato de recepción y confirmación
+La fuente de verdad para los comandos es el registro Tauri y las firmas Rust. `tests/test_ipc_contract.py` comprueba la igualdad de los comandos registrados, firmas y tabla IPC vigente, así como que los nombres literales invocados en frontend existan. Es verificación estática, no prueba de serialización nativa.
+
+La emisión actual de `engine::ChatEvent` consta de Budget único, cero o más Token/Reasoning, Metrics único y Done con motivo `stop` o `length`. Se exige presupuesto positivo, salida 1–4096, límite igual al solicitado y suma con margen 32 dentro del contexto confirmado. Metrics contiene conteo confirmado de salida dentro del presupuesto, tiempo no negativo, TTFT nulo o menor/igual a la duración, tasas finitas no negativas o nulas. Se rechazan eventos desconocidos, fragmentos no textuales/vacíos, eventos fuera de orden y métricas incoherentes. Los eventos tardíos tras un terminal se ignoran; el retorno IPC exitoso sigue siendo obligatorio. Un error de recepción no libera anticipadamente la exclusión de operación mientras el comando nativo siga activo. No se cambia el protocolo upstream ni se calculan tokens en JS.
+
+Cancelación: solicitud UUID en vuelo desactiva duplicados; la confirmación tardía no cambia la fase de guardado o una operación sucesora. La consulta del historial no determina si un commit SQLite fue confirmado. Ante fallo de escritura no se presume que la transacción haya fallado o que se haya confirmado: conservar copia volátil, reintentar explícitamente o recuperar la última versión de SQLite. Sin outbox durable, la copia en memoria puede perderse tras cierre abrupto.

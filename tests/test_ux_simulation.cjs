@@ -21,7 +21,7 @@ function staticMarkup(source){
 }
 const html=staticMarkup(fs.readFileSync(path.join(dir,'index.html'),'utf8'));
 function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}={}){
- let doc, clipboard='', activeModel=null, nextScan='normal', nextLoad='normal', nextChat='normal',failSaveAt=null,saveCount=0,pending=null,confirms=[],promptText='Edited question',zoom=1;
+ let doc, clipboard='', activeModel=null, nextScan='normal', nextLoad='normal', nextChat='normal',failHistoryAt=null,historyCount=0,nextUnload='normal',cancelAck=null,persistWait=null,holdSaveAt=null,saveCount=0,failSaveAt=null,pending=null,confirms=[],promptText='Edited question',zoom=1;
  const calls=[],frames=new Map();let fid=0;
  const toAttr=k=>k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());
  function matches(el,s){if(!el||el.tag==='#text')return false;const m=/^(?:([a-zA-Z0-9_-]+))?(?:#([\w-]+))?(?:\.([\w-]+))?(?:\[([\w-]+)(?:="?([\w-]+)"?)?\])?$/.exec(s);if(!m)throw Error('selector '+s);return(!m[1]||el.tag===m[1].toLowerCase())&&(!m[2]||el.id===m[2])&&(!m[3]||el.classList.contains(m[3]))&&(!m[4]||(el.hasAttribute(m[4])&&(m[5]===undefined||el.getAttribute(m[4])===m[5])));}
@@ -45,15 +45,15 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}=
  const response='## Respuesta de prueba\n\n**Texto**\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```js\nconst foo = 1;\n```';
  const backend={Channel:class{},invoke:async(command,args={})=>{calls.push(command);switch(command){
  case 'physical_memory':return {physical_available_bytes:8*2**30,physical_total_bytes:16*2**30,commit_available_bytes:12*2**30,logical_cpus:8};
- case 'search_chats':return [...db.values()].filter(c=>c.title.toLowerCase().includes(args.query.toLowerCase())).slice(args.offset,args.offset+50).map(({id,title})=>({id,title}));
+ case 'search_chats':if(++historyCount===failHistoryAt)throw Error('Historial no disponible');return [...db.values()].filter(c=>c.title.toLowerCase().includes(args.query.toLowerCase())).slice(args.offset,args.offset+50).map(({id,title})=>({id,title}));
  case 'scan_models':if(nextScan==='missing')throw Error('Carpeta no encontrada');return nextScan==='empty'?[]:[model,bad];
  case 'load_model':if(nextLoad==='oom')throw Error('Memoria insuficiente');recent=true;return activeModel={model:model.name,context:8192,profile:'CPU',sha256:'fixture',declared_license:'MIT',catalog_persisted:true};
  case 'catalog_models':return recent?[{id:'fixture-recent',model,folder:'C:/GGUF',sha256:'fixture',last_result:'ready'}]:[];
- case 'current_model':return activeModel;case 'unload':activeModel=null;return;
- case 'save_chat':if(++saveCount===failSaveAt)throw Error('Disco no disponible');db.set(args.chat.id,structuredClone(args.chat));return;
+ case 'current_model':return activeModel;case 'unload':activeModel=null;if(nextUnload==='failed')throw Error('Fallo al cerrar');return;
+ case 'save_chat':if(++saveCount===failSaveAt)throw Error('Disco no disponible');if(saveCount===holdSaveAt)await new Promise(res=>persistWait=res);db.set(args.chat.id,structuredClone(args.chat));return;
  case 'get_chat':if(!db.has(args.id))throw Error('No se encontró');return structuredClone(db.get(args.id));
- case 'chat': {const ch=args.onEvent;ch.onmessage({kind:'budget',data:{prompt_tokens:12,output_limit:128}});ch.onmessage({kind:'token',data:nextChat==='cancel'?'Texto parcial':response});if(nextChat==='cancel')return new Promise((_,rej)=>pending=rej);ch.onmessage({kind:'metrics',data:{ttft_ms:12,completion_tokens:24,tokens_per_second:3.2,elapsed_ms:7500}});ch.onmessage({kind:'done',data:{finish_reason:nextChat==='length'?'length':'stop'}});return {};}
- case 'cancel':if(pending){pending(Error('Cancelado'));pending=null;return true}return false;
+ case 'chat': {const ch=args.onEvent;ch.onmessage({kind:'budget',data:{prompt_tokens:12,output_limit:nextChat==='wrong_budget'?args.maxTokens+1:args.maxTokens}});ch.onmessage({kind:'token',data:nextChat==='cancel'?'Texto parcial':response});if(nextChat==='cancel')return new Promise((_,rej)=>pending=rej);if(nextChat==='cancel_late')await new Promise(res=>pending=res);ch.onmessage({kind:'metrics',data:{ttft_ms:12,completion_tokens:24,tokens_per_second:3.2,decode_tokens_per_second:null,elapsed_ms:7500}});ch.onmessage({kind:'done',data:{finish_reason:nextChat==='length'?'length':'stop'}});return {};}
+ case 'cancel':if(nextChat==='cancel_late')return new Promise(res=>cancelAck=res);if(pending){pending(Error('Cancelado'));pending=null;return true}return false;
  case 'rename_chat':db.get(args.id).title=args.title;return;case 'delete_chat':db.delete(args.id);return;
  case 'export_chat_json':return JSON.stringify(db.get(args.id));case 'import_chat_json':{const d=JSON.parse(args.raw);d.id=randomUUID();db.set(d.id,d);return structuredClone(d)};
  case 'backup_history':return 'fixture-backup.json';case 'list_backups':return ['fixture-backup.json'];case 'import_backup':return 1;default:throw Error('unexpected '+command)
@@ -62,7 +62,7 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}=
  vm.createContext(globals);for(const file of ['conversation.js','renderer.js','stream.js','app.js'])vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),globals,{filename:file});
  const tick=()=>new Promise(r=>setTimeout(r,0));const wait=async(f)=>{for(let i=0;i<100;i++){if(f())return;await tick()}throw Error('state timeout: '+$('status').textContent)};
  const click=async(id)=>{const e=typeof id==='string'?$(id):id;if(e.disabled||e.hidden)throw Error('disabled/hidden '+e.id);await e.dispatch('click');await tick()};const change=async(id,v,event='change')=>{$(id).value=v;await $(id).dispatch(event);await tick()};
- const env={$,root,doc,db,calls,tick,wait,click,change,response,get clipboard(){return clipboard},get zoom(){return zoom},setScan:v=>nextScan=v,setLoad:v=>nextLoad=v,setChat:v=>nextChat=v,failSave:n=>failSaveAt=saveCount+n,clearFailure:()=>failSaveAt=null,confirm:v=>confirms.push(v),setPrompt:v=>promptText=v,runFrames:()=>{for(const [id,fn] of frames){frames.delete(id);fn()}},get state(){return vm.runInContext('({current,ready,busy,phase,pendingSave})',globals)},get saved(){return [...db.values()]}};
+ const env={$,root,doc,db,calls,tick,wait,click,change,response,get clipboard(){return clipboard},get zoom(){return zoom},setScan:v=>nextScan=v,setLoad:v=>nextLoad=v,setChat:v=>nextChat=v,setUnload:v=>nextUnload=v,failHistory:n=>failHistoryAt=historyCount+n,holdSave:n=>holdSaveAt=saveCount+n,releaseChat:()=>{pending();pending=null},releaseCancel:()=>{cancelAck(true);cancelAck=null},releaseSave:()=>{persistWait();persistWait=null},failSave:n=>failSaveAt=saveCount+n,clearFailure:()=>failSaveAt=null,confirm:v=>confirms.push(v),setPrompt:v=>promptText=v,runFrames:()=>{for(const [id,fn] of frames){frames.delete(id);fn()}},get state(){return vm.runInContext('({current,ready,busy,phase,pendingSave})',globals)},get saved(){return [...db.values()]}};
  env.prepare=async()=>{await tick();if($('settings').hidden)await click('toggle');await change('folder','C:/GGUF','input');await click('scan');await change('models',model.path);await click('load');await wait(()=>!!env.state.ready&&!env.state.busy)};
  env.send=async(text,terminal=true)=>{await change('prompt',text,'input');const p=$('form').dispatch('submit');if(terminal){await p;await wait(()=>!env.state.busy)}return p};return env;
 }
@@ -100,3 +100,33 @@ test('recent ready reference auto-discovered without typing a directory or loadi
 test('edit any earlier user message using contextual control without destroying later original turns',async()=>{const e=await setup();await e.send('Primera');await e.send('Segunda');const original=structuredClone(e.saved[0]);e.setPrompt('Primera editada');await e.click(e.$('timeline').querySelector('button[data-turn-action="edit"]'));assert.equal(e.state.current.messages.length,1);assert.equal(e.state.current.messages[0].content,'Primera editada');assert.deepEqual(e.db.get(original.id),original);assert.ok(!e.$('retry').hidden)});
 test('direct contextual response variant generates on a separate branch and preserves original multiturn',async()=>{const e=await setup();await e.send('Primera');await e.send('Segunda');const original=structuredClone(e.saved[0]);await e.click(e.$('timeline').querySelector('button[data-turn-action="regenerate"]'));await e.wait(()=>!e.state.busy&&e.state.current.id!==original.id);assert.equal(e.state.current.messages.length,2);assert.equal(e.state.current.messages[0].content,'Primera');assert.equal(e.state.current.messages[1].role,'assistant');assert.deepEqual(e.db.get(original.id),original)});
 test('composer reconciles committed and blurred draft edits without sending',async()=>{const e=await setup();await e.change('prompt','Borrador','input');assert.equal(e.$('send').disabled,false);await e.change('prompt','','change');assert.equal(e.$('send').disabled,true);await e.change('prompt','Otro borrador','input');assert.equal(e.$('send').disabled,false);await e.change('prompt','','blur');assert.equal(e.$('send').disabled,true);assert.equal(e.saved.length,0)});
+
+test('a valid saved branch still generates when only the history list refresh fails',async()=>{
+ const e=await setup();await e.send('Original');const original=structuredClone(e.saved[0]);e.failHistory(1);
+ await e.click(e.$('timeline').querySelector('button[data-turn-action="regenerate"]'));
+ await e.wait(()=>!e.state.busy);
+ assert.equal(e.state.current.messages.length,2);assert.deepEqual(e.db.get(original.id),original);
+});
+test('final save is confirmed independently of a failed history refresh',async()=>{
+ const e=await setup();e.failHistory(2);await e.send('Guardar');assert.equal(e.saved[0].messages.length,2);assert.equal(e.state.pendingSave,false);has(e,'Respuesta guardada');has(e,'no se actualizó la lista');
+});
+test('failed native unload reconciles actual model even when stop returns error',async()=>{
+ const e=await setup();await e.click('toggle');e.setUnload('failed');await e.click('unload');assert.equal(e.state.ready,null);assert.ok(e.$('send').disabled);assert.ok(e.calls.includes('current_model'));
+});
+test('budget inconsistent with requested token limit never saves assistant reply',async()=>{
+ const e=await setup();e.setChat('wrong_budget');await e.send('Presupuesto');assert.equal(e.saved[0].messages.length,1);has(e,'Turno incompleto');has(e,'Presupuesto incoherente');
+});
+
+test('discarding an unconfirmed answer restores the authoritative record even if history refresh fails',async()=>{
+ const e=await setup();e.failSave(2);await e.send('Guardar');e.failHistory(1);
+ await e.click('discardSave');assert.equal(e.state.current.messages.length,1);assert.equal(e.state.pendingSave,false);
+ assert.equal(e.$('timeline').querySelectorAll('.assistant').length,0);has(e,'última versión guardada');has(e,'no se actualizó la lista');
+});
+test('a stale cancellation acknowledgment cannot overwrite final persistence; duplicate clicks are suppressed',async()=>{
+ const e=await setup();e.setChat('cancel_late');e.holdSave(2);await e.change('prompt','Cancelar tarde','input');
+ e.$('form').dispatch('submit');await e.wait(()=>e.state.phase==='generating');
+ const click=e.$('stop').dispatch('click');await e.tick();assert.ok(e.$('stop').disabled);
+ await e.$('stop').dispatch('click');assert.equal(e.calls.filter(c=>c==='cancel').length,1);
+ e.releaseChat();await e.wait(()=>e.state.phase==='saving');e.releaseCancel();await click;
+ has(e,'Guardando respuesta');e.releaseSave();await e.wait(()=>!e.state.busy);has(e,'Respuesta guardada');
+});

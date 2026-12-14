@@ -20,7 +20,7 @@ async function applyZoom(value,announce=true){
  }finally{zoomBusy=false;$("zoom").disabled=!zoomApi;}
 }
 $("zoom").addEventListener("change",()=>applyZoom($("zoom").value));
-let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, pendingSaveKind=null, operationId=null, historyEpoch=0, historyOffset=0, historyTimer=null, scannedFolder=null, recentCatalog=[], recentPending=false;
+let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, pendingSaveKind=null, operationId=null, cancelPendingId=null, historyEpoch=0, historyOffset=0, historyTimer=null, scannedFolder=null, recentCatalog=[], recentPending=false;
 const status=s=>{if($("status").textContent!==s)$("status").textContent=s;};
 const narrow=window.matchMedia("(max-width: 640px)");
 function setSidebar(open,focus=false){
@@ -117,7 +117,7 @@ function controls(){
  updateComposer();
  setDisabled(["retry"],locked||!ready||lastRole!=="user");$("retry").hidden=busy||lastRole!=="user";
  const stopWasFocused=document.activeElement===$("stop");
- setDisabled(["stop"],!loading&&!generating);$("stop").hidden=$("stop").disabled;
+ setDisabled(["stop"],(!loading&&!generating)||!operationId||Boolean(cancelPendingId));$("stop").hidden=!loading&&!generating;
  if(stopWasFocused&&$("stop").hidden)($("settings").hidden?$("prompt"):$("settingsTitle")).focus();
  setDisabled(["saveAgain","discardSave"],busy);$("saveAgain").hidden=!pendingSave;$("discardSave").hidden=!pendingSave;
  $("discardSave").textContent=pendingSaveKind==="user"?"Recuperar como borrador":"Descartar sin guardar";
@@ -243,7 +243,7 @@ async function branchTurn(edit,index=MiniConversation.lastUser(current),generate
  let branched=false;
  try{
   const fork=MiniConversation.branch(current,crypto.randomUUID(),index,replacement);
-  busy=true;controls();await api.invoke("save_chat",{chat:fork});openChat(fork);await history();branched=true;status("Rama guardada. Original conservada. Pulsa Reintentar turno.");
+  busy=true;controls();await api.invoke("save_chat",{chat:fork});openChat(fork);branched=true;status("Rama guardada. Original conservada. Pulsa Reintentar turno."+await historyWarning());
  }catch(e){status(String(e))}finally{busy=false;controls();}
  if(generate&&branched&&ready)await generateTurn();
 }
@@ -264,8 +264,10 @@ $("importBackup").onclick=async()=>{if(busy||pendingSave||!$("backupList").value
  busy=true;controls();try{const n=await api.invoke("import_backup",{name:$("backupList").value});await history();$("restorePanel").hidden=true;status(n+" conversaciones recuperadas como copias");}catch(e){status(String(e))}finally{busy=false;controls();}};
 $("renameChat").onclick=async()=>{if(busy||pendingSave||!current?.messages.length)return;const title=prompt("Nuevo título",current.title);if(!title?.trim())return;busy=true;controls();try{await api.invoke("rename_chat",{id:current.id,title:title.trim()});current.title=title.trim();updateChatTitle();await history();status("Título actualizado");}catch(e){status(String(e))}finally{busy=false;controls();}};
 $("backup").onclick=async()=>{if(busy||!api)return;busy=true;controls();try{const path=await api.invoke("backup_history");status("Copia local verificada: "+path);}catch(e){status(String(e))}finally{busy=false;controls();}};
-async function save(){await api.invoke("save_chat",{chat:current});try{await history();}catch(e){status("Guardado confirmado; no se actualizó la lista: "+String(e));}}
-$("saveAgain").onclick=async()=>{if(busy||!pendingSave)return;busy=true;phase="saving";controls();try{const user=pendingSaveKind==="user";await save();pendingSave=false;pendingSaveKind=null;status(user?"Mensaje guardado. Pulsa Reintentar turno.":"Guardado confirmado");}catch(e){status("Guardado pendiente: "+String(e));}finally{busy=false;phase="idle";controls();}};
+// A successful SQLite write remains authoritative even if the secondary list cannot refresh.
+async function historyWarning(){try{await history();return "";}catch(_){return " · no se actualizó la lista; vuelve a buscar.";}}
+async function save(){await api.invoke("save_chat",{chat:current});return historyWarning();}
+$("saveAgain").onclick=async()=>{if(busy||!pendingSave)return;busy=true;phase="saving";controls();try{const user=pendingSaveKind==="user";const warning=await save();pendingSave=false;pendingSaveKind=null;status((user?"Mensaje guardado. Pulsa Reintentar turno.":"Guardado confirmado")+warning);}catch(e){status("Guardado pendiente; la copia en memoria no acredita persistencia: "+String(e));}finally{busy=false;phase="idle";controls();}};
 $("discardSave").onclick=async()=>{
  if(busy||!pendingSave)return;
  if(pendingSaveKind==="user"){
@@ -278,7 +280,7 @@ $("discardSave").onclick=async()=>{
   $("prompt").value=draft;updateComposer();status("Mensaje recuperado como borrador. El historial guardado no se modificó.");return;
  }
  if(!confirm("¿Descartar la respuesta no confirmada? Puedes copiarla antes."))return;
- busy=true;controls();try{current=await api.invoke("get_chat",{id:current.id});pendingSave=false;pendingSaveKind=null;await history();render();status("Se recuperó la última versión guardada.");}catch(e){status(String(e));}finally{busy=false;controls();}
+ busy=true;controls();try{current=await api.invoke("get_chat",{id:current.id});pendingSave=false;pendingSaveKind=null;render();status("Se recuperó la última versión guardada."+await historyWarning());}catch(e){status(String(e));}finally{busy=false;controls();}
 };
 async function refreshMemory(){if(!api)return;try{const m=await api.invoke("physical_memory");const gib=n=>(n/1073741824).toFixed(2);$("physical").textContent="RAM libre "+gib(m.physical_available_bytes)+" / "+gib(m.physical_total_bytes)+" GiB · margen de commit del proceso "+gib(m.commit_available_bytes)+" GiB · "+m.logical_cpus+" hilos lógicos";}catch(e){$("physical").textContent="Memoria no observada: "+String(e);}}
 $("refreshMemory").onclick=refreshMemory;
@@ -409,9 +411,19 @@ document.addEventListener("keydown",event=>{
  else if(key==="f"&&!$("historySearch").disabled){event.preventDefault();setSidebar(true);$("historySearch").focus();}
  else if(key===","&&!$("toggle").disabled){event.preventDefault();if(narrow.matches)setSidebar(false);setSettings($("settings").hidden,true);}
 });
-$("load").onclick=async()=>{if($("load").disabled)return;busy=true;phase="loading";operationId=crypto.randomUUID();active(null);status("Cargando motor…");refreshMemory();try{const gpu=$("gpu").value==="gpu";const r=await api.invoke("load_model",{operationId,folder:$("folder").value.trim(),path:$("models").value,profile:{context:Number($("context").value),gpu,layers:gpu?Number($("layers").value):0,quant_kv:gpu&&$("kv").value==="yes"}});active(r);status(r.catalog_persisted===false?"Modelo disponible; no se pudo guardar la referencia local.":"Modelo disponible");setSettings(false);if(!current?.messages.length)render();$("prompt").focus();}catch(e){const preserved=await reconcileModel();status(String(e)+(preserved?". Modelo anterior disponible.":""));}finally{operationId=null;busy=false;phase="idle";controls();}};
-$("unload").onclick=async()=>{busy=true;controls();try{await api.invoke("unload");active(null);status("Motor descargado");if(!current?.messages.length)render();}catch(e){status(String(e));}finally{busy=false;controls();}};
-$("stop").onclick=async()=>{const id=operationId;if(!id)return;try{const accepted=await api.invoke("cancel",{operationId:id});if(operationId===id)status(accepted?"Cancelación solicitada":"Operación no activa todavía o ya finalizada");}catch(e){status(String(e))}};
+$("load").onclick=async()=>{if($("load").disabled)return;busy=true;phase="loading";operationId=crypto.randomUUID();active(null);status("Cargando motor…");refreshMemory();try{const gpu=$("gpu").value==="gpu";const r=await api.invoke("load_model",{operationId,folder:$("folder").value.trim(),path:$("models").value,profile:{context:Number($("context").value),gpu,layers:gpu?Number($("layers").value):0,quant_kv:gpu&&$("kv").value==="yes"}});operationId=null;cancelPendingId=null;active(r);status(r.catalog_persisted===false?"Modelo disponible; no se pudo guardar la referencia local.":"Modelo disponible");setSettings(false);if(!current?.messages.length)render();$("prompt").focus();}catch(e){operationId=null;cancelPendingId=null;const preserved=await reconcileModel();status(String(e)+(preserved?". Modelo anterior disponible.":""));}finally{operationId=null;cancelPendingId=null;busy=false;phase="idle";controls();}};
+$("unload").onclick=async()=>{busy=true;controls();try{await api.invoke("unload");active(null);status("Motor descargado");if(!current?.messages.length)render();}catch(e){const preserved=await reconcileModel();if(!current?.messages.length)render();status(String(e)+(preserved?". Modelo todavía disponible.":". Modelo no disponible."));}finally{busy=false;controls();}};
+$("stop").onclick=async()=>{
+ const id=operationId;if(!id||cancelPendingId)return;
+ cancelPendingId=id;controls();
+ try{
+  const accepted=await api.invoke("cancel",{operationId:id});
+  if(operationId!==id)return;
+  if(accepted){status("Cancelación solicitada; esperando fin de operación");return;}
+  cancelPendingId=null;status("Operación no activa todavía o ya finalizada");
+ }catch(e){if(operationId===id){cancelPendingId=null;status(String(e));}}
+ finally{if(operationId===id)controls();}
+};
 function validGeneration(){
  for(const id of ["max","temp","topP","topK","minP","repeatPenalty","seed"]){
   const field=$(id);
@@ -437,12 +449,12 @@ async function generateTurn(){
  const batch=MiniStream.frameBatch(paintReply,fn=>requestAnimationFrame(fn),id=>cancelAnimationFrame(id));
 
  try{
-  await save();userSaved=true;const channel=new api.Channel();
+  await save();userSaved=true;const channel=new api.Channel();const maxTokens=Number($("max").value);
   session=MiniStream.create(5000,event=>{
    const d=event.data;
-   if(event.kind==="budget"){$("budget").textContent=d.prompt_tokens+" entrada / "+ready.context+" · salida hasta "+d.output_limit;$("contextMeter").max=ready.context;$("contextMeter").value=d.prompt_tokens+d.output_limit+32;}
+   if(event.kind==="budget"){if(d.output_limit!==maxTokens||d.prompt_tokens+d.output_limit+32>ready.context)throw Error("Presupuesto incoherente con el contexto o la salida solicitada");$("budget").textContent=d.prompt_tokens+" entrada / "+ready.context+" · salida hasta "+d.output_limit;$("contextMeter").max=ready.context;$("contextMeter").value=d.prompt_tokens+d.output_limit+32;}
    if(event.kind==="token"||event.kind==="reasoning"){
-    if(phase==="processing"){phase="generating";controls();status("Generando respuesta…");}
+    if(phase==="processing"){phase="generating";controls();if(!cancelPendingId)status("Generando respuesta…");}
     if(event.kind==="token")answer+=d;else reason+=d;
     batch.schedule();
    }
@@ -456,17 +468,17 @@ async function generateTurn(){
   });
   channel.onmessage=session.receive;
   operationId=crypto.randomUUID();phase="processing";controls();status("Preparando contexto…");
-  const result=await session.join(api.invoke("chat",{operationId,messages:current.messages,maxTokens:Number($("max").value),temperature:Number($("temp").value),sampling:samplingValues(),onEvent:channel}));
-  batch.flush();if(!answer.trim())throw Error("Sin respuesta textual");
+  const result=await session.join(api.invoke("chat",{operationId,messages:current.messages,maxTokens,temperature:Number($("temp").value),sampling:samplingValues(),onEvent:channel}));
+  operationId=null;cancelPendingId=null;batch.flush();if(!answer.trim())throw Error("Sin respuesta textual");
   finished=true;current.messages.push({role:"assistant",content:answer});phase="saving";controls();status("Guardando respuesta…");
   const follow=atLatest();formatReply(reply,answer);if(follow)jumpLatest();else syncLatest();$("finishReason").textContent="Motivo de término informado por el motor: "+result.finish_reason;
-  await save();status(MiniConversation.completionStatus(result.finish_reason));
+  const warning=await save();status(MiniConversation.completionStatus(result.finish_reason)+warning);
  }catch(e){
-  batch.flush();
-  if(finished){pendingSave=true;pendingSaveKind="assistant";status("Respuesta completa, pero no se confirmó el guardado: "+String(e));}
-  else if(!userSaved){pendingSave=true;pendingSaveKind="user";render();status("No se confirmó el guardado del mensaje. Reintenta el guardado o recupera el texto como borrador. "+String(e));}
+  operationId=null;cancelPendingId=null;batch.flush();
+  if(finished){pendingSave=true;pendingSaveKind="assistant";status("Respuesta completa, pero no se confirmó el guardado. Conserva la copia en memoria: "+String(e));}
+  else if(!userSaved){pendingSave=true;pendingSaveKind="user";render();status("No se confirmó el guardado del mensaje; se conserva la copia en memoria. Reintenta el guardado o recupera el texto como borrador. "+String(e));}
   else{const preserved=await reconcileModel();status("Turno incompleto: "+String(e)+(preserved?". Modelo disponible; corrige la entrada y reintenta.":". Recarga el modelo y reintenta."));if(answer)reply.pre.textContent=answer+"\n[respuesta parcial, no guardada]";}
- }finally{batch.close();session?.close();operationId=null;busy=false;phase="idle";controls();}
+ }finally{batch.close();session?.close();operationId=null;cancelPendingId=null;busy=false;phase="idle";controls();}
 }
 $("retry").onclick=generateTurn;
 $("form").onsubmit=e=>{e.preventDefault();if(busy||pendingSave||!ready)return;const text=$("prompt").value.trim();if(!text||!validGeneration())return;setSettings(false);if(!current)current={id:crypto.randomUUID(),title:"Nueva conversación",messages:[]};if(current.messages.at(-1)?.role==="user")return status("Turno anterior incompleto: pulsa Reintentar turno.");current.messages.push({role:"user",content:text});if(current.messages.length===1)current.title=text.slice(0,70);$("prompt").value="";$("prompt").focus();generateTurn();};

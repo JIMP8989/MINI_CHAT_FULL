@@ -2,16 +2,19 @@
 const test=require("node:test"), assert=require("node:assert/strict");
 const {create}=require("../frontend/stream.js");
 const done={kind:"done",data:{finish_reason:"stop"}};
-test("terminal before invoke return",async()=>{const s=create(50,()=>{});s.receive(done);assert.deepEqual(await s.join(Promise.resolve()),done.data);s.close();});
-test("terminal after invoke return",async()=>{const s=create(100,()=>{});const p=s.join(Promise.resolve());setTimeout(()=>s.receive(done),5);assert.deepEqual(await p,done.data);s.close();});
+const budget={kind:"budget",data:{prompt_tokens:12,output_limit:128}};
+const metrics={kind:"metrics",data:{ttft_ms:1,elapsed_ms:2,completion_tokens:1,tokens_per_second:500,decode_tokens_per_second:null}};
+function complete(s){s.receive(budget);s.receive(metrics);s.receive(done);}
+test("terminal before invoke return",async()=>{const s=create(50,()=>{});complete(s);assert.deepEqual(await s.join(Promise.resolve()),done.data);s.close();});
+test("terminal after invoke return",async()=>{const s=create(100,()=>{});const p=s.join(Promise.resolve());setTimeout(()=>complete(s),5);assert.deepEqual(await p,done.data);s.close();});
 test("missing terminal rejects",async()=>{const s=create(5,()=>{});await assert.rejects(s.join(Promise.resolve()),/sin evento final/);s.close();});
-test("invoke failure is not success",async()=>{const s=create(50,()=>{});s.receive(done);await assert.rejects(s.join(Promise.reject(Error("failed"))),/failed/);s.close();});
-test("late tokens ignored after terminal",()=>{let seen=0;const s=create(50,()=>seen++);s.receive({kind:"token",data:"á"});s.receive(done);s.receive({kind:"token",data:"x"});assert.equal(seen,1);s.close();});
+test("invoke failure is not success",async()=>{const s=create(50,()=>{});complete(s);await assert.rejects(s.join(Promise.reject(Error("failed"))),/failed/);s.close();});
+test("late tokens ignored after terminal",()=>{let seen=0;const s=create(50,e=>{if(e.kind==="token")seen++;});s.receive(budget);s.receive({kind:"token",data:"á"});s.receive(metrics);s.receive(done);s.receive({kind:"token",data:"x"});assert.equal(seen,1);s.close();});
 
 test("close settles outstanding terminal wait",async()=>{const s=create(1000,()=>{});const p=s.join(Promise.resolve());await Promise.resolve();s.close();await assert.rejects(p,/cerrado/);});
-test("handler failure rejects despite Done",async()=>{const s=create(50,()=>{throw Error("handler");});s.receive({kind:"token",data:"x"});s.receive(done);await assert.rejects(s.join(Promise.resolve()),/handler/);});
+test("handler failure rejects despite Done",async()=>{const s=create(50,()=>{throw Error("handler");});s.receive(budget);s.receive({kind:"token",data:"x"});s.receive(done);await assert.rejects(s.join(Promise.resolve()),/handler/);});
 test("invalid terminal rejects",async()=>{const s=create(50,()=>{});s.receive({kind:"done",data:{}});await assert.rejects(s.join(Promise.resolve()),/Terminal inválido/);});
-test("double join rejected",async()=>{const s=create(50,()=>{});s.receive(done);await s.join(Promise.resolve());await assert.rejects(s.join(Promise.resolve()),/ya unido/);});
+test("double join rejected",async()=>{const s=create(50,()=>{});complete(s);await s.join(Promise.resolve());await assert.rejects(s.join(Promise.resolve()),/ya unido/);});
 
 
 test("coalesces token painting to one frame",()=>{
@@ -32,4 +35,47 @@ test("terminal flush paints pending text and close cancels stale display work",(
  assert.equal(display,"abcdef");assert.equal(lastCancelled,0);
  source+="ghi";batch.schedule();batch.close();callback();
  assert.equal(display,"abcdef");
+});
+
+test("unknown event cannot be acknowledged as complete",async()=>{
+ const s=create(50,()=>{});s.receive(budget);s.receive({kind:"unknown",data:"x"});s.receive(metrics);s.receive(done);
+ await assert.rejects(s.join(Promise.resolve()),/Evento desconocido/);
+});
+test("stream rejects non-string token payload without painting it",async()=>{
+ const seen=[];const s=create(50,e=>seen.push(e));s.receive(budget);s.receive({kind:"token",data:{text:"x"}});s.receive(metrics);s.receive(done);
+ await assert.rejects(s.join(Promise.resolve()),/Fragmento inválido/);assert.deepEqual(seen,[budget]);
+});
+test("stream requires budget before content",async()=>{
+ const s=create(50,()=>{});s.receive({kind:"token",data:"x"});complete(s);
+ await assert.rejects(s.join(Promise.resolve()),/Presupuesto ausente/);
+});
+test("stream rejects duplicated budget",async()=>{
+ const s=create(50,()=>{});s.receive(budget);complete(s);
+ await assert.rejects(s.join(Promise.resolve()),/Presupuesto duplicado/);
+});
+test("stream requires metrics before terminal",async()=>{
+ const s=create(50,()=>{});s.receive(budget);s.receive(done);
+ await assert.rejects(s.join(Promise.resolve()),/Métricas ausentes/);
+});
+test("stream rejects terminal reason outside native stop or length",async()=>{
+ const s=create(50,()=>{});s.receive(budget);s.receive(metrics);s.receive({kind:"done",data:{finish_reason:"unknown"}});
+ await assert.rejects(s.join(Promise.resolve()),/Terminal inválido/);
+});
+test("stream enforces metrics completion within output budget",async()=>{
+ const s=create(50,()=>{});s.receive(budget);s.receive({...metrics,data:{...metrics.data,completion_tokens:129}});s.receive(done);
+ await assert.rejects(s.join(Promise.resolve()),/Métricas inválidas/);
+});
+test("stream refuses content after metrics before terminal",async()=>{
+ const s=create(50,()=>{});s.receive(budget);s.receive(metrics);s.receive({kind:"reasoning",data:"late"});s.receive(done);
+ await assert.rejects(s.join(Promise.resolve()),/Evento fuera de orden/);
+});
+test("invalid budget is rejected",async()=>{
+ const s=create(50,()=>{});s.receive({...budget,data:{prompt_tokens:-1,output_limit:128}});s.receive(metrics);s.receive(done);
+ await assert.rejects(s.join(Promise.resolve()),/Presupuesto inválido/);
+});
+test("metrics must have a confirmed token count and nonnegative finite rates",async()=>{
+ for(const data of [{...metrics.data,completion_tokens:null},{...metrics.data,tokens_per_second:-1},{...metrics.data,ttft_ms:3}]){
+  const s=create(50,()=>{});s.receive(budget);s.receive({kind:"metrics",data});s.receive(done);
+  await assert.rejects(s.join(Promise.resolve()),/Métricas inválidas/);
+ }
 });

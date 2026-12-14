@@ -4,13 +4,38 @@
 function create(waitMs,onEvent){
  if(!Number.isFinite(waitMs)||waitMs<0||typeof onEvent!=="function")throw Error("Configuración de canal inválida");
  let terminal=null,closed=false,joined=false,failure=null,notify=null,timer=null;
+ let budget=null,metricsSeen=false;
+ const integer=(v)=>Number.isSafeInteger(v)&&v>=0;
+ const rate=(v)=>v===null||(Number.isFinite(v)&&v>=0);
+ const object=(v)=>v!==null&&typeof v==="object"&&!Array.isArray(v);
  function fail(error){failure=error instanceof Error?error:Error(String(error));if(notify)notify(); }
  function receive(event){
   if(closed||terminal||failure)return;
   if(!event||typeof event.kind!=="string"){fail(Error("Evento inválido"));return;}
+  const d=event.data;
+  // Mirrors engine::ChatEvent and its emission order, not the upstream SSE shapes.
+  // Only the native engine computes token counts; this boundary rejects inconsistent data.
   if(event.kind==="done"){
-   if(!event.data||typeof event.data.finish_reason!=="string"||!event.data.finish_reason){fail(Error("Terminal inválido"));return;}
-   terminal=event.data;if(notify)notify();return;
+   if(!object(d)||!["stop","length"].includes(d.finish_reason)){fail(Error("Terminal inválido"));return;}
+   if(!budget){fail(Error("Presupuesto ausente"));return;}
+   if(!metricsSeen){fail(Error("Métricas ausentes"));return;}
+   terminal=d;if(notify)notify();return;
+  }
+  if(!["budget","token","reasoning","metrics"].includes(event.kind)){fail(Error("Evento desconocido"));return;}
+  if(event.kind==="budget"){
+   if(budget){fail(Error("Presupuesto duplicado"));return;}
+   if(!object(d)||!integer(d.prompt_tokens)||d.prompt_tokens===0||!integer(d.output_limit)||d.output_limit<1||d.output_limit>4096){fail(Error("Presupuesto inválido"));return;}
+   budget=d;
+  }else{
+   if(!budget){fail(Error("Presupuesto ausente"));return;}
+   if(metricsSeen){fail(Error("Evento fuera de orden"));return;}
+   if(event.kind==="metrics"){
+    if(!object(d)||!integer(d.elapsed_ms)||!(d.ttft_ms===null||(integer(d.ttft_ms)&&d.ttft_ms<=d.elapsed_ms))||
+       !integer(d.completion_tokens)||d.completion_tokens>budget.output_limit||!rate(d.tokens_per_second)||!rate(d.decode_tokens_per_second)){
+     fail(Error("Métricas inválidas"));return;
+    }
+    metricsSeen=true;
+   }else if(typeof d!=="string"||!d.length){fail(Error("Fragmento inválido"));return;}
   }
   try{onEvent(event);}catch(e){fail(e);}
  }
