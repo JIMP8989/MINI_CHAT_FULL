@@ -7,10 +7,16 @@ import urllib.error
 from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "e2e"))
-from desktop_smoke import MAX_RESPONSE, decode_response, request
+from desktop_smoke import MAX_RESPONSE, decode_response, request, validate_profile
 
 
 class TestWebDriverResponses(unittest.TestCase):
+    def test_profile_validation(self):
+        validate_profile(None,"cpu",0)
+        validate_profile("model.gguf","gpu",1)
+        for args in [(None,"gpu",1),("model.gguf","gpu",0),("model.gguf","cpu",1),("model.gguf","gpu",129),("model.gguf","gpu",True)]:
+            with self.subTest(args=args),self.assertRaises(ValueError):validate_profile(*args)
+
     def test_success(self):
         self.assertEqual(decode_response(io.BytesIO(b'{"value":{"ready":true}}'), 200),
                          {"ready": True})
