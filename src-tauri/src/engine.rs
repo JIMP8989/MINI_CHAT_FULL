@@ -78,7 +78,7 @@ pub fn fingerprint(path:&Path,expected_bytes:u64,cancel:&AtomicBool)->R<String>{
 pub struct Profile{pub context:u32,pub gpu:bool,pub layers:u32,pub quant_kv:bool}
 impl Profile{
     pub fn validate(&self)->R<()>{
-        if !(MIN_CTX..=32768).contains(&self.context)||self.layers>128 || (!self.gpu && (self.layers!=0||self.quant_kv)){return Err("Perfil inválido: CPU sin offload ni KV cuantizado; 8192–32768".into())} Ok(())
+        if !(MIN_CTX..=32768).contains(&self.context)||self.layers>128 || (self.gpu && self.layers==0) || (!self.gpu && (self.layers!=0||self.quant_kv)){return Err("Perfil inválido: CPU sin offload ni KV cuantizado; GPU 1–128 capas; contexto 8192–32768".into())} Ok(())
     }
 }
 #[derive(Clone,Serialize,Deserialize)]
@@ -94,11 +94,32 @@ pub fn validate_messages(m:&[Message])->R<()>{
     }
     if m.last().unwrap().role!="user"{return Err("El último turno debe ser de usuario".into())} Ok(())
 }
+// The pinned server reports usage on the final OpenAI-compatible SSE chunk.
+fn observe_usage(event:&Value,prompt_tokens:usize,max:u32,previous:&mut Option<u64>)->R<()>{
+    let Some(usage)=event.get("usage").filter(|v|!v.is_null())else{return Ok(())};
+    let prompt=usage["prompt_tokens"].as_u64().ok_or("Uso de entrada inválido")?;
+    let completion=usage["completion_tokens"].as_u64().ok_or("Uso de salida inválido")?;
+    if prompt!=prompt_tokens as u64||completion>u64::from(max){return Err("Uso del motor no coincide con presupuesto contextual".into())}
+    if previous.is_some_and(|n|n!=completion){return Err("Uso de salida inconsistente".into())}
+    *previous=Some(completion);Ok(())
+}
+// Optional runtime-reported decode telemetry is not inferred from SSE chunks.
+// Reject nonsensical readings as unknown without discarding valid textual output.
+fn decode_rate(event:&Value,max:u32)->Option<f64>{
+    let timing=event.get("timings")?;
+    let n=timing["predicted_n"].as_u64()?;
+    let ms=timing["predicted_ms"].as_f64()?;
+    let rate=timing["predicted_per_second"].as_f64()?;
+    if n==0||n>u64::from(max)+1||!ms.is_finite()||ms<=0.0||!rate.is_finite()||rate<=0.0{return None}
+    let calculated=n as f64*1000.0/ms;
+    if (rate-calculated).abs()>calculated*0.05+0.01{return None}
+    Some(rate)
+}
 #[derive(Clone,Serialize)]
 pub struct Ready{pub model:String,pub context:u32,pub profile:String,pub sha256:String,pub declared_license:Option<String>}
 #[derive(Clone,Serialize)]
 #[serde(tag="kind",content="data",rename_all="snake_case")]
-pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>},Done{finish_reason:String}}
+pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>,decode_tokens_per_second:Option<f64>},Done{finish_reason:String}}
 pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub ready:Ready}
 impl Engine{
     pub async fn start(model:Model,p:Profile,sha256:String,cancel:&AtomicBool)->R<Self>{
@@ -156,6 +177,7 @@ impl Engine{
         let started=Instant::now();
         let mut first_text:Option<u64>=None;
         let mut completion_tokens:Option<u64>=None;
+        let mut decode_tokens_per_second:Option<f64>=None;
         let mut body=json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true,"stream_options":{"include_usage":true}});
         sampling.merge(&mut body)?;
         let request=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&body);
@@ -176,20 +198,22 @@ impl Engine{
             if e.data.len()>1024*1024{return Err("Evento SSE supera límite".into())}
             if e.data=="[DONE]"{
                 if finish.is_empty(){return Err("Flujo sin motivo de finalización".into())}
+                if completion_tokens.is_none(){return Err("Flujo sin uso de tokens confirmado".into())}
                 let elapsed_ms=started.elapsed().as_millis() as u64;
                 // End-to-end rate includes prompt processing. Never count SSE chunks as tokens.
                 let tokens_per_second=completion_tokens.filter(|_|elapsed_ms>0).map(|n|n as f64*1000.0/elapsed_ms as f64);
-                ch.send(ChatEvent::Metrics{ttft_ms:first_text,elapsed_ms,completion_tokens,tokens_per_second}).map_err(err)?;
+                ch.send(ChatEvent::Metrics{ttft_ms:first_text,elapsed_ms,completion_tokens,tokens_per_second,decode_tokens_per_second}).map_err(err)?;
                 ch.send(ChatEvent::Done{finish_reason:finish}).map_err(err)?;return Ok(())
             }
             let v:Value=serde_json::from_str(&e.data).map_err(err)?;
             if v.get("error").is_some(){return Err("Error de inferencia".into())}
-            if let Some(n)=v["usage"]["completion_tokens"].as_u64(){
-                if n>max as u64{return Err("Uso de salida supera presupuesto".into())}
-                completion_tokens=Some(n);
-            }
+            observe_usage(&v,n,max,&mut completion_tokens)?;
+            if let Some(rate)=decode_rate(&v,max){decode_tokens_per_second=Some(rate);}
             if let Some(c)=v["choices"].as_array().and_then(|a|a.first()){
-                if let Some(f)=c["finish_reason"].as_str(){finish=f.to_string()}
+                if let Some(f)=c["finish_reason"].as_str(){
+                    if !finish.is_empty()||!matches!(f,"stop"|"length"){return Err("Finalización SSE inválida o duplicada".into())}
+                    finish=f.to_string()
+                }
                 for (field,reason) in [("content",false),("reasoning_content",true)]{
                     if let Some(t)=c["delta"][field].as_str(){
                         size+=t.len();if size>1024*1024{return Err("Salida excede límite".into())}
@@ -212,7 +236,25 @@ mod tests{
         assert_eq!(observed.unwrap(),"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         assert!(wrong.is_err());assert!(stopped.is_err());
     }
+    #[test]fn usage_matches_preflight_and_rejects_conflicts(){
+        let mut observed=None;
+        assert!(observe_usage(&json!({"usage":null}),8144,16,&mut observed).is_ok());
+        assert!(observed.is_none());
+        assert!(observe_usage(&json!({"usage":{"prompt_tokens":8144,"completion_tokens":3}}),8144,16,&mut observed).is_ok());
+        assert_eq!(observed,Some(3));
+        for invalid in [json!({"usage":{"prompt_tokens":8143,"completion_tokens":3}}),json!({"usage":{"prompt_tokens":8144,"completion_tokens":17}}),json!({"usage":{"prompt_tokens":8144,"completion_tokens":2}}),json!({"usage":{"completion_tokens":3}})]{
+            assert!(observe_usage(&invalid,8144,16,&mut observed).is_err());
+        }
+    }
+    #[test]fn decode_speed_is_server_reported_not_chunk_count(){
+        let event=json!({"timings":{"predicted_n":4,"predicted_ms":200.0,"predicted_per_second":20.0}});
+        assert_eq!(decode_rate(&event,16),Some(20.0));
+        assert_eq!(decode_rate(&event,2),None);
+        assert_eq!(decode_rate(&json!({"timings":{"predicted_n":4,"predicted_ms":200.0,"predicted_per_second":1000.0}}),16),None);
+        assert_eq!(decode_rate(&json!({}),16),None);
+    }
     #[test]fn rejects_small_context(){assert!(Profile{context:4096,gpu:false,layers:0,quant_kv:false}.validate().is_err());}
+    #[test]fn gpu_requires_positive_offload(){assert!(Profile{context:8192,gpu:true,layers:0,quant_kv:false}.validate().is_err());assert!(Profile{context:8192,gpu:true,layers:1,quant_kv:false}.validate().is_ok());}
     #[test]fn accepts_cpu_8k(){assert!(Profile{context:8192,gpu:false,layers:0,quant_kv:false}.validate().is_ok());}
     #[test]fn rejects_tool_role(){assert!(validate_messages(&[Message{role:"tool".into(),content:"x".into()}]).is_err());}
     #[test]fn rejects_empty(){assert!(validate_messages(&[]).is_err());}

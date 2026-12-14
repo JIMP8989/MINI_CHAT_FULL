@@ -39,7 +39,7 @@ Corte 13 diciembre 2026 local (14 UTC en Actions). Código auditado: 54ba123e2b8
 | R07 | P0 | 2 | 75 | SQLite, backup e importación probados; reinicio UI pendiente |
 | R08 | P0 | 2 | 50 | loopback y cliente sin proxy; desconexión física pendiente |
 | R09 | P0 | 2 | 50 | CPU GGUF real 8192 repetida en CI; SM61/GTX1050 pendientes |
-| R10 | P0 | 2 | 50 | controles y tema en fuente; E2E FAIL |
+| R10 | P0 | 2 | 75 | 15 checks nativos UI/IPC aprobados; historial no interactuable pendiente |
 | R11 | P1 | 1 | 75 | validaciones NVML sintéticas; medición física pendiente |
 | R12 | P1 | 1 | 75 | inventario, hash, PE probados |
 | R13 | P1 | 1 | 75 | búsqueda y paginación SQLite probadas |
@@ -49,7 +49,7 @@ Corte 13 diciembre 2026 local (14 UTC en Actions). Código auditado: 54ba123e2b8
 | R17 | P0 | 2 | 75 | Job Object y Drop probados Windows; crash físico pendiente |
 | R18 | P0 | 2 | 75 | audit, SBOM, atestación e integridad previos PASS; release pendiente |
 | R19 | P1 | 1 | 75 | cálculo CPU F16/GQA probado; calibración pendiente |
-Suma ponderada vigente 2125/3100 = **68.55%** (+2.42 puntos porcentuales respecto de 66.13% al inicio de MCF-FS-001). No es avance comercial exacto. Gates aceptados 0/8 (0%), documentos presentes 16/16 (100% presencia, no homologación), rama única 1/1 (100%). Fuente asociada 19/19, no requisitos terminados. Actualización documental no incrementa puntuación.
+Suma ponderada vigente 2175/3100 = **70.16%** (+1.61 pp en MCF-FS-002; +4.03 pp respecto de 66.13% al inicio de MCF-FS-001). No es avance comercial exacto. Gates aceptados 0/8 (0%), documentos presentes 16/16 (100% presencia, no homologación), rama única 1/1 (100%). Fuente asociada 19/19, no requisitos terminados. Actualización documental no incrementa puntuación.
 
 ## Ruta crítica de dependencias (sin duraciones medidas; no CPM temporal)
 | WBS | Predecesor | Trabajo | Evidencia de salida |
@@ -94,3 +94,11 @@ Entrada exacta `016e9f731e53f907935c2381d4aeda1033b60254a5383ffd2309ff72263fc932
 El driver Microsoft firmado 131.0.2903.86 coincide con WebView2; ventana confirmada 258 ms y W3C session PASS, browserName webview2. **Fallo posterior** HTTP 404 no such element #prompt. El run 49220115061 tuvo el mismo fallo DOM y una descarga GGUF truncada por timeout, no un fallo de inferencia. No atribuir la causa a elevación/modo navegador sin evidencia.
 Revisión `05119f301abd3233b8366dced042b39e9b13bc78e9fcecead86a508a582c9005`: custom-protocol de producción explícito, opciones nativas, selección estricta del documento local, diagnóstico de readiness y descarga con presupuesto acotado ampliado; smoke precedente a contrato CPU. CI 49223530520 y audit 49223530452 en curso al corte.
 El incremento posterior extiende la misma suite con backup SQLite y restauración como copias, 2 turnos reales, recarga de modelo y rechazo excedente, métricas de UI, observaciones de RAM/VRAM y selección opt-in F16/Q8_0 GPU, evidencia JSON exclusiva. Las pruebas de control de harness son locales, **no sustituye** E2E ni prueba GPU. 73 Python locales (72 PASS, 1 SKIP instalación Windows) y 22 Node PASS; Cargo.lock intacto. Madurez conservadora **68.55%**, no se incrementa R10 hasta resultado real del documento y controles. Gates aceptados 0/8, NO-GO.
+
+### Refinamiento de inferencia y Pascal (pendiente CI exacto)
+Contratos del runtime de producción: comprobación de usage contra tokenización real y presupuesto, rechazo de finalización duplicada y de respuesta sin usage; telemetría de decodificación opcional validada contra tiempos y conteo del motor, separada de la tasa extremo a extremo. Probe local añade repetición explícita con mediana sin caché del prompt (máximo cinco muestras), sin descargar ni lanzar procesos adicionales. CMake GPU usa compilador CUDA12 comprobado, tests/ejemplos desactivados, verifica cache 61-real; cuobjdump se restringe al backend GGML CUDA exacto y no certifica ejecución. Perfil GPU exige capas positivas. 75 tests Python locales (74 PASS, 1 SKIP Windows), 22 Node PASS; tres regresiones Rust nuevas pendientes CI. Sin cambio de grado hasta evidencia real.
+
+
+### Evidencia real de documento y controles — revisión 05119f301abd3233b8366dced042b39e9b13bc78e9fcecead86a508a582c9005
+Run [49223530520](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49223530520), job 151430447787: 73 Python +22 JS +54 Rust +1 CTest = **150 PASS**, 1 Rust ignored; build Windows, CLI, empaquetado, instalación y CPU_LAB_PASS. Quality 49223530452 SUCCESS. CPU 8192/1 slot, entrada 8144/salida 3, TTFT corto 0.156 s y al límite 40.000 s, carga 0.594 s. W3C y readiness local reales PASS. 15 checks aprobados: prompt/controles, contexto, tema, nueva conversación, backup UI, IPC e importación/exportación real JSON Unicode/copia independiente/rechazo. E2E FAIL posterior al clic de conversación (HTTP 400 element not interactable). Corrección de la hipótesis de nav colapsado: el sidebar permite scroll, historial tiene altura mínima y el test verifica geometría antes de clic nativo. No reemplazar por click JS. R10 pasa 50→75 por evidencia focal nativa (peso 2, +50 ponderados), **2175/3100 = 70.16%**. El gate G4 y los demás siguen abiertos; 0/8 aceptados.
+El siguiente incremento añade también prueba real de cancelación tras presupuesto in-budget, rechazo sin guardar respuesta parcial y cierre del motor. No declarar resultado hasta CI.

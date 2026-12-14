@@ -1,6 +1,6 @@
 """Localhost-only contracts for a trusted server or an explicit Windows CPU LAB.
 No downloads, private conversations, or physical hardware claims."""
-import argparse,getpass,hashlib,json,os,pathlib,secrets,socket,subprocess,time,urllib.request,urllib.error
+import argparse,getpass,hashlib,json,math,os,pathlib,secrets,socket,statistics,subprocess,time,urllib.request,urllib.error
 from check_model import inspect_layout
 from stage_runtime import load_reference
 from verify_runtime import verify
@@ -11,9 +11,23 @@ MAX_LINE=256*1024
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 
-def stream_evidence(stream,started=None):
+def server_decode_rate(event, maximum):
+    """Optional final llama.cpp stats; do not estimate decode speed from chunks."""
+    stats=event.get("timings")
+    if not isinstance(stats,dict):return None
+    n,ms,rate=(stats.get(k) for k in ("predicted_n","predicted_ms","predicted_per_second"))
+    if type(n) is not int or not 1<=n<=maximum+1:return None
+    try:
+        if any(type(x) not in (int,float) or not math.isfinite(x) or x<=0 for x in (ms,rate)):return None
+        expected=n*1000/ms
+    except (OverflowError,ZeroDivisionError):
+        return None
+    return rate if abs(rate-expected)<=expected*.05+.01 else None
+
+
+def stream_evidence(stream,started=None,maximum=4096):
     """Require a complete bounded SSE response containing visible model text."""
-    size=0;pending=[];finish=None;content=False;usage=None;started=time.monotonic() if started is None else started;first=None
+    size=0;pending=[];finish=None;content=False;usage=None;started=time.monotonic() if started is None else started;first=None;decode=None
     while True:
         if time.monotonic()-started>180:raise TimeoutError("SSE contract deadline exceeded")
         line=stream.readline(MAX_LINE+1)
@@ -25,10 +39,15 @@ def stream_evidence(stream,started=None):
             raw=b"\n".join(pending);pending=[]
             if raw==b"[DONE]":
                 if not finish or not content:raise ValueError("incomplete stream")
+                elapsed=time.monotonic()-started
                 return {"finish_reason":finish,"usage":usage,"ttft_seconds":first-started,
-                        "elapsed_seconds":time.monotonic()-started}
+                        "elapsed_seconds":elapsed,
+                        "end_to_end_tokens_per_second":usage["completion_tokens"]/elapsed if usage and elapsed>0 else None,
+                        "server_decode_tokens_per_second":decode}
             event=json.loads(raw)
             if not isinstance(event,dict) or "error" in event:raise ValueError("inference error")
+            rate=server_decode_rate(event,maximum)
+            if rate is not None:decode=rate
             reported=event.get("usage")
             if reported is not None:
                 if not isinstance(reported,dict):raise ValueError("invalid usage")
@@ -79,7 +98,7 @@ def near_limit_messages(count_tokens, ctx, maximum=16):
     return best
 
 
-def probe(port,key,ctx,near_limit=False):
+def probe(port,key,ctx,near_limit=False,uncached=False):
     if type(port) is not int or not 1<=port<=65535 or ctx not in (8192,16384,32768): raise ValueError("invalid port/context")
     if not isinstance(key,str) or not key or "\r" in key or "\n" in key:raise ValueError("invalid key")
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
@@ -114,13 +133,31 @@ def probe(port,key,ctx,near_limit=False):
     else:n=count(messages)
     if n+32+maximum>ctx:raise ValueError("invalid token budget")
     started=time.monotonic()
-    with call("/v1/chat/completions",{"messages":messages,"stream":True,"max_tokens":maximum,"temperature":0,"stream_options":{"include_usage":True}},timeout=180) as stream:
-        evidence=stream_evidence(stream,started)
+    body={"messages":messages,"stream":True,"max_tokens":maximum,"temperature":0,"stream_options":{"include_usage":True}}
+    if uncached:body["cache_prompt"]=False
+    with call("/v1/chat/completions",body,timeout=180) as stream:
+        evidence=stream_evidence(stream,started,maximum)
     usage=evidence["usage"]
-    if near_limit and (usage is None or usage["prompt_tokens"]!=n or not 0<usage["completion_tokens"]<=maximum):
+    if usage is None or usage["prompt_tokens"]!=n or not 0<usage["completion_tokens"]<=maximum:
         raise ValueError("real prompt/usage mismatch or missing usage")
     return {"context":ctx,"slots":1,"prompt_tokens":n,"output_limit":maximum,"contract":"PASS",**evidence,
             "scope":"near-limit synthetic real inference; no physical GPU certification" if near_limit else "short synthetic prompt only; no capacity or GPU certification"}
+
+
+def repeat_probe(port,key,ctx,near_limit=False,samples=3,warmup=False,probe_fn=probe):
+    """Explicit sequential calibration of an already running trusted server."""
+    if type(samples) is not int or not 1<=samples<=5 or type(warmup) is not bool:
+        raise ValueError("samples must be 1..5; warmup is optional")
+    if warmup:probe_fn(port,key,ctx,near_limit,uncached=True)
+    rows=[probe_fn(port,key,ctx,near_limit,uncached=True) for _ in range(samples)]
+    fields=("ttft_seconds","elapsed_seconds","end_to_end_tokens_per_second","server_decode_tokens_per_second")
+    medians={}
+    for field in fields:
+        values=[row.get(field) for row in rows]
+        medians[field]=statistics.median(values) if all(type(v) in (int,float) and math.isfinite(v) and v>=0 for v in values) else None
+    return {"status":"REPEATED_CONTRACT_PASS","samples":samples,"warmup":warmup,"cache_prompt":False,
+            "context":ctx,"records":rows,"medians":medians,
+            "scope":"trusted localhost server; no GPU, hardware memory or power certification"}
 
 
 def run_cpu_lab(directory, model):
@@ -170,11 +207,13 @@ def run_cpu_lab(directory, model):
                 except subprocess.TimeoutExpired:child.kill();child.wait(timeout=10)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--port",type=int);p.add_argument("--context",type=int,default=8192)
-    p.add_argument("--near-limit",action="store_true");p.add_argument("--runtime-dir");p.add_argument("--model");p.add_argument("--isolated-lab",action="store_true");a=p.parse_args()
+    p.add_argument("--near-limit",action="store_true");p.add_argument("--samples",type=int,default=1);p.add_argument("--warmup",action="store_true");p.add_argument("--runtime-dir");p.add_argument("--model");p.add_argument("--isolated-lab",action="store_true");a=p.parse_args()
     if a.runtime_dir or a.model:
-        if not (a.runtime_dir and a.model and a.isolated_lab) or a.port is not None or a.context!=8192:p.error("require explicit runtime, reviewed model and disposable 8192 LAB")
+        if not (a.runtime_dir and a.model and a.isolated_lab) or a.port is not None or a.context!=8192 or a.samples!=1 or a.warmup:p.error("require explicit runtime, reviewed model and disposable 8192 LAB")
         result=run_cpu_lab(a.runtime_dir,a.model)
     else:
         if a.port is None:p.error("require --port for an existing verified local server")
-        result=probe(a.port,getpass.getpass("Local server key: "),a.context,a.near_limit)
+        key=getpass.getpass("Local server key: ")
+        result=(repeat_probe(a.port,key,a.context,a.near_limit,a.samples,a.warmup)
+                if a.samples!=1 or a.warmup else probe(a.port,key,a.context,a.near_limit))
     print(json.dumps(result,indent=2))

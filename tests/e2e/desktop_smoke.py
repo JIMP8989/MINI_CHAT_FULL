@@ -232,7 +232,16 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False):
         check("json_invalid_rejected",portable["rejected"] is True)
         fill("#historySearch",fixture["title"])
         wait_for(lambda:call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#history button')).filter(b=>b.textContent===arguments[0]).length === 2;","args":[fixture["title"]]}),"two independent history copies",30)
-        click("#history > div > button:first-child")
+        history_selector="#history > div > button:first-child"
+        # Native scrolling/click must remain possible at the app's real viewport.
+        geometry=call("POST","/execute/sync",{"script":
+            "const n=document.querySelector('#history'), b=n?.querySelector('button');"
+            "return {history_height:n?.clientHeight||0, button_height:b?.getBoundingClientRect().height||0, viewport_height:window.innerHeight};",
+            "args":[]})
+        measurements.append({"stage":"history_layout","layout":geometry})
+        check("history_viewport_nonzero",isinstance(geometry,dict) and geometry.get("history_height",0)>=100 and geometry.get("button_height",0)>0)
+        wait_for(lambda:visible(history_selector) and enabled(history_selector),"native history button visible and enabled",15)
+        click(history_selector)
         wait_for(lambda:call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw===arguments[0];","args":[fixture["messages"][1]["content"]]}),"rendered SQLite conversation",30)
         check("imported_content_inert",call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant b')===null;","args":[]}) is True)
         check("both_history_copies_visible",True)
@@ -331,6 +340,26 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False):
                 "script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==0)
             check("over_budget_model_unloaded",not enabled("#send"))
             snapshot("after_context_rejection")
+            # Cancel during a real in-budget generation. Wait for fresh budget
+            # evidence rather than assuming the backend operation already exists.
+            stage="native desktop cancellation"
+            click("#toggle");click("#new");fill("#max","64");click("#load")
+            wait_for(lambda:enabled("#send"),"reload before cancellation",200)
+            call("POST","/execute/sync",{"script":
+                "const p=document.querySelector('#prompt');p.value=arguments[0];p.dispatchEvent(new Event('input',{bubbles:true}));",
+                "args":["Dato:"+" dato"*2000+". Responde brevemente."]})
+            click("#send")
+            def budget_ready_for_cancel():
+                match=re.match(r"(\d+) entrada / 8192",text("#budget"))
+                return match is not None and 1000<=int(match.group(1))<8192-96 and enabled("#stop")
+            wait_for(budget_ready_for_cancel,"live in-budget operation before cancellation",60)
+            click("#stop")
+            wait_for(lambda:"Turno incompleto:" in text("#status") and "cancel" in text("#status").lower()
+                     and "Sin modelo" in text("#active"),"real cancelled generation",45)
+            check("cancel_discards_partial_assistant",call("POST","/execute/sync",{
+                "script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==0)
+            check("cancel_disables_send_and_stop",not enabled("#send") and not enabled("#stop"))
+            snapshot("after_cancellation")
         return {"status":"PASS","checks":checks,"model_sha256":model_sha,
                 "requested_profile":profile,"requested_gpu_layers":layers,"requested_kv":"q8_0" if quant_kv else "f16",
                 "measurements":measurements,

@@ -9,3 +9,9 @@
 .msg table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:.65rem 0;font-size:.95em}
 .msg th,.msg td{padding:.45rem .65rem;border:1px solid currentColor;text-align:left;vertical-align:top;overflow-wrap:anywhere}
 .msg th{font-weight:650}
+
+/* Keep conversation controls reachable at the minimum native window height.
+   The sidebar scrolls as a whole; the history viewport must never flex to zero. */
+aside{overflow-y:auto;overscroll-behavior:contain;gap:10px}
+aside > :not(nav){flex-shrink:0}
+#history{flex:1 0 128px;min-height:128px;min-width:0;overflow:auto}

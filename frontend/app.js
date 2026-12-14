@@ -112,7 +112,8 @@ async function generateTurn(){
     const first=d.ttft_ms==null?"TTFT desconocido":"TTFT "+d.ttft_ms+" ms";
     const count=d.completion_tokens==null?"tokens desconocidos":d.completion_tokens+" tokens";
     const rate=d.tokens_per_second==null?"tasa desconocida":d.tokens_per_second.toFixed(2)+" tok/s extremo a extremo";
-    $("metrics").textContent=first+" · "+count+" · "+rate+" · "+(d.elapsed_ms/1000).toFixed(2)+" s";
+    const decode=Number.isFinite(d.decode_tokens_per_second)?" · "+d.decode_tokens_per_second.toFixed(2)+" tok/s decodificación (motor)":"";
+    $("metrics").textContent=first+" · "+count+" · "+rate+decode+" · "+(d.elapsed_ms/1000).toFixed(2)+" s";
    }
    $("timeline").scrollTop=$("timeline").scrollHeight;
   });
