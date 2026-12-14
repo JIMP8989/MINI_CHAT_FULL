@@ -280,14 +280,20 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
               const original=await invoke('get_chat',{id:originalId});
               const copies=(await invoke('search_chats',{query:fixture.title,offset:0}))
                 .filter(row=>row.title===fixture.title);
+              const restored=[];
+              for(const row of copies)restored.push(await invoke('get_chat',{id:row.id}));
               done({listed,count,fixtureCopies:copies.length,
-                    independentIds:new Set(copies.map(row=>row.id)).size,
-                    preserved:JSON.stringify(original.messages)===JSON.stringify(fixture.messages)});
+                    independentIds:new Set(copies.map(row=>row.id)).size,original,restored});
             })().catch(error=>done({error:String(error)}));
         ""","args":[fixture,portable["one"]["id"]]})
         check("native_backup_listed",isinstance(backup,dict) and backup.get("listed") is True)
         check("native_backup_imported",type(backup.get("count")) is int and backup["count"]>=2)
-        check("native_backup_original_preserved",backup.get("preserved") is True)
+        # Compare parsed JSON objects; serialization key order is not part of the
+        # conversation contract. Assert ID, title, sequence, roles and content.
+        check("native_backup_original_preserved",backup.get("original")==portable["original"])
+        restored=backup.get("restored")
+        check("native_backup_copy_contents_preserved",isinstance(restored,list) and len(restored)==4 and
+              all(row["title"]==fixture["title"] and row["messages"]==fixture["messages"] for row in restored))
         check("native_backup_independent_copies",backup.get("fixtureCopies")==4 and backup.get("independentIds")==4)
         call("POST",element("#historySearch")+"/clear",{})
         wait_for(lambda:enabled("#new"),"history loaded",30);click("#new")
@@ -322,7 +328,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             options=call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).map(o=>({value:o.value,disabled:o.disabled}));","args":[]})
             matches=[o["value"] for o in options if not o["disabled"] and pathlib.Path(o["value"]).name==model.name]
             check("model_admitted",len(matches)==1)
-            call("POST","/execute/sync",{"script":"document.querySelector('#models').value=arguments[0];document.querySelector('#context').value='8192';document.querySelector('#gpu').value=arguments[1];document.querySelector('#kv').value=arguments[2];","args":[matches[0],profile,"yes" if quant_kv else "no"]})
+            call("POST","/execute/sync",{"script":"const selected=document.querySelector('#models');selected.value=arguments[0];selected.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#context').value='8192';document.querySelector('#gpu').value=arguments[1];document.querySelector('#kv').value=arguments[2];","args":[matches[0],profile,"yes" if quant_kv else "no"]})
             click("#advancedSettings > summary")
             check("advanced_controls_disclosed",visible("#layers") and visible("#max"))
             fill("#layers",layers);fill("#max","64");fill("#temp","0")
