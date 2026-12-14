@@ -1,5 +1,5 @@
-# Trazabilidad RC04
-19 requisitos, 22 historias, 22 casos QA, 8 gates. SOURCE = código incorporado; PARTIAL = incompleto; PLANNED = diseño. Evidencia por revisión en 12_QA.md; NOT_RUN del registro no afirma que ningún test de código haya corrido. Checker estructural no valida física.
+# Trazabilidad RC05
+19 requisitos; 22 historias; 22 casos QA; 8 gates. Fuente != validación. Evidencia por commit en QA.
 
 | Requisito | Historia | Caso | Gate | Fuente | Estado |
 |---|---|---|---|---|---|
@@ -17,8 +17,8 @@
 | R12 | US12 | T12 | G6 | tools/verify_runtime.py | SOURCE |
 | R13 | US13 | T13 | G4 | frontend/app.js | SOURCE |
 | R14 | US14 | T14 | G3 | src-tauri/src/engine.rs | PARTIAL |
-| R15 | US15 | T15 | G6 | scripts/build_windows.ps1 | PARTIAL |
-| R16 | US16 | T16 | G4 | frontend/app.js | PLANNED |
+| R15 | US15 | T15 | G6 | tools/package_release.py | PARTIAL |
+| R16 | US16 | T16 | G4 | frontend/renderer.js | PARTIAL |
 | R17 | US17 | T17 | G5 | src-tauri/src/process.rs | PARTIAL |
 | R18 | US18 | T18 | G6 | src-tauri/src/runtime_integrity.rs | PARTIAL |
-| R19 | US19 | T19 | G3 | tools/capacity.py | SOURCE |
+| R19 | US19 | T19 | G3 | src-tauri/src/memory_planner.rs | PARTIAL |

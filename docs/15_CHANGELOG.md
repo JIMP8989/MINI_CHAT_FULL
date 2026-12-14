@@ -12,3 +12,6 @@ Evidencia RC03: cinco pruebas Node del módulo stream.js PASS en Linux aislado c
 
 ## RC04 — native ownership / data integrity / runtime admission
 CI YAML reconstruido y checkout exacto SHA-256 validado en commits intermedios. SQLite WAL FULL, esquema v1 conservado, transacciones idempotentes y rechazo de snapshots divergentes. Job Object asociado al crear llama-server, cierre de árbol, lock de instancia, integridad runtime obligatoria con staging no destructivo, límites HTTP/SSE, métricas usage/TTFT, recuperación de guardado, geometría GGUF, inspección estática Pascal. Sin descargas ni binarios. Nuevas referencias y alcance en RC04_ENGINEERING.md. Candidato, no release. Estado de ejecución consultable por commit.
+
+## RC05
+Cancelación por UUID, historial paginado/búsqueda, backup online y duplicación/copia Markdown; renderer inerte; control de stream endurecido; CPU/F16 planner; benchmark real usage; empaquetado candidato reproducible a partir de inputs explícitos; Rust fijado y evidencia CI. RC04 CI integral aprobado. No se añaden binarios ni modelos.

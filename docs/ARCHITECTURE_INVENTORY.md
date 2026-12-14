@@ -1,4 +1,4 @@
-# Inventario de arquitectura RC04
+# Inventario de arquitectura RC05
 Árbol real observado + este documento. No incluye binarios ni modelos. Cada ruta corresponde a fuente versionada; no implica compilación.
 
 | Ruta | Lenguaje/formato | Responsabilidad |
@@ -73,6 +73,16 @@
 | `scripts/inspect_pascal.ps1` | PowerShell | Comprobar objetos CUDA sm_61 estáticos |
 | `tools/stage_runtime.py` | Python | Staging nuevo desde referencia revisada |
 | `tests/test_stage_runtime.py` | Python | Pruebas de staging e integridad |
+
+| `src-tauri/src/operations.rs` | Rust | Cancelación con identidad por operación y RAII |
+| `src-tauri/src/memory_planner.rs` | Rust | Estimación informativa CPU F16 |
+| `frontend/renderer.js` | JS | Markdown inerte y exportación textual |
+| `tests/test_renderer.cjs` | JS | Pruebas renderer |
+| `tools/package_release.py` | Python | ZIP candidato de inputs revisados |
+| `tests/test_package_release.py` | Python | Pruebas de paquete |
+| `tests/test_benchmark_metrics.py` | Python | Pruebas de métricas y terminal |
+| `rust-toolchain.toml` | TOML | Rust fijado según runner RC04 |
+| `docs/RC05_ENGINEERING.md` | Markdown | Evidencia y backlog restante |
 
 ## Layout operativo objetivo
 ```text

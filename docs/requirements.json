@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "RC04",
+  "revision": "RC05",
   "requirements": [
     {
       "id": "R01",
@@ -229,7 +229,7 @@
         "T15"
       ],
       "gate": "G6",
-      "source": "scripts/build_windows.ps1",
+      "source": "tools/package_release.py",
       "status": "PARTIAL",
       "evidence": "NOT_RUN"
     },
@@ -244,8 +244,8 @@
         "T16"
       ],
       "gate": "G4",
-      "source": "frontend/app.js",
-      "status": "PLANNED",
+      "source": "frontend/renderer.js",
+      "status": "PARTIAL",
       "evidence": "NOT_RUN"
     },
     {
@@ -289,8 +289,8 @@
         "T19"
       ],
       "gate": "G3",
-      "source": "tools/capacity.py",
-      "status": "SOURCE",
+      "source": "src-tauri/src/memory_planner.rs",
+      "status": "PARTIAL",
       "evidence": "NOT_RUN"
     }
   ]

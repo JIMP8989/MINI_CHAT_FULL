@@ -26,3 +26,6 @@ Evidencia RC03: cinco pruebas Node del módulo stream.js PASS en Linux aislado c
 
 ## RC04 — requisitos de arranque actualizados
 **No ejecutar runtime sin referencia aprobada.** Rust ≥1.89, runtime x64 y manifiesto exacto. Preparar carpeta nueva con `python tools/stage_runtime.py CARPETA_EXTRAIDA REFERENCIA_REVISADA.json runtime/cpu` (o `runtime/gpu`). El manifiesto no autentica al proveedor; verificar procedencia y licencias por separado. La aplicación rechaza paquetes sin referencia o modificados. `scripts/inspect_pascal.ps1 -Directory runtime/gpu` inspecciona objetos sm_61 sin cargar GGUF. Historial schema v1 conservado, WAL FULL; reintentar guardado si fallo. Consultar docs/RC04_ENGINEERING.md y QA. Un único proceso de app por carpeta de datos. No distribuir como release aceptada hasta gates.
+
+## RC05
+Historial paginado, búsqueda local, backup SQLite, duplicar conversación, copiar Markdown, renderer inerte, cancelación por operación y estimación CPU/F16. `scripts/build_windows.ps1 -OutputZip RUTA_NUEVA.zip` exige Cargo.lock y runtime/cpu revisado; `-IncludeGpu` opcional. `-AllowUnpinnedCandidate` solo laboratorio. Se fija Rust 1.100.1 observado en RC04; no se afirma lock versionado ni paquete funcional sin motor real. Véase docs/RC05_ENGINEERING.md.
