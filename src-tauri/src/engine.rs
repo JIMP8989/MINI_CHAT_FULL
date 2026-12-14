@@ -118,7 +118,7 @@ impl Engine{
     async fn post(&self,path:&str,body:Value)->R<Value>{
         bounded_json(self.http.post(format!("{}{}",self.base,path)).bearer_auth(&self.key).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(err)?.error_for_status().map_err(err)?).await
     }
-    pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,cancel:&AtomicBool,ch:Channel<ChatEvent>)->R<()>{
+    pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,cancel:&AtomicBool,ch:Channel<ChatEvent>)->R<()>{
         validate_messages(&m)?;
         if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err("Parámetros inválidos".into())}
         let template=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/apply-template",json!({"messages":m}))=>r?};
@@ -127,12 +127,14 @@ impl Engine{
         let tokens=tokenized["tokens"].as_array().ok_or("Tokenización no disponible")?;
         if tokens.is_empty() || tokens.iter().any(|v|v.as_u64().is_none_or(|id|id>i32::MAX as u64)){return Err("Respuesta de tokenización inválida".into())}
         let n=tokens.len();
-        if n+max as usize+32>self.ready.context as usize{return Err(format!("Contexto insuficiente: {n} entrada + {max} salida + 32 margen. Abre un chat nuevo o reduce entrada/salida."))}
+        crate::context::budget(n,max,self.ready.context)?;
         ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max}).map_err(err)?;
         let started=Instant::now();
         let mut first_text:Option<u64>=None;
         let mut completion_tokens:Option<u64>=None;
-        let request=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true,"stream_options":{"include_usage":true}}));
+        let mut body=json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true,"stream_options":{"include_usage":true}});
+        sampling.merge(&mut body)?;
+        let request=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&body);
         let wait_cancel=async{while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}};
         let response=tokio::select!{_ = wait_cancel=>return Err("Cancelado; recarga el modelo".into()), r=request.send()=>r.map_err(err)?.error_for_status().map_err(err)?};
         let mut received=0usize;

@@ -8,6 +8,8 @@ mod runtime_integrity;
 mod instance;
 mod operations;
 mod memory_planner;
+mod context;
+mod sampling;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
 use std::{path::PathBuf, sync::atomic::Ordering};
 use tauri::{Manager, State, ipc::Channel};
@@ -39,11 +41,11 @@ async fn unload(state: State<'_, App>) -> Result<(),String> {
 #[tauri::command]
 fn cancel(state: State<'_, App>,operation_id:String)->Result<bool,String>{state.operations.cancel(&operation_id)}
 #[tauri::command]
-async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, temperature: f32, on_event: Channel<ChatEvent>,operation_id:String) -> Result<(),String> {
+async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, temperature: f32, on_event: Channel<ChatEvent>,operation_id:String,sampling:Option<sampling::Sampling>) -> Result<(),String> {
     let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
     let engine = guard.as_mut().ok_or("Carga primero un modelo")?;
     let operation=state.operations.begin(&operation_id)?;
-    let result = engine.generate(messages, max_tokens, temperature, &operation.flag, on_event).await;
+    let result = engine.generate(messages, max_tokens, temperature, sampling.unwrap_or_default(), &operation.flag, on_event).await;
     if operation.flag.load(Ordering::SeqCst) || result.is_err() {
         if let Some(mut failed) = guard.take() { failed.stop().await?; }
     }
