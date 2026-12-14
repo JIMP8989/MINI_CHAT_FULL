@@ -18,7 +18,7 @@ def request(p,method,path,body=None,timeout=15):
         value=json.loads(raw).get("value")
         if isinstance(value,dict) and value.get("error"):raise RuntimeError(value["error"])
         return value
-def run(exe,driver,native):
+def run(exe,driver,native,model=None):
     exe,driver,native=map(lambda p:pathlib.Path(p).resolve(strict=True),(exe,driver,native))
     if exe.name.lower()!="mini-chat-full.exe" or driver.name.lower()!="tauri-driver.exe" or native.name.lower()!="msedgedriver.exe":raise ValueError("unexpected executable name")
     p,q=port(),port()
@@ -58,7 +58,39 @@ def run(exe,driver,native):
         click("#new");check("new_chat",visible("#welcome"))
         check("backup_controls",visible("#backup") and visible("#restoreHistory"))
         check("native_ipc",call("POST","/execute/sync",{"script":"return typeof window.__TAURI__?.core?.invoke === 'function';","args":[]}) is True)
-        return {"status":"PASS","checks":checks,"scope":"native desktop smoke without model or data mutation"}
+        if model is not None:
+            model=pathlib.Path(model).resolve(strict=True)
+            if not model.is_file() or model.suffix.lower()!=".gguf":raise ValueError("explicit GGUF required")
+            def fill(selector,value):
+                path=element(selector);call("POST",path+"/clear",{});call("POST",path+"/value",{"text":str(value)})
+            def wait_for(predicate,label,timeout=180):
+                until=time.monotonic()+timeout
+                while time.monotonic()<until:
+                    if predicate():return
+                    time.sleep(.25)
+                raise AssertionError(label+": "+text("#status"))
+            fill("#folder",model.parent);click("#scan")
+            wait_for(lambda:enabled("#scan"),"scan completed",30)
+            options=call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).map(o=>({value:o.value,disabled:o.disabled}));","args":[]})
+            matches=[o["value"] for o in options if not o["disabled"] and pathlib.Path(o["value"]).name==model.name]
+            check("model_admitted",len(matches)==1)
+            call("POST","/execute/sync",{"script":"document.querySelector('#models').value=arguments[0];document.querySelector('#context').value='8192';document.querySelector('#gpu').value='cpu';","args":matches})
+            fill("#max","64");fill("#temp","0")
+            click("#load")
+            wait_for(lambda:enabled("#send"),"CPU load confirmed",200)
+            check("effective_8192","8192 tokens" in text("#active"))
+            fill("#prompt","Responde brevemente: ¿cuánto es 2 + 2?");click("#send")
+            wait_for(lambda:text("#status").startswith("Finalizado:"),"first turn completed",180)
+            reply=call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw || '';","args":[]})
+            check("nonempty_final_response",bool(reply.strip()))
+            check("real_token_budget","entrada / 8192" in text("#budget"))
+            fill("#prompt","Explica tu respuesta en una frase.");click("#send")
+            wait_for(lambda:text("#status").startswith("Finalizado:"),"second turn completed",180)
+            check("two_assistant_turns",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==2)
+            click("#toggle");click("#unload")
+            wait_for(lambda:"Sin modelo" in text("#active"),"unload completed",30)
+            check("send_disabled_after_unload",not enabled("#send"))
+        return {"status":"PASS","checks":checks,"scope":"desktop CPU inference with explicitly supplied GGUF" if model is not None else "native desktop smoke without model or data mutation"}
     finally:
         try:
             if sid:request(p,"DELETE","/session/"+sid,timeout=10)
@@ -68,4 +100,4 @@ def run(exe,driver,native):
             except subprocess.TimeoutExpired:child.kill();child.wait()
 if __name__=="__main__":
     ap=argparse.ArgumentParser();ap.add_argument("--exe",required=True);ap.add_argument("--driver",required=True);ap.add_argument("--native-driver",required=True);ap.add_argument("--isolated-lab",action="store_true",required=True)
-    a=ap.parse_args();print(json.dumps(run(a.exe,a.driver,a.native_driver),ensure_ascii=False,indent=2))
+    ap.add_argument("--model",help="Explicit local GGUF for CPU inference, only in disposable LAB");a=ap.parse_args();print(json.dumps(run(a.exe,a.driver,a.native_driver,a.model),ensure_ascii=False,indent=2))
