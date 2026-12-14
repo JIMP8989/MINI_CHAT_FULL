@@ -30,3 +30,6 @@ https://www.w3.org/TR/WCAG22/
 https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
 https://docs.nvidia.com/cuda/archive/12.9.0/cuda-toolkit-release-notes/
 https://rustsec.org/advisories/RUSTSEC-2026-0459
+
+## Consolidación definitiva — rama única
+PR #2 fusionado preservando sus 10 commits y 20 rutas cambiadas; merge fff0a866a02e8fe3081c54b91e6498590545a61388ebd00831d7b4951ab2ed36. Se integran también avances posteriores hasta 5fbf1b7b6ded797fe5832e5118bedfb731c879c5fcdc6919427afa84e1b0b869. El manifiesto fija rusqlite 0.41.0 y lock revisado; quedan por verificar resultados de CI, auditoría, E2E y gates del nuevo HEAD. Se ordena sólo main. Limpieza puntual limitada a las referencias ya integradas, con comprobación de ancestros y protección contra actualizaciones concurrentes; eliminación pendiente de confirmación remota. Workflow histórico de reparación conservado como texto no ejecutable.

@@ -38,3 +38,6 @@ Cargo.lock auténtico versionado y obligatorio. RC06 91 pruebas activas PASS y a
 
 ## Línea canónica de desarrollo: main
 RC07 consolidado por orden del propietario. **NO-GO comercial**: consulte [Handoff](docs/HANDOFF_MAIN.md), [dirección del proyecto](docs/DIRECTOR_MASTER_PROMPT.md) y [reglas de ingeniería](AGENTS.md). Último RC07 previo a consolidación: 98 tests activos PASS; paquete CPU auténtico PASS; WebDriver FAIL y auditoría dependencias FAIL. No usar datos reales hasta resolver el advisory SQLite y verificar revisión corregida.
+
+## Política definitiva del propietario: sólo main
+PR #2 y avances posteriores integrados en main. No crear ramas adicionales. Commits pequeños, no forzados, CI y preservación de historial. Los gates y NO-GO comercial siguen vigentes. Ver HANDOFF_MAIN.md.

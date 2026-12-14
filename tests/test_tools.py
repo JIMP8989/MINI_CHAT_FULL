@@ -1,6 +1,6 @@
 import unittest,tempfile,pathlib,struct,sys
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"tools"))
-from check_model import inspect
+from check_model import inspect,inspect_layout
 class TestHeader(unittest.TestCase):
     def test_valid(self):
         with tempfile.TemporaryDirectory() as d:
@@ -10,4 +10,34 @@ class TestHeader(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/"test.gguf";p.write_bytes(b"GGUF")
             with self.assertRaises(ValueError):inspect(p)
+
+class TestTensorLayout(unittest.TestCase):
+    def fixture(self,rows,payload=128):
+        def string(s):
+            b=s.encode();return struct.pack("<Q",len(b))+b
+        data=b"GGUF"+struct.pack("<IQQ",3,len(rows),1)
+        data+=string("general.alignment")+struct.pack("<II",4,32)
+        for name,dim,kind,offset in rows:
+            data+=string(name)+struct.pack("<IQIQ",1,dim,kind,offset)
+        return data+b"\0"*((-len(data))%32)+b"\0"*payload
+    def audit(self,b):
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d)/"model.gguf";p.write_bytes(b)
+            return inspect_layout(p)
+    def test_valid_layout(self):
+        self.assertEqual(self.audit(self.fixture([("a",8,0,0),("b",16,1,32)]))["status"],"SUPPORTED_TENSOR_LAYOUT_PASS")
+    def test_overlap(self):
+        with self.assertRaisesRegex(ValueError,"overlapping"):self.audit(self.fixture([("a",16,0,0),("b",8,1,32)]))
+    def test_duplicate(self):
+        with self.assertRaisesRegex(ValueError,"name"):self.audit(self.fixture([("a",8,0,0),("a",8,0,32)]))
+    def test_truncated_tensor(self):
+        with self.assertRaises(ValueError):self.audit(self.fixture([("a",64,0,0)],16))
+    def test_misaligned(self):
+        with self.assertRaisesRegex(ValueError,"alignment"):self.audit(self.fixture([("a",8,0,1)]))
+    def test_quant_block(self):
+        with self.assertRaisesRegex(ValueError,"block"):self.audit(self.fixture([("a",255,12,0)],512))
+    def test_unsupported_quant(self):
+        with self.assertRaisesRegex(ValueError,"unsupported tensor type"):self.audit(self.fixture([("a",32,999,0)]))
+
 if __name__=="__main__":unittest.main()
+

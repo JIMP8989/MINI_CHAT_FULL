@@ -9,3 +9,6 @@ Lee docs/DIRECTOR_MASTER_PROMPT.md, docs/HANDOFF_MAIN.md, docs/requirements.json
 - PowerShell: revisar parámetros, códigos de salida y PSScriptAnalyzer; usar LAB desechable.
 ## Bloqueadores
 Resolver primero advisory SQLite y licencias, luego sesión E2E, inferencia auténtica CPU 8192 y Pascal. No usar los candidatos con datos reales hasta cierre. No relajar deny.toml ni regenerar lock silenciosamente. Cambiar SHA de lock junto con lock revisado y pruebas. No ejecutar scripts de terceros sin verificar. No introducir servicios de automatización en el release.
+
+## Política de rama única (orden expresa del propietario)
+Usar únicamente main. No crear ramas temporales, de trabajo, release ni backup. Trabajar con commits pequeños, verificación de HEAD, actualizaciones no forzadas y CI en main. Conservar historial. No confundir integración de código con aceptación comercial. Si aparece otra rama, comprobar integración íntegra antes de eliminar su referencia; nunca borrar avances no integrados.

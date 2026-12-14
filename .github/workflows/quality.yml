@@ -2,8 +2,6 @@ name: Dependency and license audit
 on:
   workflow_dispatch:
   push:
-    branches: [main, implementation/mini-chat-rc01]
-  pull_request:
     branches: [main]
 permissions:
   contents: read
