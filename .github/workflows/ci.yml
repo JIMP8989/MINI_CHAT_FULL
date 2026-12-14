@@ -46,8 +46,10 @@ jobs:
       - name: Rust tests
         working-directory: src-tauri
         run: |
-          cargo generate-lockfile
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path Cargo.lock)) {
+            cargo generate-lockfile
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           cargo test --locked
       - name: Build desktop
         working-directory: src-tauri
