@@ -84,6 +84,7 @@
 | `rust-toolchain.toml` | TOML | Rust fijado según runner RC04 |
 | `docs/RC05_ENGINEERING.md` | Markdown | Evidencia y backlog restante |
 
+| `config/lab_model.lock.json` | JSON | Identidad y licencia de un GGUF oficial para CI LAB, nunca distribuido |
 | `config/runtime.lock.json` | JSON | Asset oficial CPU y atestación fijados |
 | `tools/receive_runtime.py` | Python | Recepción del ZIP CPU fijado |
 | `tests/test_receive_runtime.py` | Python | Pruebas de recepción |
@@ -171,6 +172,7 @@ LICENSE
 README.md
 clients/HardwareDoctor/HardwareDoctor.csproj
 clients/HardwareDoctor/Program.cs
+config/lab_model.lock.json
 config/runtime.lock.json
 core/CMakeLists.txt
 core/README.md
