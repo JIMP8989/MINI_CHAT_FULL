@@ -10,7 +10,7 @@ jobs:
     # Investigate the WebView2 session failure on windows-2025-vs2026 (runner-images#14738).
     # Keep the same real desktop checks on an explicit, supported Windows image.
     runs-on: windows-2022
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Checkout exact public commit
         shell: pwsh
@@ -154,33 +154,6 @@ jobs:
           python tools/install_candidate.py $archive $destination --sha256 $package.sha256 --expect-existing
           if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash -ne $before) { throw 'Non-destructive installation guard failed' }
 
-      - name: Authentic CPU GGUF contract and near-limit 8192
-        id: cpu_contract
-        if: github.ref == 'refs/heads/main' && !cancelled() && steps.cpu_cli.conclusion == 'success'
-        timeout-minutes: 12
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $lock = Get-Content -LiteralPath config/lab_model.lock.json -Raw | ConvertFrom-Json
-          if ($lock.repository -ne 'Qwen/Qwen2.5-0.5B-Instruct-GGUF' -or $lock.revision -notmatch '^[0-9a-f]{40}$' -or $lock.file -notmatch '^[a-z0-9._-]+\.gguf$' -or $lock.sha256 -notmatch '^[0-9a-f]{64}$' -or $lock.license -ne 'Apache-2.0' -or $lock.bytes -le 0 -or $lock.bytes -gt 550000000) { throw 'Invalid reviewed LAB model lock' }
-          $folder = Join-Path $env:RUNNER_TEMP 'mcf-reviewed-lab-model'
-          New-Item -ItemType Directory -Path $folder -ErrorAction Stop | Out-Null
-          $model = Join-Path $folder $lock.file
-          $url = "https://huggingface.co/$($lock.repository)/resolve/$($lock.revision)/$($lock.file)"
-          & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 300 --max-filesize $lock.bytes --output $model $url
-          if ($LASTEXITCODE -ne 0) { throw 'Reviewed LAB model download failed' }
-          if ((Get-Item -LiteralPath $model).Length -ne $lock.bytes -or (Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash.ToLowerInvariant() -ne $lock.sha256) { throw 'LAB model identity mismatch' }
-          python tools/probe_contract.py --runtime-dir runtime-receipt/runtime/cpu --model $model --isolated-lab | Tee-Object -FilePath ci-evidence/cpu-gguf-contract.json
-          if ($LASTEXITCODE -ne 0) { throw 'Authentic CPU contract failed' }
-      - name: Upload CPU model contract evidence
-        if: github.ref == 'refs/heads/main' && steps.cpu_contract.conclusion == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: mini-chat-cpu-gguf-evidence
-          path: ci-evidence/cpu-gguf-contract.json
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Desktop E2E smoke on disposable runner
         id: desktop_smoke
         if: github.ref == 'refs/heads/main' && !cancelled() && steps.desktop_build.conclusion == 'success'
@@ -202,6 +175,33 @@ jobs:
           $exe = 'src-tauri/target/release/mini-chat-full.exe'
           if ('${{ steps.install_candidate.conclusion }}' -eq 'success') { $exe = Join-Path $env:RUNNER_TEMP 'mcf-installed-candidate/mini-chat-full.exe' }
           ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab
+      - name: Authentic CPU GGUF contract and near-limit 8192
+        id: cpu_contract
+        if: github.ref == 'refs/heads/main' && !cancelled() && steps.cpu_cli.conclusion == 'success'
+        timeout-minutes: 16
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $lock = Get-Content -LiteralPath config/lab_model.lock.json -Raw | ConvertFrom-Json
+          if ($lock.repository -ne 'Qwen/Qwen2.5-0.5B-Instruct-GGUF' -or $lock.revision -notmatch '^[0-9a-f]{40}$' -or $lock.file -notmatch '^[a-z0-9._-]+\.gguf$' -or $lock.sha256 -notmatch '^[0-9a-f]{64}$' -or $lock.license -ne 'Apache-2.0' -or $lock.bytes -le 0 -or $lock.bytes -gt 550000000) { throw 'Invalid reviewed LAB model lock' }
+          $folder = Join-Path $env:RUNNER_TEMP 'mcf-reviewed-lab-model'
+          New-Item -ItemType Directory -Path $folder -ErrorAction Stop | Out-Null
+          $model = Join-Path $folder $lock.file
+          $url = "https://huggingface.co/$($lock.repository)/resolve/$($lock.revision)/$($lock.file)"
+          & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 1 --retry-max-time 600 --max-time 600 --max-filesize $lock.bytes --output $model $url
+          if ($LASTEXITCODE -ne 0) { throw 'Reviewed LAB model download failed' }
+          if ((Get-Item -LiteralPath $model).Length -ne $lock.bytes -or (Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash.ToLowerInvariant() -ne $lock.sha256) { throw 'LAB model identity mismatch' }
+          python tools/probe_contract.py --runtime-dir runtime-receipt/runtime/cpu --model $model --isolated-lab | Tee-Object -FilePath ci-evidence/cpu-gguf-contract.json
+          if ($LASTEXITCODE -ne 0) { throw 'Authentic CPU contract failed' }
+      - name: Upload CPU model contract evidence
+        if: github.ref == 'refs/heads/main' && steps.cpu_contract.conclusion == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mini-chat-cpu-gguf-evidence
+          path: ci-evidence/cpu-gguf-contract.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Desktop real GGUF multi-turn smoke
         if: github.ref == 'refs/heads/main' && steps.desktop_smoke.conclusion == 'success' && steps.cpu_contract.conclusion == 'success' && steps.install_candidate.conclusion == 'success'
         timeout-minutes: 12

@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "e2e"))
 from desktop_smoke import (MAX_RESPONSE, decode_response, log_tail, request,
-                           session_payload, validate_profile, validate_session)
+                           session_payload, validate_profile, validate_session,
+                           app_origin, wait_for_app, WebDriverError)
 
 
 class TestWebDriverResponses(unittest.TestCase):
@@ -17,6 +18,67 @@ class TestWebDriverResponses(unittest.TestCase):
         self.assertEqual(caps["firstMatch"], [{}])
         self.assertEqual(caps["alwaysMatch"]["browserName"], "wry")
         self.assertEqual(caps["alwaysMatch"]["tauri:options"]["application"], "mini-chat-full.exe")
+        self.assertEqual(caps["alwaysMatch"]["tauri:options"]["webviewOptions"], {})
+        self.assertEqual(caps["alwaysMatch"]["tauri:options"]["args"], [])
+
+    def test_app_origin_is_exact(self):
+        for url in ("http://tauri.localhost/", "https://tauri.localhost/index.html", "tauri://localhost/"):
+            self.assertIsNotNone(app_origin(url))
+        for url in ("about:blank", "https://example.org", "http://tauri.localhost.evil.test/",
+                    "http://tauri.localhost:8000/", "http://tauri.localhost@evil.test/"):
+            self.assertIsNone(app_origin(url))
+
+    def test_wait_selects_real_app_only(self):
+        seen = []
+        selected = [None]
+        ready = {"document_ready": True, "title_matches": True,
+                 "prompt_present": True, "native_bridge": True}
+        def call(method, path, body=None):
+            seen.append((method, path, selected[0]))
+            if path == "/window/handles":
+                return ["blank", "real"]
+            if path == "/window":
+                selected[0] = body["handle"]
+                return None
+            if path == "/url":
+                return "about:blank" if selected[0] == "blank" else "http://tauri.localhost/"
+            if path == "/execute/sync":
+                self.assertEqual(selected[0], "real")
+                return ready
+            self.fail(path)
+        wait_for_app(call)
+        self.assertEqual([x[2] for x in seen if x[1] == "/execute/sync"], ["real"])
+
+    def test_wait_retries_incomplete_document(self):
+        ticks = [0.0]
+        count = [0]
+        def call(method, path, body=None):
+            if path == "/window/handles": return ["real"]
+            if path == "/window": return None
+            if path == "/url": return "http://tauri.localhost/"
+            if path == "/execute/sync":
+                count[0] += 1
+                return {"document_ready": count[0] >= 2, "title_matches": True,
+                        "prompt_present": True, "native_bridge": count[0] >= 2}
+            self.fail(path)
+        wait_for_app(call, timeout=2, clock=lambda: ticks[0], pause=lambda dt: ticks.__setitem__(0,ticks[0]+dt))
+        self.assertEqual(count[0], 2)
+
+    def test_wait_fails_closed_without_local_app(self):
+        ticks = [0.0]
+        def call(method, path, body=None):
+            if path == "/window/handles": return ["blank"]
+            if path == "/window": return None
+            if path == "/url": return "about:blank"
+            self.fail("must not execute script in unrelated document")
+        with self.assertRaisesRegex(TimeoutError, '"app_origin": false'):
+            wait_for_app(call, timeout=1, clock=lambda: ticks[0], pause=lambda dt: ticks.__setitem__(0,ticks[0]+dt))
+
+    def test_wait_preserves_unexpected_driver_error(self):
+        def call(*args):
+            raise WebDriverError(500, "unknown error", "driver failed")
+        with self.assertRaisesRegex(WebDriverError,"driver failed"):
+            wait_for_app(call)
 
     def test_valid_session(self):
         self.assertEqual(validate_session({"sessionId": "valid-123", "capabilities": {}}),

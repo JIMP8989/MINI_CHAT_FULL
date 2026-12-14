@@ -1,7 +1,7 @@
 """Desktop smoke against the project's own Tauri executable on a disposable Windows LAB.
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
-import argparse,hashlib,json,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,uuid
+import argparse,hashlib,json,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -9,6 +9,70 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def port():
     with socket.socket() as s:s.bind(("127.0.0.1",0));return s.getsockname()[1]
 MAX_RESPONSE = 2 * 1024 * 1024
+OWN_APP_ORIGINS = {"http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"}
+
+
+class WebDriverError(RuntimeError):
+    def __init__(self, status, error, message):
+        self.status, self.error = status, error
+        super().__init__(f"WebDriver HTTP {status}: {error}: {message}")
+
+
+def app_origin(url):
+    if not isinstance(url, str):
+        return None
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return None
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    return origin if origin in OWN_APP_ORIGINS else None
+
+
+def wait_for_app(call, timeout=45, clock=time.monotonic, pause=time.sleep):
+    """Select the real local app document; never navigate or run script on unrelated pages."""
+    end = clock() + timeout
+    last = {"windows": 0, "app_origin": False, "document_ready": False,
+            "title_matches": False, "prompt_present": False, "native_bridge": False}
+    while clock() < end:
+        try:
+            handles = call("GET", "/window/handles")
+            if not isinstance(handles, list) or len(handles) > 16 or any(
+                not isinstance(handle, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", handle)
+                for handle in handles
+            ):
+                raise RuntimeError("invalid WebDriver window handles")
+            last["windows"] = len(handles)
+            for handle in handles:
+                if clock() >= end:
+                    break
+                try:
+                    call("POST", "/window", {"handle": handle})
+                    if app_origin(call("GET", "/url")) is None:
+                        continue
+                    last["app_origin"] = True
+                    state = call("POST", "/execute/sync", {"script":
+                        "return {document_ready: document.readyState === 'complete',"
+                        "title_matches: document.title === 'MINI CHAT FULL',"
+                        "prompt_present: document.getElementById('prompt') !== null,"
+                        "native_bridge: typeof window.__TAURI__?.core?.invoke === 'function'};",
+                        "args": []})
+                    if not isinstance(state, dict):
+                        raise RuntimeError("invalid app readiness response")
+                    for key in ("document_ready", "title_matches", "prompt_present", "native_bridge"):
+                        last[key] = state.get(key) is True
+                    if all(last[key] for key in ("document_ready", "title_matches", "prompt_present", "native_bridge")):
+                        print(json.dumps({"stage": "app document readiness", "status": "PASS", **last}),
+                              file=sys.stderr)
+                        return
+                except WebDriverError as exc:
+                    if exc.error not in ("no such window", "stale element reference"):
+                        raise
+        except WebDriverError as exc:
+            if exc.error not in ("no such window", "stale element reference"):
+                raise
+        pause(.5)
+    raise TimeoutError("Expected local MINI CHAT FULL document did not become ready: " + json.dumps(last))
 
 def decode_response(response, status):
     """Validate a bounded W3C response; retain diagnostics without treating errors as success."""
@@ -27,7 +91,7 @@ def decode_response(response, status):
         details = value if isinstance(value, dict) else {}
         error = " ".join(str(details.get("error", "unknown error"))[:160].split())
         message = " ".join(str(details.get("message", ""))[:800].split())
-        raise RuntimeError(f"WebDriver HTTP {status}: {error}: {message}")
+        raise WebDriverError(status, error, message)
     return value
 
 def request(p,method,path,body=None,timeout=15):
@@ -50,7 +114,7 @@ def validate_profile(model,profile,layers):
 def session_payload(exe):
     """Send the native Tauri capability in a W3C New Session payload."""
     return {"capabilities": {"alwaysMatch": {"browserName": "wry",
-            "tauri:options": {"application": str(exe)}}, "firstMatch": [{}]}}
+            "tauri:options": {"application": str(exe), "args": [], "webviewOptions": {}}}, "firstMatch": [{}]}}
 
 
 def validate_session(value):
@@ -110,9 +174,12 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
         print(json.dumps({"stage": stage, "status": "PASS", "capability_keys": sorted(capabilities),
                           "browser_name": str(capabilities.get("browserName", ""))[:80],
                           "browser_version": str(capabilities.get("browserVersion", ""))[:80]}), file=sys.stderr)
-        stage = "native desktop assertions"
+        stage = "app document readiness"
         base="/session/"+sid
         def call(method,path,body=None):return request(p,method,base+path,body)
+        if capabilities.get("browserName") != "webview2":raise RuntimeError("Expected native WebView2 session")
+        wait_for_app(call)
+        stage = "native desktop assertions"
         def element(selector):
             return "/element/"+call("POST","/element",{"using":"css selector","value":selector})[ELEMENT]
         def visible(selector):return call("GET",element(selector)+"/displayed")
