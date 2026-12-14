@@ -46,3 +46,19 @@ class PackageTests(unittest.TestCase):
             p,e,c=self.fixture(d);build(e,c,None,p/"a.zip","a"*64)
             with zipfile.ZipFile(p/"a.zip","a") as z:z.writestr("unexpected.txt","bad")
             with self.assertRaises(ValueError):verify_candidate(p/"a.zip")
+
+    def test_reviewed_linker_and_license_files_preserved(self):
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d)
+            for name in ["llama.lib","LICENSE-llama.cpp","ggml.pdb"]:(c/name).write_bytes(b"reviewed fixture")
+            ref=json.dumps({"schema":1,"files":entries(c)})
+            (c/"runtime-manifest.json").write_text(ref);(p/"trusted"/"cpu.json").write_text(ref)
+            build(e,c,None,p/"a.zip","a"*64)
+            with zipfile.ZipFile(p/"a.zip") as z:
+                for name in ["llama.lib","LICENSE-llama.cpp","ggml.pdb"]:self.assertIn("runtime/cpu/"+name,z.namelist())
+    def test_reviewed_model_not_packaged(self):
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d);(c/"private.gguf").write_bytes(b"fixture")
+            ref=json.dumps({"schema":1,"files":entries(c)})
+            (c/"runtime-manifest.json").write_text(ref);(p/"trusted"/"cpu.json").write_text(ref)
+            with self.assertRaisesRegex(ValueError,"forbidden runtime payload"):build(e,c,None,p/"a.zip","a"*64)

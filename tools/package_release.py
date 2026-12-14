@@ -38,8 +38,11 @@ def runtime(src,dst):
         name=item["name"]
         if not name.isascii() or not name or name.startswith(".") or name.endswith(".") or not all(c.isalnum() or c in "._-" for c in name):
             raise ValueError("unsupported runtime name")
-        if pathlib.Path(name).suffix.lower() not in {".dll",".exe",".txt",".md",".json",".license"} and name.upper() not in {"LICENSE","NOTICE","COPYING"}:
-            raise ValueError("unexpected runtime file type")
+        # The independently staged exact inventory is authoritative, including upstream
+        # license files and linker/debug metadata. Do not silently drop members.
+        # Runtime inputs must not contain personal data, weights or executable scripts.
+        if pathlib.Path(name).suffix.lower() in {".gguf",".safetensors",".sqlite",".sqlite3",".db",".pem",".key",".pfx",".ps1",".cmd",".bat",".vbs",".js",".py",".msi",".lnk",".scr"}:
+            raise ValueError("forbidden runtime payload: "+name)
         shutil.copyfile(regular(src/name),dst/name)
     shutil.copyfile(mp,dst/mp.name)
     verify(dst,ref)

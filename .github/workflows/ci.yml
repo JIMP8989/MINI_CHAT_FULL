@@ -97,6 +97,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
         shell: pwsh
         run: |
+          Get-Content runtime-receipt/runtime/trusted/cpu.json -Raw
+          Copy-Item runtime-receipt/runtime/trusted/cpu.json ci-evidence/runtime-inventory.json
           python tools/package_release.py --exe src-tauri/target/release/mini-chat-full.exe --cpu runtime-receipt/runtime/cpu --out ci-evidence/MINI_CHAT_FULL_CPU_CANDIDATE.zip --revision $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/verify_candidate.py ci-evidence/MINI_CHAT_FULL_CPU_CANDIDATE.zip
