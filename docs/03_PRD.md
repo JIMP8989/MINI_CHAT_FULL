@@ -23,3 +23,20 @@ Producto independiente de NEXUSAGENT, Windows 11 x64; interfaz Tauri v2, Rust, H
 | R19 | P1 | estimación F16 CPU sin reducir contexto |
 ## NFR y aceptación
 Metas propuestas: assets ≤100 KiB, UI+orquestador idle ≤150 MiB incluyendo WebView2, arranque P95≤3s (10 repeticiones), TTFT P50≤5s para modelo pequeño con prompt 128 tokens (3 repeticiones). No son resultados. NFR privacidad, no HTML activo, durabilidad, accesibilidad WCAG 2.2 AA aplicable. R14–R18 no completos; evidencia en QA. MVP exige todos P0 y G0–G7. No agentes, RAG, OCR, voz, LAN, fine-tuning, multiusuario ni descarga automática. Registro estructurado requirements.json.
+
+---
+
+# Actualización vigente MCF-DIR-001 — 13/12/2026
+## Alcance actual y criterios de producto
+MVP: explorar GGUF, metadata, único modelo, contexto efectivo mínimo 8192, streaming multivuelta, cancelar/reintentar, historial, búsqueda, respaldo/recuperación, Markdown y JSON v1. R01 escaneo no equivale a catálogo persistente P14. R15 paquete no equivale a rollback probado.
+| Bloque | Criterio verificable |
+|---|---|
+| Admisión | metadata y ruta válidas, runtime verificado |
+| Motor | un slot, CPU independiente, GPU compatible |
+| Contexto | plantilla completa tokenizada; entrada+salida+32 <= ventana |
+| Respuesta | terminal válido, texto y éxito IPC antes de persistir |
+| Datos | Unicode tras reinicio, importación con ID nuevo |
+| UX | teclado, foco, estado y contenido inerte |
+| Distribución | inventario, licencia, instalación limpia, offline |
+| Rendimiento | TTFT, tokens reales, RAM/VRAM y tres repeticiones |
+NFR anteriores son metas, no mediciones. Excluir RAG, agentes, voz, multiusuario, descargas automáticas y nube. R01–R19 y gates G0–G7 se conservan; puntuación en TRACEABILITY.md.

@@ -12,3 +12,18 @@ Sidebar (marca, nuevo, búsqueda, historial) | header (modelo/ctx, tema/ajustes)
 | Historial | búsqueda título, copia, eliminar con confirmación |
 | Estado | aria-live, error accionable; sin números inventados |
 WCAG 2.2 AA referencia: contraste normal 4.5:1, grande 3:1, foco perceptible, teclado/Narrator, zoom 100/125/150/200%, reducción movimiento. Prueba humana pendiente. Tema persiste sin almacenar chats en localStorage. No contar caracteres como tokens, ni fragmentos como tok/s. Markdown seguro, exportación, perfiles, métricas reales y accesibilidad física pendientes. No afirmar paridad LM Studio.
+
+---
+
+# Actualización vigente MCF-DIR-001 — 13/12/2026
+## Wireflow actual y diseño verificable
+Sidebar: nuevo, búsqueda, páginas, respaldo/recuperación, renombrar, ramificar/editar, exportar Markdown/JSON, duplicar. Header: estado modelo, tema, ajustes. Panel: carpeta, modelo, RAM/VRAM, estimación CPU, contexto, capas, KV y muestreo. Timeline: roles, reasoning separado, Markdown inerte, tablas/código. Composer: presupuesto, métricas, estado, enviar/detener/retry.
+Inicio → ajustes → Ready → usuario → stream → Done → persistir. Error → recargar/retry. Fallo DB → copiar/reintentar/descartar. JSON → pegar → confirmar copia → limpiar.
+| Componente | Prueba |
+|---|---|
+| Selector | modelo inválido deshabilitado |
+| Recursos | unidades GiB y desconocido explícito |
+| Composer | Enter/Shift+Enter, IME, no doble envío |
+| Historial | original preservado al duplicar/importar |
+| Tema | contraste, foco y zoom |
+WCAG 2.2 aplicable, referencia https://www.w3.org/TR/WCAG22/ ; probar teclado, lector, zoom 100–200%, contraste y estados. Sin acreditación de conformidad ni sesión E2E exitosa. No añadir framework residente.

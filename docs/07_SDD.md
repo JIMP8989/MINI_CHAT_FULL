@@ -11,3 +11,11 @@ Sin proxy/redirect, key/puerto no frontend, sin shell. Modelos locales no son co
 
 ## RC04 — implementación incremental
 process.rs usa Job Object al crear proceso con STARTUPINFOEX/PROC_THREAD_ATTRIBUTE_JOB_LIST; RAII OwnedHandle, KILL_ON_JOB_CLOSE, espera de ActiveProcesses; sin shell ni heredar handle. Entorno reducido (ruta runtime/System32/Windows, key local). instance.rs bloquea directorio de datos con File::try_lock (Rust ≥1.89). runtime_integrity.rs verifica inventario exacto, PE AMD64, SHA-256 contra runtime-manifest.json antes de lanzar. Referencia debe ser aprobada independientemente; no autentica proveedor ni elimina carrera TOCTOU. Storage v1 permanece, WAL FULL, BEGIN IMMEDIATE, guardado idempotente y append-only, rechazo de divergencia/versión desconocida. JSON HTTP ≤4 MiB, SSE acumulado ≤8 MiB, evento ≤1 MiB, texto ≤1 MiB. GGUF añade capas/embedding/heads KV/dimensiones K/V solo de arquitectura exacta, valores ausentes desconocidos. Métricas a partir del primer texto emitido y usage.completion_tokens opcional, tasa extremo a extremo no tasa de decodificación. No introducir otro motor.
+
+---
+
+# Actualización vigente MCF-DIR-001 — 13/12/2026
+## Arquitectura de reconstrucción
+DOM HTML/CSS/JS → IPC Tauri v2 → main.rs → mutex/operations → engine.rs → HTTP loopback autenticado → llama-server → GGUF. SQLite v1 independiente. Runtime: Rust, WebView2, C/C++ llama.cpp; rusqlite 0.41.0 bundled, Tokio, reqwest, serde, windows-sys, sha2. Rust 1.100.1 fijado; Cargo.lock SHA b8bd805aaf355a4ac17e3296b0fe13d8252890b2f1ba25fde1ff58ab39e27bad. CPU b13171 oficial fijado; GPU CUDA12 SM61 separado.
+Datos: chats(id,title,body,updated), JSON cuerpo, 256 mensajes y 1 MiB. WAL FULL y transacciones IMMEDIATE; backup online, recuperación como copia; JSON v1 portable no modifica esquema. Historial fuera de Git. Preferencias/tema localStorage. No catálogo persistente aún.
+Fronteras: UI no recibe key/puerto; Job Object y listener propio, lock instancia, integridad runtime exacta; no shell, CSP. No sandbox OS completo ni cifrado. Estimación CPU/F16 sólo geometría densa soportada, RAM y commit separados; GPU manual con VRAM observada. C/C++ inspector de cabecera, C# doctor, Python QA/ZIP y PowerShell operaciones no residentes. Árbol detallado en ARCHITECTURE_INVENTORY.md. Build upstream y datos no están en Git.

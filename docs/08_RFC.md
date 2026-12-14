@@ -15,3 +15,17 @@ Formato: problema, alternativas, decisión candidata, impacto, migración, riesg
 | 011 | texto/Markdown | mantener texto hasta parser seguro |
 | 012 | VRAM nominal/observada | observación validada; no auto-fit todavía |
 006–008 incorporadas parcialmente en fuente; 009–012 pendientes según alcance. Para cambios de datos, runtime, licencias y contexto revisar explícitamente; registrar ADR y prueba negativa. Reversión por commit y respaldo, nunca borrar datos del usuario. No se autoriza producción.
+
+---
+
+# Actualización vigente MCF-DIR-001 — 13/12/2026
+## Propuestas y dependencias actuales
+| RFC | Alternativas | Recomendación candidata / criterio |
+|---|---|---|
+| 013 catálogo persistente | escaneo vs SQLite aparte | inventario incremental separado; invalidación por cambio |
+| 014 offload | manual vs tensorial vs calibrado | estimación conservadora, medir hardware; no prometer cabida |
+| 015 diagnóstico | logs completos vs acotados | errores clasificados sin secretos ni bloqueo de pipes |
+| 016 E2E | driver externo vs alternativa LAB | reproducir inicio y WebView2 compatible; no debilitar CSP |
+| 017 rollback | reemplazo DB vs copia | conservar original, probar recuperación |
+| 018 JSON | archivos arbitrarios vs portapapeles | v1 implementado, sin plugin FS; prueba UI pendiente |
+RFC requiere problema, alternativas, impacto, migración, riesgos, pruebas, reversión y aprobación. No copiar propuestas que omitan Job Object, límites o integridad. Priorizar E2E y CPU real antes de ampliar alcance. No crear ramas Git ni ejecutar descargas del propietario.

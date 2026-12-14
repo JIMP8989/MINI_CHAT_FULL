@@ -24,3 +24,16 @@ Para recuperar backup pulsa Recuperar respaldo como copias, selecciona archivo y
 
 ### Intercambio local de conversaciones (JSON v1)
 Copia una conversación guardada como JSON con el botón correspondiente. Para recuperarla, abre Importar conversación JSON, pega el contenido y confirma. Se crea una conversación con ID nuevo; no se reemplazan registros. Límite de entrada 2 MiB y cuerpo almacenado 1 MiB. El portapapeles contiene texto privado: controla dónde lo pegas. La aceptación de escritorio requiere prueba real.
+
+---
+
+# Actualización vigente MCF-DIR-001 — 13/12/2026
+## Procedimiento vigente desde cero
+1. Preparar Windows LAB y carpeta nueva; obtener candidato autorizado, verificar SHA exterior y manifest. No sustituir instalación ni copiar chats privados.
+2. Abrir app con runtime CPU verificado. Modelos → carpeta GGUF → Explorar → elegir elegible → 8192 → CPU/capas 0/F16 → Cargar. Exigir confirmación real de header.
+3. Enviar pregunta breve, observar Budget, texto, final y métricas; segundo turno. Probar Detener; recargar/reintentar si incompleto. No afirmar velocidad si usage falta.
+4. Historial: buscar título/texto, páginas, abrir, renombrar, duplicar/ramificar. Copiar Markdown/JSON explícitamente; pegar JSON, confirmar copia y limpiar panel. El portapapeles contiene datos privados.
+5. Respaldar desde UI; conservar copia; recuperar como nuevos chats. Probar Unicode y reinicio con datos ficticios.
+6. GPU sólo con SM61 verificado y aprobación física, observar VRAM libre y elegir capas explícitas. No asumir 4 GB libres ni bajar contexto. CPU alternativo.
+7. Cerrar, comprobar procesos propios, conservar candidato anterior y respaldo. Reportar SHA, perfil y mensaje sin datos privados.
+Guía de código y aceptación; no prueba ejecutada en laptop. No instalar drivers ni modificar PATH global sin aprobación.

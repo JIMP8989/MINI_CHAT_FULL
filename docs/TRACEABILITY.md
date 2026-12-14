@@ -22,3 +22,46 @@
 | R17 | US17 | T17 | G5 | src-tauri/src/process.rs | PARTIAL |
 | R18 | US18 | T18 | G6 | src-tauri/src/runtime_integrity.rs | PARTIAL |
 | R19 | US19 | T19 | G3 | src-tauri/src/memory_planner.rs | PARTIAL |
+
+# Madurez de ingeniería y ruta crítica — corte 13/12/2026
+Corte 13 diciembre 2026 local (14 UTC en Actions). Código auditado: 54ba123e2b818c205f668df6ecbe26baca711f6d059487414ff9618141c10ee1. Revisión previa fff0a866a02e8fe3081c54b91e6498590545a61388ebd00831d7b4951ab2ed36, run 49212862676: 121 PASS (50 Python, 22 JS, 48 Rust, 1 CTest), 1 Rust ignored; build/C#/runtime atestado/CLI/ZIP PASS; E2E FAIL HTTP 500 DevToolsActivePort file doesn't exist. Edge/driver/WebView2 158.0.4370.61; causa raíz no establecida. Run 49212862712 audit y SBOM PASS. Run 49213663556 HEAD auditado: Python/SDLC, JS y Rust success; build/E2E no concluidos al corte. Run 49213663558: locked graph success, auditoría en curso.
+
+## Método provisional
+19 requisitos existentes; peso P0=2, P1=1. Escala ordinal: 0 sin evidencia; 25 fuente parcial con carencia central; 50 mecanismo principal en fuente pero validación focal insuficiente o parte relevante pendiente; 75 pruebas focales relevantes aprobadas en revisión identificada y mecanismo principal disponible, falta validación integrada/física; 100 requisito validado integralmente y aceptado. Los grados son juicio de ingeniería sustentado, no esfuerzo medido ni probabilidad. No hay 100 mientras falte aceptación. Los pesos y la escala son decisión provisional de esta auditoría, no ratificados por propietario.
+| ID | Prioridad | Peso | Grado % | Fundamento |
+|---|---|---:|---:|---|
+| R01 | P0 | 2 | 75 | metadata y rechazo probados; persistencia P14 pendiente |
+| R02 | P0 | 2 | 50 | mutex/slot en fuente; alternancia real no demostrada |
+| R03 | P0 | 2 | 75 | admisión y perfil 8K probados; props real pendiente |
+| R04 | P0 | 2 | 75 | sincronización terminal y SSE probados; desktop pendiente |
+| R05 | P0 | 2 | 75 | aritmética y fronteras probadas; prompt real pendiente |
+| R06 | P0 | 2 | 75 | cancelación por UUID y guardado idempotente probados; E2E pendiente |
+| R07 | P0 | 2 | 75 | SQLite, backup e importación probados; reinicio UI pendiente |
+| R08 | P0 | 2 | 50 | loopback y cliente sin proxy; desconexión física pendiente |
+| R09 | P0 | 2 | 25 | CPU CLI auténtica y script SM61; sin inferencia CPU/GPU |
+| R10 | P0 | 2 | 50 | controles y tema en fuente; E2E FAIL |
+| R11 | P1 | 1 | 75 | validaciones NVML sintéticas; medición física pendiente |
+| R12 | P1 | 1 | 75 | inventario, hash, PE probados |
+| R13 | P1 | 1 | 75 | búsqueda y paginación SQLite probadas |
+| R14 | P1 | 1 | 75 | métricas sintéticas probadas; generación real pendiente |
+| R15 | P1 | 1 | 50 | ZIP MATCH, staging; rollback físico pendiente |
+| R16 | P1 | 1 | 75 | renderer probado; JSON v1 incorporado y etapa Rust HEAD PASS; UI pendiente |
+| R17 | P0 | 2 | 75 | Job Object y Drop probados Windows; crash físico pendiente |
+| R18 | P0 | 2 | 75 | audit, SBOM, atestación e integridad previos PASS; release pendiente |
+| R19 | P1 | 1 | 75 | cálculo CPU F16/GQA probado; calibración pendiente |
+Suma ponderada 2050/3100 = **66.13%** (aprox. 66% madurez de ingeniería). No es avance comercial exacto. Gates aceptados 0/8 (0%), documentos presentes 16/16 (100% presencia, no homologación), rama única 1/1 (100%). Fuente asociada 19/19, no requisitos terminados. Actualización documental no incrementa puntuación.
+
+## Ruta crítica de dependencias (sin duraciones medidas; no CPM temporal)
+| WBS | Predecesor | Trabajo | Evidencia de salida |
+|---|---|---|---|
+| A | — | cerrar CI build/lock/audit exacto | G0 logs |
+| B | A | resolver sesión WebDriver DevToolsActivePort | smoke real sin modelo |
+| C | A | recibir/atestiguar runtime y paquete CPU de revisión exacta | SHA/manifest/CLI |
+| D | C | elegir GGUF auténtico, licencia, SHA/contexto | modelo identificado |
+| E | B,C,D | CPU 8192, tokenización real, prompt casi lleno, dos turnos | G1/G2 métricas |
+| F | E | cancelar, cambiar modelo, persistir, reiniciar, JSON, teclado | G4/G5 |
+| G | A | build CUDA12 SM61 e inspección estática | binario/DLL verificados |
+| H | E,G | GTX1050 real, offload medido, 8192 | G3 |
+| I | F,H | paquete completo offline, instalación, backup/rollback | G6 |
+| J | I | aceptación humana y licencias completas | G7 |
+B y C en paralelo, G después de A; D/H necesitan autorización/entorno cuando corresponda. P14 catálogo persistente, P15 planner, P16 diagnóstico y P22 rollback siguen en backlog; P22 y diagnóstico necesario deben resolverse antes de cierre. No inventar duración, holgura ni CPM sin insumos. Recalcular con evidencia. Referencias https://www.nasa.gov/reference/6-2-requirements-management/ ; https://dora.dev/guides/dora-metrics/ .

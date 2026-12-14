@@ -15,3 +15,30 @@ HTTP upstream, no API propia: GET /health público; GET /props bearer confirma n
 
 ## RC04 — ampliación aditiva
 Model añade block_count, embedding_length, attention_heads, kv_heads, key_length, value_length (u64 opcional; null si no disponible). ChatEvent Metrics {ttft_ms: u64|null, elapsed_ms:u64, completion_tokens:u64|null,tokens_per_second:f64|null}, emitido antes de Done. TTFT incluye primer texto/reasoning tras POST, no preflight; tasa usa tokens del servidor y tiempo desde POST hasta terminal, no velocidad pura de decode. Sin usage se indica desconocido. save_chat valida secuencia y solo permite extensión del historial exacto; reenvío idéntico es idempotente. No sobrescribe snapshots divergentes. load_model falla sin manifiesto de runtime válido. No se expone puerto ni API key.
+
+---
+
+# Actualización vigente MCF-DIR-001 — 13/12/2026
+## IPC vigente
+| Comando | Entrada | Resultado |
+|---|---|---|
+| physical_memory | ninguna | RAM/commit/CPU |
+| scan_models | folder | Model[] metadata |
+| load_model | folder,path,profile,operationId | Ready |
+| unload | ninguna | void |
+| cancel | operationId | bool |
+| chat | messages,maxTokens,temperature,onEvent,operationId,sampling | void y Channel |
+| list_chats | ninguna | Chat[] hasta 100 |
+| save_chat | chat | extensión idempotente |
+| delete_chat | id | void |
+| get_chat | id | Chat |
+| search_chats | query,offset | Summary[] hasta 50 |
+| backup_history | ninguna | ruta copia |
+| list_backups | ninguna | nombres |
+| import_backup | name | número importado |
+| rename_chat | id,title | void |
+| estimate_memory | folder,path,context | Estimate |
+| gpu_memory | ninguna | GpuMemory[] |
+| export_chat_json | id | string JSON v1 |
+| import_chat_json | raw | Chat UUID nuevo |
+Ejemplo portable: {"version":1,"id":"00000000-0000-4000-8000-000000000001","title":"Ejemplo","messages":[{"role":"user","content":"Hola"}]}. 2 MiB raw, 1 MiB cuerpo, 256 mensajes. Generación: entrada 512 KiB de texto, salida 1–4096, temperatura 0–2; 8192–32768 según metadata. Roles alternos, system inicial opcional. Done + retorno IPC obligatorios. Errores string, no registrar contenido privado. OpenAPI describe subset HTTP upstream, no servicio público ni IPC REST. https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md .

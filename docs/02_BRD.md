@@ -11,3 +11,17 @@ Misión: IA conversacional local, privada, compacta y gratuita en licencias obli
 | B07 | No declarar release aceptada sin evidencia | PR draft, G7 |
 Costo incremental = almacenamiento + energía marginal + preparación/soporte + licencias optativas. Beneficio = gasto alternativo realmente evitado + horas ahorradas × valor hora. ROI=(beneficio-costo)/costo si costo>0; con costo cero informar beneficio neto. No inventar MXN ni retorno. Escenarios sin ahorro/moderado/alto requieren insumos. WebView2/CUDA gratuitos de plataforma, no íntegramente OSS; CPU no necesita CUDA.
 RACI: propietario A para alcance/release/datos; ingeniería R implementación; QA R evidencia; seguridad C; piloto C. Roles pueden coincidir sin convertir implementación en aceptación. Indicadores: flujo exitoso, 8K físico, cero pérdida de turnos confirmados, cero hijos huérfanos, coste obligatorio de licencias cero. Riesgos y controles en 11_SECURITY.md. No autoriza descargas, gastos, drivers ni publicación comercial.
+
+---
+
+# Actualización vigente MCF-DIR-001 — 13/12/2026
+## Gobierno, viabilidad y negocio vigente
+Una rama main, Windows 11 x64, cero suscripción/licencia obligatoria, datos locales. B07 sucede política PR draft: commits directos revisados, sin ramas nuevas. Propietario aprueba alcance/gastos/publicación/G7; ingeniería ejecuta y QA contrasta evidencia; no personas ficticias.
+| Insumo | Unidad | Estado |
+|---|---|---|
+| Ingeniería/soporte | horas | no medido |
+| Energía | kWh × tarifa MXN | no medido |
+| Almacenamiento | GB/MXN | no medido |
+| Licencias obligatorias | MXN | objetivo cero |
+| Gasto evitado | MXN/mes | no medido |
+TCO = inversión inicial + energía + almacenamiento + mantenimiento + licencias. ROI sólo con costo positivo y beneficio observado. Escenarios sin ahorro/moderado/alto requieren insumos reales. Registrar riesgos, dependencias, decisión y reversibilidad. WIP propuesto 1 P0 por responsable. DORA: lead time, frecuencia, recuperación, fallos y retrabajo; sin despliegues no hay serie válida. https://dora.dev/guides/dora-metrics/ . No confundir commits con valor o ingresos.

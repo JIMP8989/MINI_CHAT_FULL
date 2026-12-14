@@ -16,3 +16,20 @@ No publicar prompts, claves, rutas personales ni logs privados. Reasoning no per
 
 ## RC04 — controles incorporados
 Job Object con asociación en creación, no asignación tardía; cierre normal verifica procesos activos. Instancia única cooperativa por datos. Verificación obligatoria SHA/PE/inventario del runtime; se exige manifiesto revisado, sin prometer autenticidad del proveedor ni sandbox frente a usuario local. Límites de respuestas antes de JSON/SSE parser; mantener puerto/key privados, no proxy/redirect. SQLite rechaza versiones futuras y sobrescritura divergente; WAL FULL no es backup ni cifrado. Restan identidad listener/PID, autenticación de release, carrera de archivos, SBOM/locks, red y crash físico.
+
+---
+
+# Actualización vigente MCF-DIR-001 — 13/12/2026
+## Amenazas, activos y controles vigentes
+Activos: historial, runtime, key local, disponibilidad y cadena de entrega. Fronteras DOM/IPC, Rust/loopback, motor/GGUF, SQLite, CI/proveedor.
+| Riesgo | Control | Residual |
+|---|---|---|
+| Dependencia vulnerable | SQLite corregido, lock y cargo-deny | audit HEAD |
+| Licencias | permisos delimitados y notices | revisión distribución |
+| Binario alterado | atestación CPU, inventario exacto | entorno limpio |
+| GGUF malformado | parser y auditor tensorial opcional | carga real |
+| Texto activo | CSP y textContent | E2E |
+| Huérfano/colisión | Job Object, PID y lock | crash físico |
+| Pérdida datos | WAL FULL, transacciones, backup, import como copia | recuperación física |
+| Privacidad | local, sin shell ni telemetría propia | tráfico y permisos SO |
+Usuario local único; no RBAC empresarial, no sandbox completo ni cifrado. NIST SSDF 1.1 prácticas pertinentes: preparar, proteger, producir y responder; sin certificación. https://csrc.nist.gov/pubs/sp/800/218/final . Registrar evidencia sin secretos, evitar datos reales, conservar originales. No ignorar advisory para obtener PASS.

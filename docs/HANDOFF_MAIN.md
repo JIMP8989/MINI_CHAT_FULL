@@ -36,3 +36,7 @@ PR #2 fusionado preservando sus 10 commits y 20 rutas cambiadas; merge fff0a866a
 
 ### Limpieza verificada
 GitHub Actions 49213231840 / job 151397595549: SUCCESS. Las referencias implementation/mcf-dir-001-e2e-diagnostics e implementation/mini-chat-rc01 se eliminaron después de comprobar su integración y sus SHA esperados. Git confirmó `PASS: main is the sole remote branch`; consulta posterior de la API devolvió exclusivamente main. Se retira el workflow puntual de limpieza de la rama activa, conservándolo en historial Git. No se modificó protección de ramas ni se borró historial. La orden vigente prohíbe crear ramas adicionales. Evidencia: https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49213231840
+
+## Corte SDLC vigente
+Corte 13 diciembre 2026 local (14 UTC en Actions). Código auditado: 54ba123e2b818c205f668df6ecbe26baca711f6d059487414ff9618141c10ee1. Revisión previa fff0a866a02e8fe3081c54b91e6498590545a61388ebd00831d7b4951ab2ed36, run 49212862676: 121 PASS (50 Python, 22 JS, 48 Rust, 1 CTest), 1 Rust ignored; build/C#/runtime atestado/CLI/ZIP PASS; E2E FAIL HTTP 500 DevToolsActivePort file doesn't exist. Edge/driver/WebView2 158.0.4370.61; causa raíz no establecida. Run 49212862712 audit y SBOM PASS. Run 49213663556 HEAD auditado: Python/SDLC, JS y Rust success; build/E2E no concluidos al corte. Run 49213663558: locked graph success, auditoría en curso.
+Madurez provisional 66.13%; metodología, 19 filas y ruta en TRACEABILITY.md. 0/8 gates. Prioridad CI exacto, DevToolsActivePort, CPU auténtico, Pascal y recuperación. Sólo main.

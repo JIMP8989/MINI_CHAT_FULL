@@ -129,3 +129,145 @@ carpeta GGUF externa elegida por usuario
 app-local-data/history.sqlite3 (fuera de Git)
 ```
 Rust/Tauri/WebView2 y un motor C/C++ son el runtime principal; SQLite embebido. C#/Python/CMake/PowerShell/Node QA no residentes. Core/upstream separado, dependencias y licencias exactas por fijar. La compacidad se mide incluyendo árbol de procesos, no solo EXE.
+
+## Inventario exacto del árbol auditado
+Commit 54ba123e2b818c205f668df6ecbe26baca711f6d059487414ff9618141c10ee1. 108 archivos versionados; clasificación por extensión:
+
+| Extensión | Archivos |
+|---|---:|
+| (sin extensión) | 1 |
+| c | 2 |
+| cjs | 3 |
+| cpp | 1 |
+| cs | 1 |
+| csproj | 1 |
+| css | 1 |
+| gitattributes | 1 |
+| gitignore | 1 |
+| h | 1 |
+| html | 1 |
+| ico | 1 |
+| js | 4 |
+| json | 4 |
+| lock | 1 |
+| md | 32 |
+| ps1 | 7 |
+| py | 22 |
+| rs | 15 |
+| toml | 3 |
+| txt | 2 |
+| yaml | 1 |
+| yml | 2 |
+
+### Árbol completo (rutas, no carpetas generadas)
+```text
+.gitattributes
+.github/pull_request_template.md
+.github/workflows/ci.yml
+.github/workflows/quality.yml
+.gitignore
+AGENTS.md
+LICENSE
+README.md
+clients/HardwareDoctor/HardwareDoctor.csproj
+clients/HardwareDoctor/Program.cs
+config/runtime.lock.json
+core/CMakeLists.txt
+core/README.md
+core/gguf_header.c
+core/gguf_header.h
+core/header_test.c
+core/inspect.cpp
+deny.toml
+docs/01_MRD.md
+docs/02_BRD.md
+docs/03_PRD.md
+docs/04_FSD.md
+docs/05_STORIES.md
+docs/06_UX_UI.md
+docs/07_SDD.md
+docs/08_RFC.md
+docs/09_ADR.md
+docs/10_API.md
+docs/11_SECURITY.md
+docs/12_QA.md
+docs/13_DEPLOYMENT.md
+docs/14_RUNBOOKS.md
+docs/15_CHANGELOG.md
+docs/16_MANUAL.md
+docs/ARCHITECTURE_INVENTORY.md
+docs/DIRECTOR_MASTER_PROMPT.md
+docs/HANDOFF_MAIN.md
+docs/RC04_ENGINEERING.md
+docs/RC05_ENGINEERING.md
+docs/RC06_ENGINEERING.md
+docs/RC07_ENGINEERING.md
+docs/REUSE_ENGINEERING.md
+docs/SDLC_SOURCES_RC03.md
+docs/SOURCES.md
+docs/THIRD_PARTY_NOTICES.md
+docs/TRACEABILITY.md
+docs/history/sqlite-repair-lab.yml.txt
+docs/openapi.yaml
+docs/requirements.json
+frontend/app.js
+frontend/conversation.js
+frontend/index.html
+frontend/renderer.js
+frontend/stream.js
+frontend/style.css
+rust-toolchain.toml
+scripts/acquire_runtime.ps1
+scripts/build_engine.ps1
+scripts/build_windows.ps1
+scripts/inspect_hardware.ps1
+scripts/inspect_pascal.ps1
+scripts/install_candidate.ps1
+scripts/run_e2e.ps1
+src-tauri/Cargo.lock
+src-tauri/Cargo.toml
+src-tauri/build.rs
+src-tauri/capabilities/default.json
+src-tauri/icons/icon.ico
+src-tauri/src/context.rs
+src-tauri/src/engine.rs
+src-tauri/src/gguf.rs
+src-tauri/src/gpu_probe.rs
+src-tauri/src/instance.rs
+src-tauri/src/listener.rs
+src-tauri/src/main.rs
+src-tauri/src/memory_planner.rs
+src-tauri/src/operations.rs
+src-tauri/src/process.rs
+src-tauri/src/resources.rs
+src-tauri/src/runtime_integrity.rs
+src-tauri/src/sampling.rs
+src-tauri/src/storage.rs
+src-tauri/tauri.conf.json
+tests/e2e/desktop_smoke.py
+tests/test_benchmark_metrics.py
+tests/test_capacity.py
+tests/test_conversation.cjs
+tests/test_package_release.py
+tests/test_probe_contract.py
+tests/test_receive_runtime.py
+tests/test_renderer.cjs
+tests/test_runtime_inventory.py
+tests/test_stage_runtime.py
+tests/test_stream.cjs
+tests/test_tools.py
+tests/test_webdriver_response.py
+tools/benchmark.py
+tools/capacity.py
+tools/check_model.py
+tools/check_sdlc.py
+tools/install_candidate.py
+tools/package_release.py
+tools/probe_contract.py
+tools/receive_runtime.py
+tools/smoke_runtime.py
+tools/stage_runtime.py
+tools/verify_candidate.py
+tools/verify_runtime.py
+```
+Los archivos modificados por la actualización SDLC no alteran el conjunto de rutas. runtime/, dist/, core/upstream/, target/ y datos de aplicación son artefactos locales o generados, no fuente presente en Git. No publicar pesos ni historial.
