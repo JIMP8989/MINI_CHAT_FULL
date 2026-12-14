@@ -16,3 +16,5 @@ src-tauri: núcleo Rust/Tauri e IPC. frontend: HTML/CSS/JS estáticos. core: uti
 
 ## Preflight RC02
 Modelos sin contexto nativo verificable o inferior al solicitado se rechazan. Inspección de metadatos no equivale a integridad tensorial. Antes de iniciar, revisar runtime con `python tools/verify_runtime.py runtime/cpu --reference REFERENCIA_CONFIABLE.json`; la referencia debe provenir de un inventario independiente confiable. No es aún enforcement dentro de la app. `tools/probe_contract.py` prueba un servidor local de laboratorio iniciado voluntariamente. No ejecuta ni instala nada. Véase docs/REUSE_ENGINEERING.md.
+
+Diagnóstico: botón Actualizar memoria en Modelos; PowerShell `./scripts/inspect_hardware.ps1` para inventario pasivo NVIDIA (VRAM desconocida si no puede medirse). `python tools/capacity.py --help` para estimación CPU de atención densa; no es autorización de carga ni auto-offload.

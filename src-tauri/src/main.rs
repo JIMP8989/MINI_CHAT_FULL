@@ -2,11 +2,14 @@
 mod engine;
 mod storage;
 mod gguf;
+mod resources;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
 use std::{path::PathBuf, sync::atomic::{AtomicBool, Ordering}};
 use tauri::{Manager, State, ipc::Channel};
 use tokio::sync::Mutex;
 struct App { engine: Mutex<Option<Engine>>, cancel: AtomicBool, db: PathBuf }
+#[tauri::command]
+fn physical_memory()->Result<resources::MemoryReading,String>{resources::capture()}
 #[tauri::command]
 fn scan_models(folder: String) -> Result<Vec<Model>, String> { engine::scan(&folder) }
 #[tauri::command]
@@ -55,6 +58,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), cancel: AtomicBool::new(false), db});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat])
     .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");
 }
