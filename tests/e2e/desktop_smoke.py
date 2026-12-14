@@ -197,6 +197,43 @@ def log_tail(stream, limit=8192):
     return stream.read(limit).decode("utf-8", errors="replace")
 
 
+def same_file(candidate, target):
+    """Windows canonical paths can use the extended-length prefix; compare file identity."""
+    if not isinstance(candidate, str) or not candidate:
+        return False
+    try:
+        return pathlib.Path(candidate).samefile(target)
+    except (OSError, ValueError):
+        return False
+
+
+def matching_model_options(options, target):
+    """Return only admitted options referring to the actual requested LAB file."""
+    return [o["value"] for o in options
+            if not o["disabled"] and same_file(o["value"], target)]
+
+
+def webdriver_window_rect(call):
+    """Use the standardized current app window, not a browser viewport emulation."""
+    def dimensions(value):
+        if not isinstance(value, dict) or any(
+            type(value.get(key)) is not int or value[key] <= 0 for key in ("width", "height")
+        ):
+            raise RuntimeError("WebDriver returned invalid window dimensions")
+        return value["width"], value["height"]
+
+    original = dimensions(call("GET", "/window/rect"))
+
+    def resize(width, height):
+        return dimensions(call("POST", "/window/rect", {"width": width, "height": height}))
+
+    # Probe the same size without changing the layout; a driver can expose GET
+    # but reject SET on WebView2. Fall back only after the command is tested.
+    if resize(*original) != original:
+        raise RuntimeError("WebDriver could not preserve original dimensions")
+    return original, resize
+
+
 def native_window_rect(exe):
     """Resize only the visible window owned by this exact disposable LAB executable."""
     if sys.platform != "win32":
@@ -237,7 +274,7 @@ def native_window_rect(exe):
                 path = ctypes.create_unicode_buffer(32768)
                 size = w.DWORD(len(path))
                 if kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size)):
-                    if pathlib.Path(path.value).resolve() == exe:
+                    if pathlib.Path(path.value).samefile(exe):
                         found.append(hwnd)
             except OSError:
                 pass
@@ -246,7 +283,7 @@ def native_window_rect(exe):
         return True
 
     if not user.EnumWindows(visit, 0) or len(found) != 1:
-        raise RuntimeError("Cannot identify exactly one visible LAB app window")
+        raise RuntimeError(f"Cannot identify exactly one visible LAB app window (matches={len(found)})")
     hwnd = found[0]
 
     def rect():
@@ -360,6 +397,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("model_not_loaded","Sin modelo" in text("#active"))
         check("send_disabled_without_model",not enabled("#send"))
         check("stop_disabled_without_operation",not enabled("#stop"))
+        check("unload_disabled_without_model",not enabled("#unload"))
         check("context_minimum",call("GET",element("#context")+"/property/value")=="8192")
         check("settings_hidden_at_start",not visible("#settings"))
         if restart_expected is not None:
@@ -374,10 +412,12 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         screenshot("welcome")
         click("#toggle");check("settings_visible",visible("#settings"))
         check("library_exclusive_workspace",not visible("#prompt") and not visible("#timeline"))
+        check("settings_heading_focused",call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="settingsTitle")
         screenshot("model-library")
         click("#toggle");check("settings_hidden",not visible("#settings") and visible("#prompt"))
         click("#toggle");call("POST",element("#folder")+"/value",{"text":"\ue00c"})
         check("escape_returns_to_chat",not visible("#settings") and visible("#prompt"))
+        check("escape_restores_invoker_focus",call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="toggle")
         click("#theme");click("#theme");check("theme_toggle_roundtrip",visible("#prompt"))
         click("#theme");screenshot("light");click("#theme")
         click("#new");check("new_chat",visible("#welcome"))
@@ -391,28 +431,43 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         def read_layout():
             return call("POST","/execute/sync",{"script":"""
               const rect=id=>{const e=document.getElementById(id), r=e.getBoundingClientRect();
-                return {left:r.left,right:r.right,width:r.width,height:r.height};};
+                return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
               return {width:innerWidth,height:innerHeight,dpr:devicePixelRatio,
                 scrollWidth:document.documentElement.scrollWidth,
                 prompt:rect('prompt'),send:rect('send'),navigation:rect('sidebarToggle')};
             ""","args":[]})
-        def check_layout(label):
-            layout=read_layout()
+        def check_layout(label,layout=None):
+            if layout is None:layout=read_layout()
             measurements.append({"stage":label,"layout":layout})
             check(label+"_no_horizontal_overflow",layout["scrollWidth"]<=layout["width"]+2)
             check(label+"_essential_controls_in_bounds",all(
                 layout[k]["left"]>=-2 and layout[k]["right"]<=layout["width"]+2
+                and layout[k]["top"]>=-2 and layout[k]["bottom"]<=layout["height"]+2
                 and layout[k]["width"]>0 and layout[k]["height"]>0
                 for k in ("prompt","send","navigation")))
         check_layout("native_startup")
         # Native physical-window resizing exercises actual WebView layout; record
         # measured outer geometry and viewport instead of treating a request as proof.
+        resize=None
+        method=None
+        errors=[]
         try:
-            original, resize=native_window_rect(exe)
+            original, resize=webdriver_window_rect(call)
+            method="W3C window rect"
         except (OSError,RuntimeError) as error:
-            measurements.append({"stage":"responsive_matrix","status":"BLOCKED","reason":str(error)[:200]})
-        else:
+            errors.append(str(error)[:160])
             try:
+                original, resize=native_window_rect(exe)
+                method="Windows app HWND"
+            except (OSError,RuntimeError) as fallback_error:
+                errors.append(str(fallback_error)[:160])
+        if resize is None:
+            measurements.append({"stage":"responsive_matrix","status":"BLOCKED","reasons":errors})
+        else:
+            measurements.append({"stage":"responsive_matrix_provider","method":method})
+            try:
+                previous_viewport=read_layout()
+                previous_outer=original
                 for width,height in ((800,560),(1024,768),(1280,720),(1366,768),(1920,1080)):
                     label=f"window_{width}x{height}"
                     try:
@@ -425,8 +480,16 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     if any(abs(wanted-observed)>8 for wanted,observed in zip((width,height),actual)):
                         measurements.append({"stage":label,"status":"BLOCKED","reason":"OS constrained requested outer size"})
                         continue
-                    check_layout(label)
-                    screenshot(label)
+                    layout=read_layout()
+                    if (width,height)!=previous_outer and all(
+                        layout[key]==previous_viewport[key] for key in ("width","height")
+                    ):
+                        measurements.append({"stage":label,"status":"BLOCKED","reason":"WebView viewport did not resize","layout":layout})
+                    else:
+                        check_layout(label,layout)
+                        screenshot(label)
+                    previous_viewport=layout
+                    previous_outer=actual
             finally:
                 resize(*original)
                 time.sleep(.6)
@@ -548,8 +611,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             click("#toggle");check("library_open_for_inference",visible("#settings"))
             fill("#folder",model.parent);click("#scan")
             wait_for(lambda:enabled("#scan"),"scan completed",30)
-            options=call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).map(o=>({value:o.value,disabled:o.disabled}));","args":[]})
-            matches=[o["value"] for o in options if not o["disabled"] and pathlib.Path(o["value"]).name==model.name]
+            options=call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).map(o=>({value:o.value,disabled:o.disabled,metadata:o.title}));","args":[]})
+            matches=matching_model_options(options,model)
+            measurements.append({"stage":"model_scan","options":[
+                {"name":pathlib.Path(o["value"]).name,"disabled":o["disabled"],"metadata":o.get("metadata","")}
+                for o in options]})
             check("model_admitted",len(matches)==1)
             call("POST","/execute/sync",{"script":"const selected=document.querySelector('#models');selected.value=arguments[0];selected.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#context').value='8192';const gpu=document.querySelector('#gpu');gpu.value=arguments[1];gpu.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#kv').value=arguments[2];","args":[matches[0],profile,"yes" if quant_kv else "no"]})
             click("#advancedSettings > summary")
@@ -641,7 +707,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             metric("second_turn");snapshot("after_second_turn")
             if model_b is not None:
                 stage="native desktop alternating independently hashed GGUF variants A/B/A"
-                pair_matches=[o["value"] for o in options if not o["disabled"] and pathlib.Path(o["value"])==model_b]
+                pair_matches=matching_model_options(options,model_b)
                 check("second_gguf_admitted",len(pair_matches)==1)
                 for label, selection, sha in (("switch_B",pair_matches[0],model_b_sha),
                                                ("return_A",matches[0],model_sha)):

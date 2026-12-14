@@ -11,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "e2e"))
 from desktop_smoke import (MAX_RESPONSE, decode_response, log_tail, request,
                            session_payload, validate_profile, validate_session,
-                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture, lab_model_pair, chat_digest, restart_fixture, validate_restart_fixture)
+                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture, lab_model_pair, chat_digest, restart_fixture, validate_restart_fixture, matching_model_options, webdriver_window_rect)
 
 
 class TestWebDriverResponses(unittest.TestCase):
@@ -119,6 +119,34 @@ class TestWebDriverResponses(unittest.TestCase):
             other=folder/"other";other.mkdir()
             misplaced=other/"c.gguf";misplaced.write_bytes(b"fixture C")
             with self.assertRaises(ValueError):lab_model_pair(a,misplaced)
+
+    def test_model_options_compare_actual_file_and_reject_disabled_or_other_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base=pathlib.Path(folder)
+            a=base/"a.gguf";a.write_bytes(b"model A")
+            sub=base/"sub";sub.mkdir()
+            b=base/"b.gguf";b.write_bytes(b"model B")
+            alias=str(sub/".."/"b.gguf")
+            options=[{"value":str(a),"disabled":False},{"value":alias,"disabled":False},
+                     {"value":str(b),"disabled":True},{"value":str(base/"missing.gguf"),"disabled":False}]
+            self.assertEqual(matching_model_options(options,b),[alias])
+            self.assertEqual(matching_model_options(options,a),[str(a)])
+
+    def test_webdriver_window_rect_roundtrip(self):
+        rects=[]
+        def call(method,path,body=None):
+            self.assertEqual(path,"/window/rect")
+            if method=="GET":return {"width":1024,"height":768,"x":0,"y":0}
+            rects.append(body)
+            return body
+        original,resize=webdriver_window_rect(call)
+        self.assertEqual(original,(1024,768))
+        self.assertEqual(resize(800,560),(800,560))
+        self.assertEqual(rects,[{"width":1024,"height":768},{"width":800,"height":560}])
+
+    def test_webdriver_window_rect_rejects_bad_dimensions(self):
+        with self.assertRaisesRegex(RuntimeError,"invalid window dimensions"):
+            webdriver_window_rect(lambda *args:{"width":0,"height":560})
 
     def test_restart_receipt_never_contains_chat_content_and_rejects_duplicate(self):
         rows=[{"id":str(uuid.uuid4()),"title":"LAB only","messages":[{"role":"user","content":"¿Unicode?"}]} for _ in range(4)]

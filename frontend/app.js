@@ -14,7 +14,10 @@ function setSidebar(open,focus=false){
 $("sidebarToggle").onclick=()=>setSidebar($("sidebar").hidden,true);
 $("sidebarClose").onclick=()=>setSidebar(false,true);
 $("sidebar").addEventListener("keydown",e=>{if(e.key==="Escape"&&narrow.matches){e.preventDefault();setSidebar(false,true);}});
-narrow.addEventListener("change",()=>setSidebar(!narrow.matches,narrow.matches&&$("sidebar").contains(document.activeElement)));
+narrow.addEventListener("change",()=>{
+ const active=document.activeElement;
+ setSidebar(!narrow.matches,narrow.matches?$("sidebar").contains(active):active===$("sidebarClose"));
+});
 setSidebar(!narrow.matches);
 function setSettings(open,focus=false){
  const wasOpen=!$("settings").hidden;
@@ -24,7 +27,7 @@ function setSettings(open,focus=false){
  $("toggle").setAttribute("aria-expanded",String(open));
  $("toggle").textContent=open?"Volver al chat":"Modelos y ajustes";
  if(!open&&wasOpen)syncLatest();
- if(focus)$("toggle").focus();
+ if(focus)(open?$("settingsTitle"):$("toggle")).focus();
 }
 function atLatest(){const t=$("timeline");return t.scrollHeight-t.scrollTop-t.clientHeight<=64;}
 function jumpLatest(){$("timeline").scrollTop=$("timeline").scrollHeight;$("jumpLatest").hidden=true;}
@@ -59,7 +62,7 @@ function controls(){
  setDisabled(["recentModels","recentRefresh"],unavailable);
  setDisabled(["recentOpen"],unavailable||!recentCatalog.some(row=>row.id===$("recentModels").value));
  setDisabled(["estimateMemory"],unavailable||!selected||Boolean(issue));
- setDisabled(["unload"],unavailable);
+ setDisabled(["unload"],unavailable||!ready);
  setDisabled(["new"],locked);
  setDisabled(["historySearch"],unavailable);
  setDisabled(["prevHistory"],locked||!api||historyOffset===0);
@@ -199,8 +202,40 @@ $("estimateMemory").onclick=async()=>{if(busy||!$("models").value)return;busy=tr
   $("estimateResult").textContent="CPU/F16 estimación: "+gib(e.estimate_bytes)+" GiB (KV "+gib(e.kv_bytes)+", margen "+gib(e.allowance_bytes)+") · "+(e.fits_estimate?"dentro del presupuesto observado":"supera presupuesto observado")+"; no garantiza carga.";
  }
 }catch(e){$("estimateResult").textContent=String(e);}finally{busy=false;controls();}};
-$("historySearch").oninput=()=>{++historyEpoch;clearTimeout(historyTimer);historyTimer=setTimeout(()=>history().catch(e=>status(String(e))),200);};$("new").onclick=newChat;try{document.body.classList.toggle("light",localStorage.getItem("mcf-theme")==="light");}catch(_){}refreshThemeLabel();$("theme").onclick=()=>{const light=document.body.classList.toggle("light");try{localStorage.setItem("mcf-theme",light?"light":"dark");}catch(_){}refreshThemeLabel();};$("toggle").onclick=()=>{setSettings($("settings").hidden);};
-$("scan").onclick=async()=>{if($("scan").disabled)return;busy=true;scannedFolder=null;controls();try{const folder=$("folder").value.trim();const models=await api.invoke("scan_models",{folder});$("models").replaceChildren();scannedFolder=folder;for(const m of models){const o=document.createElement("option");o.value=m.path;o.textContent=m.name+" · "+(m.bytes/1073741824).toFixed(2)+" GiB · "+(m.architecture||"arquitectura ?")+" · "+(m.native_context?m.native_context+" ctx nativo":"contexto no verificado");o.disabled=!m.native_context||m.native_context<8192;if(m.native_context)o.dataset.nativeContext=String(m.native_context);if(m.block_count)o.dataset.blocks=String(m.block_count);o.title=m.metadata_status+(Number.isSafeInteger(m.file_type)?" | tipo GGUF declarado: "+m.file_type:"")+" | licencia declarada: "+(m.declared_license||"no informada")+" | capas: "+(m.block_count??"?")+" | cabezas KV: "+(m.kv_heads??"?")+" | embedding: "+(m.embedding_length??"?");$("models").append(o);}if(!models.length){const o=document.createElement("option");o.value="";o.textContent="Sin modelos en esta carpeta";$("models").append(o);}updateModelDescription();status(models.length+" modelos GGUF detectados");}catch(e){status(String(e));}finally{busy=false;controls();}};
+$("historySearch").oninput=()=>{++historyEpoch;clearTimeout(historyTimer);historyTimer=setTimeout(()=>history().catch(e=>status(String(e))),200);};$("new").onclick=newChat;try{document.body.classList.toggle("light",localStorage.getItem("mcf-theme")==="light");}catch(_){}refreshThemeLabel();$("theme").onclick=()=>{const light=document.body.classList.toggle("light");try{localStorage.setItem("mcf-theme",light?"light":"dark");}catch(_){}refreshThemeLabel();};$("toggle").onclick=()=>{setSettings($("settings").hidden,true);};
+function catalogPlaceholder(message){
+ $("models").replaceChildren();
+ const option=document.createElement("option");
+ option.value="";option.textContent=message;$("models").append(option);
+}
+$("scan").onclick=async()=>{
+ if($("scan").disabled)return;
+ busy=true;scannedFolder=null;
+ const folder=$("folder").value.trim();
+ catalogPlaceholder("Buscando archivos GGUF…");updateModelDescription();status("Buscando modelos en la carpeta local…");controls();
+ try{
+  const models=await api.invoke("scan_models",{folder});
+  $("models").replaceChildren();scannedFolder=folder;
+  let admitted=0;
+  for(const m of models){
+   const o=document.createElement("option");o.value=m.path;
+   o.textContent=m.name+" · "+(m.bytes/1073741824).toFixed(2)+" GiB · "+(m.architecture||"arquitectura ?")+" · "+(m.native_context?m.native_context+" ctx nativo":"contexto no verificado");
+   o.disabled=!m.native_context||m.native_context<8192;
+   if(o.disabled)o.textContent+=" · No admisible (8K)";
+   else admitted++;
+   if(m.native_context)o.dataset.nativeContext=String(m.native_context);
+   if(m.block_count)o.dataset.blocks=String(m.block_count);
+   o.title=m.metadata_status+(Number.isSafeInteger(m.file_type)?" | tipo GGUF declarado: "+m.file_type:"")+" | licencia declarada: "+(m.declared_license||"no informada")+" | capas: "+(m.block_count??"?")+" | cabezas KV: "+(m.kv_heads??"?")+" | embedding: "+(m.embedding_length??"?");
+   $("models").append(o);
+  }
+  if(!models.length)catalogPlaceholder("Sin modelos en esta carpeta");
+  updateModelDescription();
+  status(!models.length?"No se encontraron archivos GGUF. Elige otra carpeta.":admitted?admitted+" de "+models.length+" archivos con contexto declarado admisible (≥8192).":"Ningún archivo declara contexto suficiente. Elige otro modelo GGUF.");
+ }catch(e){
+  catalogPlaceholder("No se pudo explorar la carpeta");updateModelDescription();
+  status("No se pudo consultar la carpeta local. Revisa la ruta y vuelve a buscar. "+String(e));
+ }finally{busy=false;controls();}
+};
 $("recentRefresh").onclick=async()=>{
  if($("recentRefresh").disabled)return;
  busy=true;controls();
@@ -231,8 +266,7 @@ $("recentOpen").onclick=async()=>{
 };
 function invalidateCatalog(){
  if(scannedFolder===$("folder").value.trim())return;
- scannedFolder=null;$("models").replaceChildren();
- const option=document.createElement("option");option.value="";option.textContent="Busca modelos en la carpeta";$("models").append(option);updateModelDescription();
+ scannedFolder=null;catalogPlaceholder("Busca modelos en la carpeta");updateModelDescription();
 }
 function updateModelDescription(){
  const option=$("models").selectedOptions[0];
