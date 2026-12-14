@@ -29,3 +29,6 @@ Evidencia RC03: cinco pruebas Node del módulo stream.js PASS en Linux aislado c
 
 ## RC05
 Historial paginado, búsqueda local, backup SQLite, duplicar conversación, copiar Markdown, renderer inerte, cancelación por operación y estimación CPU/F16. `scripts/build_windows.ps1 -OutputZip RUTA_NUEVA.zip` exige Cargo.lock y runtime/cpu revisado; `-IncludeGpu` opcional. `-AllowUnpinnedCandidate` solo laboratorio. Se fija Rust 1.100.1 observado en RC04; no se afirma lock versionado ni paquete funcional sin motor real. Véase docs/RC05_ENGINEERING.md.
+
+## RC06
+RC05 CI completo PASS, 70 casos activos. Runtime CPU candidato fijado en config/runtime.lock.json; `scripts/acquire_runtime.ps1 -OutputDirectory RUTA_NUEVA` obtiene sólo asset oficial fijado, exige atestación y prepara runtime/cpu y runtime/trusted/cpu.json. CI intenta producir ZIP candidato tras CLI smoke y auditoría independiente. No copiar manifest local como evidencia de autenticidad. Recuperación de backups importa nuevas copias, rama último turno, editar en rama, ajustes explícitos, muestreo y NVML pasivo. Smoke E2E exige LAB aislado y Edge Driver compatible. Ver docs/RC06_ENGINEERING.md; ningún gate aceptado.

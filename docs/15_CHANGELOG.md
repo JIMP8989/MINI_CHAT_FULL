@@ -15,3 +15,6 @@ CI YAML reconstruido y checkout exacto SHA-256 validado en commits intermedios. 
 
 ## RC05
 Cancelación por UUID, historial paginado/búsqueda, backup online y duplicación/copia Markdown; renderer inerte; control de stream endurecido; CPU/F16 planner; benchmark real usage; empaquetado candidato reproducible a partir de inputs explícitos; Rust fijado y evidencia CI. RC04 CI integral aprobado. No se añaden binarios ni modelos.
+
+## RC06
+Asset CPU oficial y atestación fijados; recepción estricta, referencia separada, CLI smoke, verificador ZIP, restauración no destructiva como copias, renombrado, edición/ramificación, ajustes locales, contexto checked, muestreo avanzado, NVML y WebDriver LAB. RC05 CI completo aprobado. Sin inferencia física ni GPU acreditada.

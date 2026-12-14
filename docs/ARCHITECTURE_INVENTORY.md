@@ -1,4 +1,4 @@
-# Inventario de arquitectura RC05
+# Inventario de arquitectura RC06
 Árbol real observado + este documento. No incluye binarios ni modelos. Cada ruta corresponde a fuente versionada; no implica compilación.
 
 | Ruta | Lenguaje/formato | Responsabilidad |
@@ -84,11 +84,27 @@
 | `rust-toolchain.toml` | TOML | Rust fijado según runner RC04 |
 | `docs/RC05_ENGINEERING.md` | Markdown | Evidencia y backlog restante |
 
+| `config/runtime.lock.json` | JSON | Asset oficial CPU y atestación fijados |
+| `tools/receive_runtime.py` | Python | Recepción del ZIP CPU fijado |
+| `tests/test_receive_runtime.py` | Python | Pruebas de recepción |
+| `scripts/acquire_runtime.ps1` | PowerShell | Recepción explícita y atestación upstream |
+| `src-tauri/src/context.rs` | Rust | Presupuesto contextual comprobado |
+| `src-tauri/src/sampling.rs` | Rust | Parámetros opcionales validados |
+| `src-tauri/src/gpu_probe.rs` | Rust | NVML nativo pasivo System32 |
+| `tests/e2e/desktop_smoke.py` | Python | WebDriver nativo de LAB sin modelo |
+| `scripts/run_e2e.ps1` | PowerShell | Lanzador de campaña aislada |
+| `frontend/conversation.js` | JavaScript | Ramificación no destructiva |
+| `tests/test_conversation.cjs` | JavaScript | Pruebas de ramas |
+| `tools/verify_candidate.py` | Python | Verificador independiente de inventario ZIP |
+| `tools/smoke_runtime.py` | Python | Smoke CLI de runtime auténtico previamente atestado |
+| `docs/RC06_ENGINEERING.md` | Markdown | Incremento RC06, fuentes y evidencia |
+
 ## Layout operativo objetivo
 ```text
 dist/mini-chat-full.exe
 dist/runtime/cpu/llama-server.exe + DLL + runtime-manifest.json
 dist/runtime/gpu/llama-server.exe + DLL + runtime-manifest.json (opcional)
+dist/runtime/trusted/cpu.json y gpu.json según perfiles
 carpeta GGUF externa elegida por usuario
 app-local-data/history.sqlite3 (fuera de Git)
 ```

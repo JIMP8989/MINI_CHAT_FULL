@@ -15,3 +15,6 @@ SQLite local no cifrado; evitar secretos si no se acepta riesgo. Cerrar antes de
 
 ## RC05
 Busca título o texto en historial (búsqueda literal, sin indexación avanzada); usa Anterior/Siguiente. Respaldar historial crea una copia local independiente cuya ruta aparece en estado; no restaura automáticamente. Duplicar conserva original. Copiar Markdown utiliza portapapeles. Respuestas completas se renderizan como Markdown básico inerte, código copiable. Estimar CPU/F16 muestra presupuesto orientativo, no garantía. No activar GPU experimental sin validar hardware. Para construir ZIP consultar README y RC05_ENGINEERING.md.
+
+## RC06
+Para recuperar backup pulsa Recuperar respaldo como copias, selecciona archivo y confirma: importa nuevas conversaciones, no sustituye la base activa. Renombrar modifica título. Ramificar último turno o Editar último turno en rama guarda una copia y conserva original; pulsa Reintentar turno para inferir. Guarda/recupera ajustes explícitos sin autocarga. Muestreo vacío conserva defaults del servidor. Medir VRAM NVIDIA consulta NVML si disponible, si no indica desconocido. Runtime requiere referencia separada runtime/trusted/CPU o GPU en minúsculas (.json), generada por staging o recepción. El ZIP candidato no certifica inferencia.

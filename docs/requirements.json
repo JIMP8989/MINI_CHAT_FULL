@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "RC05",
+  "revision": "RC06",
   "requirements": [
     {
       "id": "R01",
@@ -75,7 +75,7 @@
         "T05"
       ],
       "gate": "G2",
-      "source": "src-tauri/src/engine.rs",
+      "source": "src-tauri/src/context.rs",
       "status": "SOURCE",
       "evidence": "NOT_RUN"
     },
@@ -169,7 +169,7 @@
         "T11"
       ],
       "gate": "G3",
-      "source": "src-tauri/src/resources.rs",
+      "source": "src-tauri/src/gpu_probe.rs",
       "status": "PARTIAL",
       "evidence": "NOT_RUN"
     },
@@ -199,7 +199,7 @@
         "T13"
       ],
       "gate": "G4",
-      "source": "frontend/app.js",
+      "source": "src-tauri/src/storage.rs",
       "status": "SOURCE",
       "evidence": "NOT_RUN"
     },
