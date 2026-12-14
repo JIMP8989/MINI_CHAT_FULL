@@ -117,11 +117,18 @@ jobs:
           retention-days: 7
 
       - name: Desktop E2E smoke on disposable runner
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/implementation/mini-chat-rc01')
+        if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         shell: pwsh
         run: |
           cargo install tauri-driver --version 2.2.0 --locked
           if ($LASTEXITCODE -ne 0) { throw 'tauri-driver installation failed' }
           $driver=(Get-Command tauri-driver.exe -CommandType Application -ErrorAction Stop).Source
           $native=(Get-Command msedgedriver.exe -CommandType Application -ErrorAction Stop).Source
+          Write-Host "Native driver: $native"
+          & $native --version
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read EdgeDriver version' }
+          $edge = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+          if (Test-Path -LiteralPath $edge) { Write-Host "Edge version: $((Get-Item -LiteralPath $edge).VersionInfo.ProductVersion)" }
+          $webview = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\EdgeWebView\Application'
+          if (Test-Path -LiteralPath $webview) { Get-ChildItem -LiteralPath $webview -Directory | Select-Object -ExpandProperty Name }
           ./scripts/run_e2e.ps1 -Exe src-tauri/target/release/mini-chat-full.exe -Driver $driver -NativeDriver $native -IsolatedLab

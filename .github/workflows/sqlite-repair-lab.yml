@@ -1,0 +1,78 @@
+name: SQLite lock repair laboratory
+on:
+  push:
+    branches: [implementation/mcf-dir-001-e2e-diagnostics]
+    paths: ['.github/workflows/sqlite-repair-lab.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact public commit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = $env:GITHUB_SHA
+          if ($sha -match '^[0-9a-f]{64}$') { $format = 'sha256' }
+          elseif ($sha -match '^[0-9a-f]{40}$') { $format = 'sha1' }
+          else { throw 'Unexpected commit SHA' }
+          if ($env:GITHUB_REPOSITORY -ne 'JIMP8989/MINI_CHAT_FULL') { throw 'Unexpected repository' }
+          git init "--object-format=$format" .
+          if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
+          git remote add origin https://github.com/JIMP8989/MINI_CHAT_FULL.git
+          if ($LASTEXITCODE -ne 0) { throw 'remote failed' }
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin $sha
+          if ($LASTEXITCODE -ne 0) { throw 'Exact commit fetch failed' }
+          git config --local core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot preserve exact bytes' }
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'checkout failed' }
+          $actual = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $sha) { throw 'Commit mismatch' }
+          Write-Host "Verified checkout $actual ($format)"
+      - name: Resolve patched SQLite on disposable checkout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          rustup default 1.100.1
+          if ($LASTEXITCODE -ne 0) { throw 'toolchain failed' }
+          $manifest = 'src-tauri/Cargo.toml'
+          $old = 'rusqlite = { version = "0.32", features = ["bundled", "backup"] }'
+          $new = 'rusqlite = { version = "=0.41.0", features = ["bundled", "backup"] }'
+          $content = [IO.File]::ReadAllText((Resolve-Path $manifest))
+          if (!$content.Contains($old)) { throw 'Unexpected manifest' }
+          [IO.File]::WriteAllText((Resolve-Path $manifest), $content.Replace($old,$new), [Text.UTF8Encoding]::new($false))
+          Push-Location src-tauri
+          try {
+            cargo update -p rusqlite --precise 0.41.0
+            if ($LASTEXITCODE -ne 0) { throw 'rusqlite resolution failed' }
+            cargo update -p libsqlite3-sys --precise 0.39.1
+            if ($LASTEXITCODE -ne 0) { throw 'SQLite resolution failed' }
+            $metadata = cargo metadata --locked --format-version 1
+            if ($LASTEXITCODE -ne 0) { throw 'locked metadata failed' }
+            $packages = ($metadata | ConvertFrom-Json).packages
+            $sqlite = @($packages | Where-Object name -eq 'libsqlite3-sys')
+            if ($sqlite.Count -ne 1 -or $sqlite[0].version -ne '0.39.1') { throw 'unexpected SQLite graph' }
+            $rusqlite = @($packages | Where-Object name -eq 'rusqlite')
+            if ($rusqlite.Count -ne 1 -or $rusqlite[0].version -ne '0.41.0') { throw 'unexpected rusqlite graph' }
+          } finally { Pop-Location }
+          New-Item -ItemType Directory -Path repair-evidence | Out-Null
+          Copy-Item src-tauri/Cargo.toml,src-tauri/Cargo.lock repair-evidence/
+          Get-FileHash src-tauri/Cargo.lock -Algorithm SHA256 | ConvertTo-Json | Out-File repair-evidence/lock-hash.json
+          git diff -- src-tauri/Cargo.toml src-tauri/Cargo.lock | Out-File repair-evidence/dependency.diff -Encoding utf8
+          Write-Host "Candidate lock SHA256: $((Get-FileHash src-tauri/Cargo.lock -Algorithm SHA256).Hash)"
+      - name: Upload resolved lock for review (not a release)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sqlite-lock-repair
+          path: repair-evidence/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Test candidate graph
+        working-directory: src-tauri
+        run: cargo test --locked
+      - name: Build candidate graph
+        working-directory: src-tauri
+        run: cargo build --release --locked
