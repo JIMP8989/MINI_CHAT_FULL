@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ctypes
 import json
+import math
 import os
 import pathlib
 import re
@@ -13,6 +14,7 @@ import threading
 import time
 import urllib.request
 from ctypes import wintypes
+from dataclasses import dataclass, asdict
 
 from evidence import digest, validate_probe
 from probe_contract import NoRedirect, probe
@@ -127,10 +129,39 @@ def verified_runtime(directory: pathlib.Path) -> dict:
             "manifest_sha256": digest(reference)}
 
 
+def clean_log_text(raw: str) -> str:
+    return re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", raw)
+
+
+def cuda_model_buffers(raw: str) -> list[float]:
+    values = [float(v) for v in re.findall(
+        r"\bCUDA0[ \t]+model buffer size[ \t]*=[ \t]*([0-9]+(?:\.[0-9]+)?)[ \t]+MiB\b",
+        clean_log_text(raw))]
+    return [v for v in values if math.isfinite(v) and v > 0]
+
+
+@dataclass(frozen=True)
+class Tuning:
+    threads: int = 4
+    threads_batch: int = 4
+    batch: int = 256
+    ubatch: int = 128
+
+    def flags(self) -> list[str]:
+        if (type(self.threads) is not int or self.threads not in (2, 4)
+                or type(self.threads_batch) is not int or self.threads_batch not in (2, 4, 8)
+                or type(self.batch) is not int or self.batch not in (128, 256, 512)
+                or type(self.ubatch) is not int or self.ubatch not in (64, 128, 256)
+                or self.ubatch > self.batch):
+            raise ValueError("unapproved bounded tuning profile")
+        return ["-t", str(self.threads), "-tb", str(self.threads_batch),
+                "-b", str(self.batch), "-ub", str(self.ubatch)]
+
+
 def parse_offload_summary(raw: str, requested: int) -> dict:
     """Interpret the pinned llama.cpp total, not a request or buffer count."""
     counts = {(int(done), int(total)) for done, total in
-              re.findall(r"(?m)^.*?offloaded\s+(\d+)/(\d+)\s+layers to GPU\s*$", raw)}
+              re.findall(r"(?m)^.*?offloaded[ \t]+(\d+)[ \t]*/[ \t]*(\d+)[ \t]+layers to GPU[ \t\r]*$", clean_log_text(raw))}
     if not counts and requested == 0:
         return {"observed": 0, "total": None, "complete": False}
     if len(counts) != 1:
@@ -145,9 +176,24 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
                 samples: int, log: pathlib.Path, smi: pathlib.Path | None) -> dict:
     """One owned process, private API key, sequential authentic contract requests."""
     inventory = verified_runtime(directory)
+    return observe_runtime(directory, model, layers, kv, samples, log, smi,
+                           profile=directory.name, inventory=inventory)
+
+
+def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: str,
+                    samples: int, log: pathlib.Path, smi: pathlib.Path | None, *,
+                    profile: str, inventory: dict, tuning: Tuning = Tuning(),
+                    short_samples: int = 0, cuda_bin: pathlib.Path | None = None,
+                    diagnostic_dir: pathlib.Path | None = None, progress=None,
+                    thermal_guard: bool = False) -> dict:
+    """Common measurement core. Caller verifies runtime; only run_profile makes candidate evidence."""
+    tuning_flags = tuning.flags()
+    if (profile not in {"cpu", "gpu"} or (cuda_bin is not None and profile != "gpu")
+            or type(short_samples) is not int or not 0 <= short_samples <= 3):
+        raise ValueError("invalid diagnostic profile")
     if not 0 <= layers <= 128 or kv not in {"f16", "q8_0"} or not 1 <= samples <= 3:
         raise ValueError("unapproved profile")
-    if (layers == 0) != (directory.name == "cpu") or (layers == 0 and kv != "f16"):
+    if (layers == 0) != (profile == "cpu") or (layers == 0 and kv != "f16"):
         raise ValueError("CPU must be independent of CUDA")
     start_mem = memory()
     # Conservative blanket admission for the pinned compact LAB fixture.
@@ -163,6 +209,8 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
             pass
     if layers and (baseline_gpu is None or baseline_gpu["free_mib"] < 1536):
         raise RuntimeError("insufficient dedicated VRAM headroom")
+    if thermal_guard and baseline_gpu is not None and baseline_gpu["temperature_c"] >= 75:
+        raise RuntimeError("R3 conservative admission temperature reached; allow cooling")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -170,15 +218,20 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
     env = {name: os.environ[name] for name in ("SystemRoot", "WINDIR", "SystemDrive",
            "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA") if name in os.environ}
     root = pathlib.Path(env["SystemRoot"])
-    env["PATH"] = os.pathsep.join(map(str, (directory, root/"System32", root)))
+    # Only the explicitly verified local CUDA toolchain can extend the local LAB PATH.
+    paths = (directory, root/"System32", root) if cuda_bin is None else (directory, cuda_bin, root/"System32", root)
+    env["PATH"] = os.pathsep.join(map(str, paths))
     env["LLAMA_API_KEY"] = key
     args = [str(directory/"llama-server.exe"), "--host", "127.0.0.1", "--port", str(port),
-            "-m", str(model), "-c", "8192", "-np", "1", "-t", "4", "-b", "256", "-ub", "128",
+            "-m", str(model), "-c", "8192", "-np", "1", *tuning_flags,
+            "--log-verbosity", "3", "--log-colors", "off",
             "--fit", "off", "--no-context-shift", "--no-ui", "--no-agent", "--no-slots",
             "--cache-ram", "0", "-ngl", str(layers), "--flash-attn",
             "on" if kv == "q8_0" else "auto", "-ctk", kv, "-ctv", kv]
     if not layers:
         args += ["--device", "none", "--no-kv-offload"]
+    else:
+        args += ["--device", "CUDA0"]
     stop = threading.Event()
     series, issues = [], []
     started = time.monotonic()
@@ -190,14 +243,23 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
                 if smi is not None:
                     row["gpu"] = gpu_sample(smi)
                 series.append(row)
-                if min(row["ram_available_mib"], row["commit_available_mib"]) < 768 or (
-                        layers and row["gpu"]["free_mib"] < 128):
-                    issues.append("critical sampled resource reserve")
-                    if child.poll() is None:
-                        child.terminate()
-                    stop.set()
+                if diagnostic_dir is not None:
+                    with (diagnostic_dir / "telemetry.jsonl").open("a", encoding="utf-8") as trace:
+                        trace.write(json.dumps(row, allow_nan=False) + "\n")
+                if min(row["ram_available_mib"], row["commit_available_mib"]) < 1024 or (
+                        layers and row["gpu"]["free_mib"] < 256):
+                    raise RuntimeError("critical sampled resource reserve")
+                if thermal_guard and row.get("gpu", {}).get("temperature_c", 0) >= 80:
+                    raise RuntimeError("R3 conservative thermal stop")
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-                issues.append(type(exc).__name__)
+                issues.append(str(exc)[:160])
+                stop.set()
+                if child.poll() is None:
+                    try:
+                        child.terminate()
+                    except OSError:
+                        pass
+                break
             stop.wait(1)
     with log.open("xb") as output:
         child = subprocess.Popen(args, cwd=directory, env=env, stdin=subprocess.DEVNULL,
@@ -207,8 +269,8 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
         try:
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
             while True:
-                if child.poll() is not None:
-                    raise RuntimeError(f"owned engine exited: {child.returncode}")
+                if stop.is_set() or child.poll() is not None:
+                    raise RuntimeError(f"owned engine stopped: {issues or child.returncode}")
                 if time.monotonic()-started > 180:
                     raise TimeoutError("load timed out")
                 try:
@@ -226,16 +288,27 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
                 raise RuntimeError("local listener ownership mismatch")
             loaded = time.monotonic()-started
             stage[0] = "generation"
-            records = []
-            for _ in range(samples):
-                if child.poll() is not None:
-                    raise RuntimeError("owned engine exited")
-                row = probe(port, key, 8192, near_limit=True, uncached=True)
-                validate_probe(row)
-                records.append(row)
+            records, short_records = [], []
+            for near, count, destination in ((False, short_samples, short_records), (True, samples, records)):
+                for i in range(count):
+                    if stop.is_set() or child.poll() is not None:
+                        raise RuntimeError(f"owned engine stopped: {issues or child.returncode}")
+                    label = "near" if near else "short"
+                    if progress is not None:
+                        progress(f"{label} {i+1}/{count}")
+                    row = probe(port, key, 8192, near_limit=near, uncached=True)
+                    validate_probe(row, near_limit=near)
+                    destination.append(row)
+                    if diagnostic_dir is not None:
+                        from evidence import write_new
+                        write_new(diagnostic_dir / f"{label}-{i+1}.json", row)
+            if stop.is_set() or child.poll() is not None:
+                raise RuntimeError(f"owned engine stopped: {issues or child.returncode}")
         finally:
             stop.set()
             thread.join(12)
+            if thread.is_alive():
+                issues.append("resource monitor did not stop within deadline")
             if child.poll() is None:
                 child.terminate()
                 try:
@@ -243,17 +316,21 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(timeout=10)
+            if diagnostic_dir is not None:
+                from evidence import write_new
+                write_new(diagnostic_dir / "monitor.json", {"issues": issues, "samples": len(series)})
     # Logs are synthetic and bounded for parsing; do not include secrets in JSON.
     if log.stat().st_size > 16*1024*1024:
         raise RuntimeError("unexpected oversized engine log")
     raw = log.read_text(encoding="utf-8", errors="replace")
     offload = parse_offload_summary(raw, layers)
     observed = offload["observed"]
+    buffers = cuda_model_buffers(raw)
     samples_gpu = [row["gpu"] for row in series if "gpu" in row]
     gpu_active = any(row["stage"] == "generation" and row.get("gpu", {}).get("util_percent", 0) > 0
                      for row in series)
-    if layers and (not observed or not gpu_active):
-        raise RuntimeError("GPU offload/activity not positively observed")
+    if layers and (not observed or not buffers or not gpu_active):
+        raise RuntimeError("GPU layers/model buffer/activity not positively observed")
     if issues or not {"load", "generation"} <= {row["stage"] for row in series}:
         raise RuntimeError("incomplete resource sampling")
     if min(row["ram_available_mib"] for row in series) < 1024 or min(row["commit_available_mib"] for row in series) < 1024:
@@ -268,11 +345,12 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
             pass
     return {"wddm_all_adapters_shared_before_mib": shared_start,
             "wddm_all_adapters_shared_after_mib": shared_after,
-            "profile": directory.name, "layers_requested": layers, "kv": kv,
+            "profile": profile, "layers_requested": layers, "kv": kv, "tuning": asdict(tuning),
+            "cuda0_model_buffers_mib": buffers,
             "offloaded_layers_observed": observed, "offload_total_layers": offload["total"],
             "offload_complete": offload["complete"], "gpu_activity_observed": gpu_active,
             "inventory": inventory, "model_sha256": digest(model), "load_seconds": loaded,
-            "records": records, "resource_series": series,
+            "records": records, "short_records": short_records, "resource_series": series,
             "sampled_system_ram_used_peak_mib": max(r["ram_total_mib"]-r["ram_available_mib"] for r in series),
             "sampled_system_commit_peak_mib": max(r["commit_used_mib"] for r in series),
             "sampled_device_vram_peak_mib": max((g["used_mib"] for g in samples_gpu), default=None),

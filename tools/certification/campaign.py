@@ -21,7 +21,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT/"tools"), str(ROOT/"tests/e2e")]
 from evidence import (PHASES, REQUIRED, check, digest, read_json, receipt, write_new,
-                      validate_receipt, validate_probe, validate_identity, utc)
+                      validate_receipt, validate_probe, validate_gpu_observation, validate_identity, utc)
 from check_model import inspect_layout
 from install_candidate import install
 from verify_candidate import verify_candidate
@@ -571,9 +571,8 @@ def verify_semantics(out, identity):
     calibrate = load("calibrate-observed")
     require(calibrate["stable"], "no calibrated profiles")
     for r in calibrate["stable"]:
-        require(r["model_sha256"] == identity["model_sha256"] and r["offloaded_layers_observed"] == r["layers_requested"] > 0
-                and r["offload_total_layers"] >= r["offloaded_layers_observed"]
-                and r["gpu_activity_observed"] is True, "calibration identity")
+        require(r["model_sha256"] == identity["model_sha256"], "calibration identity")
+        validate_gpu_observation(r)
         for row in r["records"]:
             validate_probe(row)
     bench = load("benchmark-observed")
@@ -584,7 +583,7 @@ def verify_semantics(out, identity):
             validate_probe(row)
         require(r["resource_series"] and len(r["resource_series"]) >= 2, "resource observations")
     require(bench["gpu"]["layers_requested"] == calibrate["selected"]["layers"] and bench["gpu"]["kv"] == calibrate["selected"]["kv"], "benchmark profile changed")
-    require(bench["gpu"]["offloaded_layers_observed"] == bench["gpu"]["layers_requested"] > 0 and bench["gpu"]["gpu_activity_observed"] is True, "GPU execution")
+    validate_gpu_observation(bench["gpu"])
     require(bench["gpu"]["inventory"]["server_sha256"] == build["static"]["server_sha256"], "GPU binary changed")
     recovery = load("recovery-observed")
     require(all(recovery[x]["owned_app_exited"] is True and recovery[x]["owned_engine_exited"] is True for x in ("clean", "crash")), "owned process exits")

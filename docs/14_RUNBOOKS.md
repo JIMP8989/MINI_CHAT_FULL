@@ -34,3 +34,6 @@ Registrar ID, fase, commit, entorno, modelo hash/driver/perfil, timestamp real, 
 Seguir CERTIFICATION_PHYSICAL.md y su orquestador (Plan, PhysicalCPU, PhysicalFull); no crear otra campaña. El director revisa recibos, no edita rellena ni reutiliza PASS. Si falta herramienta, cuenta desechable, hash, modelo, GPU, cache o aislamiento, registrar BLOCKED. Si se observa fallo, FAIL y nuevo run limpio tras corrección. No editar recibos históricos.
 
 RTO/RPO, estabilidad térmica y rendimiento sostenido no medidos en HP OMEN. Medir en LAB y ratificar metas antes de aprobación del propietario. Guardado no confirmado puede perderse al cerrar; no cerrar la aplicación antes de resolver/copiar cuando sea posible.
+
+## R3 · Recuperación de observaciones locales
+Plan por defecto con `python -I -B tools/certification/runtime_r3.py --tune`. Ejecutar sólo con hashes del reporte de compilación, HEAD exacto y consentimiento, según CERTIFICATION_PHYSICAL.md. No borrar EVIDENCIAS ni recompilar por un fallo de B; completar A y revisar `RESULTADOS.json`, `monitor.json`, logs y telemetría. Ante temperatura/recursos o muestreo incompleto se detiene la carga; enfriar y resolver causa antes de nuevo run. No sustituir datos del usuario ni aceptar gates.

@@ -1,0 +1,368 @@
+"""R3 local runtime-only observations. Never creates certification receipts.
+
+Plan by default. Execute only with explicit exact source and local server hashes.
+Uses the canonical probe and physical monitor; no downloads/builds/installations.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import pathlib
+import re
+import secrets
+import statistics
+import subprocess
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path[:0] = [str(HERE), str(ROOT / "tools")]
+from check_model import inspect_layout
+from evidence import digest, read_json, write_new, validate_gpu_observation
+from physical import Tuning, observe_runtime, smi_path
+
+PHASES = ("source", "fixture_a", "fixture_b", "runtime_cpu", "runtime_gpu",
+          "cpu_a", "gpu_sweep", "gpu_tuning", "gpu_repeat", "gpu_b", "gpu_a_return")
+
+
+def exact_hash(value):
+    if not isinstance(value, str) or re.fullmatch(r"[0-9a-fA-F]{64}", value) is None:
+        raise ValueError("explicit 64-digit SHA-256 required")
+    return value.lower()
+
+
+def local_plain(path):
+    """Reject reparse points, including intermediate directories inside the project."""
+    for p in (path, *path.parents):
+        if p.is_symlink() or getattr(p.lstat(), "st_file_attributes", 0) & 0x400:
+            raise ValueError("reparse point not admitted: " + p.name)
+    return path
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", "-C", str(root), *args],
+                                   text=True, timeout=30).strip()
+
+
+def check_source(expected):
+    if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", expected or ""):
+        raise ValueError("exact reviewed main HEAD required")
+    head = git(ROOT, "rev-parse", "HEAD")
+    if git(ROOT, "branch", "--show-current") != "main" or head != expected:
+        raise ValueError("source differs from reviewed main; no engine started")
+    # Evidence/build folders can remain untracked, but executable probe inputs must not change.
+    if git(ROOT, "status", "--porcelain=v1", "--untracked-files=all", "--",
+           "tools", "config", "scripts/inspect_pascal.ps1"):
+        raise ValueError("probe source or configuration modified; no engine started")
+    upstream = ROOT / "core/upstream"
+    revision = read_json(ROOT / "config/runtime.lock.json")["target_commit"]
+    if git(upstream, "rev-parse", "HEAD") != revision or git(upstream, "status", "--porcelain"):
+        raise ValueError("upstream source not the locked clean revision")
+    return {"head": head, "runtime_revision": revision}
+
+
+def fixture(models, which):
+    lock = ROOT / "config" / ("lab_model.lock.json" if which == "a" else "lab_model_b.lock.json")
+    spec = read_json(lock)
+    path = models / spec["file"]
+    if not path.is_file():
+        raise FileNotFoundError(spec["file"])
+    local_plain(path)
+    if path.stat().st_size != spec["bytes"] or digest(path) != exact_hash(spec["sha256"]):
+        raise ValueError("LAB fixture identity mismatch")
+    layout = inspect_layout(path)
+    blocks = layout["stored_block_tensor_bytes"]
+    n = len(blocks)
+    if not 1 <= n <= 128 or set(blocks) != {str(i) for i in range(n)}:
+        raise ValueError("unsupported block geometry")
+    return path, {"name": path.name, "bytes": spec["bytes"], "sha256": spec["sha256"],
+                  "blocks": n, "full_layer_count": n+1}
+
+
+def inventory(directory):
+    local_plain(directory)
+    paths = sorted(p for p in directory.iterdir() if p.suffix.lower() in {".dll", ".exe"})
+    if not 1 <= len(paths) <= 80:
+        raise ValueError("unexpected binary inventory")
+    rows = {}
+    for path in paths:
+        local_plain(path)
+        if not path.is_file():
+            raise ValueError("unexpected binary entry")
+        rows[path.name] = {"bytes": path.stat().st_size, "sha256": digest(path)}
+    return rows
+
+
+def runtime(profile, sha, out):
+    directory = ROOT / "core" / ("build-ninja-cpu" if profile == "cpu" else "build-ninja-gpu") / "bin"
+    binary = local_plain(directory / "llama-server.exe")
+    expected = exact_hash(sha)
+    if digest(binary) != expected:
+        raise ValueError("local server differs from independently supplied build SHA-256")
+    rows = inventory(directory)
+    if rows["llama-server.exe"]["sha256"] != expected:
+        raise ValueError("server changed during inventory")
+    details = {"server_sha256": expected, "files": rows,
+               "scope": "local build hashes; DLLs observed, not independently attested"}
+    cuda_bin = None
+    env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "SystemDrive", "TEMP", "TMP",
+                                     "USERPROFILE", "LOCALAPPDATA") if k in os.environ}
+    system = pathlib.Path(env["SystemRoot"])
+    paths = [directory, system/"System32", system]
+    if profile == "gpu":
+        cuda_bin = pathlib.Path(os.environ["ProgramFiles"]) / "NVIDIA GPU Computing Toolkit/CUDA/v12.9/bin"
+        local_plain(cuda_bin)
+        paths.insert(1, cuda_bin)
+        # Reuse existing static inspector; its subprocess PATH is local, not system mutation.
+        env["PATH"] = os.pathsep.join(map(str, paths))
+        ps = system/"System32/WindowsPowerShell/v1.0/powershell.exe"
+        static = subprocess.run([str(ps), "-NoProfile", "-NonInteractive", "-File",
+                                 str(ROOT/"scripts/inspect_pascal.ps1"), "-Directory", str(directory)],
+                                env=env, check=True, capture_output=True, text=True, timeout=120)
+        row = json.loads(static.stdout)
+        if (row.get("status") != "SM61_OBJECT_PRESENT" or row.get("server_sha256") != expected
+                or row.get("backend_sha256") != rows.get("ggml-cuda.dll", {}).get("sha256")):
+            raise ValueError("static SM61 or binary identity not confirmed")
+        details["static_sm61"] = row
+    env["PATH"] = os.pathsep.join(map(str, paths))
+    rev = read_json(ROOT / "config/runtime.lock.json")["target_commit"][:7]
+    # Explicit local-build execution is diagnostic only, never publisher attestation.
+    version = subprocess.run([str(binary), "--version"], cwd=directory, env=env, check=True,
+                             capture_output=True, text=True, timeout=30)
+    text = version.stdout + version.stderr
+    if rev not in text:
+        raise ValueError("server revision not confirmed")
+    (out/f"version-{profile}.log").write_text(text, encoding="utf-8")
+    if profile == "gpu":
+        devices = subprocess.run([str(binary), "--list-devices"], cwd=directory, env=env, check=True,
+                                 capture_output=True, text=True, timeout=30)
+        text = devices.stdout + devices.stderr
+        (out/"cuda-devices.log").write_text(text, encoding="utf-8")
+        if re.search(r"CUDA0[^\r\n]*GTX\s*1050", text, re.I) is None:
+            raise ValueError("CUDA0 GTX 1050 device enumeration not confirmed")
+    write_new(out/f"inventory-{profile}.json", details)
+    return directory, cuda_bin, details
+
+
+def gpu_trials(blocks):
+    if type(blocks) is not int or not 1 <= blocks <= 128:
+        raise ValueError("unsupported block count")
+    full = min(blocks+1, 128)
+    # Higher offload first; smaller profile only as independent evidence, not concealed fallback.
+    return [(v, "f16") for v in sorted({full, min(full, max(2, blocks//2+1))}, reverse=True)]
+
+
+def signature(row):
+    return (row["model_sha256"], tuple(sorted({
+        (r["context"], r["prompt_tokens"], r["output_limit"], r["usage"]["completion_tokens"])
+        for r in row["records"]})))
+
+
+def compare(reference, candidate):
+    if signature(reference) != signature(candidate) or len(signature(reference)[1]) != 1:
+        return None
+    return (statistics.median(r["end_to_end_tokens_per_second"] for r in candidate["records"]) /
+            statistics.median(r["end_to_end_tokens_per_second"] for r in reference["records"]))
+
+
+def rank(rows):
+    """Choose among comparable near-limit runs; don't imply the measured optimum."""
+    if not rows:
+        raise ValueError("no successful GPU profile")
+    reference = rows[0]
+    valid = [r for r in rows if compare(reference, r) is not None]
+    if not valid:
+        raise ValueError("non-comparable measured workloads")
+    return max(valid, key=lambda r: statistics.median(
+        v["end_to_end_tokens_per_second"] for v in r["records"]))
+
+
+def run(args):
+    if os.name != "nt":
+        raise RuntimeError("Windows required for execute; use default plan elsewhere")
+    models = local_plain(pathlib.Path(args.models).absolute())
+    ev = ROOT / "EVIDENCIAS"
+    ev.mkdir(exist_ok=True)
+    local_plain(ev)
+    out = ev / ("MCF_MEGACAMPANA_R3_" + datetime.datetime.now().strftime("%Y%m%d_%H%M%S") +
+                "_" + secrets.token_hex(4))
+    out.mkdir()
+    report = {"scope": "LOCAL_RUNTIME_R3_NOT_CERTIFICATION", "physical_certification": "NOT_RUN",
+              "commercial": "NO_GO", "gates_accepted": 0, "phases": {}, "result": "INCOMPLETE"}
+    def save():
+        tmp = out/"RESULTADOS.tmp"
+        tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        tmp.replace(out/"RESULTADOS.json")
+    def phase(name, action):
+        print("[RUN]", name, flush=True)
+        report["phases"][name] = {"status": "RUNNING"}
+        save()
+        try:
+            value = action()
+            report["phases"][name] = {"status": "PASS", "data": value}
+        except FileNotFoundError as exc:
+            report["phases"][name] = {"status": "BLOCKED", "reason": str(exc)}
+            value = None
+        except Exception as exc:
+            report["phases"][name] = {"status": "FAIL", "reason": f"{type(exc).__name__}: {exc}"[:600]}
+            value = None
+        save()
+        print("["+report["phases"][name]["status"]+"]", name, flush=True)
+        return value
+    def skip(name, reason):
+        report["phases"][name] = {"status": "BLOCKED", "reason": reason}
+        save()
+
+    print("EVIDENCIAS:", out, flush=True)
+    save()
+    try:
+        if not phase("source", lambda: check_source(args.expected_head)):
+            return 2
+        fixtures, runtimes = {}, {}
+        for which in ("a", "b"):
+            def load_fixture(which=which):
+                fixtures[which] = fixture(models, which)
+                return fixtures[which][1]
+            phase("fixture_"+which, load_fixture)
+        for profile in ("cpu", "gpu"):
+            def load_runtime(profile=profile):
+                runtimes[profile] = runtime(profile, getattr(args, profile+"_sha256"), out)
+                return runtimes[profile][2]
+            phase("runtime_"+profile, load_runtime)
+        smi = phase("nvidia", lambda: str(smi_path()))
+        halt_reason = None
+        def observe(name, profile, which, layers=0, kv="f16", tuning=Tuning(), short=0, near=1):
+            nonlocal halt_reason
+            if halt_reason:
+                skip(name, halt_reason)
+                return None
+            if profile not in runtimes or which not in fixtures or (profile == "gpu" and smi is None):
+                skip(name, "fixture/runtime/GPU unavailable")
+                return None
+            def action():
+                directory, cuda, inv = runtimes[profile]
+                model, meta = fixtures[which]
+                # Recheck exact inputs before each profile, preserve every phase.
+                if inventory(directory) != inv["files"] or digest(model) != meta["sha256"]:
+                    raise ValueError("runtime/model changed since preflight")
+                folder = out/name
+                folder.mkdir()
+                row = observe_runtime(directory, model, layers, kv, near, folder/"server.log",
+                                      pathlib.Path(smi) if smi else None, profile=profile,
+                                      inventory=inv, tuning=tuning, short_samples=short, cuda_bin=cuda,
+                                      diagnostic_dir=folder, thermal_guard=True,
+                                      progress=lambda s: print(f"[MEASURE] {name}: {s}", flush=True))
+                if profile == "gpu":
+                    validate_gpu_observation(row)
+                    if row["offload_total_layers"] != meta["full_layer_count"]:
+                        raise ValueError("offload total does not match audited GGUF")
+                if inventory(directory) != inv["files"] or digest(model) != meta["sha256"]:
+                    raise ValueError("runtime/model changed during observation")
+                write_new(folder/"SUMMARY.json", row)
+                return row
+            result = phase(name, action)
+            if result is None:
+                reason = report["phases"][name].get("reason", "")
+                monitor = out/name/"monitor.json"
+                issues = read_json(monitor).get("issues", []) if monitor.is_file() else []
+                # A pressure or monitor failure stops the remaining workload instead of retrying hot.
+                if issues or any(word in reason.lower() for word in
+                                 ("thermal", "temperature", "resource reserve", "headroom")):
+                    halt_reason = "R3 stopped for resource/monitor admission; cool and inspect evidence"
+                    report["halt_reason"] = halt_reason
+                    save()
+            return result
+        cpu = observe("cpu_a", "cpu", "a", short=3, near=3)
+        stable = []
+        if "a" in fixtures:
+            for i, (layers, kv) in enumerate(gpu_trials(fixtures["a"][1]["blocks"])):
+                row = observe(f"gpu_sweep_{i+1}", "gpu", "a", layers, kv, short=1)
+                if row is not None:
+                    stable.append(row)
+                    if not args.tune:  # diagnostic fast path: first stable profile
+                        break
+        if stable and args.tune and not halt_reason:
+            base = rank(stable)
+            for i, profile in enumerate((Tuning(4,8,256,128), Tuning(4,4,128,64),
+                                         Tuning(4,4,512,128))):
+                row = observe(f"gpu_tuning_{i+1}", "gpu", "a", base["layers_requested"],
+                              base["kv"], profile)
+                if row is not None:
+                    stable.append(row)
+            row = observe("gpu_kv_q8", "gpu", "a", base["layers_requested"], "q8_0")
+            if row is not None:
+                stable.append(row)
+        if not stable or halt_reason:
+            skip("gpu_repeat", halt_reason or "no positively observed GPU profile")
+            skip("gpu_b", "no positively observed GPU profile")
+            skip("gpu_a_return", "no positively observed GPU profile")
+            return 2
+        winner = rank(stable)
+        chosen = Tuning(**winner["tuning"])
+        layers, kv = winner["layers_requested"], winner["kv"]
+        report["selected_trial"] = {"layers": layers, "kv": kv, "tuning": winner["tuning"],
+                                    "scope": "candidate from comparable local observations, not product default"}
+        save()
+        gpu = observe("gpu_repeat", "gpu", "a", layers, kv, chosen, short=3, near=3)
+        b = None
+        if gpu and "b" in fixtures:
+            b = observe("gpu_b", "gpu", "b", min(layers, fixtures["b"][1]["full_layer_count"]), kv, chosen)
+        else:
+            skip("gpu_b", "fixture B or repeat unavailable")
+        returned = observe("gpu_a_return", "gpu", "a", layers, kv, chosen) if b else None
+        if not b:
+            skip("gpu_a_return", "A/B/A incomplete; A observation retained")
+        if cpu and gpu:
+            report["cpu_gpu_near_speed_ratio"] = compare(cpu, gpu)
+            report["scope_result"] = "CPU_GPU_A_OBSERVED"
+            if b and returned:
+                report["scope_result"] = "CPU_GPU_A_B_A_OBSERVED"
+                report["result"] = "LOCAL_RUNTIME_OBSERVATIONS_COMPLETE"
+                return 0
+            report["result"] = "LOCAL_RUNTIME_A_OBSERVED_B_OR_RETURN_INCOMPLETE"
+            return 3  # valuable A evidence, incomplete full local campaign
+        return 2
+    except KeyboardInterrupt:
+        report["result"] = "INTERRUPTED"
+        return 130
+    finally:
+        try:
+            artifacts = {}
+            for path in sorted(out.rglob("*")):
+                if path.is_file() and not path.is_symlink() and path.name not in {"RESULTADOS.json", "RESULTADOS.tmp"}:
+                    artifacts[path.relative_to(out).as_posix()] = digest(path)
+            report["artifact_sha256"] = artifacts
+        except OSError as exc:
+            report["artifact_index_error"] = str(exc)[:160]
+            report["result"] = "INCOMPLETE_ARTIFACT_INDEX"
+        save()
+        print("RESULT:", report["result"], "\nEVIDENCIAS:", out, flush=True)
+        if "artifact_index_error" in report:
+            raise RuntimeError("artifact SHA index incomplete")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--execute", action="store_true", help="explicitly run local verified binaries")
+    parser.add_argument("--tune", action="store_true", help="extra bounded GPU thread/batch/KV trials")
+    parser.add_argument("--expected-head")
+    parser.add_argument("--cpu-sha256")
+    parser.add_argument("--gpu-sha256")
+    parser.add_argument("--models", default=str(pathlib.Path.home()/"Desktop/MODELOS IA LOCAL"))
+    args = parser.parse_args(argv)
+    if not args.execute:
+        print(json.dumps({"campaign": "MCF-R3", "mode": "PLAN", "phases": PHASES,
+                          "tuning": args.tune, "physical_certification": "NOT_RUN",
+                          "commercial": "NO_GO"}, indent=2))
+        return 0
+    if not args.expected_head or not args.cpu_sha256 or not args.gpu_sha256:
+        parser.error("--execute requires --expected-head, --cpu-sha256 and --gpu-sha256")
+    exact_hash(args.cpu_sha256)
+    exact_hash(args.gpu_sha256)
+    return run(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

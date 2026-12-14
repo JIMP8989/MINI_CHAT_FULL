@@ -1,5 +1,5 @@
 # Inventario canónico — arquitectura, carpetas, archivos y software
-**Corte 14/12/2026.** Árbol Git exacto de entrada: 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661. 129 archivos y 19 directorios versionados; actualización documental no modifica conjunto de rutas. Cada ruta tiene descripción; no se confunden con artefactos generados.
+**Corte 14/12/2026.** Árbol Git exacto de entrada: 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661. 130 archivos y 19 directorios versionados; Megacampaña R3 incorpora un ejecutor de observación local. Cada ruta tiene descripción; no se confunden con artefactos generados.
 ## 1. Capas y herramientas
 | Capa | Software/lenguaje | Uso |
 |---|---|---|
@@ -24,7 +24,7 @@
 | scripts | 14 | PowerShell, certificación |
 | src-tauri | 20 | Rust, recursos y configuración desktop |
 | tests | 16 | unitarias, contratos, E2E y simulación |
-| tools | 19 | Python de ingeniería y certificación |
+| tools | 20 | Python de ingeniería y certificación |
 
 Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/history, scripts/certification, src-tauri/src, src-tauri/capabilities, src-tauri/icons, tests/e2e y tools/certification.
 
@@ -42,7 +42,7 @@ Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/histo
 | JavaScript (incluye CommonJS QA) | 8 |
 | Markdown | 33 |
 | PowerShell | 14 |
-| Python (incluye QA) | 31 |
+| Python (incluye QA) | 32 |
 | Rust | 15 |
 | TOML | 4 |
 | Texto | 3 |
@@ -50,7 +50,7 @@ Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/histo
 | XML/MSBuild | 1 |
 | YAML | 3 |
 
-## 4. Descripción archivo por archivo (129/129)
+## 4. Descripción archivo por archivo (130/130)
 
 ### (raíz)
 | Ruta exacta | Lenguaje/formato | Responsabilidad |
@@ -213,7 +213,8 @@ Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/histo
 | `tools/certification/campaign.py` | Python | Orquestación central, preflight, fases y calidad |
 | `tools/certification/desktop.py` | Python | Pruebas desktop, reinicio, crash y recuperación LAB |
 | `tools/certification/evidence.py` | Python | Identidad de run, manifest SHA y validación recibos |
-| `tools/certification/physical.py` | Python | Observación hardware, memoria, proceso, red y CUDA acotadas |
+| `tools/certification/physical.py` | Python | Observación hardware, memoria, proceso, red y CUDA acotadas; núcleo compartido R3 |
+| `tools/certification/runtime_r3.py` | Python | Plan por defecto, diagnóstico de runtime local explícito, matriz y evidencia no certificante |
 | `tools/check_model.py` | Python | cabecera y SHA GGUF |
 | `tools/check_sdlc.py` | Python | verificador estructural SDLC |
 | `tools/install_candidate.py` | Python | staging no destructivo |

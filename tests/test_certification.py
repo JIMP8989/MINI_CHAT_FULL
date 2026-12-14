@@ -11,10 +11,11 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"tools/certification"))
 import campaign
+import runtime_r3
 from evidence import (REQUIRED, check, digest, overall, read_json, receipt,
-                      validate_identity, validate_probe, validate_receipt, write_new)
+                      validate_identity, validate_probe, validate_gpu_observation, validate_receipt, write_new)
 from desktop import snapshot_db, preserves, reject_missing_runtime
-from physical import parse_offload_summary
+from physical import parse_offload_summary, cuda_model_buffers, Tuning
 
 IDENTITY = {"run_id": "a"*32, "git_head": "b"*64, "branch": "main",
             "profile": "PhysicalFull", "request_sha256": "c"*64,
@@ -151,6 +152,83 @@ class GpuProfileTests(unittest.TestCase):
         for bad in ({}, {"1": 1}, {"0": 1, "2": 1}):
             with self.subTest(blocks=bad), self.assertRaises(campaign.Blocked):
                 campaign.calibration_profiles(bad)
+
+
+class RuntimeR3Tests(unittest.TestCase):
+    def test_plan_never_calls_hardware(self):
+        with contextlib.redirect_stdout(__import__("io").StringIO()) as output:
+            self.assertEqual(runtime_r3.main(["--tune"]), 0)
+        self.assertEqual(json.loads(output.getvalue())["mode"], "PLAN")
+        self.assertEqual(json.loads(output.getvalue())["physical_certification"], "NOT_RUN")
+
+    def test_explicit_sha_required(self):
+        self.assertEqual(runtime_r3.exact_hash("A"*64), "a"*64)
+        for value in ("x"*64, "", None, "abc"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                runtime_r3.exact_hash(value)
+
+    def test_gpu_trials_include_output_and_partial(self):
+        self.assertEqual(runtime_r3.gpu_trials(24), [(25, "f16"), (13, "f16")])
+        self.assertEqual(runtime_r3.gpu_trials(128)[0], (128, "f16"))
+        self.assertEqual(runtime_r3.gpu_trials(1), [(2, "f16")])
+        for invalid in (0, 129, True):
+            with self.assertRaises(ValueError):
+                runtime_r3.gpu_trials(invalid)
+
+    def test_tuning_bounds_and_explicit_batch_threads(self):
+        self.assertEqual(Tuning().flags(), ["-t","4","-tb","4","-b","256","-ub","128"])
+        self.assertIn("8", Tuning(4,8,256,128).flags())
+        for profile in (Tuning(16,4,256,128), Tuning(4,32,256,128),
+                        Tuning(4,4,128,256), Tuning(True,4,256,128)):
+            with self.subTest(profile=profile), self.assertRaises(ValueError):
+                profile.flags()
+
+    def test_colored_summary_and_buffer_evidence(self):
+        self.assertEqual(parse_offload_summary("load_tensors: \x1b[32moffloaded 25 / 25 layers to GPU\x1b[0m\r\n",25)["complete"],True)
+        text = "load_tensors: CUDA0 model buffer size =  438.25 MiB\nCUDA_Host model buffer size = 10 MiB\nCUDA0 KV buffer size = 10 MiB"
+        self.assertEqual(cuda_model_buffers(text), [438.25])
+        self.assertEqual(cuda_model_buffers("CUDA0 model buffer size = 0.00 MiB"), [])
+        with self.assertRaises(RuntimeError):
+            parse_offload_summary("offloaded 24/25 layers to GPU",25)
+
+    def test_metric_comparison_rejects_other_workloads(self):
+        def row(rate, prompt=8144, output=16, completion=16, sha="a"*64):
+            return {"model_sha256":sha, "records":[{"context":8192,"prompt_tokens":prompt,
+                    "output_limit":output,"usage":{"completion_tokens":completion},
+                    "end_to_end_tokens_per_second":rate}]}
+        base=row(2)
+        self.assertEqual(runtime_r3.compare(base,row(4)),2)
+        for other in (row(4,prompt=8143),row(4,completion=15),row(4,sha="b"*64)):
+            self.assertIsNone(runtime_r3.compare(base,other))
+        self.assertEqual(runtime_r3.rank([base,row(5),row(100,completion=1)]),row(5))
+
+    def test_short_probe_is_not_near_limit(self):
+        valid = {"contract":"PASS","context":8192,"slots":1,"prompt_tokens":32,
+                 "output_limit":64,"usage":{"prompt_tokens":32,"completion_tokens":1},
+                 "finish_reason":"stop","ttft_seconds":0.1,"elapsed_seconds":0.2,
+                 "end_to_end_tokens_per_second":5}
+        validate_probe(valid,near_limit=False)
+        with self.assertRaises(ValueError):
+            validate_probe(valid)
+
+    def test_gpu_receipt_requires_three_corroborating_observations(self):
+        valid = {"layers_requested":13, "offloaded_layers_observed":13,
+                 "offload_total_layers":25, "offload_complete":False,
+                 "gpu_activity_observed":True, "cuda0_model_buffers_mib":[160.5]}
+        validate_gpu_observation(valid)
+        for field,value in (("offload_complete",True),("offloaded_layers_observed",12),
+                            ("gpu_activity_observed",False),("cuda0_model_buffers_mib",[]),
+                            ("cuda0_model_buffers_mib",[float("inf")]),("layers_requested",True)):
+            with self.subTest(field=field,value=value), self.assertRaises(ValueError):
+                validate_gpu_observation({**valid,field:value})
+
+    def test_local_inventory_preserves_identity_and_rejects_link(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder)
+            (path/"llama-server.exe").write_bytes(b"fixture")
+            rows = runtime_r3.inventory(path)
+            self.assertEqual(rows["llama-server.exe"]["sha256"],digest(path/"llama-server.exe"))
+            self.assertEqual(len(rows),1)
 
 
 class RollbackTests(unittest.TestCase):

@@ -139,21 +139,35 @@ def validate_receipt(value: dict, identity: dict, phase: str, root: Path) -> Non
             raise ValueError("evidence artifact mismatch: " + name)
 
 
-def validate_probe(row: dict) -> None:
+def validate_probe(row: dict, *, near_limit: bool = True) -> None:
     if row.get("contract") != "PASS" or row.get("context") != 8192 or row.get("slots") != 1:
         raise ValueError("invalid inference context")
     prompt, output, usage = row.get("prompt_tokens"), row.get("output_limit"), row.get("usage")
     if (type(prompt) is not int or type(output) is not int or not isinstance(usage, dict)
             or not 1 <= output <= 256 or not 1 <= prompt <= 8192
-            or prompt + output + 32 > 8192 or prompt < 8192 - 32 - output - 128
+            or prompt + output + 32 > 8192 or (near_limit and prompt < 8192 - 32 - output - 128)
             or usage.get("prompt_tokens") != prompt
             or type(usage.get("completion_tokens")) is not int
             or not 1 <= usage["completion_tokens"] <= output
             or row.get("finish_reason") not in {"length", "stop"}):
-        raise ValueError("invalid near-limit usage")
+        raise ValueError("invalid inference usage or near-limit budget")
     for field in ("ttft_seconds", "elapsed_seconds", "end_to_end_tokens_per_second"):
         v = row.get(field)
         if type(v) not in (int, float) or not math.isfinite(v) or v <= 0:
             raise ValueError("invalid measurement: " + field)
     if row["ttft_seconds"] > row["elapsed_seconds"]:
         raise ValueError("invalid timing order")
+
+
+def validate_gpu_observation(row: dict) -> None:
+    """Corroboration, not process-exclusive attribution: counts, buffer and device activity."""
+    requested, observed, total = (row.get(k) for k in
+        ("layers_requested", "offloaded_layers_observed", "offload_total_layers"))
+    buffers = row.get("cuda0_model_buffers_mib")
+    if (any(type(n) is not int for n in (requested, observed, total))
+            or not 1 <= requested == observed <= total <= 513 or requested > 128
+            or row.get("offload_complete") is not (observed == total)
+            or row.get("gpu_activity_observed") is not True
+            or not isinstance(buffers, list) or not buffers
+            or any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0 for v in buffers)):
+        raise ValueError("inconsistent or incomplete GPU corroboration")

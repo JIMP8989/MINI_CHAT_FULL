@@ -45,3 +45,6 @@ Actualización de 16 documentos, inventario y trazabilidad, sin modificar versi�
 
 ## MCF-KCP-001 · Desarrollo, sin release
 Sugerencia híbrida F16 desde el planificador Rust existente, acción explícita e invalidación en UI, calibración N+1 y conteo parcial/completo en recibos LAB, documentación y pruebas. Sin cambios de runtime, locks, dependencias, SQLite, permisos o rama. Local 115 Python PASS/1 SKIP y 83 JS PASS, checker SDLC PASS. Rust y CI nuevos pendientes. No se certifica GPU ni se cambia versión.
+
+## MCF-R3 — Desarrollo
+Ejecutor local canónico de observación CPU/GPU con plan inerte, SHA explícitos, prueba GGUF corta y al límite, barrido completo/parcial, matriz limitada de hilos/batch/KV, telemetría y preservación de resultados A si B falta. Reutiliza núcleo de observación y contrato existentes; no genera receipts de certificación. EVIDENCIAS se excluye de Git. CI anterior KCP SUCCESS (269 PASS). R3 local 124 Python PASS/1 SKIP, 83 JS PASS, SDLC PASS, nuevo CI y hardware pendientes; sin cambio de licencia, motor, locks, DB, versión o gates.

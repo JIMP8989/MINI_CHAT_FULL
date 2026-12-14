@@ -60,3 +60,21 @@ Quality is deliberately conservative: missing offline advisory cache, unavailabl
 
 ## MCF-KCP-001: calibration and offload semantics
 The bounded F16 sweep requests output-only, a midpoint including a repeating layer, and the maximum admissible count min(blocks+1,128); Q8_0 is an explicit midpoint alternate. The pinned server reports a numerator/denominator. A positive run requires the observed count to equal the requested count; denominator must match audited GGUF blocks+1. Complete offload is recorded separately from valid partial offload. Missing, contradictory, mismatched or invalid counts fail rather than falling back to CPU; device activity and resource checks remain mandatory. This is not process-exclusive GPU attribution. No changes to certification identities, required phases, runtime lock or owner acceptance. A new run on the definitive candidate is required; earlier partial observations remain historical.
+
+## Megacampaña R3: observación local previa, no reemplaza MCF-CLOSE-003
+
+R3 targets the already-built local `core/build-ninja-cpu/bin` and `core/build-ninja-gpu/bin`. It does not produce phase receipts for the certifier, install the product, access SQLite, download models, compile or change global Windows settings. This permits real synthetic runtime-only observations in the owner's account; the formal campaign still requires the disposable LAB account, reviewed candidate/runtime inventory and independent receipt review.
+
+From the canonical checkout, inspect the non-executing plan:
+```powershell
+python -I -B tools/certification/runtime_r3.py --tune
+```
+After updating main without removing local evidence, verifying the exact reviewed HEAD, and authorizing the workload explicitly:
+```powershell
+python -I -B tools/certification/runtime_r3.py --execute --expected-head <REVIEWED_MAIN_SHA> --cpu-sha256 <INDEPENDENT_CPU_SERVER_SHA256> --gpu-sha256 <INDEPENDENT_GPU_SERVER_SHA256> --tune --models "<LOCAL_GGUF_FOLDER>"
+```
+Supply hashes from the original local build report, not values computed from an unknown executable and declared trusted. The executable hashes are compared against that independent evidence. The DLL inventory is captured and rechecked before/after every profile, not independently attested. Source files and pinned upstream revision are inspected; unrelated untracked evidence does not block. Use the verified Python 3.12 interpreter if multiple versions are installed. No paths are downloaded or auto-discovered beyond documented local folders.
+
+R3 runs CPU A (3 short + 3 near-limit requests), GPU A full and partial measured profiles (quick path stops at first successful profile, tune measures both), additional bounded `-tb/-b/-ub` and Q8_0 experiments when requested, repeat selected comparable GPU profile (3 short + 3 near-limit), B then A return only when B is verified. GPU count must match request and GGUF denominator; nonzero CUDA0 model buffer and sampled device-wide activity corroborate measured inference. Device-wide utilization is not process attribution. For local R3 only, a conservative 75 °C admission and 80 °C stop protect against excessive sustained load; these are workflow thresholds, not hardware specifications. A critical resource/monitor failure stops remaining work. No automatic product profile update, no thermal soak certification.
+
+Logs, samples as JSONL, per-probe JSON, phase outcomes and artifact SHA inventory stay in new `EVIDENCIAS/MCF_MEGACAMPANA_R3_*`. Do not edit or commit receipts/telemetry. Exit 0 = local runtime A/B/A observations complete only; 3 = useful CPU/GPU A observations with B/return incomplete; 2 = blocked/failed scope; 130 = interrupted. Missing B does not prevent the verified A path. Compare only identical model, context, prompt count, output budget and completion count. Report a missing speed ratio as unknown. The formal MCF-CLOSE-003 gates remain open.

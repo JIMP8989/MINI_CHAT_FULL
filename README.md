@@ -9,22 +9,26 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 | Indicador | Resultado |
 |---|---|
 | Rama autorizada | main (única) |
-| Fuente de ingeniería acreditada | 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661 |
+| Fuente de ingeniería acreditada | f97922cc1d3cbf420a45f92f4209be9befb088a921270d4473e2a9bc90199d38 |
 | Madurez técnica ponderada | **71.77% (2225/3100)** |
-| Tests automatizados exacta revisión | **262 PASS**, 2 Rust ignored, 0 FAIL en suites |
+| Tests automatizados exacta revisión | **269 PASS**, 2 Rust ignored, 0 FAIL en suites |
 | Desktop real WebView2 | 103 checks sin modelo, 158 con GGUF, 14 reinicio (solapan) |
 | CPU GGUF | PASS, 8192 contexto, 1 slot, 8144 tokens entrada al límite |
 | Build/audit/SBOM | SUCCESS |
 | Gates formalmente aceptados | **0/8** |
 | Estado comercial | **NO-GO** |
 
-**Última evidencia de producto (no del posterior commit documental):** [Candidate checks](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206), [auditoría y SBOM](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373105975). [ZIP CPU candidato](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16800063711): 31,409,837 bytes, 61 archivos, SHA-256 del archivo interno 94ffc2e59f728f8120260305ce0f8704766b71cc4163037fcb3007091aa539bd. MATCH; no atestación de publisher del ZIP de producto; no release. No confundir digest externo de Actions con SHA del ZIP interno. [Evidencia real GGUF](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16801317733), [desktop y reinicio](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16802346356), [capturas](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49373106206/artifacts/16801792306).
+**Corte CI exacto MCF-KCP-001:** f97922cc1d3cbf420a45f92f4209be9befb088a921270d4473e2a9bc90199d38. [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683) (job 152121247548) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421051584) SUCCESS; 116 Python + 83 JavaScript + 69 Rust + 1 CTest = **269 PASS**, 0 FAIL, 2 Rust ignored. WebView2 103/158/14 checks PASS (solapados); build, CPU GGUF 8192, instalación y reinicio PASS. ZIP interno 31,411,909 bytes, 61 archivos, SHA-256 `61c18d7c21c6bca8f5ccc2644883ac3f6b774adbbe2b09f3d82e1d2b9e3cf244`, MATCH, publisher_verified=false; [artefacto CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683/artifacts/16824442529). No es certificación física ni release comercial.
 
 CI Windows no acredita hardware del propietario. GTX1050 física, crash/recuperación física, offline/rollback, UX humana y G7 pendientes. Guardados no confirmados conservan copia volátil, no recuperación garantizada ante cierre abrupto; RFC019 propuesto.
 
 ## Prioridad P0 · MCF-KCP-001
 
-Transferencia de patrones de KoboldCpp mediante implementación propia: sugerencia explícita de capas híbridas F16 según RAM/commit/VRAM libre, reserva adicional de 256 MiB y barrido físico que distingue offload parcial de completo (bloques + capa de salida). Se conservan el motor llama.cpp y las licencias existentes; no se incluye código AGPL. Véase [matriz de transferencia](docs/REUSE_ENGINEERING.md). Resultado local de este incremento: 115 Python PASS/1 SKIP, 83 JavaScript PASS, checker SDLC PASS. Rust, Windows CI, inferencia GPU física y aceptación del propietario pendientes para esta revisión; no se actualiza la madurez por código nuevo.
+Transferencia de patrones de KoboldCpp mediante implementación propia: sugerencia explícita de capas híbridas F16 según RAM/commit/VRAM libre, reserva adicional de 256 MiB y barrido físico que distingue offload parcial de completo (bloques + capa de salida). Se conservan el motor llama.cpp y las licencias existentes; no se incluye código AGPL. Véase [matriz de transferencia](docs/REUSE_ENGINEERING.md). Resultado local de este incremento: 115 Python PASS/1 SKIP, 83 JavaScript PASS, checker SDLC PASS. Rust y Windows CI de MCF-KCP-001 posteriormente SUCCESS; inferencia GPU física y aceptación del propietario pendientes; no se actualiza la madurez por código nuevo.
+
+## Prioridad P0 · Megacampaña R3
+
+Nuevo ejecutor integrado [runtime_r3.py](tools/certification/runtime_r3.py), sin descargas, instalación o recompilación. Plan por defecto; ejecución sólo por consentimiento explícito con HEAD y hashes independientes de los servidores ya compilados. Reutiliza probe auténtico y monitor de la campaña existente: CPU y CUDA 8192, offload exacto y buffer CUDA0, perfiles completo/parcial, tres repeticiones, opción de comparación de hilos/batch/KV, A/B/A cuando existe fixture B. Registra logs, muestras y SHA en `EVIDENCIAS/` ignorado por Git. Si falta B preserva A sin certificar. Local R3: 124 Python PASS/1 SKIP Windows, 83 JS PASS y checker SDLC PASS. CI de esta nueva implementación y ejecución física aún pendientes. Consultar [procedimiento](docs/CERTIFICATION_PHYSICAL.md).
 
 ## Funcionalidades disponibles
 
@@ -47,7 +51,7 @@ flowchart TD
     D --> H["CUDA12 SM61"]
 ```
 
-129 archivos versionados en 19 directorios, 22 comandos IPC, 19 requisitos, 22 historias y casos QA. Ver [Inventario completo con descripción por archivo y lenguaje](docs/ARCHITECTURE_INVENTORY.md).
+130 archivos versionados en 19 directorios, 22 comandos IPC, 19 requisitos, 22 historias y casos QA. Ver [Inventario completo con descripción por archivo y lenguaje](docs/ARCHITECTURE_INVENTORY.md).
 
 | Carpeta | Software y función |
 |---|---|

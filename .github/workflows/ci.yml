@@ -49,6 +49,8 @@ jobs:
         run: |
           & pwsh -NoProfile -File scripts/certification/MCF_BACKEND_MASTER.ps1 -Profile CI
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I -B tools/certification/runtime_r3.py --tune
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Python and SDLC
         run: |
           python -m unittest discover -s tests -v
