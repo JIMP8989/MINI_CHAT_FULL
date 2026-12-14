@@ -1,5 +1,25 @@
-# PRD — v0.1.0
-P0: R01 seleccionar GGUF local; R02 cargar un motor a la vez; R03 mínimo 8192 y validación /props; R04 streaming texto con historial; R05 presupuesto mediante plantilla/tokenizador; R06 cancelar y liberar motor; R07 historial SQLite, abrir/nuevo/eliminar; R08 offline, sin shell ni plugins de agentes; R09 CPU y perfil GPU explícito; R10 UI teclado, estados, tema y copia.
-P1: catálogo persistente, importador con licencia/SHA, auto-fit validado, recuperación del último modelo, edición/regeneración, Markdown seguro, búsqueda, exportación, diagnóstico GPU real y métricas TTFT/tok/s. P2: instalador offline, actualización con rollback, accesibilidad humana, perfiles por arquitectura.
-No RAG, herramientas del modelo, voz, cuentas, red LAN, cloud ni fine-tuning.
-Éxito físico: modelo de 2–4B apto 8K, prompt cercano al límite más salida sin OOM, cambio repetido, sin procesos huérfanos, historial íntegro, red externa sin tráfico atribuible. Objetivos sujetos a medida: UI+orquestación idle ≤150 MiB, frontend assets ≤100 KiB, arranque UI P95 ≤3 s, TTFT en prompts de 128 tokens P50 ≤5 s para modelo elegido. No son resultados. Medir árbol de procesos completo.
+# PRD — producto y requisitos | RC03
+Producto independiente de NEXUSAGENT, Windows 11 x64; interfaz Tauri v2, Rust, HTML/CSS/JS, SQLite y llama.cpp GGUF. C/C++ núcleo upstream e inspector; C#/Python herramientas optativas. No Electron, Docker, WSL, Node residente ni nube obligatoria.
+| ID | Prioridad | Resultado verificable |
+|---|---|---|
+| R01 | P0 | catálogo local nombre/tamaño/arquitectura/contexto |
+| R02 | P0 | un modelo, un slot, una generación |
+| R03 | P0 | metadata nativa ≥ contexto ≥8192; props confirma |
+| R04 | P0 | SSE Unicode íntegro y terminal confirmado |
+| R05 | P0 | plantilla/tokenizador real, entrada+salida+32≤ventana |
+| R06 | P0 | cancelar y reintentar sin duplicar usuario |
+| R07 | P0 | historial SQLite, nuevo/abrir/eliminar explícito |
+| R08 | P0 | offline, loopback, sin ejecución de herramientas |
+| R09 | P0 | CPU independiente y GPU Pascal compatible |
+| R10 | P0 | teclado, estados, copia, tema persistente |
+| R11 | P1 | RAM observada, VRAM desconocida si no medida |
+| R12 | P1 | inventario SHA/PE sin ejecutar |
+| R13 | P1 | filtro títulos recientes |
+| R14 | P1 | TTFT/tok/s reales; no contar chunks |
+| R15 | P1 | paquete portátil con rollback |
+| R16 | P1 | Markdown seguro y exportación explícita |
+| R17 | P0 | terminación normal/abrupta sin huérfanos |
+| R18 | P0 | dependencias y runtime autenticados |
+| R19 | P1 | estimación F16 CPU sin reducir contexto |
+## NFR y aceptación
+Metas propuestas: assets ≤100 KiB, UI+orquestador idle ≤150 MiB incluyendo WebView2, arranque P95≤3s (10 repeticiones), TTFT P50≤5s para modelo pequeño con prompt 128 tokens (3 repeticiones). No son resultados. NFR privacidad, no HTML activo, durabilidad, accesibilidad WCAG 2.2 AA aplicable. R14–R18 no completos; evidencia en QA. MVP exige todos P0 y G0–G7. No agentes, RAG, OCR, voz, LAN, fine-tuning, multiusuario ni descarga automática. Registro estructurado requirements.json.

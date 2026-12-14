@@ -1,4 +1,17 @@
-# FSD
-Estados: unloaded → loading → ready → generating → ready; failed/cancelled → unloaded. Mutex impide cargar mientras se genera. UI inicia con CPU, carpeta y modelo seleccionables; rutas Unicode; cabecera GGUF comprobada, no prueba de autenticidad. Perfil 8192–32768, 0–128 capas, temperatura 0–2, salida 1–4096. Motor confirma n_ctx exacto, un slot.
-Chat: enviar historial con roles válidos, aplicar plantilla, tokenizar, verificar presupuesto con margen 32, abrir SSE, transmitir por IPC Channel; solo DONE con finish_reason completa. Sin truncamiento silencioso. Error/cancelación detiene motor y respuesta parcial visible sin guardar como final. Si queda turno inconcluso se inicia chat nuevo (retry pendiente). SQLite conserva turnos completos y mensaje usuario previo al envío.
-Bordes: ruta no válida, GGUF truncado, runtime ausente, puerto ocupado, tiempo de carga 180 s, pérdida del proceso, SSE incompleto, contexto excedido, disco lleno. Nunca reducir contexto a menos de 8192 ni simular respuesta.
+# FSD — especificación funcional | RC03
+## Flujos
+F01 Explorar: carpeta existente, enumeración no recursiva limitada, metadata GGUF. Mostrar desconocido o <8192 deshabilitado; Rust revalida selección y perfil. Cabecera no certifica tensores.
+F02 Cargar: validar antes de cambiar anterior, detener anterior, iniciar runtime fijo CPU/GPU, puerto efímero, key privada, health, props, slot y auth. No reducir contexto. Cancelación/fallo detiene hijo en flujo normal; Job Object pendiente.
+F03 Enviar: guardar usuario, validar mensajes/parámetros, aplicar plantilla, tokenizar, verificar reserva. Budget informa cálculo efectivo. Transmitir texto y reasoning por Channel. Solo Done y éxito del comando (cualquier orden) admiten final; EOF no equivale a éxito. Guardar asistente después. No contar chunks como tokens.
+F04 Recuperar: error/timeout/cancelación muestra parcial no guardada, descarga motor cuando procede, conserva usuario. Recargar y Reintentar turno reutiliza último usuario; sin duplicación. Si final llegó pero falla DB, advertir escritura no confirmada.
+F05 Historial: hasta 100 chats recientes; filtro por título en ese conjunto; abrir copia, eliminar con confirmación. Tema localStorage; conversaciones SQLite. No exportación ni borrado masivo aún.
+| Estado | Cargar | Enviar/retry | Detener | Historial |
+|---|---|---|---|---|
+| idle sin modelo | sí | no | no | sí |
+| loading | no | no | sí | no |
+| ready | sí | sí | no | sí |
+| saving | no | no | no | no |
+| generating | no | no | sí | no |
+| failed/cancelled | recargar | no | no | sí |
+## Casos borde
+Ruta Unicode, carpeta inexistente, magic incorrecta, metadata truncada/duplicada, contexto nativo insuficiente, runtime/DLL ausente, puerto no disponible, OOM, timeout, JSON inválido, UTF-8 fragmentado, doble envío, cancelación preflight, terminal tardío, disco lleno, cierre abrupto. No guardar parcial como final, no truncar contexto silenciosamente. Identidad listener, crash y multiinstancia pendientes.

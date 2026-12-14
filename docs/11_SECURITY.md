@@ -1,4 +1,15 @@
-# Seguridad / cumplimiento
-Activos: historial, GGUF, ejecutables, API key, integridad de distribución. Fronteras: WebView→IPC→proceso hijo→disco. Amenazas STRIDE: suplantación de loopback, alteración de runtime, GGUF malicioso, XSS, historial expuesto, agotamiento RAM/VRAM, proceso huérfano, dependencia comprometida.
-Controles en fuente: loopback, clave efímera, redirects/proxy desactivados, sin shell plugin, sin herramientas del modelo, CSP, textContent, rutas canónicas y cabecera, límites, SQLite parametrizada. No equivale a sandbox OS. No cifrado: cuenta Windows controla acceso a carpeta; no almacenar secretos si no se acepta riesgo.
-Pendiente P0: Job Object, autenticidad de binarios y DLL, verificación de identidad del listener, validación de metadatos completos y shards, lockfiles, SBOM, auditoría dependencias, pruebas offline con captura de red, backup/restore, hardening IPC, fuzz de parser, protección contra reparses NTFS. Sin telemetría propia; WebView2/OS y driver requieren comprobación externa. No certificación legal ni de seguridad.
+# Seguridad y cumplimiento | RC03
+Referencia NIST SSDF 1.1: preparar, proteger, producir y responder. No certificación. Actor único propietario Windows; RBAC multiusuario no aplica. Capacidad IPC limitada, usuario normal sin admin en ejecución.
+| Riesgo | Control actual | Pendiente |
+|---|---|---|
+| Contenido activo | textContent/CSP | pruebas E2E/Markdown |
+| Runtime alterado | PE/SHA separado | autenticidad/enforcement |
+| GGUF malformado | cabecera/metadata acotada | tensores/shards |
+| Puerto no esperado | loopback/key/props | identidad PID |
+| Hijo huérfano | kill_on_drop/cierre | Job Object |
+| Agotamiento | límites/slot/contexto | presión real y tamaño previo parser |
+| Pérdida de datos | SQLite y aviso | backup/restore, multiinstancia |
+| Historial expuesto | datos locales | cifrado opcional, prueba red |
+| Dependencias | CI lectura, no persistir credenciales | locks/pines/SBOM |
+| Repo público | no pesos, chats, secretos, fuentes privadas | revisar diff y artefactos |
+No publicar prompts, claves, rutas personales ni logs privados. Reasoning no persistido. Borrado SQLite no garantiza borrado forense. Sin telemetría propia, verificar tráfico de plataforma. Incidente: detener, aislar artefacto, preservar evidencia sin datos sensibles, revisar referencia y notificar propietario. No ejecutar binarios sospechosos. Licencias de GGUF por modelo; CUDA/WebView2 componentes gratuitos propietarios. No certificación ISO/privacidad ni sandbox OS.

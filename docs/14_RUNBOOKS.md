@@ -1,6 +1,13 @@
-# Runbooks
-OOM: detener; confirmar que el hijo terminó; revisar VRAM/RAM física y modelo; probar CPU o menos capas y batch, mantener 8192; usar Q8 solo si compatible. No forzar repetición indefinida.
-Modelo no carga: comprobar cabecera/SHA/licencia, runtime completo, --help/--version y DLL, rutas Unicode; probar modelo pequeño nativo 8K. No modificar drivers a ciegas.
-SSE interrumpido: conservar usuario y parcial visible; cerrar motor, volver a cargar, abrir chat nuevo. No clasificar como DONE.
-DB: cerrar app, copiar app-local-data completo a respaldo, no editar en caliente. Validar copia con SQLite quick_check antes de restaurar.
-Seguridad: si runtime sospechoso, no ejecutarlo, verificar procedencia y digest. No enviar conversación a servicios externos. Ante proceso huérfano identificar PID propio y cerrar desde administrador de tareas; no matar todos los procesos por nombre.
+# Runbooks | RC03
+| Incidente | Respuesta | Verificación |
+|---|---|---|
+| checkout ref/128 | comprobar rama/commit, reintentar tras causa | checkout PASS |
+| runtime ausente/DLL | inventario contra referencia; no ejecutar desconocido | hash/PE |
+| OOM | detener, observar memoria, modelo menor o CPU, mantener 8K | ensayo autorizado |
+| contexto | modelo nativo suficiente o reducir historial/salida | Budget válido |
+| SSE/EOF | parcial no final, recargar y reintentar | único usuario y final |
+| DB | aviso, conservar texto visible, cerrar y respaldar copia | quick_check |
+| hijo huérfano | identificar PID propio; cierre manual, no matar todos por nombre | PID ausente |
+| privacidad | parar y aislar, no publicar prompts | revisión |
+| accesibilidad | registrar versión y paso, reproducir con teclado | QA |
+Registrar incidente, fecha, commit, modelo sin ruta personal, perfil, síntoma, acción, resultado, evidencia; no logs con secretos. RTO/RPO no garantizados; medir recuperación. No repetir indefinidamente carga fallida. Restaurar únicamente con app cerrada y respaldo verificado; conservar original. Cerrar incidente solo tras prueba reproducible o evidencia de causa y regresión.

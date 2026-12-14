@@ -1,3 +1,7 @@
-# Deployment / CI
-Windows x64, MSVC, Rust estable, WebView2. Build app sin Node; CI usa Node para sintaxis solamente. CMake native utilities, Python stdlib, .NET SDK opcional. Construcción upstream con revisión exacta y árbol limpio; no instalar drivers ni ejecutar descargas automáticamente. Copiar runtime completo separado CPU/GPU junto al EXE. Cargo.lock y hashes de dependencias deben quedar fijados tras primer build verificado; CI actual es candidato, no release pipeline.
-Release futura: zip portátil único (sin GGUF), manifiesto SHA256, licencias, SBOM, firma/atestación y prueba en instalación limpia. Evitar sobrescribir SQLite o runtime anterior. Rollback: conservar dist previo y backup de datos con app cerrada. No IaC de servidores.
+# Deployment y CI/CD | RC03
+DEV Windows x64, Rust MSVC, C++ Build Tools, Git/CMake/WebView2; Python 3.11+, .NET SDK y Node solo QA. LAB Windows runner. PROD objetivo ZIP portable sin herramientas dev. Sin cloud/IaC. CPU baseline, CUDA12 sm_61 GPU; no instalar drivers automáticamente.
+Pipeline existente: checkout → cargo test/build → CMake/CTest → Python unittest → .NET build → Node syntax/test → checker SDLC. Bloquear si falla. Pendientes: pin actions SHA, Cargo.lock real, SBOM, avisos, artefacto verificado, smoke offline.
+## Construcción
+1. Checkout rama candidata y verificar Git. 2. Obtener upstream oficial, revisión y licencia. 3. scripts/build_engine.ps1 -Revision <sha upstream> -Profile cpu (gpu exige nvcc 12.x). 4. Revisar salida y copiar EXE + DLL requeridas a runtime/cpu o runtime/gpu; comparar SHA con referencia. 5. scripts/build_windows.ps1; verificar EXE dist. 6. Prueba ficticia con GGUF autorizado. 7. ZIP con licencias y manifiesto; extracción limpia. No auto-descarga.
+## Rollback y release
+Conservar dist previo y backup de datos con app cerrada; verificar copia antes de restaurar. Binarios separados de datos. No sobrescribir ni borrar GGUF ajenos. Fallo GPU: conservar CPU y contexto mínimo. Release solo G0–G7. No EXE ni modelos en Git. CI no alcanzó compilación por checkout; corregir ref/infra antes de afirmar build.

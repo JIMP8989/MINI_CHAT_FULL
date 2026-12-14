@@ -1,9 +1,9 @@
-# Changelog
-## 0.1.0 — 2026-12-13 (candidato)
-Añadido: fuente de UI Tauri estática; Rust supervisor, presupuesto, SSE y almacenamiento; utilidades C/C++/Python/C#; scripts build; 16 familias SDLC.
-Pendiente: compilación, CI, inferencia GGUF auténtica, Windows físico, GPU, instalador, pruebas E2E, locks y hardening de proceso. Sin binarios ni pesos. NO-GO para distribución certificada.
-
-## RC02 — incremento de reutilización selectiva
-Catálogo con arquitectura/contexto nativo, admisión fija 8192+, comprobación de slot y autenticación, validación de IDs, herramientas de inventario PE/SHA y probe de contrato. Pruebas nuevas en código; sin certificación física. CI anterior bloqueado por checkout.
-
-Recursos: memoria física observada en Windows, diagnóstico NVIDIA pasivo opcional y estimador CPU F16 con cuatro pruebas unitarias.
+# Changelog | RC03
+## RC01
+Fuente inicial Rust/Tauri, chat, SQLite, C/C++/C#/Python y 16 familias SDLC. No compilado ni validado.
+## RC02
+Metadata GGUF, contexto nativo, slot/auth, inventario SHA/PE, probe contrato, RAM Win32, diagnóstico NVIDIA, estimación F16. 11 casos nuevos en fuente. CI 49198347254 falló antes de compilar.
+## RC03
+stream.js exige terminal y retorno; reintento de turno incompleto, búsqueda título, tema persistente, progress tokenizado, cancelación durante preflight, validación CUDA12 antes de compilar GPU. Cinco casos Node; ampliación 16 documentos, inventario, registro requisitos y checker. No afirmar PASS sin ejecución.
+Pendientes P0: Job Object, autenticidad y enforcement runtime, identidad listener, locks, compilación, inferencia 8K, E2E, paquete. No release aceptada ni binarios/pesos. Mantener PR draft.
+Política: Conventional Commits, evidencia por commit, cambios y compatibilidad documentados, rollback, dependencias exactas. RC03 es etiqueta de candidato documental/ingeniería, no cambio de semver del binario aún no compilado.

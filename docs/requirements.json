@@ -1,0 +1,297 @@
+{
+  "schema": 1,
+  "revision": "RC03",
+  "requirements": [
+    {
+      "id": "R01",
+      "priority": "P0",
+      "title": "catálogo",
+      "stories": [
+        "US01"
+      ],
+      "tests": [
+        "T01"
+      ],
+      "gate": "G1",
+      "source": "src-tauri/src/gguf.rs",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R02",
+      "priority": "P0",
+      "title": "modelo único",
+      "stories": [
+        "US02"
+      ],
+      "tests": [
+        "T02"
+      ],
+      "gate": "G5",
+      "source": "src-tauri/src/main.rs",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R03",
+      "priority": "P0",
+      "title": "contexto 8192",
+      "stories": [
+        "US03"
+      ],
+      "tests": [
+        "T03"
+      ],
+      "gate": "G2",
+      "source": "src-tauri/src/gguf.rs",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R04",
+      "priority": "P0",
+      "title": "streaming",
+      "stories": [
+        "US04",
+        "US21"
+      ],
+      "tests": [
+        "T04",
+        "T21"
+      ],
+      "gate": "G1",
+      "source": "frontend/stream.js",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R05",
+      "priority": "P0",
+      "title": "presupuesto",
+      "stories": [
+        "US05"
+      ],
+      "tests": [
+        "T05"
+      ],
+      "gate": "G2",
+      "source": "src-tauri/src/engine.rs",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R06",
+      "priority": "P0",
+      "title": "cancelar/retry",
+      "stories": [
+        "US06",
+        "US20"
+      ],
+      "tests": [
+        "T06",
+        "T20"
+      ],
+      "gate": "G4",
+      "source": "frontend/app.js",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R07",
+      "priority": "P0",
+      "title": "historial",
+      "stories": [
+        "US07",
+        "US22"
+      ],
+      "tests": [
+        "T07",
+        "T22"
+      ],
+      "gate": "G4",
+      "source": "src-tauri/src/storage.rs",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R08",
+      "priority": "P0",
+      "title": "offline",
+      "stories": [
+        "US08"
+      ],
+      "tests": [
+        "T08"
+      ],
+      "gate": "G6",
+      "source": "src-tauri/src/engine.rs",
+      "status": "PARTIAL",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R09",
+      "priority": "P0",
+      "title": "CPU/Pascal",
+      "stories": [
+        "US09"
+      ],
+      "tests": [
+        "T09"
+      ],
+      "gate": "G3",
+      "source": "scripts/build_engine.ps1",
+      "status": "PARTIAL",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R10",
+      "priority": "P0",
+      "title": "UX",
+      "stories": [
+        "US10"
+      ],
+      "tests": [
+        "T10"
+      ],
+      "gate": "G4",
+      "source": "frontend/index.html",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R11",
+      "priority": "P1",
+      "title": "recursos",
+      "stories": [
+        "US11"
+      ],
+      "tests": [
+        "T11"
+      ],
+      "gate": "G3",
+      "source": "src-tauri/src/resources.rs",
+      "status": "PARTIAL",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R12",
+      "priority": "P1",
+      "title": "inventario",
+      "stories": [
+        "US12"
+      ],
+      "tests": [
+        "T12"
+      ],
+      "gate": "G6",
+      "source": "tools/verify_runtime.py",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R13",
+      "priority": "P1",
+      "title": "búsqueda",
+      "stories": [
+        "US13"
+      ],
+      "tests": [
+        "T13"
+      ],
+      "gate": "G4",
+      "source": "frontend/app.js",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R14",
+      "priority": "P1",
+      "title": "métricas",
+      "stories": [
+        "US14"
+      ],
+      "tests": [
+        "T14"
+      ],
+      "gate": "G3",
+      "source": "tools/benchmark.py",
+      "status": "PARTIAL",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R15",
+      "priority": "P1",
+      "title": "paquete",
+      "stories": [
+        "US15"
+      ],
+      "tests": [
+        "T15"
+      ],
+      "gate": "G6",
+      "source": "scripts/build_windows.ps1",
+      "status": "PARTIAL",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R16",
+      "priority": "P1",
+      "title": "Markdown/export",
+      "stories": [
+        "US16"
+      ],
+      "tests": [
+        "T16"
+      ],
+      "gate": "G4",
+      "source": "frontend/app.js",
+      "status": "PLANNED",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R17",
+      "priority": "P0",
+      "title": "cierre robusto",
+      "stories": [
+        "US17"
+      ],
+      "tests": [
+        "T17"
+      ],
+      "gate": "G5",
+      "source": "src-tauri/src/engine.rs",
+      "status": "PARTIAL",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R18",
+      "priority": "P0",
+      "title": "supply chain",
+      "stories": [
+        "US18"
+      ],
+      "tests": [
+        "T18"
+      ],
+      "gate": "G6",
+      "source": "tools/verify_runtime.py",
+      "status": "PARTIAL",
+      "evidence": "NOT_RUN"
+    },
+    {
+      "id": "R19",
+      "priority": "P1",
+      "title": "estimación",
+      "stories": [
+        "US19"
+      ],
+      "tests": [
+        "T19"
+      ],
+      "gate": "G3",
+      "source": "tools/capacity.py",
+      "status": "SOURCE",
+      "evidence": "NOT_RUN"
+    }
+  ]
+}
