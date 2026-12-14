@@ -50,6 +50,7 @@ async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, te
     if operation.flag.load(Ordering::SeqCst) || result.is_err() {
         if let Some(mut failed) = guard.take() { failed.stop().await?; }
     }
+    if operation.flag.load(Ordering::SeqCst){return Err("Operación cancelada; recarga el modelo".into())}
     result
 }
 #[tauri::command]
