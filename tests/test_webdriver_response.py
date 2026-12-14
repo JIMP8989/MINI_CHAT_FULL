@@ -7,10 +7,31 @@ import urllib.error
 from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "e2e"))
-from desktop_smoke import MAX_RESPONSE, decode_response, request, validate_profile
+from desktop_smoke import (MAX_RESPONSE, decode_response, log_tail, request,
+                           session_payload, validate_profile, validate_session)
 
 
 class TestWebDriverResponses(unittest.TestCase):
+    def test_w3c_session_payload(self):
+        caps = session_payload("mini-chat-full.exe")["capabilities"]
+        self.assertEqual(caps["firstMatch"], [{}])
+        self.assertEqual(caps["alwaysMatch"]["browserName"], "wry")
+        self.assertEqual(caps["alwaysMatch"]["tauri:options"]["application"], "mini-chat-full.exe")
+
+    def test_valid_session(self):
+        self.assertEqual(validate_session({"sessionId": "valid-123", "capabilities": {}}),
+                         ("valid-123", {}))
+
+    def test_reject_malformed_session_before_cleanup(self):
+        for value in (None, {}, {"sessionId": "../other", "capabilities": {}},
+                      {"sessionId": "valid-123", "capabilities": None}):
+            with self.subTest(value=value), self.assertRaises(RuntimeError):
+                validate_session(value)
+
+    def test_log_tail_is_bounded(self):
+        self.assertEqual(log_tail(io.BytesIO(b"x" * 100 + b"end"), 3), "end")
+        self.assertEqual(log_tail(io.BytesIO(b"")), "")
+
     def test_profile_validation(self):
         validate_profile(None,"cpu",0)
         validate_profile("model.gguf","gpu",1)

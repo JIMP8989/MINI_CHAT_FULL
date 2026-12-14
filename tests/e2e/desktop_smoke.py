@@ -1,7 +1,7 @@
 """Desktop smoke against the project's own Tauri executable on a disposable Windows LAB.
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
-import argparse,hashlib,json,pathlib,re,socket,subprocess,time,urllib.request,urllib.error,uuid
+import argparse,hashlib,json,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,uuid
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -47,6 +47,32 @@ def validate_profile(model,profile,layers):
     if profile=="cpu" and layers!=0:raise ValueError("CPU requires zero GPU layers")
     if profile=="gpu" and (model is None or not 1<=layers<=128):raise ValueError("GPU requires explicit GGUF and layers 1..128")
 
+def session_payload(exe):
+    """Send the native Tauri capability in a W3C New Session payload."""
+    return {"capabilities": {"alwaysMatch": {"browserName": "wry",
+            "tauri:options": {"application": str(exe)}}, "firstMatch": [{}]}}
+
+
+def validate_session(value):
+    if not isinstance(value, dict):
+        raise RuntimeError("invalid WebDriver session envelope")
+    sid = value.get("sessionId")
+    if not isinstance(sid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", sid):
+        raise RuntimeError("invalid WebDriver session ID")
+    caps = value.get("capabilities")
+    if not isinstance(caps, dict):
+        raise RuntimeError("missing WebDriver session capabilities")
+    return sid, caps
+
+
+def log_tail(stream, limit=8192):
+    """Read only a bounded tail of the disposable driver diagnostic stream."""
+    stream.flush()
+    end = stream.seek(0, 2)
+    stream.seek(max(0, end - limit))
+    return stream.read(limit).decode("utf-8", errors="replace")
+
+
 def run(exe,driver,native,model=None,profile="cpu",layers=0):
     validate_profile(model,profile,layers)
     model_sha=None
@@ -58,19 +84,33 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
     if exe.name.lower()!="mini-chat-full.exe" or driver.name.lower()!="tauri-driver.exe" or native.name.lower()!="msedgedriver.exe":raise ValueError("unexpected executable name")
     p,q=port(),port()
     while p==q:q=port()
-    child=subprocess.Popen([str(driver),"--port",str(p),"--native-port",str(q),"--native-driver",str(native)],stdin=subprocess.DEVNULL)
+    diagnostics = tempfile.TemporaryFile(mode="w+b")
+    try:
+        child=subprocess.Popen([str(driver),"--port",str(p),"--native-port",str(q),"--native-driver",str(native)],stdin=subprocess.DEVNULL,stdout=diagnostics,stderr=subprocess.STDOUT)
+    except BaseException:
+        diagnostics.close()
+        raise
     sid=None;checks=[]
+    stage="driver readiness"
     try:
         deadline=time.monotonic()+25
         while True:
             if child.poll() is not None:raise RuntimeError("tauri-driver exited")
-            try:request(p,"GET","/status",timeout=2);break
+            try:
+                status = request(p,"GET","/status",timeout=2)
+                if isinstance(status, dict) and status.get("ready") is True:
+                    break
             except OSError:
-                if time.monotonic()>deadline:raise TimeoutError("driver not ready")
-                time.sleep(.25)
-        v=request(p,"POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"wry","tauri:options":{"application":str(exe)}}}},timeout=90)
-        sid=v["sessionId"]
-        if not isinstance(sid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}",sid):raise RuntimeError("invalid session ID")
+                pass
+            if time.monotonic()>deadline:raise TimeoutError("driver not ready")
+            time.sleep(.25)
+        stage = "W3C session creation"
+        v = request(p,"POST","/session",session_payload(exe),timeout=90)
+        sid, capabilities = validate_session(v)
+        print(json.dumps({"stage": stage, "status": "PASS", "capability_keys": sorted(capabilities),
+                          "browser_name": str(capabilities.get("browserName", ""))[:80],
+                          "browser_version": str(capabilities.get("browserVersion", ""))[:80]}), file=sys.stderr)
+        stage = "native desktop assertions"
         base="/session/"+sid
         def call(method,path,body=None):return request(p,method,base+path,body)
         def element(selector):
@@ -127,13 +167,24 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
         return {"status":"PASS","checks":checks,"model_sha256":model_sha,
                 "requested_profile":profile,"requested_gpu_layers":layers,
                 "scope":"desktop inference with explicitly supplied GGUF; GPU execution not independently proven" if model is not None else "native desktop smoke without model or data mutation"}
+    except Exception:
+        print(json.dumps({"status": "FAIL", "stage": stage, "driver_returncode": child.poll(),
+                          "passed_checks": checks}), file=sys.stderr)
+        raise
     finally:
         try:
             if sid:request(p,"DELETE","/session/"+sid,timeout=10)
         finally:
-            child.terminate()
-            try:child.wait(timeout=10)
-            except subprocess.TimeoutExpired:child.kill();child.wait()
+            try:
+                if child.poll() is None:
+                    child.terminate()
+                    try:child.wait(timeout=10)
+                    except subprocess.TimeoutExpired:child.kill();child.wait(timeout=10)
+                tail = log_tail(diagnostics)
+                if tail:
+                    print("Driver diagnostics (bounded tail):\n" + tail, file=sys.stderr)
+            finally:
+                diagnostics.close()
 if __name__=="__main__":
     ap=argparse.ArgumentParser();ap.add_argument("--exe",required=True);ap.add_argument("--driver",required=True);ap.add_argument("--native-driver",required=True);ap.add_argument("--isolated-lab",action="store_true",required=True)
     ap.add_argument("--model",help="Explicit local GGUF; only in disposable LAB");ap.add_argument("--profile",choices=("cpu","gpu"),default="cpu");ap.add_argument("--layers",type=int,default=0);a=ap.parse_args();print(json.dumps(run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers),ensure_ascii=False,indent=2))

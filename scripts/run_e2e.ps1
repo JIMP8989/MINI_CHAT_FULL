@@ -3,7 +3,40 @@ param([Parameter(Mandatory)][string]$Exe,[Parameter(Mandatory)][string]$Driver,[
 $ErrorActionPreference='Stop'
 if(-not $IsolatedLab){throw 'Use an isolated LAB account or runner, not your active data directory'}
 $root=Split-Path -Parent $PSScriptRoot
-$argsList=@((Join-Path $root 'tests/e2e/desktop_smoke.py'),'--exe',$Exe,'--driver',$Driver,'--native-driver',$NativeDriver,'--isolated-lab')
+$appPath=(Resolve-Path -LiteralPath $Exe).Path
+if([System.IO.Path]::GetFileName($appPath) -ne 'mini-chat-full.exe'){throw 'Unexpected application name'}
+# Separate an application startup failure from a driver session failure. The caller
+# must use a disposable account; app-local SQLite data is never redirected or erased.
+$profilePath=Join-Path ([System.IO.Path]::GetTempPath()) ('mcf-e2e-profile-'+[guid]::NewGuid().ToString('N'))
+$oldProfile=$env:WEBVIEW2_USER_DATA_FOLDER
+$process=$null
+try {
+    $env:WEBVIEW2_USER_DATA_FOLDER=$profilePath
+    $process=Start-Process -FilePath $appPath -WorkingDirectory (Split-Path -Parent $appPath) -PassThru
+    $timer=[System.Diagnostics.Stopwatch]::StartNew()
+    while($timer.Elapsed.TotalSeconds -lt 30){
+        $process.Refresh()
+        if($process.HasExited){throw "Direct launch failed; exit=$($process.ExitCode)"}
+        if($process.MainWindowHandle -ne [IntPtr]::Zero){break}
+        Start-Sleep -Milliseconds 250
+    }
+    if($process.MainWindowHandle -eq [IntPtr]::Zero){throw 'Direct launch failed; no native application window within 30s'}
+    Write-Host "Direct launch window confirmed: pid=$($process.Id), elapsed_ms=$($timer.ElapsedMilliseconds)"
+} finally {
+    $env:WEBVIEW2_USER_DATA_FOLDER=$oldProfile
+    if($null -ne $process){
+        try {
+            if(-not $process.HasExited){
+                $null=$process.CloseMainWindow()
+                if(-not $process.WaitForExit(10000)){$process.Kill();$null=$process.WaitForExit(10000)}
+            }
+            if(-not $process.HasExited){throw 'Owned test application did not exit'}
+        } finally {$process.Dispose()}
+    }
+}
+# EdgeDriver chooses a fresh temporary WebView2 profile for the actual W3C session.
+# The direct-launch profile belongs only to this disposable LAB; no directory deletion.
+$argsList=@((Join-Path $root 'tests/e2e/desktop_smoke.py'),'--exe',$appPath,'--driver',$Driver,'--native-driver',$NativeDriver,'--isolated-lab')
 if($Model){$argsList+=@('--model',$Model)}
 $argsList+=@('--profile',$Profile,'--layers',([string]$Layers))
 python @argsList
