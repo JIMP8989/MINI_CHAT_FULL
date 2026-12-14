@@ -127,6 +127,25 @@ def generation(call, model, expected_sha, profile="cpu", layers=0, kv="f16"):
             "scope": "real UI and native IPC; no fabricated token counts"}
 
 
+def reject_missing_runtime(call, model):
+    """Require the actual product runtime check, not merely a failed UI launch."""
+    rejected = call("POST", "/execute/async", {"script": """
+        const folder=arguments[0],path=arguments[1],done=arguments[arguments.length-1];
+        const invoke=window.__TAURI__.core.invoke;
+        (async()=>{
+          let missing=false;
+          try{await invoke('load_model',{operationId:crypto.randomUUID(),folder,path,
+            profile:{context:8192,gpu:false,layers:0,quant_kv:false}});}
+          catch(error){missing=String(error).includes('Falta runtime oficial');}
+          const active=await invoke('current_model');
+          done({runtime_rejected:missing,engine_unloaded:active===null});
+        })().catch(()=>done({runtime_rejected:false,engine_unloaded:false}));
+        """, "args": [str(model.parent), str(model)]})
+    if rejected != {"runtime_rejected": True, "engine_unloaded": True}:
+        raise RuntimeError("candidate did not explicitly reject its missing runtime")
+    return rejected
+
+
 def process_rows():
     raw = passive_command(
         "@(Get-CimInstance Win32_Process | Where-Object {$_.Name -in "
@@ -181,7 +200,7 @@ def owned_handle(row, path, terminate=False):
         k.CloseHandle(handle)
 
 
-def lifecycle(exe, driver, native, model, sha, crash):
+def lifecycle(exe, driver, native, model, sha, crash, engine_crash=False):
     engine = exe.parent/"runtime/cpu/llama-server.exe"
     # A new, unique staged version must have no already-running process.
     def ensure_absent(path):
@@ -198,8 +217,29 @@ def lifecycle(exe, driver, native, model, sha, crash):
         if child["ParentProcessId"] != parent["ProcessId"]:
             raise RuntimeError("engine not a direct child of exact LAB app")
         with owned_handle(parent, exe, terminate=crash) as (k, ph):
-            with owned_handle(child, engine) as (_, ch):
+            with owned_handle(child, engine, terminate=engine_crash) as (_, ch):
                 started = time.monotonic()
+                if engine_crash:
+                    if not k.TerminateProcess(ch, 102) or k.WaitForSingleObject(ch, 20000) != 0:
+                        raise RuntimeError("owned engine crash failed")
+                    if k.WaitForSingleObject(ph, 0) != 258:  # WAIT_TIMEOUT: app still running
+                        raise RuntimeError("app exited along with its engine")
+                    state = call("POST", "/execute/async", {"script": """
+                        const folder=arguments[0],path=arguments[1],done=arguments[arguments.length-1];
+                        const invoke=window.__TAURI__.core.invoke;
+                        (async()=>{
+                          const empty=(await invoke('current_model'))===null;
+                          const ready=await invoke('load_model',{operationId:crypto.randomUUID(),folder,path,
+                            profile:{context:8192,gpu:false,layers:0,quant_kv:false}});
+                          await invoke('unload');
+                          done({empty,sha:ready.sha256,context:ready.context,unloaded:(await invoke('current_model'))===null});
+                        })().catch(()=>done({empty:false}));
+                        """, "args": [str(model.parent), str(model)]})
+                    if state != {"empty": True, "sha": sha, "context": 8192, "unloaded": True}:
+                        raise RuntimeError("native recovery/reload after engine crash was not confirmed")
+                    result.update({"mode": "engine_crash", "owned_engine_exited": True,
+                                   "native_reload_confirmed": True, "elapsed_seconds": time.monotonic()-started})
+                    return result
                 if crash:
                     # Deliberate crash only on the pinned handle of our disposable candidate.
                     if not k.TerminateProcess(ph, 101):

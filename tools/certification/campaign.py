@@ -322,12 +322,14 @@ def recovery(out, identity, req, paths):
     restarted = run(exe, driver, native, restart_from=out/"desktop-e2e.json")
     if "restart_four_chat_digests_preserved" not in restarted.get("checks", []):
         raise RuntimeError("native restart did not preserve four fixture histories")
+    engine_crash = lifecycle(exe, driver, native, model, req["model_sha256"], crash=False, engine_crash=True)
     clean = lifecycle(exe, driver, native, model, req["model_sha256"], crash=False)
     crash = lifecycle(exe, driver, native, model, req["model_sha256"], crash=True)
     after = run(exe, driver, native, restart_from=out/"desktop-e2e.json")
     if "restart_four_chat_digests_preserved" not in after.get("checks", []):
         raise RuntimeError("post-crash restart not confirmed")
-    artifacts = record(out, "recovery-observed", {"restart": restarted, "clean": clean, "crash": crash, "post_crash": after})
+    artifacts = record(out, "recovery-observed", {"restart": restarted, "clean": clean, "crash": crash,
+                       "engine_crash": engine_crash, "post_crash": after})
     artifacts.update({p.name: digest(p) for p in out.glob("desktop-e2e*") if p.is_file()})
     return artifacts
 
@@ -370,7 +372,7 @@ def offline(out, identity, req, paths):
 
 
 def rollback(out, identity, req, paths):
-    from desktop import generation, session, snapshot_db, preserves
+    from desktop import generation, session, snapshot_db, preserves, reject_missing_runtime
     db = pathlib.Path(os.environ["LOCALAPPDATA"])/"io.nexusagent.minichat/history.sqlite3"
     before = snapshot_db(db)
     if before["schema"] != 1 or {req["model_sha256"], req["model_b_sha256"]} != {v["model_sha256"] for v in before["catalog"].values()}:
@@ -389,6 +391,16 @@ def rollback(out, identity, req, paths):
         rejected = True
     if not rejected:
         raise RuntimeError("modified candidate unexpectedly accepted")
+    # Also prove the actual application refuses an invalid installed runtime.
+    # Only a freshly extracted unique LAB copy is changed, never candidate A/B.
+    broken = out/"rollback-broken-b"
+    install(paths["candidate"], broken, req["candidate_sha256"])
+    invalid_engine = broken/"runtime/cpu/llama-server.exe"
+    if invalid_engine.is_symlink() or not invalid_engine.is_file():
+        raise RuntimeError("negative runtime fixture unavailable")
+    invalid_engine.rename(invalid_engine.with_name("llama-server.exe.lab-missing"))
+    with session(broken/"mini-chat-full.exe", paths["driver"], paths["native_driver"]) as call:
+        native_rejection = reject_missing_runtime(call, paths["model"])
     with session(out/"candidate-a/mini-chat-full.exe", paths["driver"], paths["native_driver"]) as call:
         result = generation(call, paths["model"], req["model_sha256"])
     after = snapshot_db(db)
@@ -396,6 +408,7 @@ def rollback(out, identity, req, paths):
         raise RuntimeError("pre-existing synthetic history changed during rollback")
     return record(out, "rollback-observed", {"previous_sha256": req["previous_sha256"],
                     "candidate_sha256": req["candidate_sha256"], "tampered_rejected": rejected,
+                    "native_runtime_rejection": native_rejection,
                     "previous_generation": result, "before": before, "after": after,
                     "scope": "explicit side-by-side rollback, no production activation pointer"})
 
@@ -562,11 +575,12 @@ def verify_semantics(out, identity):
     require(bench["gpu"]["inventory"]["server_sha256"] == build["static"]["server_sha256"], "GPU binary changed")
     recovery = load("recovery-observed")
     require(all(recovery[x]["owned_app_exited"] is True and recovery[x]["owned_engine_exited"] is True for x in ("clean", "crash")), "owned process exits")
+    require(recovery["engine_crash"]["owned_engine_exited"] is True and recovery["engine_crash"]["native_reload_confirmed"] is True, "engine crash recovery")
     require("restart_four_chat_digests_preserved" in recovery["post_crash"]["checks"], "crash recovery history")
     offline = load("offline-observed")
     require(offline["candidate_sha256"] == identity["candidate_sha256"] and offline["generation"]["completed"] is True and offline["gpu_generation"]["completed"] is True and len(offline["network_samples"]) >= 3 and all(s == {"up_adapters": 0,"default_routes": 0} for s in offline["network_samples"]), "offline evidence")
     rollback = load("rollback-observed")
-    require(rollback["candidate_sha256"] == identity["candidate_sha256"] and rollback["previous_sha256"] != identity["candidate_sha256"] and rollback["tampered_rejected"] is True and rollback["previous_generation"]["completed"] is True, "rollback identity")
+    require(rollback["candidate_sha256"] == identity["candidate_sha256"] and rollback["previous_sha256"] != identity["candidate_sha256"] and rollback["tampered_rejected"] is True and rollback["native_runtime_rejection"] == {"runtime_rejected": True, "engine_unloaded": True} and rollback["previous_generation"]["completed"] is True, "rollback identity/runtime rejection")
     from desktop import preserves
     require(preserves(rollback["before"], rollback["after"]) and rollback["before"]["schema"] == 1 and len(rollback["before"]["catalog"]) == 2 and all(rollback[x]["integrity"] and rollback[x]["foreign_keys"] for x in ("before","after")), "history/catalog integrity")
     quality = load("quality-observed")

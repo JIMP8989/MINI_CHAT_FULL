@@ -15,7 +15,7 @@ REQUIRED = {
     "build_cuda": {"runtime_inventory", "sm61_static", "build_provenance"},
     "calibrate": {"context_8192", "positive_offload", "sampled_resources"},
     "benchmark": {"cpu_repetitions", "gpu_repetitions", "comparable_profiles"},
-    "recovery": {"desktop_e2e", "restart", "clean_owned_exit", "crash_owned_exit"},
+    "recovery": {"desktop_e2e", "restart", "clean_owned_exit", "crash_owned_exit", "engine_crash_reload"},
     "offline": {"network_isolated", "verified_extraction", "real_generation"},
     "rollback": {"distinct_packages", "rejected_candidate", "previous_inference",
                  "structural_history", "sqlite_integrity"},

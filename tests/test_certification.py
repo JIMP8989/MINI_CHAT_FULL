@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT/"tools/certification"))
 import campaign
 from evidence import (REQUIRED, check, digest, overall, read_json, receipt,
                       validate_identity, validate_probe, validate_receipt, write_new)
-from desktop import snapshot_db, preserves
+from desktop import snapshot_db, preserves, reject_missing_runtime
 
 IDENTITY = {"run_id": "a"*32, "git_head": "b"*64, "branch": "main",
             "profile": "PhysicalFull", "request_sha256": "c"*64,
@@ -125,6 +125,15 @@ class ProbeTests(unittest.TestCase):
 
 
 class RollbackTests(unittest.TestCase):
+    def test_native_rejection_contract_requires_both_conditions(self):
+        model = pathlib.Path("synthetic.gguf")
+        expected = {"runtime_rejected": True, "engine_unloaded": True}
+        self.assertEqual(reject_missing_runtime(lambda *_: expected, model), expected)
+        for observed in ({"runtime_rejected": False, "engine_unloaded": True},
+                         {"runtime_rejected": True, "engine_unloaded": False}):
+            with self.assertRaises(RuntimeError):
+                reject_missing_runtime(lambda *_: observed, model)
+
     def test_structural_history_same_count_not_enough(self):
         with tempfile.TemporaryDirectory() as d:
             path = pathlib.Path(d)/"lab.sqlite3"
