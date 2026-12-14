@@ -50,6 +50,10 @@ jobs:
             cargo generate-lockfile
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+          $lockHash=(Get-FileHash Cargo.lock -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($lockHash -ne 'e72f0bd69d3edbfe0286ac8afe5bf300ec23aca2cdf34abe49e4a2ca36511d04') { throw 'Cargo.lock differs from verified RC05 evidence' }
+          $encoded=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path Cargo.lock)))
+          for($i=0;$i -lt $encoded.Length;$i+=2048){ Write-Host ("MCF_LOCK_CHUNK="+$encoded.Substring($i,[Math]::Min(2048,$encoded.Length-$i))) }
           cargo test --locked
       - name: Build desktop
         working-directory: src-tauri
@@ -75,6 +79,29 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mini-chat-build-evidence
+          path: ci-evidence/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Acquire and attest pinned CPU runtime
+        if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./scripts/acquire_runtime.ps1 -OutputDirectory runtime-receipt
+      - name: Package CPU candidate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
+        shell: pwsh
+        run: |
+          python tools/package_release.py --exe src-tauri/target/release/mini-chat-full.exe --cpu runtime-receipt/runtime/cpu --out ci-evidence/MINI_CHAT_FULL_CPU_CANDIDATE.zip --revision $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item runtime-receipt/attestation.json ci-evidence/runtime-attestation.json
+      - name: Upload CPU candidate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/implementation/mini-chat-rc01'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mini-chat-cpu-candidate
           path: ci-evidence/
           if-no-files-found: error
           retention-days: 7

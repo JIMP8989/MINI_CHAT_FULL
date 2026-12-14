@@ -34,7 +34,7 @@ def runtime(src,dst):
         name=item["name"]
         if not name.isascii() or not name or name.startswith(".") or name.endswith(".") or not all(c.isalnum() or c in "._-" for c in name):
             raise ValueError("unsupported runtime name")
-        if pathlib.Path(name).suffix.lower() not in {".dll",".exe",".txt",".md",".json",".license"}:
+        if pathlib.Path(name).suffix.lower() not in {".dll",".exe",".txt",".md",".json",".license"} and name.upper() not in {"LICENSE","NOTICE","COPYING"}:
             raise ValueError("unexpected runtime file type")
         shutil.copyfile(regular(src/name),dst/name)
     shutil.copyfile(mp,dst/mp.name)

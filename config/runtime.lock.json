@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "repository": "ggml-org/llama.cpp",
+  "tag": "b13171",
+  "target_commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+  "attestation_source": "d3178706c44cca43ac5f4c37b60715f9aa254938",
+  "attestation_workflow": "ggml-org/llama.cpp/.github/workflows/release-publish.yml",
+  "asset": {
+    "id": 864132802,
+    "name": "llama-b13171-bin-win-cpu-x64.zip",
+    "size": 25741203,
+    "sha256": "5d91f747a77f5418ba825ec7f6b7a51c31fdbada720a51ad6ba3c3982525fbef"
+  },
+  "profile": "cpu",
+  "status": "CANDIDATE_REVIEWED_METADATA_NOT_EXECUTED"
+}
