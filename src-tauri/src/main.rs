@@ -28,7 +28,7 @@ async fn load_model(state: State<'_, App>, folder: String, path: String, profile
     let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
     profile.validate()?;
     let operation=state.operations.begin(&operation_id)?;
-    if let Some(mut old) = guard.take() { old.stop().await?; }
+    // Complete non-loading validation first; never hold two engines at once.
     let flag=operation.flag.clone();let context=profile.context;
     let (model,sha256)=tokio::task::spawn_blocking(move || {
         let model=engine::selected(&folder,&path)?;
@@ -36,9 +36,23 @@ async fn load_model(state: State<'_, App>, folder: String, path: String, profile
         let sha256=engine::fingerprint(std::path::Path::new(&model.path),model.bytes,&flag)?;
         Ok::<_,String>((model,sha256))
     }).await.map_err(|e| e.to_string())??;
-    let runtime = Engine::start(model, profile, sha256, &operation.flag).await?;
+    let dir=Engine::prepare_runtime(&profile,&operation.flag).await?;
+    if operation.flag.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
+    if let Some(mut old) = guard.take() { old.stop().await?; }
+    let runtime = Engine::start(model, profile, sha256, dir, &operation.flag).await?;
+    if operation.flag.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
     let ready = runtime.ready.clone();
     *guard = Some(runtime);
+    Ok(ready)
+}
+/// Reconcile UI after a rejected operation with the process actually owned by this app.
+#[tauri::command]
+async fn current_model(state: State<'_, App>) -> Result<Option<Ready>,String> {
+    let mut guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let ready=match guard.as_ref(){Some(engine)=>engine.live_ready().await,None=>None};
+    if ready.is_none(){
+        if let Some(mut failed)=guard.take(){failed.stop().await?;}
+    }
     Ok(ready)
 }
 #[tauri::command]
@@ -55,11 +69,11 @@ async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, te
     let engine = guard.as_mut().ok_or("Carga primero un modelo")?;
     let operation=state.operations.begin(&operation_id)?;
     let result = engine.generate(messages, max_tokens, temperature, sampling.unwrap_or_default(), &operation.flag, on_event).await;
-    if operation.flag.load(Ordering::SeqCst) || result.is_err() {
+    if operation.flag.load(Ordering::SeqCst) || result.as_ref().is_err_and(|e| !e.recoverable()) {
         if let Some(mut failed) = guard.take() { failed.stop().await?; }
     }
     if operation.flag.load(Ordering::SeqCst){return Err("Operación cancelada; recarga el modelo".into())}
-    result
+    result.map_err(engine::GenerationFailure::message)
 }
 #[tauri::command]
 async fn list_chats(state: State<'_, App>) -> Result<Vec<storage::Chat>,String> {
@@ -130,6 +144,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,export_chat_json,import_chat_json])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,export_chat_json,import_chat_json])
     .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");
 }

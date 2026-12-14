@@ -238,6 +238,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         click("#sidebarToggle");check("sidebar_reopened",visible("#sidebar"))
         check("sidebar_expanded_a11y",call("GET",element("#sidebarToggle")+"/attribute/aria-expanded")=="true")
         check("native_ipc",call("POST","/execute/sync",{"script":"return typeof window.__TAURI__?.core?.invoke === 'function';","args":[]}) is True)
+        empty=call("POST","/execute/async",{"script":"""
+            const done=arguments[arguments.length-1];
+            window.__TAURI__.core.invoke('current_model').then(value=>done({empty:value===null}),()=>done({empty:false}));
+        ""","args":[]})
+        check("current_model_empty",empty=={"empty":True})
         def fill(selector,value):
             path=element(selector);call("POST",path+"/clear",{});call("POST",path+"/value",{"text":str(value)})
         def wait_for(predicate,label,timeout=180):
@@ -358,6 +363,15 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             active_title=call("GET",element("#active")+"/property/title")
             check("model_sha_matches_local_file",model_sha in active_title)
             check("requested_profile",("GPU " if profile=="gpu" else "CPU") in text("#active"))
+            # A stale catalog selection must not destroy the active model.
+            stage="native desktop rejected model selection"
+            click("#toggle")
+            missing=model.parent / ("mcf-missing-"+str(uuid.uuid4()))
+            fill("#folder",missing);click("#load")
+            wait_for(lambda:"Modelo anterior disponible" in text("#status") and enabled("#load"),
+                     "invalid candidate rejected but old engine preserved",45)
+            check("invalid_selection_preserves_model",model_sha in call("GET",element("#active")+"/property/title"))
+            fill("#folder",model.parent);click("#toggle")
             fill("#prompt","Responde brevemente: ¿cuánto es 2 + 2?");click("#send")
             wait_for(lambda:text("#status").startswith("Finalizado:"),"first turn completed",180)
             reply=call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw || '';","args":[]})
@@ -383,17 +397,23 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 "const p=document.querySelector('#prompt');p.value=arguments[0];p.dispatchEvent(new Event('input',{bubbles:true}));",
                 "args":["dato "*5000]})
             click("#send")
-            wait_for(lambda:"Contexto insuficiente" in text("#status") and "Sin modelo" in text("#active"),
+            wait_for(lambda:"Contexto insuficiente" in text("#status") and "Modelo disponible" in text("#status") and enabled("#retry"),
                      "actual context over-budget rejection",90)
             check("over_budget_no_completed_response",call("POST","/execute/sync",{
                 "script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==0)
-            check("over_budget_model_unloaded",not enabled("#send"))
+            check("over_budget_model_preserved",model_sha in call("GET",element("#active")+"/property/title"))
+            check("over_budget_retry_available",enabled("#retry") and not enabled("#send"))
             snapshot("after_context_rejection")
             # Cancel during a real in-budget generation. Wait for fresh budget
             # evidence rather than assuming the backend operation already exists.
             stage="native desktop cancellation"
-            click("#toggle");click("#new");fill("#max","64");click("#load")
-            wait_for(lambda:enabled("#send"),"reload before cancellation",200)
+            click("#new");click("#toggle");fill("#max","64");click("#toggle")
+            check("no_reload_after_rejection",enabled("#send") and model_sha in call("GET",element("#active")+"/property/title"))
+            fill("#prompt","Responde en una palabra: hola.");click("#send")
+            wait_for(lambda:text("#status").startswith("Finalizado:"),"generation after rejection without reload",180)
+            check("recovery_generation_without_reload",call("POST","/execute/sync",{
+                "script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==1)
+            click("#new")
             call("POST","/execute/sync",{"script":
                 "const p=document.querySelector('#prompt');p.value=arguments[0];p.dispatchEvent(new Event('input',{bubbles:true}));",
                 "args":["Dato:"+" dato"*2000+". Responde brevemente."]})

@@ -25,6 +25,7 @@ Model añade block_count, embedding_length, attention_heads, kv_heads, key_lengt
 | physical_memory | ninguna | RAM/commit/CPU |
 | scan_models | folder | Model[] metadata |
 | load_model | folder,path,profile,operationId | Ready |
+| current_model | ninguna | Ready o null; sólo si se confirman health y listener del proceso propio |
 | unload | ninguna | void |
 | cancel | operationId | bool |
 | chat | messages,maxTokens,temperature,onEvent,operationId,sampling | void y Channel |
@@ -42,3 +43,6 @@ Model añade block_count, embedding_length, attention_heads, kv_heads, key_lengt
 | export_chat_json | id | string JSON v1 |
 | import_chat_json | raw | Chat UUID nuevo |
 Ejemplo portable: {"version":1,"id":"00000000-0000-4000-8000-000000000001","title":"Ejemplo","messages":[{"role":"user","content":"Hola"}]}. 2 MiB raw, 1 MiB cuerpo, 256 mensajes. Generación: entrada 512 KiB de texto, salida 1–4096, temperatura 0–2; 8192–32768 según metadata. Roles alternos, system inicial opcional. Done + retorno IPC obligatorios. Errores string, no registrar contenido privado. OpenAPI describe subset HTTP upstream, no servicio público ni IPC REST. https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md .
+
+## MCF-BE-001 — estado del motor y recuperabilidad
+`load_model` valida perfil, selección, contexto, SHA-256 observado y runtime antes de descargar el modelo anterior. Mantiene un único motor, sin iniciar dos pesos simultáneamente. Si falla la validación preliminar, el frontend consulta `current_model` para recuperar el estado confirmado; si falla el inicio después de descargar, no promete restaurar el anterior. `current_model` no devuelve credenciales, puerto ni rutas privadas. El rechazo local antes de generación por historial, parámetros, muestreo o presupuesto es recuperable; los fallos de contratos/transporte/streaming y la cancelación siguen descargando el motor. El frontend reconcilia el estado nativo sin guardar una respuesta parcial ni anunciar éxito. Verificación nativa de esta modificación pendiente de CI.

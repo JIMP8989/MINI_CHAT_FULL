@@ -120,10 +120,20 @@ pub struct Ready{pub model:String,pub context:u32,pub profile:String,pub sha256:
 #[derive(Clone,Serialize)]
 #[serde(tag="kind",content="data",rename_all="snake_case")]
 pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>,decode_tokens_per_second:Option<f64>},Done{finish_reason:String}}
+/// Only pre-generation input rejections are safe to recover without unloading.
+#[derive(Debug)]
+pub enum GenerationFailure{Rejected(String),Engine(String)}
+impl GenerationFailure{
+    pub fn recoverable(&self)->bool{matches!(self,Self::Rejected(_))}
+    pub fn message(self)->String{match self{Self::Rejected(s)|Self::Engine(s)=>s}}
+}
+impl From<String> for GenerationFailure{fn from(s:String)->Self{Self::Engine(s)}}
+impl From<&str> for GenerationFailure{fn from(s:&str)->Self{Self::Engine(s.into())}}
 pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub ready:Ready}
 impl Engine{
-    pub async fn start(model:Model,p:Profile,sha256:String,cancel:&AtomicBool)->R<Self>{
-        crate::gguf::admit(model.native_context, p.context)?;
+    /// Validate the chosen runtime before relinquishing any currently loaded model.
+    pub async fn prepare_runtime(p:&Profile,cancel:&AtomicBool)->R<PathBuf>{
+        if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
         let exe=std::env::current_exe().map_err(err)?;
         let dir=exe.parent().ok_or("Ruta ejecutable inválida")?.join("runtime").join(if p.gpu{"gpu"}else{"cpu"});
         let bin=dir.join("llama-server.exe");
@@ -131,6 +141,12 @@ impl Engine{
         let verify_dir=dir.clone();
         tokio::task::spawn_blocking(move||crate::runtime_integrity::verify_for_launch(&verify_dir)).await.map_err(err)??;
         if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
+        Ok(dir)
+    }
+    pub async fn start(model:Model,p:Profile,sha256:String,dir:PathBuf,cancel:&AtomicBool)->R<Self>{
+        crate::gguf::admit(model.native_context, p.context)?;
+        if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
+        let bin=dir.join("llama-server.exe");
         let listener=TcpListener::bind(("127.0.0.1",0)).map_err(err)?;
         let port=listener.local_addr().map_err(err)?.port();drop(listener);
         let key=uuid::Uuid::new_v4().simple().to_string();
@@ -158,21 +174,29 @@ impl Engine{
             sleep(Duration::from_millis(300)).await;
         }
     }
+    pub async fn live_ready(&self)->Option<Ready>{
+        if !self.child.owns_listener(self.port).ok()?{return None}
+        let response=self.http.get(format!("{}/health",self.base)).bearer_auth(&self.key)
+            .timeout(Duration::from_secs(2)).send().await.ok()?;
+        if !response.status().is_success()||!self.child.owns_listener(self.port).ok()?{return None}
+        Some(self.ready.clone())
+    }
     pub async fn stop(&mut self)->R<()>{self.child.stop().await}
     async fn post(&self,path:&str,body:Value)->R<Value>{
         bounded_json(self.http.post(format!("{}{}",self.base,path)).bearer_auth(&self.key).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(err)?.error_for_status().map_err(err)?).await
     }
-    pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,cancel:&AtomicBool,ch:Channel<ChatEvent>)->R<()>{
-        validate_messages(&m)?;
+    pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,cancel:&AtomicBool,ch:Channel<ChatEvent>)->Result<(),GenerationFailure>{
+        validate_messages(&m).map_err(GenerationFailure::Rejected)?;
+        if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err(GenerationFailure::Rejected("Parámetros inválidos".into()))}
+        sampling.validate().map_err(GenerationFailure::Rejected)?;
         if !self.child.owns_listener(self.port)?{return Err("Listener del motor no confirmado".into())}
-        if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err("Parámetros inválidos".into())}
         let template=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/apply-template",json!({"messages":m}))=>r?};
         let prompt=template["prompt"].as_str().ok_or("Plantilla no disponible")?;
         let tokenized=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/tokenize",json!({"content":prompt,"add_special":true,"parse_special":true}))=>r?};
         let tokens=tokenized["tokens"].as_array().ok_or("Tokenización no disponible")?;
         if tokens.is_empty() || tokens.iter().any(|v|v.as_u64().is_none_or(|id|id>i32::MAX as u64)){return Err("Respuesta de tokenización inválida".into())}
         let n=tokens.len();
-        crate::context::budget(n,max,self.ready.context)?;
+        crate::context::budget(n,max,self.ready.context).map_err(GenerationFailure::Rejected)?;
         ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max}).map_err(err)?;
         let started=Instant::now();
         let mut first_text:Option<u64>=None;
@@ -252,6 +276,12 @@ mod tests{
         assert_eq!(decode_rate(&event,2),None);
         assert_eq!(decode_rate(&json!({"timings":{"predicted_n":4,"predicted_ms":200.0,"predicted_per_second":1000.0}}),16),None);
         assert_eq!(decode_rate(&json!({}),16),None);
+    }
+    #[test]fn generation_failure_disposition_is_explicit(){
+        assert!(GenerationFailure::Rejected("entrada inválida".into()).recoverable());
+        assert!(!GenerationFailure::from("fallo del motor").recoverable());
+        assert!(!GenerationFailure::from(String::from("fallo de transporte")).recoverable());
+        assert_eq!(GenerationFailure::Rejected("entrada inválida".into()).message(),"entrada inválida");
     }
     #[test]fn rejects_small_context(){assert!(Profile{context:4096,gpu:false,layers:0,quant_kv:false}.validate().is_err());}
     #[test]fn gpu_requires_positive_offload(){assert!(Profile{context:8192,gpu:true,layers:0,quant_kv:false}.validate().is_err());assert!(Profile{context:8192,gpu:true,layers:1,quant_kv:false}.validate().is_ok());}
