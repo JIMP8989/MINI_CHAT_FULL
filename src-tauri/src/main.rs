@@ -5,11 +5,12 @@ mod gguf;
 mod resources;
 mod process;
 mod runtime_integrity;
+mod instance;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
 use std::{path::PathBuf, sync::atomic::{AtomicBool, Ordering}};
 use tauri::{Manager, State, ipc::Channel};
 use tokio::sync::Mutex;
-struct App { engine: Mutex<Option<Engine>>, cancel: AtomicBool, db: PathBuf }
+struct App { engine: Mutex<Option<Engine>>, cancel: AtomicBool, db: PathBuf, _instance: std::fs::File }
 #[tauri::command]
 fn physical_memory()->Result<resources::MemoryReading,String>{resources::capture()}
 #[tauri::command]
@@ -56,9 +57,10 @@ fn main() {
     tauri::Builder::default().setup(|app| {
         let dir = app.path().app_local_data_dir()?;
         std::fs::create_dir_all(&dir)?;
+        let instance=instance::acquire(&dir).map_err(std::io::Error::other)?;
         let db = dir.join("history.sqlite3");
         storage::init(&db).map_err(std::io::Error::other)?;
-        app.manage(App {engine: Mutex::new(None), cancel: AtomicBool::new(false), db});
+        app.manage(App {engine: Mutex::new(None), cancel: AtomicBool::new(false), db, _instance:instance});
         Ok(())
     }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat])
     .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");

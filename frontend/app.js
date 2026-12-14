@@ -1,16 +1,18 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const api=window.__TAURI__?.core;
-let current=null, chats=[], ready=null, busy=false, phase="idle";
+let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false;
 const status=s=>$("status").textContent=s;
-function controls(){for(const id of ["new","scan","load","unload","folder","models","context","gpu","layers","kv","max","temp"]) $(id).disabled=busy;$("send").disabled=busy||!ready;$("stop").disabled=!["loading","generating"].includes(phase);$("retry").disabled=busy||!ready||current?.messages.at(-1)?.role!=="user";$("historySearch").disabled=busy;for(const el of $("history").querySelectorAll("button"))el.disabled=busy;}
+function controls(){for(const id of ["new","scan","load","unload","folder","models","context","gpu","layers","kv","max","temp"]) $(id).disabled=busy;$("send").disabled=busy||pendingSave||!ready||current?.messages.at(-1)?.role==="user";$("new").disabled=busy||pendingSave;$("saveAgain").hidden=!pendingSave;$("discardSave").hidden=!pendingSave;$("saveAgain").disabled=busy;$("discardSave").disabled=busy;$("stop").disabled=!["loading","generating"].includes(phase);$("retry").disabled=busy||pendingSave||!ready||current?.messages.at(-1)?.role!=="user";$("historySearch").disabled=busy;for(const el of $("history").querySelectorAll("button"))el.disabled=busy||pendingSave;}
 function active(r){ready=r;$("contextMeter").max=r?.context||8192;$("contextMeter").value=0;$("active").textContent=r? r.model+" · "+r.context+" tokens · "+r.profile:"Sin modelo cargado";$("budget").textContent=r?"Ventana confirmada: "+r.context:"Contexto pendiente";controls();}
 function message(role,text){const box=document.createElement("article");box.className="msg "+role;const title=document.createElement("div");title.className="role";title.textContent=role==="user"?"TÚ":"ASISTENTE";const copy=document.createElement("button");copy.type="button";copy.textContent="Copiar";const pre=document.createElement("pre");pre.textContent=text;copy.onclick=()=>navigator.clipboard.writeText(pre.textContent).catch(()=>status("Portapapeles no disponible"));title.append(copy);box.append(title,pre);$("timeline").append(box);return {box,pre};}
 function render(){ $("timeline").replaceChildren();if(!current||!current.messages.length){const d=document.createElement("div");d.id="welcome";const h=document.createElement("h1");h.textContent="¿En qué puedo ayudarte?";d.append(h);$("timeline").append(d);}else for(const m of current.messages)message(m.role,m.content);$("timeline").scrollTop=$("timeline").scrollHeight;}
-function newChat(){if(busy)return;current={id:crypto.randomUUID(),title:"Nueva conversación",messages:[]};render();controls();}
+function newChat(){if(busy||pendingSave)return;current={id:crypto.randomUUID(),title:"Nueva conversación",messages:[]};render();controls();}
 async function history(){chats=await api.invoke("list_chats");renderHistory();}
-function renderHistory(){const filter=$("historySearch").value.trim().toLocaleLowerCase("es");$("history").replaceChildren();for(const c of chats.filter(x=>x.title.toLocaleLowerCase("es").includes(filter))){const b=document.createElement("button");b.textContent=c.title;b.title=c.title;b.onclick=()=>{if(busy)return;current=structuredClone(c);render();controls();};const row=document.createElement("div");row.append(b);const del=document.createElement("button");del.textContent="Eliminar";del.onclick=async()=>{if(!confirm("¿Eliminar esta conversación?"))return;try{await api.invoke("delete_chat",{id:c.id});if(current?.id===c.id)newChat();await history();}catch(e){status(String(e))}};row.append(del);$("history").append(row);}controls();}
-async function save(){await api.invoke("save_chat",{chat:current});await history();}
+function renderHistory(){const filter=$("historySearch").value.trim().toLocaleLowerCase("es");$("history").replaceChildren();for(const c of chats.filter(x=>x.title.toLocaleLowerCase("es").includes(filter))){const b=document.createElement("button");b.textContent=c.title;b.title=c.title;b.onclick=()=>{if(busy||pendingSave)return;current=structuredClone(c);render();controls();};const row=document.createElement("div");row.append(b);const del=document.createElement("button");del.textContent="Eliminar";del.onclick=async()=>{if(busy||pendingSave||!confirm("¿Eliminar esta conversación?"))return;busy=true;controls();try{await api.invoke("delete_chat",{id:c.id});if(current?.id===c.id){current=null;render();}await history();}catch(e){status(String(e))}finally{busy=false;controls();}};row.append(del);$("history").append(row);}controls();}
+async function save(){await api.invoke("save_chat",{chat:current});try{await history();}catch(e){status("Guardado confirmado; no se actualizó la lista: "+String(e));}}
+$("saveAgain").onclick=async()=>{if(busy||!pendingSave)return;busy=true;controls();try{await save();pendingSave=false;status("Guardado confirmado");}catch(e){status("Guardado pendiente: "+String(e));}finally{busy=false;controls();}};
+$("discardSave").onclick=async()=>{if(busy||!pendingSave||!confirm("¿Descartar la respuesta no confirmada? Puedes copiarla antes."))return;busy=true;controls();try{const rows=await api.invoke("list_chats");chats=rows;current=rows.find(c=>c.id===current.id)||null;pendingSave=false;renderHistory();render();status("Se recuperó la última versión guardada.");}catch(e){status(String(e));}finally{busy=false;controls();}};
 async function refreshMemory(){if(!api)return;try{const m=await api.invoke("physical_memory");const gib=n=>(n/1073741824).toFixed(2);$("physical").textContent="RAM libre "+gib(m.physical_available_bytes)+" / "+gib(m.physical_total_bytes)+" GiB · margen de commit del proceso "+gib(m.commit_available_bytes)+" GiB · "+m.logical_cpus+" hilos lógicos";}catch(e){$("physical").textContent="Memoria no observada: "+String(e);}}
 $("refreshMemory").onclick=refreshMemory;
 $("historySearch").oninput=renderHistory;$("new").onclick=newChat;try{document.body.classList.toggle("light",localStorage.getItem("mcf-theme")==="light");}catch(_){}$("theme").onclick=()=>{const light=document.body.classList.toggle("light");try{localStorage.setItem("mcf-theme",light?"light":"dark");}catch(_){}};$("toggle").onclick=()=>{$("settings").hidden=!$("settings").hidden;};
@@ -19,7 +21,7 @@ $("load").onclick=async()=>{if(!$("models").value)return status("Selecciona un m
 $("unload").onclick=async()=>{busy=true;controls();try{await api.invoke("unload");active(null);status("Motor descargado");}catch(e){status(String(e));}finally{busy=false;controls();}};
 $("stop").onclick=()=>api.invoke("cancel").catch(e=>status(String(e)));
 async function generateTurn(){
- if(busy||!ready||!current||current.messages.at(-1)?.role!=="user")return;
+ if(busy||pendingSave||!ready||!current||current.messages.at(-1)?.role!=="user")return;
  busy=true;phase="saving";controls();render();$("metrics").textContent="Métricas pendientes";const reply=message("assistant","");
  let answer="",reason="",finished=false,session=null;
  const detail=document.createElement("details");detail.hidden=true;
@@ -47,11 +49,11 @@ async function generateTurn(){
   finished=true;current.messages.push({role:"assistant",content:answer});phase="saving";controls();await save();
   status("Finalizado: "+result.finish_reason);
  }catch(e){
-  if(finished){status("Respuesta completa, pero no se confirmó el guardado: "+String(e));}
+  if(finished){pendingSave=true;status("Respuesta completa, pero no se confirmó el guardado: "+String(e));}
   else{status("Turno incompleto: "+String(e)+". Recarga el modelo y reintenta.");try{await api.invoke("unload");}catch(_){}active(null);if(answer)reply.pre.textContent=answer+"\n[respuesta parcial, no guardada]";}
  }finally{session?.close();busy=false;phase="idle";controls();}
 }
 $("retry").onclick=generateTurn;
-$("form").onsubmit=e=>{e.preventDefault();if(busy||!ready)return;const text=$("prompt").value.trim();if(!text)return;if(!current)newChat();if(current.messages.at(-1)?.role==="user")return status("Turno anterior incompleto: pulsa Reintentar turno.");current.messages.push({role:"user",content:text});if(current.messages.length===1)current.title=text.slice(0,70);$("prompt").value="";generateTurn();};
+$("form").onsubmit=e=>{e.preventDefault();if(busy||pendingSave||!ready)return;const text=$("prompt").value.trim();if(!text)return;if(!current)newChat();if(current.messages.at(-1)?.role==="user")return status("Turno anterior incompleto: pulsa Reintentar turno.");current.messages.push({role:"user",content:text});if(current.messages.length===1)current.title=text.slice(0,70);$("prompt").value="";generateTurn();};
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("form").requestSubmit();}});
 if(api){newChat();history().catch(e=>status(String(e)));refreshMemory();}else status("Vista estática: abre la aplicación Tauri para usar el motor.");controls();
