@@ -29,4 +29,8 @@ jobs:
       - name: C# doctor build
         run: dotnet build clients/HardwareDoctor/HardwareDoctor.csproj --configuration Release
       - name: JS syntax
-        run: node --check frontend/app.js
+        run: |
+          node --check frontend/app.js
+          node --check frontend/stream.js
+          node --test tests/test_stream.cjs
+          python tools/check_sdlc.py

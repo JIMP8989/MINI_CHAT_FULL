@@ -6,6 +6,7 @@ use futures_util::StreamExt;
 use eventsource_stream::Eventsource;
 use tauri::ipc::Channel;
 const MIN_CTX:u32=8192;
+async fn wait_cancelled(cancel:&AtomicBool){while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}}
 type R<T>=Result<T,String>;
 fn err(e:impl std::fmt::Display)->String { e.to_string() }
 #[derive(Clone,Serialize)]
@@ -109,9 +110,9 @@ impl Engine{
     pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,cancel:&AtomicBool,ch:Channel<ChatEvent>)->R<()>{
         validate_messages(&m)?;
         if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err("Parámetros inválidos".into())}
-        let template=self.post("/apply-template",json!({"messages":m})).await?;
+        let template=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/apply-template",json!({"messages":m}))=>r?};
         let prompt=template["prompt"].as_str().ok_or("Plantilla no disponible")?;
-        let tokenized=self.post("/tokenize",json!({"content":prompt,"add_special":true,"parse_special":true})).await?;
+        let tokenized=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/tokenize",json!({"content":prompt,"add_special":true,"parse_special":true}))=>r?};
         let tokens=tokenized["tokens"].as_array().ok_or("Tokenización no disponible")?;
         if tokens.is_empty() || tokens.iter().any(|v|v.as_u64().is_none_or(|id|id>i32::MAX as u64)){return Err("Respuesta de tokenización inválida".into())}
         let n=tokens.len();
@@ -127,6 +128,7 @@ impl Engine{
             let wait_cancel=async{while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}};
             let next=tokio::select!{_ = wait_cancel=>return Err("Cancelado; recarga el modelo".into()), n=events.next()=>n};
             let e=next.ok_or("Flujo interrumpido sin DONE")?.map_err(err)?;
+            if e.data.len()>1024*1024{return Err("Evento SSE supera límite".into())}
             if e.data=="[DONE]"{
                 if finish.is_empty(){return Err("Flujo sin motivo de finalización".into())}
                 ch.send(ChatEvent::Done{finish_reason:finish}).map_err(err)?;return Ok(())

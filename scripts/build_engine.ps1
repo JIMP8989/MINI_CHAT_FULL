@@ -5,10 +5,17 @@ $src=Join-Path $root 'core\upstream'
 if(!(Test-Path -LiteralPath $src)){throw 'Clone official ggml-org/llama.cpp manually into core/upstream and verify its revision first.'}
 $actual=git -C $src rev-parse HEAD
 if($LASTEXITCODE -ne 0 -or $actual -ne $Revision){throw 'Revision mismatch'}
-if(git -C $src status --porcelain){throw 'Upstream checkout is dirty'}
+$dirty=git -C $src status --porcelain
+if($LASTEXITCODE -ne 0){throw 'git status failed'}
+if($dirty){throw 'Upstream checkout is dirty'}
 $b=Join-Path $root "core\build-$Profile"
 $args=@('-S',$src,'-B',$b,'-DLLAMA_CURL=OFF','-DLLAMA_BUILD_SERVER=ON')
-if($Profile -eq 'gpu'){$args+=@('-DGGML_CUDA=ON','-DCMAKE_CUDA_ARCHITECTURES=61')}else{$args+='-DGGML_CUDA=OFF'}
+if($Profile -eq 'gpu'){
+    $nvcc=Get-Command nvcc -ErrorAction Stop
+    $version=& $nvcc.Source --version | Out-String
+    if($LASTEXITCODE -ne 0 -or $version -notmatch 'release 12\.[0-9]+'){throw 'Pascal requires CUDA Toolkit 12.x for this build profile'}
+    $args+=@('-DGGML_CUDA=ON','-DCMAKE_CUDA_ARCHITECTURES=61')
+}else{$args+='-DGGML_CUDA=OFF'}
 cmake @args
 if($LASTEXITCODE -ne 0){throw 'configure failed'}
 cmake --build $b --config Release --target llama-server -j 2
