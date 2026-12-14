@@ -20,7 +20,7 @@ $("unload").onclick=async()=>{busy=true;controls();try{await api.invoke("unload"
 $("stop").onclick=()=>api.invoke("cancel").catch(e=>status(String(e)));
 async function generateTurn(){
  if(busy||!ready||!current||current.messages.at(-1)?.role!=="user")return;
- busy=true;phase="saving";controls();render();const reply=message("assistant","");
+ busy=true;phase="saving";controls();render();$("metrics").textContent="Métricas pendientes";const reply=message("assistant","");
  let answer="",reason="",finished=false,session=null;
  const detail=document.createElement("details");detail.hidden=true;
  const summary=document.createElement("summary");summary.textContent="Razonamiento emitido por el modelo";
@@ -32,13 +32,19 @@ async function generateTurn(){
    if(event.kind==="budget"){$("budget").textContent=d.prompt_tokens+" entrada / "+ready.context+" · salida hasta "+d.output_limit;$("contextMeter").max=ready.context;$("contextMeter").value=d.prompt_tokens+d.output_limit+32;}
    if(event.kind==="token"){answer+=d;reply.pre.textContent=answer;}
    if(event.kind==="reasoning"){reason+=d;reasoning.textContent=reason;detail.hidden=false;}
+   if(event.kind==="metrics"){
+    const first=d.ttft_ms==null?"TTFT desconocido":"TTFT "+d.ttft_ms+" ms";
+    const count=d.completion_tokens==null?"tokens desconocidos":d.completion_tokens+" tokens";
+    const rate=d.tokens_per_second==null?"tasa desconocida":d.tokens_per_second.toFixed(2)+" tok/s extremo a extremo";
+    $("metrics").textContent=first+" · "+count+" · "+rate+" · "+(d.elapsed_ms/1000).toFixed(2)+" s";
+   }
    $("timeline").scrollTop=$("timeline").scrollHeight;
   });
   channel.onmessage=session.receive;
   phase="generating";controls();status("Generando…");
   const result=await session.join(api.invoke("chat",{messages:current.messages,maxTokens:Number($("max").value),temperature:Number($("temp").value),onEvent:channel}));
   if(!answer.trim())throw Error("Sin respuesta textual");
-  finished=true;current.messages.push({role:"assistant",content:answer});await save();
+  finished=true;current.messages.push({role:"assistant",content:answer});phase="saving";controls();await save();
   status("Finalizado: "+result.finish_reason);
  }catch(e){
   if(finished){status("Respuesta completa, pero no se confirmó el guardado: "+String(e));}

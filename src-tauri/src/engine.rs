@@ -10,6 +10,16 @@ const MIN_CTX:u32=8192;
 async fn wait_cancelled(cancel:&AtomicBool){while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}}
 type R<T>=Result<T,String>;
 fn err(e:impl std::fmt::Display)->String { e.to_string() }
+async fn bounded_json(response:reqwest::Response)->R<Value>{
+    let mut chunks=response.bytes_stream();
+    let mut body=Vec::new();
+    while let Some(chunk)=chunks.next().await{
+        let chunk=chunk.map_err(err)?;
+        if chunk.len()>4*1024*1024-body.len(){return Err("Respuesta JSON supera límite".into())}
+        body.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice(&body).map_err(err)
+}
 #[derive(Clone,Serialize)]
 pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String}
 fn model(p:&Path)->R<Model>{
@@ -62,7 +72,7 @@ pub fn validate_messages(m:&[Message])->R<()>{
 pub struct Ready{pub model:String,pub context:u32,pub profile:String}
 #[derive(Clone,Serialize)]
 #[serde(tag="kind",content="data",rename_all="snake_case")]
-pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Done{finish_reason:String}}
+pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>},Done{finish_reason:String}}
 pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,pub ready:Ready}
 impl Engine{
     pub async fn start(model:Model,p:Profile,cancel:&AtomicBool)->R<Self>{
@@ -90,7 +100,7 @@ impl Engine{
             if Instant::now()>=until{return Err("Tiempo de carga agotado".into())}
             if let Ok(r)=s.http.get(format!("{}/health",s.base)).timeout(Duration::from_secs(2)).send().await{
                 if r.status().is_success(){
-                    let props=s.http.get(format!("{}/props",s.base)).bearer_auth(&s.key).timeout(Duration::from_secs(3)).send().await.map_err(err)?.error_for_status().map_err(err)?.json::<Value>().await.map_err(err)?;
+                    let props=bounded_json(s.http.get(format!("{}/props",s.base)).bearer_auth(&s.key).timeout(Duration::from_secs(3)).send().await.map_err(err)?.error_for_status().map_err(err)?).await?;
                     if props["default_generation_settings"]["n_ctx"].as_u64()!=Some(p.context as u64)||props["total_slots"].as_u64()!=Some(1){return Err("Motor no confirmó contexto y slot único".into())}
                     let denied=s.http.get(format!("{}/props",s.base)).timeout(Duration::from_secs(3)).send().await.map_err(err)?;
                     if !matches!(denied.status().as_u16(),401|403){return Err("El servidor no confirmó autenticación local".into())}
@@ -102,7 +112,7 @@ impl Engine{
     }
     pub async fn stop(&mut self)->R<()>{self.child.stop().await}
     async fn post(&self,path:&str,body:Value)->R<Value>{
-        self.http.post(format!("{}{}",self.base,path)).bearer_auth(&self.key).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(err)?.error_for_status().map_err(err)?.json().await.map_err(err)
+        bounded_json(self.http.post(format!("{}{}",self.base,path)).bearer_auth(&self.key).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(err)?.error_for_status().map_err(err)?).await
     }
     pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,cancel:&AtomicBool,ch:Channel<ChatEvent>)->R<()>{
         validate_messages(&m)?;
@@ -115,10 +125,18 @@ impl Engine{
         let n=tokens.len();
         if n+max as usize+32>self.ready.context as usize{return Err(format!("Contexto insuficiente: {n} entrada + {max} salida + 32 margen. Abre un chat nuevo o reduce entrada/salida."))}
         ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max}).map_err(err)?;
-        let request=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true}));
+        let started=Instant::now();
+        let mut first_text:Option<u64>=None;
+        let mut completion_tokens:Option<u64>=None;
+        let request=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true,"stream_options":{"include_usage":true}}));
         let wait_cancel=async{while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}};
         let response=tokio::select!{_ = wait_cancel=>return Err("Cancelado; recarga el modelo".into()), r=request.send()=>r.map_err(err)?.error_for_status().map_err(err)?};
-        let mut events=response.bytes_stream().eventsource();
+        let mut received=0usize;
+        let mut events=response.bytes_stream().map(move |r| -> Result<_,String>{
+            let b=r.map_err(err)?;
+            received=received.checked_add(b.len()).ok_or("Overflow SSE")?;
+            if received>8*1024*1024{return Err("Flujo SSE supera límite total".into())}Ok(b)
+        }).eventsource();
         let mut finish=String::new();
         let mut size=0usize;
         loop{
@@ -128,16 +146,24 @@ impl Engine{
             if e.data.len()>1024*1024{return Err("Evento SSE supera límite".into())}
             if e.data=="[DONE]"{
                 if finish.is_empty(){return Err("Flujo sin motivo de finalización".into())}
+                let elapsed_ms=started.elapsed().as_millis() as u64;
+                // End-to-end rate includes prompt processing. Never count SSE chunks as tokens.
+                let tokens_per_second=completion_tokens.filter(|_|elapsed_ms>0).map(|n|n as f64*1000.0/elapsed_ms as f64);
+                ch.send(ChatEvent::Metrics{ttft_ms:first_text,elapsed_ms,completion_tokens,tokens_per_second}).map_err(err)?;
                 ch.send(ChatEvent::Done{finish_reason:finish}).map_err(err)?;return Ok(())
             }
             let v:Value=serde_json::from_str(&e.data).map_err(err)?;
             if v.get("error").is_some(){return Err("Error de inferencia".into())}
+            if let Some(n)=v["usage"]["completion_tokens"].as_u64(){
+                if n>max as u64{return Err("Uso de salida supera presupuesto".into())}
+                completion_tokens=Some(n);
+            }
             if let Some(c)=v["choices"].as_array().and_then(|a|a.first()){
                 if let Some(f)=c["finish_reason"].as_str(){finish=f.to_string()}
                 for (field,reason) in [("content",false),("reasoning_content",true)]{
                     if let Some(t)=c["delta"][field].as_str(){
                         size+=t.len();if size>1024*1024{return Err("Salida excede límite".into())}
-                        if !t.is_empty(){ch.send(if reason{ChatEvent::Reasoning(t.into())}else{ChatEvent::Token(t.into())}).map_err(err)?;}
+                        if !t.is_empty(){if first_text.is_none(){first_text=Some(started.elapsed().as_millis() as u64);}ch.send(if reason{ChatEvent::Reasoning(t.into())}else{ChatEvent::Token(t.into())}).map_err(err)?;}
                     }
                 }
             }

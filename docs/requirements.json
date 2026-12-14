@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "RC03",
+  "revision": "RC04",
   "requirements": [
     {
       "id": "R01",
@@ -214,7 +214,7 @@
         "T14"
       ],
       "gate": "G3",
-      "source": "tools/benchmark.py",
+      "source": "src-tauri/src/engine.rs",
       "status": "PARTIAL",
       "evidence": "NOT_RUN"
     },
@@ -259,7 +259,7 @@
         "T17"
       ],
       "gate": "G5",
-      "source": "src-tauri/src/engine.rs",
+      "source": "src-tauri/src/process.rs",
       "status": "PARTIAL",
       "evidence": "NOT_RUN"
     },
@@ -274,7 +274,7 @@
         "T18"
       ],
       "gate": "G6",
-      "source": "tools/verify_runtime.py",
+      "source": "src-tauri/src/runtime_integrity.rs",
       "status": "PARTIAL",
       "evidence": "NOT_RUN"
     },
