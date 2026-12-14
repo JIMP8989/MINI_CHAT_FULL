@@ -1,4 +1,4 @@
-# Inventario de arquitectura RC06
+# Inventario de arquitectura RC07
 Árbol real observado + este documento. No incluye binarios ni modelos. Cada ruta corresponde a fuente versionada; no implica compilación.
 
 | Ruta | Lenguaje/formato | Responsabilidad |
@@ -98,6 +98,12 @@
 | `tools/verify_candidate.py` | Python | Verificador independiente de inventario ZIP |
 | `tools/smoke_runtime.py` | Python | Smoke CLI de runtime auténtico previamente atestado |
 | `docs/RC06_ENGINEERING.md` | Markdown | Incremento RC06, fuentes y evidencia |
+
+| `src-tauri/Cargo.lock` | TOML | lock auténtico RC05 |
+| `.gitattributes` | Texto | preservación binaria del lock |
+| `.github/workflows/quality.yml` | YAML | auditoría y SBOM |
+| `deny.toml` | TOML | política dependencias |
+| `docs/RC07_ENGINEERING.md` | Markdown | evidencias RC07 |
 
 ## Layout operativo objetivo
 ```text

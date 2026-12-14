@@ -1,0 +1,2 @@
+# Preserve the verified dependency lock byte for byte on Windows and Unix.
+/src-tauri/Cargo.lock -text

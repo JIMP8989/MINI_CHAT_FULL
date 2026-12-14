@@ -18,3 +18,6 @@ Cancelación por UUID, historial paginado/búsqueda, backup online y duplicació
 
 ## RC06
 Asset CPU oficial y atestación fijados; recepción estricta, referencia separada, CLI smoke, verificador ZIP, restauración no destructiva como copias, renombrado, edición/ramificación, ajustes locales, contexto checked, muestreo avanzado, NVML y WebDriver LAB. RC05 CI completo aprobado. Sin inferencia física ni GPU acreditada.
+
+## RC07
+Lock auténtico versionado, preservación exacta de bytes, corrección de packaging, auditoría Rust/SBOM y E2E con modelo explícito. Pendiente regresión final.

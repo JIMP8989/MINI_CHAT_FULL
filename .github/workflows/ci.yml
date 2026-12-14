@@ -22,6 +22,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'remote failed' }
           git -c protocol.version=2 fetch --no-tags --depth=1 origin $sha
           if ($LASTEXITCODE -ne 0) { throw 'Exact commit fetch failed' }
+          git config --local core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot preserve exact bytes' }
           git checkout --detach FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { throw 'checkout failed' }
           $actual = git rev-parse HEAD
@@ -50,6 +52,7 @@ jobs:
         run: |
           if (!(Test-Path Cargo.lock)) { throw 'Cargo.lock required' }
           $lockHash=(Get-FileHash Cargo.lock -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "Observed Cargo.lock SHA256: $lockHash"
           if ($lockHash -ne 'e72f0bd69d3edbfe0286ac8afe5bf300ec23aca2cdf34abe49e4a2ca36511d04') { throw 'Cargo.lock differs from verified RC05 evidence' }
           cargo test --locked
       - name: Build desktop
