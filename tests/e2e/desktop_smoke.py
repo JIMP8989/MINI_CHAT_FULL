@@ -387,10 +387,12 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             if evidence is None:return
             try:
                 data=base64.b64decode(call("GET","/screenshot"),validate=True)
-                if not data.startswith(b"\x89PNG\r\n\x1a\n"):raise ValueError("WebDriver did not return PNG")
+                if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data)<24 or data[12:16]!=b"IHDR":raise ValueError("WebDriver did not return PNG")
+                width=int.from_bytes(data[16:20],"big");height=int.from_bytes(data[20:24],"big")
+                if width<=0 or height<=0:raise ValueError("Invalid native screenshot size")
                 target=evidence.with_name(evidence.stem+"-"+label+".png")
                 with target.open("xb") as stream:stream.write(data)
-                measurements.append({"stage":"visual_"+label,"status":"PASS","file":target.name,"sha256":hashlib.sha256(data).hexdigest()})
+                measurements.append({"stage":"visual_"+label,"status":"PASS","file":target.name,"width":width,"height":height,"sha256":hashlib.sha256(data).hexdigest()})
             except (OSError,ValueError,RuntimeError,TypeError) as error:
                 measurements.append({"stage":"visual_"+label,"status":"BLOCKED","reason":str(error)[:200]})
         check("startup_prompt",visible("#prompt"))
@@ -400,6 +402,9 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("unload_disabled_without_model",not enabled("#unload"))
         check("context_minimum",call("GET",element("#context")+"/property/value")=="8192")
         check("settings_hidden_at_start",not visible("#settings"))
+        check("empty_chat_actions_disclosed_only_when_needed",not visible("#chatActions"))
+        check("first_run_model_action",visible("#welcome .welcome-action"))
+        check("no_forced_composer_focus",call("POST","/execute/sync",{"script":"return document.activeElement.id!=='prompt';","args":[]}) is True)
         if restart_expected is not None:
             stage="native restart: persisted synthetic chats and catalog"
             state=verify_restarted_state(call,restart_expected)
@@ -410,7 +415,22 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check("restart_four_chat_digests_preserved",len(state["chats"])==4 and actual=={r["id"]:r["sha256"] for r in restart_expected["chats"]})
             return {"status":"PASS","checks":checks,"scope":"fresh native desktop session; same disposable LAB SQLite; no automatic model loading"}
         screenshot("welcome")
+        # Observe a real native click to next animation frame, not a simulated workload.
+        call("POST","/execute/sync",{"script":"""
+            document.getElementById('toggle').addEventListener('click',()=>{
+              const start=performance.now();
+              requestAnimationFrame(()=>{window.__mcfLabFeedback=performance.now()-start;});
+            },{capture:true,once:true});
+        ""","args":[]})
         click("#toggle");check("settings_visible",visible("#settings"))
+        feedback=call("POST","/execute/async",{"script":"""
+            const done=arguments[arguments.length-1];
+            requestAnimationFrame(()=>done(window.__mcfLabFeedback??null));
+        ""","args":[]})
+        if type(feedback) in (int,float) and feedback>=0:
+            measurements.append({"stage":"library_click_to_frame","observed_ms":feedback,"scope":"native click to next animation-frame callback; not INP, presentation time or physical benchmark"})
+        else:
+            measurements.append({"stage":"library_click_to_frame","status":"BLOCKED","reason":"no frame observation"})
         check("library_exclusive_workspace",not visible("#prompt") and not visible("#timeline"))
         check("settings_heading_focused",call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="settingsTitle")
         screenshot("model-library")
@@ -421,6 +441,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         click("#theme");click("#theme");check("theme_toggle_roundtrip",visible("#prompt"))
         click("#theme");screenshot("light");click("#theme")
         click("#new");check("new_chat",visible("#welcome"))
+        check("pagination_hidden_for_small_history",not visible("#pagination"))
         click("#dataActions > summary")
         check("backup_controls",visible("#backup") and visible("#restoreHistory"))
         click("#dataActions > summary")
@@ -433,7 +454,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
               const rect=id=>{const e=document.getElementById(id), r=e.getBoundingClientRect();
                 return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
               return {width:innerWidth,height:innerHeight,dpr:devicePixelRatio,
-                scrollWidth:document.documentElement.scrollWidth,
+                scrollWidth:document.documentElement.scrollWidth,composer:rect('form'),
                 prompt:rect('prompt'),send:rect('send'),navigation:rect('sidebarToggle')};
             ""","args":[]})
         def check_layout(label,layout=None):
@@ -445,6 +466,21 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 and layout[k]["top"]>=-2 and layout[k]["bottom"]<=layout["height"]+2
                 and layout[k]["width"]>0 and layout[k]["height"]>0
                 for k in ("prompt","send","navigation")))
+            check(label+"_reading_width_bounded",0<layout["composer"]["width"]<=802)
+        def check_library_layout(label):
+            layout=call("POST","/execute/sync",{"script":"""
+              const pane=document.getElementById('settingsScroll');
+              const rect=id=>{const r=document.getElementById(id).getBoundingClientRect();
+                return {left:r.left,right:r.right,width:r.width,height:r.height};};
+              return {width:innerWidth,scrollWidth:pane.scrollWidth,clientWidth:pane.clientWidth,
+                clientHeight:pane.clientHeight,scrollHeight:pane.scrollHeight,
+                controls:['folder','models','load'].map(rect)};
+            ""","args":[]})
+            measurements.append({"stage":label,"layout":layout})
+            check(label+"_no_horizontal_overflow",layout["scrollWidth"]<=layout["clientWidth"]+2)
+            check(label+"_essential_controls_reachable",layout["clientHeight"]>0 and all(
+                r["left"]>=-2 and r["right"]<=layout["width"]+2 and r["width"]>0 and r["height"]>0
+                for r in layout["controls"]))
         check_layout("native_startup")
         # Native physical-window resizing exercises actual WebView layout; record
         # measured outer geometry and viewport instead of treating a request as proof.
@@ -488,6 +524,19 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     else:
                         check_layout(label,layout)
                         screenshot(label)
+                        click("#toggle")
+                        check(label+"_library_exclusive",visible("#settings") and not visible("#prompt"))
+                        check_library_layout(label+"_library")
+                        screenshot(label+"-library")
+                        reach=call("POST","/execute/sync",{"script":"""
+                          const pane=document.getElementById('settingsScroll'),model=document.getElementById('models'),load=document.getElementById('load');
+                          model.scrollIntoView({block:'center'});const p=pane.getBoundingClientRect(), r=model.getBoundingClientRect(), b=load.getBoundingClientRect();
+                          return {scrollTop:pane.scrollTop,modelVisible:r.top>=p.top-2&&r.bottom<=p.bottom+2,
+                            loadVisible:b.top>=-2&&b.bottom<=innerHeight+2};
+                        ""","args":[]})
+                        check(label+"_library_model_reachable_by_scroll",reach["modelVisible"] is True)
+                        check(label+"_library_primary_action_persistent",reach["loadVisible"] is True)
+                        click("#toggle")
                     previous_viewport=layout
                     previous_outer=actual
             finally:
@@ -512,6 +561,47 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 if predicate():return
                 time.sleep(.25)
             raise AssertionError(label+": "+text("#status"))
+        # Zoom is the real product setting (native WebView2 controller), not CSS zoom
+        # nor device emulation. Compare measured CSS viewport against baseline.
+        stage="native accessibility zoom and reflow"
+        click("#toggle")
+        check("app_zoom_available",enabled("#zoom"))
+        def zoom_observation():
+            return call("POST","/execute/sync",{"script":"return {width:innerWidth,height:innerHeight,dpr:devicePixelRatio};","args":[]})
+        base_zoom=zoom_observation()
+        for target in ("1.25","1.5","2","1"):
+            click("#zoom option[value='"+target+"']")
+            expected=float(target)
+            wait_for(lambda:enabled("#zoom") and call("GET",element("#zoom")+"/property/value")==target,
+                     "zoom command acknowledged "+target,15)
+            wait_for(lambda:abs(base_zoom["width"]/zoom_observation()["width"]-expected)<=.07,
+                     "native viewport zoom changed "+target,15)
+            observed=zoom_observation()
+            label="zoom_"+str(round(expected*100))
+            measurements.append({"stage":label,"requested":expected,"actual_width_ratio":base_zoom["width"]/observed["width"],
+                                 "actual_dpr_ratio":observed["dpr"]/base_zoom["dpr"],"viewport":observed})
+            check_library_layout(label+"_library")
+            call("POST","/execute/sync",{"script":"document.getElementById('settingsTitle').scrollIntoView({block:'start'});","args":[]})
+            screenshot(label+"-library")
+            click("#toggle")
+            geometry=call("POST","/execute/sync",{"script":"""
+                const send=document.getElementById('send');send.scrollIntoView({block:'center'});
+                const r=send.getBoundingClientRect();
+                return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,top:r.top,bottom:r.bottom,height:innerHeight};
+            ""","args":[]})
+            check(label+"_chat_reflows",geometry["scrollWidth"]<=geometry["width"]+2 and geometry["top"]>=-2 and geometry["bottom"]<=geometry["height"]+2)
+            screenshot(label+"-conversation")
+            if target!="1":click("#toggle")
+        # Empty/invalid library state must not tempt a stale or accidental load.
+        stage="native catalog missing folder feedback"
+        click("#toggle")
+        fill("#folder",exe.parent/("mcf-absent-"+uuid.uuid4().hex))
+        click("#scan")
+        wait_for(lambda:enabled("#scan"),"missing folder scan completed",30)
+        check("missing_folder_feedback","No se pudo consultar la carpeta local" in text("#status"))
+        check("missing_folder_prevents_load",not enabled("#load") and not visible("#modelFacts"))
+        call("POST",element("#folder")+"/clear",{})
+        click("#toggle")
         # Exercise the real Tauri commands and SQLite through the desktop WebView.
         # No clipboard or mocked native bridge; the fixture is disposable synthetic text.
         stage = "portable JSON native IPC and visible history"
@@ -618,6 +708,8 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 for o in options]})
             check("model_admitted",len(matches)==1)
             call("POST","/execute/sync",{"script":"const selected=document.querySelector('#models');selected.value=arguments[0];selected.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#context').value='8192';const gpu=document.querySelector('#gpu');gpu.value=arguments[1];gpu.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#kv').value=arguments[2];","args":[matches[0],profile,"yes" if quant_kv else "no"]})
+            check("selected_model_facts_visible",visible("#modelFacts") and bool(text("#factSize")) and bool(text("#factQuant")) and "tokens" in text("#factContext"))
+            screenshot("model-selected")
             click("#advancedSettings > summary")
             check("advanced_controls_disclosed",visible("#layers") and visible("#max"))
             if profile=="gpu":fill("#layers",layers)
@@ -626,8 +718,17 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             started=time.monotonic()
             click("#load")
             wait_for(lambda:text("#engineState")=="Motor listo","requested profile load confirmed",200)
-            check("blank_composer_disabled",not enabled("#send"))
             measurements.append({"stage":"load","ui_elapsed_seconds":time.monotonic()-started})
+            check("blank_composer_disabled",not enabled("#send"))
+            check("ready_prompt_suggestions_visible",visible(".suggestions button:first-child"))
+            screenshot("ready-welcome")
+            click(".suggestions button:first-child")
+            draft=call("GET",element("#prompt")+"/property/value")
+            check("suggestion_prepares_unsent_draft",draft.startswith("Ayúdame a explorar") and enabled("#send"))
+            click(".suggestions button:nth-child(2)")
+            check("suggestion_preserves_existing_draft",call("GET",element("#prompt")+"/property/value")==draft)
+            call("POST",element("#prompt")+"/clear",{})
+            check("empty_after_suggestion_cleared",not enabled("#send"))
             snapshot("after_load")
             check("effective_8192","8192 tokens" in text("#active"))
             active_title=call("GET",element("#active")+"/property/title")
@@ -696,13 +797,14 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check("selected_model_after_rescan",enabled("#load"))
             click("#toggle")
             fill("#prompt","Responde brevemente: ¿cuánto es 2 + 2?");check("typed_message_enabled",enabled("#send"));click("#send")
-            wait_for(lambda:text("#status").startswith("Finalizado:"),"first turn completed",180)
+            wait_for(lambda:text("#status").startswith("Respuesta guardada"),"first turn completed",180)
             reply=call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw || '';","args":[]})
             check("nonempty_final_response",bool(reply.strip()))
             check("real_token_budget","entrada / 8192" in text("#budget"))
             metric("first_turn");screenshot("real-response")
+            click("#theme");screenshot("real-response-light");click("#theme")
             fill("#prompt","Explica tu respuesta en una frase.");click("#send")
-            wait_for(lambda:text("#status").startswith("Finalizado:"),"second turn completed",180)
+            wait_for(lambda:text("#status").startswith("Respuesta guardada"),"second turn completed",180)
             check("two_assistant_turns",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==2)
             metric("second_turn");snapshot("after_second_turn")
             if model_b is not None:
@@ -720,7 +822,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     check(label+"_sha_and_context",sha in call("GET",element("#active")+"/property/title") and "8192 tokens" in text("#active"))
                     measurements.append({"stage":label+"_load","ui_elapsed_seconds":time.monotonic()-started})
                     fill("#prompt","Responde en una frase corta: ¿qué es una pizza?");click("#send")
-                    wait_for(lambda:text("#status").startswith("Finalizado:"),label+" real inference",180)
+                    wait_for(lambda:text("#status").startswith("Respuesta guardada"),label+" real inference",180)
                     check(label+"_complete_answer",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length===1 && Boolean(document.querySelector('.msg.assistant[data-raw]')?.dataset.raw.trim());","args":[]}) is True)
                     metric(label);snapshot(label)
                 pair_state=call("POST","/execute/async",{"script":"""
@@ -762,7 +864,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             click("#new");click("#toggle");fill("#max","64");click("#toggle")
             check("no_reload_after_rejection",text("#engineState")=="Motor listo" and model_sha in call("GET",element("#active")+"/property/title"))
             fill("#prompt","Responde en una palabra: hola.");click("#send")
-            wait_for(lambda:text("#status").startswith("Finalizado:"),"generation after rejection without reload",180)
+            wait_for(lambda:text("#status").startswith("Respuesta guardada"),"generation after rejection without reload",180)
             check("recovery_generation_without_reload",call("POST","/execute/sync",{
                 "script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==1)
             click("#new")

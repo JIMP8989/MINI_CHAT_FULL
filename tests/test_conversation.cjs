@@ -20,3 +20,34 @@ test("draft detection prevents deleting nonblank unsent text",()=>{
  assert.equal(c.hasDraft("¿Unicode?"),true);
  assert.equal(c.hasDraft(null),false);
 });
+test("engine presentation follows work phases and actual model availability",()=>{
+ assert.deepEqual(c.enginePresentation("idle",false,null),{label:"Motor local",state:"empty"});
+ assert.deepEqual(c.enginePresentation("idle",false,{}),{label:"Motor listo",state:"ready"});
+ assert.deepEqual(c.enginePresentation("processing",true,{}),{label:"Procesando contexto",state:"working"});
+ assert.equal(c.enginePresentation("generating",true,{}).label,"Generando respuesta");
+ assert.equal(c.enginePresentation("saving",true,{}).label,"Guardando conversación");
+ assert.equal(c.enginePresentation("loading",true,null).label,"Cargando modelo");
+});
+test("completed status is plain language and reports a known output limit",()=>{
+ assert.equal(c.completionStatus("stop"),"Respuesta guardada");
+ assert.match(c.completionStatus("length"),/límite de salida/);
+});
+test("suggestions do not replace drafts; pagination is disclosed only when needed",()=>{
+ assert.equal(c.canSuggest("  "),true);
+ assert.equal(c.canSuggest("preservar este borrador"),false);
+ assert.equal(c.showPagination(0,0),false);
+ assert.equal(c.showPagination(0,49),false);
+ assert.equal(c.showPagination(0,50),true);
+ assert.equal(c.showPagination(50,0),true);
+});
+test("GGUF presentation shows declared type and actual byte-derived size only",()=>{
+ assert.equal(c.fileTypeLabel(15),"Q4_K_M");
+ assert.equal(c.fileTypeLabel(2),"Q4_0");
+ assert.equal(c.fileTypeLabel(0),"F32");
+ assert.equal(c.fileTypeLabel(499),"Tipo GGUF 499");
+ assert.equal(c.fileTypeLabel(null),"No declarada");
+ assert.equal(c.fileTypeLabel(15.5),"No declarada");
+ assert.equal(c.fileSizeLabel(1073741824),"1.00 GiB");
+ assert.equal(c.fileSizeLabel(104857600),"100.0 MiB");
+ assert.equal(c.fileSizeLabel(undefined),"No observado");
+});

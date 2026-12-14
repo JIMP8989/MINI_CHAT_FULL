@@ -76,3 +76,15 @@ test("inline Markdown creates only inert allowlisted elements",()=>{
  assert.equal(parts[0].text,"A ");assert.equal(parts.at(-1).text,".");
 });
 
+test("labels and ARIA references resolve, and zoom privilege is scoped to the main window",()=>{
+ const fs=require("node:fs"),path=require("node:path"),root=path.join(__dirname,"..");
+ const html=fs.readFileSync(path.join(root,"frontend/index.html"),"utf8");
+ const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+ for(const match of html.matchAll(/\b(?:for|aria-labelledby|aria-describedby|aria-controls)="([^"]+)"/g))
+  for(const id of match[1].split(/\s+/))assert.ok(ids.has(id),"Missing semantic target "+id);
+ assert.match(html,/<select id="zoom"[^>]*>/);
+ for(const level of ["1","1.25","1.5","2"])assert.ok(html.includes('value="'+level+'"'),"missing zoom "+level);
+ const capability=JSON.parse(fs.readFileSync(path.join(root,"src-tauri/capabilities/default.json"),"utf8"));
+ assert.deepEqual(capability.windows,["main"]);
+ assert.deepEqual(capability.permissions,["core:default","core:webview:allow-set-webview-zoom"]);
+});

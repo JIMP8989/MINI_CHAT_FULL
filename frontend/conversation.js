@@ -19,6 +19,28 @@ function profileIssue({context,nativeContext,gpu,layers,blockCount}){
  return "";
 }
 function hasDraft(text){return typeof text==="string"&&text.trim().length>0;}
-const api={branch,lastUser,profileIssue,hasDraft};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
+// Labels are projections of native events; no guessed metrics or timer-driven phases.
+function enginePresentation(phase,busy,ready){
+ const label=phase==="loading"?"Cargando modelo":phase==="processing"?"Procesando contexto":
+  phase==="generating"?"Generando respuesta":phase==="saving"?"Guardando conversación":
+  busy?"Operación en curso":ready?"Motor listo":"Motor local";
+ return {label,state:busy?"working":ready?"ready":"empty"};
+}
+function completionStatus(reason){
+ return reason==="length"?"Respuesta guardada · límite de salida alcanzado":"Respuesta guardada";
+}
+function canSuggest(draft){return !hasDraft(draft);}
+function showPagination(offset,count){return offset>0||count>=50;}
+// llama.cpp b13171, include/llama.h enum llama_ftype; declared file type, not tensor inspection.
+const fileTypes={0:"F32",1:"F16",2:"Q4_0",3:"Q4_1",7:"Q8_0",8:"Q5_0",9:"Q5_1",10:"Q2_K",11:"Q3_K_S",12:"Q3_K_M",13:"Q3_K_L",14:"Q4_K_S",15:"Q4_K_M",16:"Q5_K_S",17:"Q5_K_M",18:"Q6_K",19:"IQ2_XXS",20:"IQ2_XS",21:"Q2_K_S",22:"IQ3_XS",23:"IQ3_XXS",24:"IQ1_S",25:"IQ4_NL",26:"IQ3_S",27:"IQ3_M",28:"IQ2_S",29:"IQ2_M",30:"IQ4_XS",31:"IQ1_M",32:"BF16",36:"TQ1_0",37:"TQ2_0",38:"MXFP4_MOE",39:"NVFP4",40:"Q1_0",41:"Q2_0",42:"F8_E4M3"};
+function fileTypeLabel(type){
+ if(!Number.isSafeInteger(type)||type<0)return "No declarada";
+ return fileTypes[type]??("Tipo GGUF "+type);
+}
+function fileSizeLabel(bytes){
+ if(!Number.isSafeInteger(bytes)||bytes<0)return "No observado";
+ return bytes>=1073741824?(bytes/1073741824).toFixed(2)+" GiB":(bytes/1048576).toFixed(1)+" MiB";
+}
+const api={branch,lastUser,profileIssue,hasDraft,enginePresentation,completionStatus,canSuggest,showPagination,fileTypeLabel,fileSizeLabel};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
 })(globalThis);
 
