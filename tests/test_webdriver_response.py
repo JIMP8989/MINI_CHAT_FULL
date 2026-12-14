@@ -9,7 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "e2e"))
 from desktop_smoke import (MAX_RESPONSE, decode_response, log_tail, request,
                            session_payload, validate_profile, validate_session,
-                           app_origin, wait_for_app, WebDriverError)
+                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture)
 
 
 class TestWebDriverResponses(unittest.TestCase):
@@ -101,6 +101,23 @@ class TestWebDriverResponses(unittest.TestCase):
         with self.assertRaises(ValueError):validate_profile("model.gguf","cpu",0,True)
         for args in [(None,"gpu",1),("model.gguf","gpu",0),("model.gguf","cpu",1),("model.gguf","gpu",129),("model.gguf","gpu",True)]:
             with self.subTest(args=args),self.assertRaises(ValueError):validate_profile(*args)
+
+    def test_backup_checks_content_independent_of_json_key_order(self):
+        fixture = {"title": "LAB Unicode", "messages": [
+            {"role": "user", "content": "¿Hola?"},
+            {"role": "assistant", "content": "Sí."}]}
+        copies = [{"id": str(i), "title": fixture["title"], "messages": [
+            {"content": item["content"], "role": item["role"]} for item in fixture["messages"]]}
+            for i in range(4)]
+        self.assertTrue(backup_matches_fixture(fixture, ["0", "1"], copies))
+        self.assertFalse(backup_matches_fixture(fixture, ["0", "missing"], copies))
+        self.assertFalse(backup_matches_fixture(fixture, ["0", "1"], copies[:3]))
+        self.assertFalse(backup_matches_fixture(fixture, ["0", "1"], copies[:3]+[copies[2]]))
+        copies[-1]["messages"].reverse()
+        self.assertFalse(backup_matches_fixture(fixture, ["0", "1"], copies))
+        copies[-1]["messages"].reverse()
+        copies[0]["messages"][0]["content"] = "alterado"
+        self.assertFalse(backup_matches_fixture(fixture, ["0", "1"], copies))
 
     def test_success(self):
         self.assertEqual(decode_response(io.BytesIO(b'{"value":{"ready":true}}'), 200),

@@ -74,6 +74,23 @@ def wait_for_app(call, timeout=45, clock=time.monotonic, pause=time.sleep):
         pause(.5)
     raise TimeoutError("Expected local MINI CHAT FULL document did not become ready: " + json.dumps(last))
 
+def backup_matches_fixture(fixture, original_ids, recovered):
+    """Compare decoded message data, not JSON object key order; require all original IDs."""
+    if not isinstance(recovered, list) or len(recovered) != 4:
+        return False
+    ids = set()
+    for chat in recovered:
+        if not isinstance(chat, dict):
+            return False
+        chat_id = chat.get("id")
+        if not isinstance(chat_id, str) or chat_id in ids:
+            return False
+        if chat.get("title") != fixture["title"] or chat.get("messages") != fixture["messages"]:
+            return False
+        ids.add(chat_id)
+    return len(set(original_ids)) == 2 and set(original_ids).issubset(ids)
+
+
 def decode_response(response, status):
     """Validate a bounded W3C response; retain diagnostics without treating errors as success."""
     raw = response.read(MAX_RESPONSE + 1)
@@ -292,8 +309,8 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         # conversation contract. Assert ID, title, sequence, roles and content.
         check("native_backup_original_preserved",backup.get("original")==portable["original"])
         restored=backup.get("restored")
-        check("native_backup_copy_contents_preserved",isinstance(restored,list) and len(restored)==4 and
-              all(row["title"]==fixture["title"] and row["messages"]==fixture["messages"] for row in restored))
+        check("native_backup_copy_contents_preserved",
+              backup_matches_fixture(fixture,[portable["one"]["id"],portable["two"]["id"]],restored))
         check("native_backup_independent_copies",backup.get("fixtureCopies")==4 and backup.get("independentIds")==4)
         call("POST",element("#historySearch")+"/clear",{})
         wait_for(lambda:enabled("#new"),"history loaded",30);click("#new")

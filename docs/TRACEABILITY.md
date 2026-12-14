@@ -39,7 +39,7 @@ Corte 13 diciembre 2026 local (14 UTC en Actions). Código auditado: 54ba123e2b8
 | R07 | P0 | 2 | 75 | SQLite, backup e importación probados; reinicio UI pendiente |
 | R08 | P0 | 2 | 50 | loopback y cliente sin proxy; desconexión física pendiente |
 | R09 | P0 | 2 | 50 | CPU GGUF real 8192 repetida en CI; SM61/GTX1050 pendientes |
-| R10 | P0 | 2 | 75 | 15 checks nativos UI/IPC aprobados; historial no interactuable pendiente |
+| R10 | P0 | 2 | 75 | 20 checks nativos UI/IPC aprobados; historial interactuable; integral pendiente |
 | R11 | P1 | 1 | 75 | validaciones NVML sintéticas; medición física pendiente |
 | R12 | P1 | 1 | 75 | inventario, hash, PE probados |
 | R13 | P1 | 1 | 75 | búsqueda y paginación SQLite probadas |
@@ -51,20 +51,29 @@ Corte 13 diciembre 2026 local (14 UTC en Actions). Código auditado: 54ba123e2b8
 | R19 | P1 | 1 | 75 | cálculo CPU F16/GQA probado; calibración pendiente |
 Suma ponderada vigente 2175/3100 = **70.16%** (+1.61 pp en MCF-FS-002; +4.03 pp respecto de 66.13% al inicio de MCF-FS-001). No es avance comercial exacto. Gates aceptados 0/8 (0%), documentos presentes 16/16 (100% presencia, no homologación), rama única 1/1 (100%). Fuente asociada 19/19, no requisitos terminados. Actualización documental no incrementa puntuación.
 
-## Ruta crítica de dependencias (sin duraciones medidas; no CPM temporal)
-| WBS | Predecesor | Trabajo | Evidencia de salida |
+## Ruta crítica de dependencias vigente — MCF-CLOSE-004 (sin duraciones medidas; no CPM temporal)
+El grafo separa habilitación de infraestructura, verificación focal, integración y aceptación del candidato. No se exige cerrar un gate para empezar otro trabajo independiente. Cada resultado se ata al SHA completo de Git (repositorio con formato de objetos SHA-256) y a hashes de artefactos distintos del commit. Congelar por SHA de main para ejecutar certificación, sin ramas adicionales; si cambia código de producto, revalidar el candidato.
+
+| WBS | Predecesor | Trabajo P0 salvo indicación | Evidencia de salida |
 |---|---|---|---|
-| A | — | cerrar CI build/lock/audit exacto | G0 logs |
-| B | A | resolver sesión WebDriver DevToolsActivePort | smoke real sin modelo |
-| C | A | recibir/atestiguar runtime y paquete CPU de revisión exacta | SHA/manifest/CLI |
-| D | C | elegir GGUF auténtico, licencia, SHA/contexto | modelo identificado |
-| E | B,C,D | CPU 8192, tokenización real, prompt casi lleno, dos turnos | G1/G2 métricas |
-| F | E | cancelar, cambiar modelo, persistir, reiniciar, JSON, teclado | G4/G5 |
-| G | A | build CUDA12 SM61 e inspección estática | binario/DLL verificados |
-| H | E,G | GTX1050 real, offload medido, 8192 | G3 |
-| I | F,H | paquete completo offline, instalación, backup/rollback | G6 |
-| J | I | aceptación humana y licencias completas | G7 |
-B y C en paralelo, G después de A; D/H necesitan autorización/entorno cuando corresponda. P14 catálogo persistente, P15 planner, P16 diagnóstico y P22 rollback siguen en backlog; P22 y diagnóstico necesario deben resolverse antes de cierre. No inventar duración, holgura ni CPM sin insumos. Recalcular con evidencia. Referencias https://www.nasa.gov/reference/6-2-requirements-management/ ; https://dora.dev/guides/dora-metrics/ .
+| AC01 | — | CI, lock, auditoría/SBOM, build Windows | logs y artefactos exactos; base G0 |
+| AC02a | AC01 | sesión W3C, versión/ventana, documento real, geometría e interacción | PASS de infraestructura, no G4 completo |
+| AC03 | AC01 | runtime CPU atestado e IPC/contratos reales, tokenizer, plantilla, autorización local, streaming | contrato reproducible G1 |
+| AC04 | AC03 | GGUF LAB fijado; 8K/1 slot, entrada medida próxima al límite, overflow, cancelación y recuperación | muestra CPU G2 en CI |
+| AC05 | AC01 | CUDA12, 61-real, inspección SASS/DLL, SHA/licencias | build estático, no G3 físico |
+| AC06 | AC03 | catálogo persistente de referencias, revalidación GGUF y modelos A/B elegibles; identidad/licencia/hash | catálogo reiniciable, no carga automática |
+| AC07 | AC02a | UX, historial, navegación, búsqueda, accesibilidad, estados y exportación/importación | E2E focal sin modelo y geometría real |
+| AC08 | AC03 | supervisor Windows existente, cierre abrupto auténtico, cambio A/B y recuperación ante fallo | prueba de PID propio y ausencia de huérfanos, G5 focal |
+| AC09 | AC01 | SQLite existente, prueba de reinicio nativo, backup/restauración no destructiva, integridad | originales y copias verificadas, G5 focal |
+| AC10 | AC04,AC05,AC06 | HP OMEN real; perfil CPU independiente y GPU con contexto fijo 8192, barrido acotado, métricas y estabilidad | GTX1050, RAM/VRAM, TTFT y tok/s medidos; G3 |
+| AC11 | AC03,AC05 | diagnóstico y planificación de memoria, parámetros conservadores, límites verificables | errores/OOM explícitos, sin truncar ni degradar en silencio |
+| AC12a | AC01,AC03 | staging candidato Windows CPU, CUDA opcional verificado cuando disponible, WebView2 prerequisite offline, manifiesto/SBOM/licencias | ZIP válido y ruta nueva; no G6 completo |
+| AC02b | AC02a,AC04,AC06,AC07,AC08,AC09,AC12a | E2E integral sobre app instalada, con/sin GGUF auténtico y datos LAB, pruebas de teclado, cancelación, alternancia, reinicio | G4 y evidencia integrada G5 |
+| AC12b | AC08,AC09,AC10,AC11,AC12a,AC02b | candidato final integrado, pruebas desconectadas, instalación y rollback LAB no destructivos | G6; confirmar preexistencia o instalador offline de WebView2 |
+| AC13 | AC12b | certificar exacto SHA, repetir G0-G6 sobre revisión y entorno aplicables | informes completos, ninguna excepción oculta |
+| AC14 | AC13 | aceptación explícita del propietario | G7; GO sólo con los ocho gates aceptados |
+
+AC02a, AC03, AC05 y AC09 avanzan en paralelo después de AC01. AC02b no bloquea las pruebas focales de AC08/09; su aceptación integral sí depende de ellas. AC05 requiere infraestructura CUDA12, AC10 y cierre AC12b requieren el entorno físico autorizado; no descargar pesos ni instalar software físico sin autorización. P14 catálogo, P15 planner, P16 diagnóstico y P22 rollback permanecen pendientes hasta evidencia. No hay justificación para migrar el provider E2E funcional o bajar versiones de SQLite; conservar el arnés W3C real y la arquitectura existente. No usar métricas de GTX1650/RTX como sustituto de GTX1050; 8192 es el contexto mínimo por slot, no una exigencia de 16384 ni offload total. Predefinir con propietario umbrales de TTFT, tok/s, temperatura sostenida, RAM/VRAM y duración de estabilidad antes de aceptación de rendimiento; no inventar mediciones ni CPM/holgura sin duraciones. Referencias https://www.nasa.gov/reference/6-2-requirements-management/ ; https://dora.dev/guides/dora-metrics/ .
 
 ## Actualización de evidencia posterior al corte inicial
 Para el código 54ba123e2b818c205f668df6ecbe26baca711f6d059487414ff9618141c10ee1, run 49213663556/job 151398984289 concluyó: 57 Python +22 JS +51 Rust +1 CTest = **131 PASS**, 1 Rust ignored, 0 fallos en esas suites. Las tres pruebas portable JSON v1 pasaron. Build desktop, C#, recepción/atestación CPU, CLI y paquete PASS. E2E global FAIL: HTTP 500 session not created: DevToolsActivePort file doesn't exist. ZIP interno 31,275,830 bytes, 61 archivos, SHA256 f0eec900bee89d29d9234a0cebeadfd9c0892a9ef9a6f6762f835cd9931c651e, MATCH, publisher_verified=false; artefacto temporal 16718207831. Run 49213663558/job 151398984382 concluyó SUCCESS (lock/SBOM/policy). No inferencia GGUF auténtica ni aceptación física. Los resultados citados corresponden al código auditado, no a la ejecución completa del commit documental posterior. La valoración 66.13% no cambia: las pruebas nuevas confirman grado focal, no validación integrada. 0/8 gates aceptados.
@@ -102,3 +111,7 @@ Contratos del runtime de producción: comprobación de usage contra tokenizació
 ### Evidencia real de documento y controles — revisión 05119f301abd3233b8366dced042b39e9b13bc78e9fcecead86a508a582c9005
 Run [49223530520](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49223530520), job 151430447787: 73 Python +22 JS +54 Rust +1 CTest = **150 PASS**, 1 Rust ignored; build Windows, CLI, empaquetado, instalación y CPU_LAB_PASS. Quality 49223530452 SUCCESS. CPU 8192/1 slot, entrada 8144/salida 3, TTFT corto 0.156 s y al límite 40.000 s, carga 0.594 s. W3C y readiness local reales PASS. 15 checks aprobados: prompt/controles, contexto, tema, nueva conversación, backup UI, IPC e importación/exportación real JSON Unicode/copia independiente/rechazo. E2E FAIL posterior al clic de conversación (HTTP 400 element not interactable). Corrección de la hipótesis de nav colapsado: el sidebar permite scroll, historial tiene altura mínima y el test verifica geometría antes de clic nativo. No reemplazar por click JS. R10 pasa 50→75 por evidencia focal nativa (peso 2, +50 ponderados), **2175/3100 = 70.16%**. El gate G4 y los demás siguen abiertos; 0/8 aceptados.
 El siguiente incremento añade también prueba real de cancelación tras presupuesto in-budget, rechazo sin guardar respuesta parcial y cierre del motor. No declarar resultado hasta CI.
+
+### MCF-CLOSE-004 — actualización real de CI y cierre del fallo de geometría
+Revisión exacta `1de841e039c0bf7ac18ee0f8adc62232ed065ac6f4a95f2c4108c1b824b3c994` (Git SHA-256), run [49224787860](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49224787860)/job 151434484306: **155 PASS** (75 Python, 22 Node, 57 Rust, 1 CTest), 1 Rust ignored; build, packaging, staging CPU y contrato real CPU PASS. Quality [49224787852](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49224787852) SUCCESS. CPU_LAB_PASS: 8192/1 slot, 8144 tokens de entrada/3 salida, carga 0.672 s, TTFT corto 0.328 s, TTFT al límite 94.437 s (runner CI, no HP OMEN). ZIP SHA-256 `a0dd88170b2bd98476559eec07a04fcabfadc45172090fcfdb6a65bc01b65219`, no release comercial. W3C y documento real PASS; 20 checks nativos incluyendo geometría (historial 128px, botón 41px, viewport 749px), clic real, contenido inerte, dos copias de historial, backup listado e importado. El fallo se desplazó a `native_backup_original_preserved`: la prueba comparaba JSON serializado, sensible al orden de claves. La actualización concurrente de main corrige la comparación; el incremento focal exige comparación estructural de todos los mensajes en cuatro IDs distintos, incluyendo los dos originales; regresión local cubre reordenación de claves, ausencia de originales, duplicados, alteración y reordenación de mensajes. Veredicto Windows aún pendiente, no afirmar preservación integrada hasta ejecución de la corrección. 76 pruebas Python locales (75 PASS, 1 SKIP instalación Windows), 27 Node PASS tras conservar OBSIDIAN PREMIUM; SDLC estructural PASS.
+Cálculo vigente: 12 P0 + 7 P1 = 31 unidades de peso; 3 P0 al 50, 9 P0 y 7 P1 al 75. `(3*2*50 + 9*2*75 + 7*75)/(31*100) = 2175/3100`, **70.16%**; media simple 71.05% no es la escala ponderada. 0/8 gates aceptados, NO-GO. No incrementar madurez por corregir el arnés o redactar la ruta.
