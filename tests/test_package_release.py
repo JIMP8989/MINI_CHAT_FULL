@@ -1,0 +1,26 @@
+import json,pathlib,struct,sys,tempfile,unittest,zipfile
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"tools"))
+from package_release import build
+from verify_runtime import entries
+class PackageTests(unittest.TestCase):
+    def fixture(self,d):
+        p=pathlib.Path(d);cpu=p/"cpu";cpu.mkdir()
+        b=bytearray(70);b[:2]=b"MZ";struct.pack_into("<I",b,60,64);b[64:70]=b"PE\0\0\x64\x86"
+        exe=p/"mini.exe";exe.write_bytes(b);(cpu/"llama-server.exe").write_bytes(b)
+        (cpu/"runtime-manifest.json").write_text(json.dumps({"schema":1,"files":entries(cpu)}))
+        return p,exe,cpu
+    def test_repeatable(self):
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d);a=build(e,c,None,p/"a.zip","a"*64);b=build(e,c,None,p/"b.zip","a"*64)
+            self.assertEqual(a["sha256"],b["sha256"])
+            with zipfile.ZipFile(p/"a.zip") as z:self.assertIn("INICIAR.cmd",z.namelist());self.assertIsNone(z.testzip())
+    def test_reject_mutation(self):
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d);(c/"llama-server.exe").write_bytes(b"modified")
+            with self.assertRaises(ValueError):build(e,c,None,p/"a.zip","a"*64)
+            self.assertFalse((p/"a.zip").exists())
+    def test_preserve_existing(self):
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d);out=p/"a.zip";out.write_bytes(b"keep")
+            with self.assertRaises(FileExistsError):build(e,c,None,out,"a"*64)
+            self.assertEqual(out.read_bytes(),b"keep")
