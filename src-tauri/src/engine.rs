@@ -71,6 +71,9 @@ impl Engine{
         let dir=exe.parent().ok_or("Ruta ejecutable inválida")?.join("runtime").join(if p.gpu{"gpu"}else{"cpu"});
         let bin=dir.join("llama-server.exe");
         if !bin.is_file(){return Err("Falta runtime oficial en runtime/cpu o runtime/gpu junto a la aplicación".into())}
+        let verify_dir=dir.clone();
+        tokio::task::spawn_blocking(move||crate::runtime_integrity::verify(&verify_dir)).await.map_err(err)??;
+        if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
         let listener=TcpListener::bind(("127.0.0.1",0)).map_err(err)?;
         let port=listener.local_addr().map_err(err)?.port();drop(listener);
         let key=uuid::Uuid::new_v4().simple().to_string();
