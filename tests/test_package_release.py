@@ -75,6 +75,18 @@ class PackageTests(unittest.TestCase):
             p,e,c=self.fixture(d);z=p/"a.zip";result=build(e,c,None,z,"a"*64);dest=p/"existing";dest.mkdir();(dest/"keep").write_text("keep")
             with self.assertRaises(FileExistsError):install(z,dest,result["sha256"])
             self.assertEqual((dest/"keep").read_text(),"keep")
+    def test_explicit_existing_guard_preserves_marker(self):
+        from install_candidate import check_existing_guard
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d);dest=p/"existing";dest.mkdir();marker=dest/"keep";marker.write_text("keep")
+            self.assertEqual(check_existing_guard(p/"unused.zip",dest,"a"*64)["status"],"EXISTING_VERSION_PRESERVED")
+            self.assertEqual(marker.read_text(),"keep")
+    def test_existing_guard_rejects_missing_destination(self):
+        from install_candidate import check_existing_guard
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d);dest=p/"absent"
+            with self.assertRaises(ValueError):check_existing_guard(p/"unused.zip",dest,"a"*64)
+            self.assertFalse(dest.exists())
     @unittest.skipUnless(sys.platform=="win32","Windows installation")
     def test_install_verified_new_version(self):
         from install_candidate import install

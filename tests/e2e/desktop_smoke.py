@@ -133,15 +133,47 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
         click("#new");check("new_chat",visible("#welcome"))
         check("backup_controls",visible("#backup") and visible("#restoreHistory"))
         check("native_ipc",call("POST","/execute/sync",{"script":"return typeof window.__TAURI__?.core?.invoke === 'function';","args":[]}) is True)
+        def fill(selector,value):
+            path=element(selector);call("POST",path+"/clear",{});call("POST",path+"/value",{"text":str(value)})
+        def wait_for(predicate,label,timeout=180):
+            until=time.monotonic()+timeout
+            while time.monotonic()<until:
+                if predicate():return
+                time.sleep(.25)
+            raise AssertionError(label+": "+text("#status"))
+        # Exercise the real Tauri commands and SQLite through the desktop WebView.
+        # No clipboard or mocked native bridge; the fixture is disposable synthetic text.
+        stage = "portable JSON native IPC and visible history"
+        fixture={"version":1,"id":str(uuid.uuid4()),"title":"MCF LAB "+uuid.uuid4().hex,
+                 "messages":[{"role":"user","content":"¿Unicode válido?"},{"role":"assistant","content":"Texto <b>inerte</b> — sí."}]}
+        portable=call("POST","/execute/async",{"script":"""
+            const fixture=arguments[0], done=arguments[arguments.length-1];
+            (async()=>{
+              const invoke=window.__TAURI__.core.invoke;
+              const one=await invoke('import_chat_json',{raw:JSON.stringify(fixture)});
+              const exported=JSON.parse(await invoke('export_chat_json',{id:one.id}));
+              const two=await invoke('import_chat_json',{raw:JSON.stringify(exported)});
+              let rejected=false;
+              try {await invoke('import_chat_json',{raw:'{"version":2}'});} catch (_) {rejected=true;}
+              const original=await invoke('get_chat',{id:one.id});
+              done({one,two,exported,original,rejected});
+            })().catch(error=>done({error:String(error)}));
+        ""","args":[fixture]})
+        check("json_native_roundtrip",isinstance(portable,dict) and "error" not in portable)
+        check("import_independent_ids",portable["one"]["id"]!=fixture["id"] and portable["one"]["id"]!=portable["two"]["id"])
+        check("json_unicode_roundtrip",portable["exported"]["messages"]==fixture["messages"] and portable["original"]["messages"]==fixture["messages"])
+        check("json_invalid_rejected",portable["rejected"] is True)
+        fill("#historySearch",fixture["title"])
+        wait_for(lambda:call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#history button')).filter(b=>b.textContent===arguments[0]).length === 2;","args":[fixture["title"]]}),"two independent history copies",30)
+        click("#history > div > button:first-child")
+        wait_for(lambda:call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw===arguments[0];","args":[fixture["messages"][1]["content"]]}),"rendered SQLite conversation",30)
+        check("imported_content_inert",call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant b')===null;","args":[]}) is True)
+        check("both_history_copies_visible",True)
+        call("POST",element("#historySearch")+"/clear",{})
+        wait_for(lambda:enabled("#new"),"history loaded",30);click("#new")
+        check("new_after_import",visible("#welcome"))
+        stage="native desktop inference"
         if model is not None:
-            def fill(selector,value):
-                path=element(selector);call("POST",path+"/clear",{});call("POST",path+"/value",{"text":str(value)})
-            def wait_for(predicate,label,timeout=180):
-                until=time.monotonic()+timeout
-                while time.monotonic()<until:
-                    if predicate():return
-                    time.sleep(.25)
-                raise AssertionError(label+": "+text("#status"))
             fill("#folder",model.parent);click("#scan")
             wait_for(lambda:enabled("#scan"),"scan completed",30)
             options=call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).map(o=>({value:o.value,disabled:o.disabled}));","args":[]})
@@ -166,7 +198,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
             check("send_disabled_after_unload",not enabled("#send"))
         return {"status":"PASS","checks":checks,"model_sha256":model_sha,
                 "requested_profile":profile,"requested_gpu_layers":layers,
-                "scope":"desktop inference with explicitly supplied GGUF; GPU execution not independently proven" if model is not None else "native desktop smoke without model or data mutation"}
+                "scope":"desktop inference with explicitly supplied GGUF; GPU execution not independently proven" if model is not None else "native desktop smoke with disposable synthetic JSON/SQLite records, no model"}
     except Exception:
         print(json.dumps({"status": "FAIL", "stage": stage, "driver_returncode": child.poll(),
                           "passed_checks": checks}), file=sys.stderr)

@@ -20,11 +20,13 @@ struct App { engine: Mutex<Option<Engine>>, operations: operations::Operations, 
 #[tauri::command]
 fn physical_memory()->Result<resources::MemoryReading,String>{resources::capture()}
 #[tauri::command]
-fn scan_models(folder: String) -> Result<Vec<Model>, String> { engine::scan(&folder) }
+async fn scan_models(folder: String) -> Result<Vec<Model>, String> {
+    tokio::task::spawn_blocking(move || engine::scan(&folder)).await.map_err(|e| e.to_string())?
+}
 #[tauri::command]
 async fn load_model(state: State<'_, App>, folder: String, path: String, profile: Profile, operation_id:String) -> Result<Ready,String> {
     let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
-    let model = engine::selected(&folder, &path)?;
+    let model = tokio::task::spawn_blocking(move || engine::selected(&folder, &path)).await.map_err(|e| e.to_string())??;
     profile.validate()?;
     gguf::admit(model.native_context, profile.context)?;
     let operation=state.operations.begin(&operation_id)?;
@@ -55,32 +57,53 @@ async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, te
     result
 }
 #[tauri::command]
-fn list_chats(state: State<'_, App>) -> Result<Vec<storage::Chat>,String> { storage::list(&state.db) }
+async fn list_chats(state: State<'_, App>) -> Result<Vec<storage::Chat>,String> {
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || storage::list(&db)).await.map_err(|e| e.to_string())?
+}
 #[tauri::command]
-fn save_chat(state: State<'_, App>, chat: storage::Chat) -> Result<(),String> { storage::save(&state.db, chat) }
+async fn save_chat(state: State<'_, App>, chat: storage::Chat) -> Result<(),String> {
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || storage::save(&db, chat)).await.map_err(|e| e.to_string())?
+}
 #[tauri::command]
-fn delete_chat(state: State<'_, App>, id: String) -> Result<(),String> { storage::delete(&state.db, &id) }
+async fn delete_chat(state: State<'_, App>, id: String) -> Result<(),String> {
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || storage::delete(&db, &id)).await.map_err(|e| e.to_string())?
+}
 #[tauri::command]
 async fn backup_history(state: State<'_,App>)->Result<String,String>{
  let db=state.db.clone();
  tokio::task::spawn_blocking(move||storage::backup(&db)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
-fn get_chat(state: State<'_,App>,id:String)->Result<storage::Chat,String>{storage::get(&state.db,&id)}
+async fn get_chat(state: State<'_,App>,id:String)->Result<storage::Chat,String>{
+    let db=state.db.clone();
+    tokio::task::spawn_blocking(move||storage::get(&db,&id)).await.map_err(|e|e.to_string())?
+}
 #[tauri::command]
-fn search_chats(state:State<'_,App>,query:String,offset:u32)->Result<Vec<storage::Summary>,String>{storage::summaries(&state.db,&query,offset)}
+async fn search_chats(state:State<'_,App>,query:String,offset:u32)->Result<Vec<storage::Summary>,String>{
+    let db=state.db.clone();
+    tokio::task::spawn_blocking(move||storage::summaries(&db,&query,offset)).await.map_err(|e|e.to_string())?
+}
 #[tauri::command]
 async fn estimate_memory(folder:String,path:String,context:u32)->Result<memory_planner::Estimate,String>{
  tokio::task::spawn_blocking(move||{let model=engine::selected(&folder,&path)?;memory_planner::estimate(&model,context)}).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
-fn list_backups(state:State<'_,App>)->Result<Vec<String>,String>{storage::backup_names(&state.db)}
+async fn list_backups(state:State<'_,App>)->Result<Vec<String>,String>{
+    let db=state.db.clone();
+    tokio::task::spawn_blocking(move||storage::backup_names(&db)).await.map_err(|e|e.to_string())?
+}
 #[tauri::command]
 async fn import_backup(state:State<'_,App>,name:String)->Result<usize,String>{
  let db=state.db.clone();tokio::task::spawn_blocking(move||storage::import_backup(&db,&name)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
-fn rename_chat(state:State<'_,App>,id:String,title:String)->Result<(),String>{storage::rename(&state.db,&id,&title)}
+async fn rename_chat(state:State<'_,App>,id:String,title:String)->Result<(),String>{
+    let db=state.db.clone();
+    tokio::task::spawn_blocking(move||storage::rename(&db,&id,&title)).await.map_err(|e|e.to_string())?
+}
 #[tauri::command]
 async fn gpu_memory()->Result<Vec<gpu_probe::GpuMemory>,String>{
  tokio::task::spawn_blocking(gpu_probe::capture).await.map_err(|e|e.to_string())?

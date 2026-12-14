@@ -114,14 +114,16 @@ jobs:
           python tools/smoke_runtime.py runtime-receipt/runtime/cpu | Tee-Object -FilePath ci-evidence/runtime-cli.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package CPU candidate
+        id: cpu_package
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           Get-Content runtime-receipt/runtime/trusted/cpu.json -Raw
           Copy-Item runtime-receipt/runtime/trusted/cpu.json ci-evidence/runtime-inventory.json
-          python tools/package_release.py --exe src-tauri/target/release/mini-chat-full.exe --cpu runtime-receipt/runtime/cpu --out ci-evidence/MINI_CHAT_FULL_CPU_CANDIDATE.zip --revision $env:GITHUB_SHA
+          python tools/package_release.py --exe src-tauri/target/release/mini-chat-full.exe --cpu runtime-receipt/runtime/cpu --out ci-evidence/MINI_CHAT_FULL_CPU_CANDIDATE.zip --revision $env:GITHUB_SHA | Tee-Object -FilePath ci-evidence/candidate-package.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/verify_candidate.py ci-evidence/MINI_CHAT_FULL_CPU_CANDIDATE.zip
+          $package = Get-Content -LiteralPath ci-evidence/candidate-package.json -Raw | ConvertFrom-Json
+          python tools/verify_candidate.py ci-evidence/MINI_CHAT_FULL_CPU_CANDIDATE.zip --sha256 $package.sha256
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item runtime-receipt/attestation.json ci-evidence/runtime-attestation.json
       - name: Upload CPU candidate
@@ -132,6 +134,25 @@ jobs:
           path: ci-evidence/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Verify local candidate installation without replacing data
+        id: install_candidate
+        if: github.ref == 'refs/heads/main' && !cancelled() && steps.cpu_package.conclusion == 'success'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = Get-Content -LiteralPath ci-evidence/candidate-package.json -Raw | ConvertFrom-Json
+          $archive = 'ci-evidence/MINI_CHAT_FULL_CPU_CANDIDATE.zip'
+          $destination = Join-Path $env:RUNNER_TEMP 'mcf-installed-candidate'
+          python tools/install_candidate.py $archive $destination --sha256 $package.sha256 | Tee-Object -FilePath ci-evidence/candidate-install.json
+          if ($LASTEXITCODE -ne 0) { throw 'Verified local candidate install failed' }
+          $installed = Join-Path $destination 'mini-chat-full.exe'
+          $before = (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash
+          $buildHash = (Get-FileHash -LiteralPath src-tauri/target/release/mini-chat-full.exe -Algorithm SHA256).Hash
+          if ($before -ne $buildHash) { throw 'Installed executable differs from the exact build' }
+          # Expected negative test: installer must refuse to replace an existing version.
+          python tools/install_candidate.py $archive $destination --sha256 $package.sha256 --expect-existing
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash -ne $before) { throw 'Non-destructive installation guard failed' }
 
       - name: Authentic CPU GGUF contract and near-limit 8192
         id: cpu_contract
@@ -177,9 +198,11 @@ jobs:
           $webview = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\EdgeWebView\Application'
           if (Test-Path -LiteralPath $webview) { Get-ChildItem -LiteralPath $webview -Directory | Select-Object -ExpandProperty Name }
           Write-Host "Runner image: $env:ImageOS $env:ImageVersion"
-          ./scripts/run_e2e.ps1 -Exe src-tauri/target/release/mini-chat-full.exe -Driver $driver -NativeDriver $native -IsolatedLab
+          $exe = 'src-tauri/target/release/mini-chat-full.exe'
+          if ('${{ steps.install_candidate.conclusion }}' -eq 'success') { $exe = Join-Path $env:RUNNER_TEMP 'mcf-installed-candidate/mini-chat-full.exe' }
+          ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab
       - name: Desktop real GGUF multi-turn smoke
-        if: github.ref == 'refs/heads/main' && steps.desktop_smoke.conclusion == 'success' && steps.cpu_contract.conclusion == 'success'
+        if: github.ref == 'refs/heads/main' && steps.desktop_smoke.conclusion == 'success' && steps.cpu_contract.conclusion == 'success' && steps.install_candidate.conclusion == 'success'
         timeout-minutes: 12
         shell: pwsh
         run: |
@@ -187,8 +210,7 @@ jobs:
           $lock = Get-Content -LiteralPath config/lab_model.lock.json -Raw | ConvertFrom-Json
           $model = Join-Path (Join-Path $env:RUNNER_TEMP 'mcf-reviewed-lab-model') $lock.file
           if ((Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash.ToLowerInvariant() -ne $lock.sha256) { throw 'LAB model changed' }
-          python tools/stage_runtime.py --source runtime-receipt/runtime/cpu --reference runtime-receipt/runtime/trusted/cpu.json --destination src-tauri/target/release/runtime/cpu
-          if ($LASTEXITCODE -ne 0) { throw 'Desktop runtime staging failed' }
+          $exe = Join-Path $env:RUNNER_TEMP 'mcf-installed-candidate/mini-chat-full.exe'
           $driver=(Get-Command tauri-driver.exe -CommandType Application -ErrorAction Stop).Source
           $native=(Get-Command msedgedriver.exe -CommandType Application -ErrorAction Stop).Source
-          ./scripts/run_e2e.ps1 -Exe src-tauri/target/release/mini-chat-full.exe -Driver $driver -NativeDriver $native -IsolatedLab -Model $model -Profile cpu -Layers 0
+          ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab -Model $model -Profile cpu -Layers 0

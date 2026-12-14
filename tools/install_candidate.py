@@ -26,6 +26,15 @@ def install(archive,destination,expected_sha):
         if os.name!="nt":raise OSError("candidate installation supported only on Windows")
         payload.rename(destination)
     return {"status":"STAGED_NEW_VERSION","path":str(destination),"archive_sha256":evidence["sha256"],"revision":evidence["revision"],"activated":False}
+def check_existing_guard(archive,destination,expected_sha):
+    """Negative LAB check only; require an existing destination before trying."""
+    path=pathlib.Path(destination)
+    if not path.is_dir() or path.is_symlink():raise ValueError("existing regular LAB directory required")
+    try:install(archive,path,expected_sha)
+    except FileExistsError:return {"status":"EXISTING_VERSION_PRESERVED","activated":False}
+    raise RuntimeError("existing destination unexpectedly accepted")
+
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("archive");p.add_argument("destination");p.add_argument("--sha256",required=True);a=p.parse_args()
-    print(json.dumps(install(a.archive,a.destination,a.sha256),indent=2))
+    p=argparse.ArgumentParser();p.add_argument("archive");p.add_argument("destination");p.add_argument("--sha256",required=True);p.add_argument("--expect-existing",action="store_true");a=p.parse_args()
+    result=check_existing_guard(a.archive,a.destination,a.sha256) if a.expect_existing else install(a.archive,a.destination,a.sha256)
+    print(json.dumps(result,indent=2))
