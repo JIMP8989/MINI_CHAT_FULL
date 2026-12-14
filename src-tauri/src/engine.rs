@@ -21,7 +21,7 @@ async fn bounded_json(response:reqwest::Response)->R<Value>{
     }
     serde_json::from_slice(&body).map_err(err)
 }
-#[derive(Clone,Serialize)]
+#[derive(Clone,Serialize,Deserialize)]
 pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub declared_license:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
 fn model(p:&Path)->R<Model>{
     if !p.extension().and_then(|x|x.to_str()).is_some_and(|x|x.eq_ignore_ascii_case("gguf")) {return Err("Se exige GGUF".into())}
@@ -74,7 +74,7 @@ pub fn fingerprint(path:&Path,expected_bytes:u64,cancel:&AtomicBool)->R<String>{
     if cancel.load(Ordering::SeqCst){return Err("Operación cancelada".into())}
     Ok(format!("{:x}",sum.finalize()))
 }
-#[derive(Clone,Deserialize)]
+#[derive(Clone,Serialize,Deserialize)]
 pub struct Profile{pub context:u32,pub gpu:bool,pub layers:u32,pub quant_kv:bool}
 impl Profile{
     pub fn validate(&self)->R<()>{
@@ -116,7 +116,7 @@ fn decode_rate(event:&Value,max:u32)->Option<f64>{
     Some(rate)
 }
 #[derive(Clone,Serialize)]
-pub struct Ready{pub model:String,pub context:u32,pub profile:String,pub sha256:String,pub declared_license:Option<String>}
+pub struct Ready{pub model:String,pub context:u32,pub profile:String,pub sha256:String,pub declared_license:Option<String>,pub catalog_persisted:bool}
 #[derive(Clone,Serialize)]
 #[serde(tag="kind",content="data",rename_all="snake_case")]
 pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>,decode_tokens_per_second:Option<f64>},Done{finish_reason:String}}
@@ -155,7 +155,7 @@ impl Engine{
         if p.quant_kv{args.extend(["--flash-attn","on","-ctk","q8_0","-ctv","q8_0"].into_iter().map(str::to_owned));}else{args.extend(["--flash-attn","auto","-ctk","f16","-ctv","f16"].into_iter().map(str::to_owned));}
         let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(2)).timeout(Duration::from_secs(900)).build().map_err(err)?;
         let child=ManagedChild::spawn(&bin,&dir,&args,&key)?;
-        let mut s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,port,ready:Ready{model:model.name,context:p.context,sha256,declared_license:model.declared_license,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
+        let mut s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,port,ready:Ready{model:model.name,context:p.context,sha256,declared_license:model.declared_license,catalog_persisted:false,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
         let until=Instant::now()+Duration::from_secs(180);
         loop{
             if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}

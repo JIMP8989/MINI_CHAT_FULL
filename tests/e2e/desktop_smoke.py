@@ -355,6 +355,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             window.__TAURI__.core.invoke('current_model').then(value=>done({empty:value===null}),()=>done({empty:false}));
         ""","args":[]})
         check("current_model_empty",empty=={"empty":True})
+        catalog=call("POST","/execute/async",{"script":"""
+            const done=arguments[arguments.length-1];
+            window.__TAURI__.core.invoke('catalog_models').then(value=>done({empty:Array.isArray(value)&&value.length===0}),()=>done({empty:false}));
+        ""","args":[]})
+        check("catalog_empty_in_fresh_lab",catalog=={"empty":True})
         def fill(selector,value):
             path=element(selector);call("POST",path+"/clear",{});call("POST",path+"/value",{"text":str(value)})
         def wait_for(predicate,label,timeout=180):
@@ -485,6 +490,20 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             # selections cannot start a load. The active model remains usable.
             stage="native desktop rejected model selection"
             click("#toggle")
+            catalog=call("POST","/execute/async",{"script":"""
+                const done=arguments[arguments.length-1];
+                window.__TAURI__.core.invoke('catalog_models').then(value=>done(value.map(r=>({sha:r.sha256,last:r.last_result}))),()=>done([]));
+            ""","args":[]})
+            check("catalog_records_real_model",catalog==[{"sha":model_sha,"last":"ready"}])
+            click("#recentGroup > summary");click("#recentRefresh")
+            wait_for(lambda:enabled("#recentRefresh"),"recent catalog read",30)
+            recent=call("POST","/execute/sync",{"script":"return document.querySelector('#recentModels').options[1]?.value || '';","args":[]})
+            check("catalog_reference_visible",bool(recent))
+            call("POST","/execute/sync",{"script":"const e=document.querySelector('#recentModels');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}));","args":[recent]})
+            click("#recentOpen")
+            wait_for(lambda:enabled("#scan") and enabled("#load"),"reference rescanned without starting model",30)
+            check("catalog_reference_keeps_active_model",model_sha in call("GET",element("#active")+"/property/title"))
+            click("#recentGroup > summary")
             missing=model.parent / ("mcf-missing-"+str(uuid.uuid4()))
             fill("#folder",missing)
             check("stale_catalog_load_disabled",not enabled("#load"))

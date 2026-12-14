@@ -39,11 +39,23 @@ async fn load_model(state: State<'_, App>, folder: String, path: String, profile
     let dir=Engine::prepare_runtime(&profile,&operation.flag).await?;
     if operation.flag.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
     if let Some(mut old) = guard.take() { old.stop().await?; }
-    let runtime = Engine::start(model, profile, sha256, dir, &operation.flag).await?;
+    let result = Engine::start(model.clone(), profile.clone(), sha256.clone(), dir, &operation.flag).await;
+    let last=if operation.flag.load(Ordering::SeqCst){"cancelled"}else if result.is_ok(){"ready"}else{"start_failed"};
+    let db=state.db.clone();
+    let persisted=tokio::task::spawn_blocking(move||storage::remember_model(&db,&model,&sha256,&profile,last))
+        .await.is_ok_and(|r|r.is_ok());
+    let mut runtime=result?;
     if operation.flag.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
+    runtime.ready.catalog_persisted=persisted;
     let ready = runtime.ready.clone();
     *guard = Some(runtime);
     Ok(ready)
+}
+/// Stored references only; the catalog never initiates a load.
+#[tauri::command]
+async fn catalog_models(state:State<'_,App>)->Result<Vec<storage::CatalogEntry>,String>{
+    let db=state.db.clone();
+    tokio::task::spawn_blocking(move||storage::model_catalog(&db)).await.map_err(|e|e.to_string())?
 }
 /// Reconcile UI after a rejected operation with the process actually owned by this app.
 #[tauri::command]
@@ -144,6 +156,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,export_chat_json,import_chat_json])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,export_chat_json,import_chat_json])
     .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");
 }

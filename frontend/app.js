@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const api=window.__TAURI__?.core;
-let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, operationId=null, historyEpoch=0, historyOffset=0, historyTimer=null, scannedFolder=null;
+let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, operationId=null, historyEpoch=0, historyOffset=0, historyTimer=null, scannedFolder=null, recentCatalog=[];
 const status=s=>$("status").textContent=s;
 const narrow=window.matchMedia("(max-width: 640px)");
 function setSidebar(open,focus=false){
@@ -56,6 +56,8 @@ function controls(){
  $("modelValidation").textContent=issue;$("modelValidation").hidden=!issue;
  setDisabled(["load"],unavailable||!selected||Boolean(issue));
  setDisabled(["scan"],unavailable||!$("folder").value.trim());
+ setDisabled(["recentModels","recentRefresh"],unavailable);
+ setDisabled(["recentOpen"],unavailable||!recentCatalog.some(row=>row.id===$("recentModels").value));
  setDisabled(["estimateMemory"],unavailable||!selected||Boolean(issue));
  setDisabled(["unload"],unavailable);
  setDisabled(["new"],locked);
@@ -194,6 +196,34 @@ $("estimateMemory").onclick=async()=>{if(busy||!$("models").value)return;busy=tr
 }catch(e){$("estimateResult").textContent=String(e);}finally{busy=false;controls();}};
 $("historySearch").oninput=()=>{++historyEpoch;clearTimeout(historyTimer);historyTimer=setTimeout(()=>history().catch(e=>status(String(e))),200);};$("new").onclick=newChat;try{document.body.classList.toggle("light",localStorage.getItem("mcf-theme")==="light");}catch(_){}refreshThemeLabel();$("theme").onclick=()=>{const light=document.body.classList.toggle("light");try{localStorage.setItem("mcf-theme",light?"light":"dark");}catch(_){}refreshThemeLabel();};$("toggle").onclick=()=>{setSettings($("settings").hidden);};
 $("scan").onclick=async()=>{if($("scan").disabled)return;busy=true;scannedFolder=null;controls();try{const folder=$("folder").value.trim();const models=await api.invoke("scan_models",{folder});$("models").replaceChildren();scannedFolder=folder;for(const m of models){const o=document.createElement("option");o.value=m.path;o.textContent=m.name+" · "+(m.bytes/1073741824).toFixed(2)+" GiB · "+(m.architecture||"arquitectura ?")+" · "+(m.native_context?m.native_context+" ctx nativo":"contexto no verificado");o.disabled=!m.native_context||m.native_context<8192;if(m.native_context)o.dataset.nativeContext=String(m.native_context);if(m.block_count)o.dataset.blocks=String(m.block_count);o.title=m.metadata_status+(Number.isSafeInteger(m.file_type)?" | tipo GGUF declarado: "+m.file_type:"")+" | licencia declarada: "+(m.declared_license||"no informada")+" | capas: "+(m.block_count??"?")+" | cabezas KV: "+(m.kv_heads??"?")+" | embedding: "+(m.embedding_length??"?");$("models").append(o);}if(!models.length){const o=document.createElement("option");o.value="";o.textContent="Sin modelos en esta carpeta";$("models").append(o);}updateModelDescription();status(models.length+" modelos GGUF detectados");}catch(e){status(String(e));}finally{busy=false;controls();}};
+$("recentRefresh").onclick=async()=>{
+ if($("recentRefresh").disabled)return;
+ busy=true;controls();
+ try{
+  recentCatalog=await api.invoke("catalog_models");
+  $("recentModels").replaceChildren();
+  const blank=document.createElement("option");blank.value="";blank.textContent=recentCatalog.length?"Selecciona una referencia":"Sin modelos recientes";$("recentModels").append(blank);
+  for(const row of recentCatalog){
+   const option=document.createElement("option");option.value=row.id;
+   option.textContent=row.model.name+" · "+(row.last_result==="ready"?"Carga confirmada":row.last_result==="cancelled"?"Carga cancelada":"Fallo de carga");
+   option.title="SHA-256 observado: "+row.sha256+" · referencia histórica";$("recentModels").append(option);
+  }
+  status(recentCatalog.length+" referencias locales; selección pendiente");
+ }catch(e){recentCatalog=[];$("recentModels").replaceChildren();status("Catálogo no disponible: "+String(e));}
+ finally{busy=false;controls();}
+};
+$("recentModels").addEventListener("change",controls);
+$("recentOpen").onclick=async()=>{
+ if($("recentOpen").disabled)return;
+ const row=recentCatalog.find(item=>item.id===$("recentModels").value);
+ if(!row)return;
+ $("folder").value=row.folder;invalidateCatalog();controls();
+ await $("scan").onclick();
+ const option=Array.from($("models").options).find(item=>item.value===row.model.path&&!item.disabled);
+ if(!option||scannedFolder!==row.folder.trim()){status("La referencia no está disponible o no es admisible. Selecciona un archivo válido.");return;}
+ $("models").value=option.value;updateModelDescription();controls();
+ status("Referencia encontrada; pulsa Cargar modelo para revalidar identidad y contexto.");
+};
 function invalidateCatalog(){
  if(scannedFolder===$("folder").value.trim())return;
  scannedFolder=null;$("models").replaceChildren();
@@ -216,7 +246,7 @@ document.addEventListener("keydown",event=>{
  else if(key==="f"&&!$("historySearch").disabled){event.preventDefault();setSidebar(true);$("historySearch").focus();}
  else if(key===","&&!$("toggle").disabled){event.preventDefault();if(narrow.matches)setSidebar(false);setSettings($("settings").hidden,true);}
 });
-$("load").onclick=async()=>{if($("load").disabled)return;busy=true;phase="loading";operationId=crypto.randomUUID();active(null);status("Cargando motor…");refreshMemory();try{const gpu=$("gpu").value==="gpu";const r=await api.invoke("load_model",{operationId,folder:$("folder").value.trim(),path:$("models").value,profile:{context:Number($("context").value),gpu,layers:gpu?Number($("layers").value):0,quant_kv:gpu&&$("kv").value==="yes"}});active(r);status("Modelo disponible");setSettings(false);if(!current?.messages.length)render();$("prompt").focus();}catch(e){const preserved=await reconcileModel();status(String(e)+(preserved?". Modelo anterior disponible.":""));}finally{operationId=null;busy=false;phase="idle";controls();}};
+$("load").onclick=async()=>{if($("load").disabled)return;busy=true;phase="loading";operationId=crypto.randomUUID();active(null);status("Cargando motor…");refreshMemory();try{const gpu=$("gpu").value==="gpu";const r=await api.invoke("load_model",{operationId,folder:$("folder").value.trim(),path:$("models").value,profile:{context:Number($("context").value),gpu,layers:gpu?Number($("layers").value):0,quant_kv:gpu&&$("kv").value==="yes"}});active(r);status(r.catalog_persisted===false?"Modelo disponible; no se pudo guardar la referencia local.":"Modelo disponible");setSettings(false);if(!current?.messages.length)render();$("prompt").focus();}catch(e){const preserved=await reconcileModel();status(String(e)+(preserved?". Modelo anterior disponible.":""));}finally{operationId=null;busy=false;phase="idle";controls();}};
 $("unload").onclick=async()=>{busy=true;controls();try{await api.invoke("unload");active(null);status("Motor descargado");if(!current?.messages.length)render();}catch(e){status(String(e));}finally{busy=false;controls();}};
 $("stop").onclick=async()=>{const id=operationId;if(!id)return;try{const accepted=await api.invoke("cancel",{operationId:id});if(operationId===id)status(accepted?"Cancelación solicitada":"Operación no activa todavía o ya finalizada");}catch(e){status(String(e))}};
 function validGeneration(){

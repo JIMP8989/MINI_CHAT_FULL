@@ -3,7 +3,7 @@
 use std::{path::Path,time::Duration};
 use rusqlite::{Connection,OpenFlags,OptionalExtension,TransactionBehavior,params};
 use serde::{Serialize,Deserialize};
-use crate::engine::Message;
+use crate::engine::{Message,Model,Profile};
 type R<T>=Result<T,String>;
 fn err(e:impl std::fmt::Display)->String{e.to_string()}
 #[derive(Serialize,Deserialize)]
@@ -38,12 +38,78 @@ pub fn init(p:&Path)->R<()>{
   1=>check_schema(&tx)?,
   _=>return Err("Esquema futuro o desconocido; no modificar".into())
  }
+ // Additive separately versioned catalog: keep user_version=1 for chat/rollback readers.
+ // Existing history databases and v1 backups remain readable; no live path is restored.
+ tx.execute_batch("CREATE TABLE IF NOT EXISTS model_catalog_v1(id TEXT PRIMARY KEY,path TEXT NOT NULL UNIQUE,metadata TEXT NOT NULL,sha256 TEXT NOT NULL,profile TEXT NOT NULL,last_result TEXT NOT NULL,updated INTEGER NOT NULL);").map_err(err)?;
+ check_catalog_schema(&tx)?;
  tx.commit().map_err(err)?;
  let mode:String=c.query_row("PRAGMA journal_mode=WAL",[],|r|r.get(0)).map_err(err)?;
  if !mode.eq_ignore_ascii_case("wal"){return Err("No se pudo activar WAL".into())}
  let check:String=c.query_row("PRAGMA quick_check(1)",[],|r|r.get(0)).map_err(err)?;
  if check!="ok"{return Err("SQLite no supera quick_check; conservar original".into())}
  Ok(())
+}
+const CATALOG_LIMIT:usize=256;
+const CATALOG_RECORD_LIMIT:usize=64*1024;
+fn check_catalog_schema(c:&Connection)->R<()>{
+ check_schema(c)?;
+ c.prepare("SELECT id,path,metadata,sha256,profile,last_result,updated FROM model_catalog_v1 LIMIT 0").map_err(err)?;
+ Ok(())
+}
+#[derive(Serialize)]
+pub struct CatalogEntry{pub id:String,pub model:Model,pub folder:String,pub sha256:String,pub profile:Profile,pub last_result:String,pub updated:i64}
+fn catalog_validate(model:&Model,sha:&str,profile:&Profile,last:&str)->R<String>{
+ profile.validate()?;
+ crate::gguf::admit(model.native_context,profile.context)?;
+ if model.path.len()>32768||model.name.trim().is_empty()||model.name.len()>4096||model.bytes==0||sha.len()!=64
+    ||!sha.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b))
+    ||!matches!(last,"ready"|"start_failed"|"cancelled"){
+  return Err("Referencia de modelo inválida".into())
+ }
+ let path=Path::new(&model.path);
+ if !path.is_absolute()||!path.extension().and_then(|s|s.to_str()).is_some_and(|s|s.eq_ignore_ascii_case("gguf")){
+  return Err("Ruta de catálogo inválida".into())
+ }
+ path.parent().and_then(Path::to_str).map(str::to_owned).ok_or("Carpeta de catálogo inválida".into())
+}
+/// Record only explicitly selected, fingerprinted candidates. A record is never permission to launch.
+pub fn remember_model(p:&Path,model:&Model,sha:&str,profile:&Profile,last:&str)->R<()>{
+ catalog_validate(model,sha,profile,last)?;
+ let metadata=serde_json::to_string(model).map_err(err)?;
+ let profile_json=serde_json::to_string(profile).map_err(err)?;
+ if metadata.len()>CATALOG_RECORD_LIMIT||profile_json.len()>1024{return Err("Referencia demasiado grande".into())}
+ let mut c=connect(p,false)?;
+ let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+ check_catalog_schema(&tx)?;
+ let known:Option<String>=tx.query_row("SELECT id FROM model_catalog_v1 WHERE path=?1",[&model.path],|r|r.get(0)).optional().map_err(err)?;
+ let id=if let Some(id)=known{if !id_ok(&id){return Err("ID de catálogo inválido".into())}id}else{
+  let count:i64=tx.query_row("SELECT count(*) FROM model_catalog_v1",[],|r|r.get(0)).map_err(err)?;
+  if count>=CATALOG_LIMIT as i64{return Err("Catálogo lleno; referencia no guardada".into())}
+  uuid::Uuid::new_v4().to_string()
+ };
+ tx.execute("INSERT INTO model_catalog_v1(id,path,metadata,sha256,profile,last_result,updated) VALUES(?1,?2,?3,?4,?5,?6,unixepoch()) ON CONFLICT(path) DO UPDATE SET metadata=excluded.metadata,sha256=excluded.sha256,profile=excluded.profile,last_result=excluded.last_result,updated=excluded.updated",
+  params![id,&model.path,metadata,sha,profile_json,last]).map_err(err)?;
+ tx.commit().map_err(err)
+}
+/// The read-only catalog contains historical observations, not current file validity.
+pub fn model_catalog(p:&Path)->R<Vec<CatalogEntry>>{
+ let c=connect(p,false)?;check_catalog_schema(&c)?;
+ let mut stmt=c.prepare("SELECT id,path,CASE WHEN length(metadata)<=65536 THEN metadata END,sha256,CASE WHEN length(profile)<=1024 THEN profile END,last_result,updated FROM model_catalog_v1 ORDER BY updated DESC,id LIMIT 256").map_err(err)?;
+ let mut rows=stmt.query([]).map_err(err)?;
+ let mut result=Vec::new();
+ while let Some(row)=rows.next().map_err(err)?{
+  let id:String=row.get(0).map_err(err)?;let path:String=row.get(1).map_err(err)?;
+  let raw:String=row.get(2).map_err(err)?;let sha256:String=row.get(3).map_err(err)?;
+  let config:String=row.get(4).map_err(err)?;let last_result:String=row.get(5).map_err(err)?;
+  let updated:i64=row.get(6).map_err(err)?;
+  if !id_ok(&id)||raw.len()>CATALOG_RECORD_LIMIT||config.len()>1024{return Err("Registro de catálogo inválido".into())}
+  let model:Model=serde_json::from_str(&raw).map_err(err)?;
+  let profile:Profile=serde_json::from_str(&config).map_err(err)?;
+  if path!=model.path{return Err("Ruta de catálogo inconsistente".into())}
+  let folder=catalog_validate(&model,&sha256,&profile,&last_result)?;
+  result.push(CatalogEntry{id,model,folder,sha256,profile,last_result,updated});
+ }
+ Ok(result)
 }
 fn id_ok(id:&str)->bool{uuid::Uuid::parse_str(id).is_ok_and(|u|u.to_string()==id)}
 fn same(a:&Message,b:&Message)->bool{a.role==b.role&&a.content==b.content}
@@ -216,6 +282,39 @@ mod tests{
  impl Fixture{fn new()->Self{let d=std::env::temp_dir().join(format!("mini-db-{}",uuid::Uuid::new_v4()));std::fs::create_dir(&d).unwrap();Self(d)} fn db(&self)->std::path::PathBuf{self.0.join("history.sqlite3")}}
  impl Drop for Fixture{fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
  fn chat(id:&str,turns:&[(&str,&str)])->Chat{Chat{id:id.into(),title:"Hola".into(),messages:turns.iter().map(|(r,c)|Message{role:(*r).into(),content:(*c).into()}).collect()}}
+ fn catalog_model(p:&Path)->Model{Model{path:p.join("demo.gguf").to_str().unwrap().into(),name:"demo.gguf".into(),bytes:100,architecture:Some("llama".into()),declared_license:None,native_context:Some(8192),file_type:Some(15),metadata_status:"inspected".into(),block_count:Some(2),embedding_length:Some(128),attention_heads:Some(2),kv_heads:Some(1),key_length:None,value_length:None}}
+ #[test]fn persistent_catalog_reuses_reference_preserves_history(){
+  let f=Fixture::new();let p=f.db();init(&p).unwrap();
+  let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","original")])).unwrap();
+  let model=catalog_model(&f.0);let profile=Profile{context:8192,gpu:false,layers:0,quant_kv:false};
+  remember_model(&p,&model,&"a".repeat(64),&profile,"ready").unwrap();
+  let first=model_catalog(&p).unwrap();assert_eq!(first.len(),1);
+  let reference=first[0].id.clone();assert_eq!(first[0].sha256,"a".repeat(64));
+  init(&p).unwrap();remember_model(&p,&model,&"b".repeat(64),&profile,"start_failed").unwrap();
+  let entries=model_catalog(&p).unwrap();assert_eq!(entries.len(),1);assert_eq!(entries[0].id,reference);
+  assert_eq!(entries[0].last_result,"start_failed");assert_eq!(entries[0].sha256,"b".repeat(64));
+  assert_eq!(get(&p,&id).unwrap().messages[0].content,"original");
+  assert_eq!(version(&Connection::open(&p).unwrap()).unwrap(),1);
+  assert_eq!(model_catalog(Path::new(&backup(&p).unwrap())).unwrap().len(),1);
+ }
+ #[test]fn legacy_backup_without_catalog_still_imports(){
+  let f=Fixture::new();let p=f.db();init(&p).unwrap();
+  let root=f.0.join("backups");std::fs::create_dir(&root).unwrap();
+  let name=format!("history-{}.sqlite3",uuid::Uuid::new_v4());let c=Connection::open(root.join(&name)).unwrap();
+  c.execute_batch("CREATE TABLE chats(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,updated INTEGER NOT NULL); PRAGMA user_version=1;").unwrap();
+  let id=uuid::Uuid::new_v4().to_string();
+  c.execute(r#"INSERT INTO chats VALUES(?1,'old','[{"role":"user","content":"hello"}]',1)"#,[&id]).unwrap();drop(c);
+  assert_eq!(import_backup(&p,&name).unwrap(),1);
+  assert_eq!(list(&p).unwrap()[0].messages[0].content,"hello");
+  assert!(model_catalog(&p).unwrap().is_empty());
+ }
+ #[test]fn catalog_rejects_invalid_reference(){
+  let f=Fixture::new();let p=f.db();init(&p).unwrap();
+  let model=catalog_model(&f.0);let profile=Profile{context:8192,gpu:false,layers:0,quant_kv:false};
+  assert!(remember_model(&p,&model,"bad",&profile,"ready").is_err());
+  assert!(remember_model(&p,&model,&"f".repeat(64),&profile,"unknown").is_err());
+  assert!(model_catalog(&p).unwrap().is_empty());
+ }
  #[test]fn patched_sqlite_runtime(){assert!(require_patched_sqlite().is_ok());assert!(rusqlite::version_number()>=3_054_000);}
  #[test]fn roundtrip_and_retry(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();
  save(&p,chat(&id,&[("user","á")])).unwrap();save(&p,chat(&id,&[("user","á")])).unwrap();

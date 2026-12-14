@@ -35,3 +35,5 @@ Ramas de conversación no son ramas Git; sólo main. Prueba UI auténtica pendie
 
 ## MCF-BE-001 — precisión de F02/F04
 F02: prevalidar perfil, modelo, contexto, huella y runtime sin descargar el modelo anterior. Cambiar durante exclusión de operaciones, sin cargar dos modelos. Si un candidato es rechazado antes de descargar, conservar y consultar el activo; un fallo después de descargar puede dejar el motor vacío. F04: entradas/parametrización/contexto rechazados antes de inferencia permiten corregir y reintentar con el mismo motor. Fallo de transporte, contrato, streaming o cancelación implica descarga y recarga; confirmar estado por IPC. Mantener el último usuario y evitar guardar parciales. La aceptación depende de E2E con GGUF real.
+
+F01 adicional: consultar referencias recientes persistidas por arranques explícitos, seleccionar una referencia y reexplorar su carpeta antes de cargar. No restaurar un perfil ni iniciar inferencia automáticamente. Actualizar SHA tras revalidación; comunicar un fallo de persistencia por separado de un motor listo.

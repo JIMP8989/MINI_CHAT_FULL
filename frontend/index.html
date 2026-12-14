@@ -37,6 +37,11 @@
     </header>
     <section id="settings" aria-labelledby="settingsTitle" hidden>
       <div class="settingshead"><div><h1 id="settingsTitle" tabindex="-1">Biblioteca local</h1><p>Selecciona un modelo GGUF para empezar. Solo se ejecuta uno a la vez.</p></div><span class="badge">8K mínimo</span></div>
+      <details class="settings-group" id="recentGroup"><summary>Modelos recientes</summary>
+        <label for="recentModels">Referencias guardadas localmente</label><select id="recentModels"><option value="">Consulta las referencias guardadas</option></select>
+        <div class="row wrap"><button id="recentRefresh" type="button">Consultar recientes</button><button id="recentOpen" type="button" disabled>Explorar referencia</button></div>
+        <p class="model-description">No inicia modelos ni confía en datos antiguos; vuelve a validar la carpeta y el archivo antes de cargar.</p>
+      </details>
       <label for="folder">Carpeta de modelos GGUF</label><div class="row folder-row"><input id="folder" placeholder="Ruta de carpeta local"><button id="scan">Buscar modelos</button></div>
       <label for="models">Modelo disponible</label><select id="models" aria-describedby="modelDescription modelValidation"><option value="">Sin modelos</option></select><p id="modelDescription" class="model-description">Selecciona un archivo de tu biblioteca para consultar sus metadatos.</p><p id="modelValidation" class="model-validation" hidden></p>
       <div class="grid basic-grid"><label>Motor<select id="gpu"><option value="cpu">CPU</option><option value="gpu">GPU híbrida</option></select></label><label>Contexto (tokens)<select id="context"><option>8192</option><option>16384</option><option>32768</option></select></label></div>
