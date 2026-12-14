@@ -1,0 +1,16 @@
+# RC05 — incremento funcional
+## Evidencia de línea base
+RC04 exacto 5a71cfe6a8e6bfe1bcb8863d2b6c9258e26342b8e4cb7acd9bcb119aef775da3: Actions run 49201436118 job 151359700374 completed success. Log: Python 12; JavaScript 5; Rust 25 PASS y 1 ignored; CTest 1; C# build success; Rust 1.100.1. Build desktop release success. Total 43 casos activos de estas suites; SDLC PASS separado. No implica inferencia.
+## Decisiones sobre material aportado
+No copiar process.rs propuesto: usa spawn y asignación tardía pese a afirmar asociación en creación, ignora resultados Win32. No reemplazar verificador RC04 por MZ solamente ni staging que genera propia referencia y sobrescribe. No aceptar EOF como Done, ni medir tokens por chunks, ni exponer credenciales argv. Parser propuesto no consume resto de cadena ni admite arrays. Se preservan schema v1 y contratos RC04.
+## Referencias revisadas
+- https://docs.rs/rusqlite/0.32.1/rusqlite/backup/index.html y https://sqlite.org/backup.html — API online, copias independientes.
+- https://github.com/ggml-org/ggml/blob/master/docs/gguf.md — geometría GQA y metadatos.
+- https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md — tokenización y contrato; no acredita revisión exacta.
+- https://doc.rust-lang.org/stable/cargo/commands/cargo-build.html — lock.
+- https://github.com/actions/upload-artifact/commit/ea165f8d65b6e75b540449e92b4886f43607fa02 — acción fijada por SHA para evidencia.
+- https://v2.tauri.app/develop/tests/webdriver/ — E2E futuro.
+## Incremento
+MC03/09: UUID por operación, rechazo de cancelación antigua, RAII; intento de cancelar antes de registro devuelve no activa, UI informa. No es prueba de cierre físico. MC10/13: historial paginado 50 títulos, búsqueda literal sobre título y JSON (lower de SQLite no cubre todo Unicode), carga individual, copia online con límite de tiempo y verificación de integridad, duplicación sin editar original. Restauración en sitio no implementada. MC11/12: renderer inerte de encabezados/listas/citas/código/párrafos, no CommonMark completo; exportación al portapapeles, no archivo. MC07: estimación CPU F16 informativa de arquitecturas densas llama/qwen2/qwen3, no auto-offload ni garantía de memoria. MC14: SSE benchmark acotado, uso real opcional, no chunks como tokens, exige finish y DONE; sin medición GPU. MC01/19: toolchain 1.100.1 observado en RC04, pipeline genera lock si falta, usa --locked y publica evidencia; lock todavía no versionado. Empaquetador explícito desde runtime CPU revisado, GPU opcional, ZIP con manifest/CRC/hash y launcher, no binarios incluidos. Sin licencia de terceros auditada ni atestación de proveedor. Reproducibilidad del empaquetador se prueba con fixtures, no equivale a reproducibilidad del EXE.
+## Pendientes decisivos
+Cargo.lock real recuperado y versionado, revisión oficial llama.cpp y binarios/atestación, contrato auténtico, identidad listener, prueba crash de propietario, restauración segura, perfiles, catálogo avanzado, rendimiento GPU/VRAM, E2E WebView2, empaquetado de runtime real, licencia y dependencias, campaña física de 8192 y Pascal, aceptación G0–G7. Vulkan no incorporado. No merge ni release comercial. El 100% exige evidencia, no número de archivos.

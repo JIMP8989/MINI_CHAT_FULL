@@ -1,0 +1,190 @@
+use std::{fs, io::Read, path::{Path,PathBuf}, net::TcpListener, sync::atomic::{AtomicBool,Ordering}, time::Duration};
+use serde::{Serialize,Deserialize};
+use serde_json::{json,Value};
+use tokio::time::{sleep,Instant};
+use crate::process::ManagedChild;
+use futures_util::StreamExt;
+use eventsource_stream::Eventsource;
+use tauri::ipc::Channel;
+const MIN_CTX:u32=8192;
+async fn wait_cancelled(cancel:&AtomicBool){while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}}
+type R<T>=Result<T,String>;
+fn err(e:impl std::fmt::Display)->String { e.to_string() }
+async fn bounded_json(response:reqwest::Response)->R<Value>{
+    let mut chunks=response.bytes_stream();
+    let mut body=Vec::new();
+    while let Some(chunk)=chunks.next().await{
+        let chunk=chunk.map_err(err)?;
+        if chunk.len()>4*1024*1024-body.len(){return Err("Respuesta JSON supera límite".into())}
+        body.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice(&body).map_err(err)
+}
+#[derive(Clone,Serialize)]
+pub struct Model {pub path:String,pub name:String,pub bytes:u64,pub architecture:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub metadata_status:String,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
+fn model(p:&Path)->R<Model>{
+    if !p.extension().and_then(|x|x.to_str()).is_some_and(|x|x.eq_ignore_ascii_case("gguf")) {return Err("Se exige GGUF".into())}
+    let m=fs::symlink_metadata(p).map_err(err)?;
+    if !m.is_file() || m.file_type().is_symlink() || m.len()<24 {return Err("GGUF inválido".into())}
+    let mut head=[0u8;8]; fs::File::open(p).and_then(|mut f|f.read_exact(&mut head)).map_err(err)?;
+    if &head[..4]!=b"GGUF" || ![2,3].contains(&u32::from_le_bytes(head[4..8].try_into().unwrap())) {return Err("Cabecera GGUF no admitida".into())}
+    let (meta, metadata_status)=match crate::gguf::inspect(p) {
+        Ok(x)=>(x,"inspected".to_string()),
+        Err(error)=>(crate::gguf::Metadata::default(),error)
+    };
+    Ok(Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len(),architecture:meta.architecture,native_context:meta.native_context,file_type:meta.file_type,metadata_status,block_count:meta.block_count,embedding_length:meta.embedding_length,attention_heads:meta.attention_heads,kv_heads:meta.kv_heads,key_length:meta.key_length,value_length:meta.value_length})
+}
+pub fn scan(folder:&str)->R<Vec<Model>>{
+    let root=fs::canonicalize(folder).map_err(err)?;
+    if !root.is_dir(){return Err("Selecciona una carpeta".into())}
+    let mut out=Vec::new();
+    for item in fs::read_dir(root).map_err(err)?.take(4096) {
+        let p=item.map_err(err)?.path();
+        if let Ok(m)=model(&p){out.push(m)}
+    }
+    out.sort_by(|a,b|a.name.cmp(&b.name)); Ok(out)
+}
+pub fn selected(folder:&str,path:&str)->R<Model>{
+    let root=fs::canonicalize(folder).map_err(err)?;
+    let original=Path::new(path);
+    model(original)?;
+    let p=fs::canonicalize(original).map_err(err)?;
+    if p.parent()!=Some(root.as_path()){return Err("Modelo fuera de carpeta".into())}
+    model(&p)
+}
+#[derive(Clone,Deserialize)]
+pub struct Profile{pub context:u32,pub gpu:bool,pub layers:u32,pub quant_kv:bool}
+impl Profile{
+    pub fn validate(&self)->R<()>{
+        if !(MIN_CTX..=32768).contains(&self.context)||self.layers>128 || (!self.gpu && (self.layers!=0||self.quant_kv)){return Err("Perfil inválido: CPU sin offload ni KV cuantizado; 8192–32768".into())} Ok(())
+    }
+}
+#[derive(Clone,Serialize,Deserialize)]
+pub struct Message{pub role:String,pub content:String}
+pub fn validate_messages(m:&[Message])->R<()>{
+    if m.is_empty()||m.len()>256||m.iter().map(|x|x.content.len()).sum::<usize>()>512*1024{return Err("Historial demasiado grande o vacío".into())}
+    let mut expected="user";
+    for (i,x) in m.iter().enumerate(){
+        if x.content.trim().is_empty() || !match x.role.as_str(){"system"=>i==0,"user"|"assistant"=>true,_=>false}{return Err("Mensaje inválido".into())}
+        if i==0&&x.role=="system"{continue}
+        if x.role!=expected{return Err("Secuencia de mensajes inválida".into())}
+        expected=if expected=="user"{"assistant"}else{"user"};
+    }
+    if m.last().unwrap().role!="user"{return Err("El último turno debe ser de usuario".into())} Ok(())
+}
+#[derive(Clone,Serialize)]
+pub struct Ready{pub model:String,pub context:u32,pub profile:String}
+#[derive(Clone,Serialize)]
+#[serde(tag="kind",content="data",rename_all="snake_case")]
+pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>},Done{finish_reason:String}}
+pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub ready:Ready}
+impl Engine{
+    pub async fn start(model:Model,p:Profile,cancel:&AtomicBool)->R<Self>{
+        crate::gguf::admit(model.native_context, p.context)?;
+        let exe=std::env::current_exe().map_err(err)?;
+        let dir=exe.parent().ok_or("Ruta ejecutable inválida")?.join("runtime").join(if p.gpu{"gpu"}else{"cpu"});
+        let bin=dir.join("llama-server.exe");
+        if !bin.is_file(){return Err("Falta runtime oficial en runtime/cpu o runtime/gpu junto a la aplicación".into())}
+        let verify_dir=dir.clone();
+        tokio::task::spawn_blocking(move||crate::runtime_integrity::verify_for_launch(&verify_dir)).await.map_err(err)??;
+        if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
+        let listener=TcpListener::bind(("127.0.0.1",0)).map_err(err)?;
+        let port=listener.local_addr().map_err(err)?.port();drop(listener);
+        let key=uuid::Uuid::new_v4().simple().to_string();
+        let mut args:Vec<String>=["--host","127.0.0.1","--port",&port.to_string(),"-m",&model.path,"-c",&p.context.to_string(),"-np","1","-t","4","-b","256","-ub","128","--fit","off","--no-context-shift","--no-ui","--no-agent","--no-slots","--cache-ram","0","-ngl",&p.layers.to_string()].into_iter().map(str::to_owned).collect();
+        if !p.gpu {args.extend(["--device","none","--no-kv-offload"].into_iter().map(str::to_owned));}
+        if p.quant_kv{args.extend(["--flash-attn","on","-ctk","q8_0","-ctv","q8_0"].into_iter().map(str::to_owned));}else{args.extend(["--flash-attn","auto","-ctk","f16","-ctv","f16"].into_iter().map(str::to_owned));}
+        let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(2)).timeout(Duration::from_secs(900)).build().map_err(err)?;
+        let child=ManagedChild::spawn(&bin,&dir,&args,&key)?;
+        let mut s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,port,ready:Ready{model:model.name,context:p.context,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
+        let until=Instant::now()+Duration::from_secs(180);
+        loop{
+            if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
+            if s.child.exited()?{return Err("Motor terminó antes de estar listo; revisa build, GGUF o memoria".into())}
+            if Instant::now()>=until{return Err("Tiempo de carga agotado".into())}
+            if !s.child.owns_listener(port)?{sleep(Duration::from_millis(300)).await;continue;}
+            if let Ok(r)=s.http.get(format!("{}/health",s.base)).timeout(Duration::from_secs(2)).send().await{
+                if r.status().is_success(){
+                    let props=bounded_json(s.http.get(format!("{}/props",s.base)).bearer_auth(&s.key).timeout(Duration::from_secs(3)).send().await.map_err(err)?.error_for_status().map_err(err)?).await?;
+                    if props["default_generation_settings"]["n_ctx"].as_u64()!=Some(p.context as u64)||props["total_slots"].as_u64()!=Some(1){return Err("Motor no confirmó contexto y slot único".into())}
+                    let denied=s.http.get(format!("{}/props",s.base)).timeout(Duration::from_secs(3)).send().await.map_err(err)?;
+                    if !matches!(denied.status().as_u16(),401|403){return Err("El servidor no confirmó autenticación local".into())}
+                    if s.child.owns_listener(port)?{return Ok(s)}
+                }
+            }
+            sleep(Duration::from_millis(300)).await;
+        }
+    }
+    pub async fn stop(&mut self)->R<()>{self.child.stop().await}
+    async fn post(&self,path:&str,body:Value)->R<Value>{
+        bounded_json(self.http.post(format!("{}{}",self.base,path)).bearer_auth(&self.key).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(err)?.error_for_status().map_err(err)?).await
+    }
+    pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,cancel:&AtomicBool,ch:Channel<ChatEvent>)->R<()>{
+        validate_messages(&m)?;
+        if !self.child.owns_listener(self.port)?{return Err("Listener del motor no confirmado".into())}
+        if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err("Parámetros inválidos".into())}
+        let template=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/apply-template",json!({"messages":m}))=>r?};
+        let prompt=template["prompt"].as_str().ok_or("Plantilla no disponible")?;
+        let tokenized=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/tokenize",json!({"content":prompt,"add_special":true,"parse_special":true}))=>r?};
+        let tokens=tokenized["tokens"].as_array().ok_or("Tokenización no disponible")?;
+        if tokens.is_empty() || tokens.iter().any(|v|v.as_u64().is_none_or(|id|id>i32::MAX as u64)){return Err("Respuesta de tokenización inválida".into())}
+        let n=tokens.len();
+        crate::context::budget(n,max,self.ready.context)?;
+        ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max}).map_err(err)?;
+        let started=Instant::now();
+        let mut first_text:Option<u64>=None;
+        let mut completion_tokens:Option<u64>=None;
+        let mut body=json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true,"stream_options":{"include_usage":true}});
+        sampling.merge(&mut body)?;
+        let request=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&body);
+        let wait_cancel=async{while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}};
+        let response=tokio::select!{_ = wait_cancel=>return Err("Cancelado; recarga el modelo".into()), r=request.send()=>r.map_err(err)?.error_for_status().map_err(err)?};
+        let mut received=0usize;
+        let mut events=response.bytes_stream().map(move |r| -> Result<_,String>{
+            let b=r.map_err(err)?;
+            received=received.checked_add(b.len()).ok_or("Overflow SSE")?;
+            if received>8*1024*1024{return Err("Flujo SSE supera límite total".into())}Ok(b)
+        }).eventsource();
+        let mut finish=String::new();
+        let mut size=0usize;
+        loop{
+            let wait_cancel=async{while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}};
+            let next=tokio::select!{_ = wait_cancel=>return Err("Cancelado; recarga el modelo".into()), n=events.next()=>n};
+            let e=next.ok_or("Flujo interrumpido sin DONE")?.map_err(err)?;
+            if e.data.len()>1024*1024{return Err("Evento SSE supera límite".into())}
+            if e.data=="[DONE]"{
+                if finish.is_empty(){return Err("Flujo sin motivo de finalización".into())}
+                let elapsed_ms=started.elapsed().as_millis() as u64;
+                // End-to-end rate includes prompt processing. Never count SSE chunks as tokens.
+                let tokens_per_second=completion_tokens.filter(|_|elapsed_ms>0).map(|n|n as f64*1000.0/elapsed_ms as f64);
+                ch.send(ChatEvent::Metrics{ttft_ms:first_text,elapsed_ms,completion_tokens,tokens_per_second}).map_err(err)?;
+                ch.send(ChatEvent::Done{finish_reason:finish}).map_err(err)?;return Ok(())
+            }
+            let v:Value=serde_json::from_str(&e.data).map_err(err)?;
+            if v.get("error").is_some(){return Err("Error de inferencia".into())}
+            if let Some(n)=v["usage"]["completion_tokens"].as_u64(){
+                if n>max as u64{return Err("Uso de salida supera presupuesto".into())}
+                completion_tokens=Some(n);
+            }
+            if let Some(c)=v["choices"].as_array().and_then(|a|a.first()){
+                if let Some(f)=c["finish_reason"].as_str(){finish=f.to_string()}
+                for (field,reason) in [("content",false),("reasoning_content",true)]{
+                    if let Some(t)=c["delta"][field].as_str(){
+                        size+=t.len();if size>1024*1024{return Err("Salida excede límite".into())}
+                        if !t.is_empty(){if first_text.is_none(){first_text=Some(started.elapsed().as_millis() as u64);}ch.send(if reason{ChatEvent::Reasoning(t.into())}else{ChatEvent::Token(t.into())}).map_err(err)?;}
+                    }
+                }
+            }
+        }
+    }
+}
+#[cfg(test)]
+mod tests{
+    use super::*;
+    #[test]fn rejects_small_context(){assert!(Profile{context:4096,gpu:false,layers:0,quant_kv:false}.validate().is_err());}
+    #[test]fn accepts_cpu_8k(){assert!(Profile{context:8192,gpu:false,layers:0,quant_kv:false}.validate().is_ok());}
+    #[test]fn rejects_tool_role(){assert!(validate_messages(&[Message{role:"tool".into(),content:"x".into()}]).is_err());}
+    #[test]fn rejects_empty(){assert!(validate_messages(&[]).is_err());}
+    #[test]fn rejects_consecutive_users(){assert!(validate_messages(&[Message{role:"user".into(),content:"a".into()},Message{role:"user".into(),content:"b".into()}]).is_err());}
+    #[test]fn valid_turn(){assert!(validate_messages(&[Message{role:"user".into(),content:"Hola".into()}]).is_ok());}
+}

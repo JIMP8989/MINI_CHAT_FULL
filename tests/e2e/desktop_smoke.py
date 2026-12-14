@@ -1,0 +1,103 @@
+"""Desktop smoke against the project's own Tauri executable on a disposable Windows LAB.
+Requires trusted tauri-driver and a matching native Edge driver already installed.
+Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
+import argparse,json,pathlib,re,socket,subprocess,time,urllib.request,uuid
+ROOT=pathlib.Path(__file__).resolve().parents[2]
+ELEMENT="element-6066-11e4-a52e-4f735466cecf"
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*a,**kw):return None
+def port():
+    with socket.socket() as s:s.bind(("127.0.0.1",0));return s.getsockname()[1]
+def request(p,method,path,body=None,timeout=15):
+    op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    req=urllib.request.Request(f"http://127.0.0.1:{p}"+path,method=method,
+        data=None if body is None else json.dumps(body).encode(),headers={"Content-Type":"application/json"})
+    with op.open(req,timeout=timeout) as r:
+        raw=r.read(2*1024*1024+1)
+        if len(raw)>2*1024*1024:raise RuntimeError("WebDriver response exceeds limit")
+        value=json.loads(raw).get("value")
+        if isinstance(value,dict) and value.get("error"):raise RuntimeError(value["error"])
+        return value
+def run(exe,driver,native,model=None):
+    exe,driver,native=map(lambda p:pathlib.Path(p).resolve(strict=True),(exe,driver,native))
+    if exe.name.lower()!="mini-chat-full.exe" or driver.name.lower()!="tauri-driver.exe" or native.name.lower()!="msedgedriver.exe":raise ValueError("unexpected executable name")
+    p,q=port(),port()
+    while p==q:q=port()
+    child=subprocess.Popen([str(driver),"--port",str(p),"--native-port",str(q),"--native-driver",str(native)],stdin=subprocess.DEVNULL)
+    sid=None;checks=[]
+    try:
+        deadline=time.monotonic()+25
+        while True:
+            if child.poll() is not None:raise RuntimeError("tauri-driver exited")
+            try:request(p,"GET","/status",timeout=2);break
+            except OSError:
+                if time.monotonic()>deadline:raise TimeoutError("driver not ready")
+                time.sleep(.25)
+        v=request(p,"POST","/session",{"capabilities":{"alwaysMatch":{"browserName":"wry","tauri:options":{"application":str(exe)}}}},timeout=90)
+        sid=v["sessionId"]
+        if not isinstance(sid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}",sid):raise RuntimeError("invalid session ID")
+        base="/session/"+sid
+        def call(method,path,body=None):return request(p,method,base+path,body)
+        def element(selector):
+            return "/element/"+call("POST","/element",{"using":"css selector","value":selector})[ELEMENT]
+        def visible(selector):return call("GET",element(selector)+"/displayed")
+        def enabled(selector):return call("GET",element(selector)+"/enabled")
+        def click(selector):call("POST",element(selector)+"/click",{})
+        def text(selector):return call("GET",element(selector)+"/text")
+        def check(name,value):
+            if not value:raise AssertionError(name)
+            checks.append(name)
+        check("startup_prompt",visible("#prompt"))
+        check("model_not_loaded","Sin modelo" in text("#active"))
+        check("send_disabled_without_model",not enabled("#send"))
+        check("stop_disabled_without_operation",not enabled("#stop"))
+        check("context_minimum",call("GET",element("#context")+"/property/value")=="8192")
+        click("#toggle");check("settings_hidden",not visible("#settings"))
+        click("#toggle");check("settings_visible",visible("#settings"))
+        click("#theme");click("#theme");check("theme_toggle_roundtrip",visible("#prompt"))
+        click("#new");check("new_chat",visible("#welcome"))
+        check("backup_controls",visible("#backup") and visible("#restoreHistory"))
+        check("native_ipc",call("POST","/execute/sync",{"script":"return typeof window.__TAURI__?.core?.invoke === 'function';","args":[]}) is True)
+        if model is not None:
+            model=pathlib.Path(model).resolve(strict=True)
+            if not model.is_file() or model.suffix.lower()!=".gguf":raise ValueError("explicit GGUF required")
+            def fill(selector,value):
+                path=element(selector);call("POST",path+"/clear",{});call("POST",path+"/value",{"text":str(value)})
+            def wait_for(predicate,label,timeout=180):
+                until=time.monotonic()+timeout
+                while time.monotonic()<until:
+                    if predicate():return
+                    time.sleep(.25)
+                raise AssertionError(label+": "+text("#status"))
+            fill("#folder",model.parent);click("#scan")
+            wait_for(lambda:enabled("#scan"),"scan completed",30)
+            options=call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).map(o=>({value:o.value,disabled:o.disabled}));","args":[]})
+            matches=[o["value"] for o in options if not o["disabled"] and pathlib.Path(o["value"]).name==model.name]
+            check("model_admitted",len(matches)==1)
+            call("POST","/execute/sync",{"script":"document.querySelector('#models').value=arguments[0];document.querySelector('#context').value='8192';document.querySelector('#gpu').value='cpu';","args":matches})
+            fill("#max","64");fill("#temp","0")
+            click("#load")
+            wait_for(lambda:enabled("#send"),"CPU load confirmed",200)
+            check("effective_8192","8192 tokens" in text("#active"))
+            fill("#prompt","Responde brevemente: ¿cuánto es 2 + 2?");click("#send")
+            wait_for(lambda:text("#status").startswith("Finalizado:"),"first turn completed",180)
+            reply=call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw || '';","args":[]})
+            check("nonempty_final_response",bool(reply.strip()))
+            check("real_token_budget","entrada / 8192" in text("#budget"))
+            fill("#prompt","Explica tu respuesta en una frase.");click("#send")
+            wait_for(lambda:text("#status").startswith("Finalizado:"),"second turn completed",180)
+            check("two_assistant_turns",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==2)
+            click("#toggle");click("#unload")
+            wait_for(lambda:"Sin modelo" in text("#active"),"unload completed",30)
+            check("send_disabled_after_unload",not enabled("#send"))
+        return {"status":"PASS","checks":checks,"scope":"desktop CPU inference with explicitly supplied GGUF" if model is not None else "native desktop smoke without model or data mutation"}
+    finally:
+        try:
+            if sid:request(p,"DELETE","/session/"+sid,timeout=10)
+        finally:
+            child.terminate()
+            try:child.wait(timeout=10)
+            except subprocess.TimeoutExpired:child.kill();child.wait()
+if __name__=="__main__":
+    ap=argparse.ArgumentParser();ap.add_argument("--exe",required=True);ap.add_argument("--driver",required=True);ap.add_argument("--native-driver",required=True);ap.add_argument("--isolated-lab",action="store_true",required=True)
+    ap.add_argument("--model",help="Explicit local GGUF for CPU inference, only in disposable LAB");a=ap.parse_args();print(json.dumps(run(a.exe,a.driver,a.native_driver,a.model),ensure_ascii=False,indent=2))

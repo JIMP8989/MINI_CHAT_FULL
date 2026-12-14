@@ -1,0 +1,204 @@
+//! Schema v1 compatibility: retain the existing JSON chat table.
+//! Transactional append-only saves prevent stale snapshots from overwriting history.
+use std::{path::Path,time::Duration};
+use rusqlite::{Connection,OpenFlags,OptionalExtension,TransactionBehavior,params};
+use serde::{Serialize,Deserialize};
+use crate::engine::Message;
+type R<T>=Result<T,String>;
+fn err(e:impl std::fmt::Display)->String{e.to_string()}
+#[derive(Serialize,Deserialize)]
+pub struct Chat{pub id:String,pub title:String,pub messages:Vec<Message>}
+fn connect(p:&Path,create:bool)->R<Connection>{
+ let mut flags=OpenFlags::SQLITE_OPEN_READ_WRITE;
+ if create{flags|=OpenFlags::SQLITE_OPEN_CREATE;}
+ let c=Connection::open_with_flags(p,flags).map_err(err)?;
+ c.busy_timeout(Duration::from_secs(3)).map_err(err)?;
+ c.pragma_update(None,"synchronous","FULL").map_err(err)?;
+ Ok(c)
+}
+fn version(c:&Connection)->R<i64>{c.pragma_query_value(None,"user_version",|r|r.get(0)).map_err(err)}
+fn check_schema(c:&Connection)->R<()>{
+ if version(c)?!=1{return Err("Esquema SQLite no compatible; no modificar".into())}
+ c.prepare("SELECT id,title,body,updated FROM chats LIMIT 0").map_err(err)?;
+ Ok(())
+}
+pub fn init(p:&Path)->R<()>{
+ let mut c=connect(p,true)?;
+ let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+ match version(&tx)?{
+  0=>{
+   let n:i64=tx.query_row("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'",[],|r|r.get(0)).map_err(err)?;
+   if n!=0{return Err("Base sin versión con objetos existentes; conservar para recuperación".into())}
+   tx.execute_batch("CREATE TABLE chats(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,updated INTEGER NOT NULL); PRAGMA user_version=1;").map_err(err)?;
+  },
+  1=>check_schema(&tx)?,
+  _=>return Err("Esquema futuro o desconocido; no modificar".into())
+ }
+ tx.commit().map_err(err)?;
+ let mode:String=c.query_row("PRAGMA journal_mode=WAL",[],|r|r.get(0)).map_err(err)?;
+ if !mode.eq_ignore_ascii_case("wal"){return Err("No se pudo activar WAL".into())}
+ let check:String=c.query_row("PRAGMA quick_check(1)",[],|r|r.get(0)).map_err(err)?;
+ if check!="ok"{return Err("SQLite no supera quick_check; conservar original".into())}
+ Ok(())
+}
+fn id_ok(id:&str)->bool{uuid::Uuid::parse_str(id).is_ok_and(|u|u.to_string()==id)}
+fn same(a:&Message,b:&Message)->bool{a.role==b.role&&a.content==b.content}
+fn validate(x:&Chat)->R<()>{
+ if !id_ok(&x.id)||x.title.trim().is_empty()||x.title.len()>512||x.messages.is_empty()||x.messages.len()>256{return Err("Conversación inválida".into())}
+ let mut expected="user";
+ for(i,m)in x.messages.iter().enumerate(){
+  if m.content.trim().is_empty(){return Err("Mensaje vacío".into())}
+  if i==0&&m.role=="system"{continue}
+  if m.role!=expected{return Err("Orden de turnos inválido".into())}
+  expected=if expected=="user"{"assistant"}else{"user"};
+ }
+ if x.messages.last().is_some_and(|m|m.role=="system"){return Err("Conversación sin turno".into())}
+ Ok(())
+}
+pub fn save(p:&Path,x:Chat)->R<()>{
+ validate(&x)?;
+ let body=serde_json::to_string(&x.messages).map_err(err)?;
+ if body.len()>1024*1024{return Err("Conversación supera 1 MiB".into())}
+ let mut c=connect(p,false)?;let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+ check_schema(&tx)?;
+ let old:Option<String>=tx.query_row("SELECT body FROM chats WHERE id=?1",[&x.id],|r|r.get(0)).optional().map_err(err)?;
+ if let Some(old)=old{
+  let prev:Vec<Message>=serde_json::from_str(&old).map_err(err)?;
+  if prev.len()>x.messages.len()||!prev.iter().zip(&x.messages).all(|(a,b)|same(a,b)){return Err("Historial cambió: vuelve a abrirlo; no se sobrescribió".into())}
+  if prev.len()==x.messages.len(){tx.commit().map_err(err)?;return Ok(())}
+  tx.execute("UPDATE chats SET title=?2,body=?3,updated=unixepoch() WHERE id=?1",params![x.id,x.title,body]).map_err(err)?;
+ }else{
+  tx.execute("INSERT INTO chats(id,title,body,updated) VALUES(?1,?2,?3,unixepoch())",params![x.id,x.title,body]).map_err(err)?;
+ }
+ tx.commit().map_err(err)
+}
+pub fn list(p:&Path)->R<Vec<Chat>>{
+ let c=connect(p,false)?;check_schema(&c)?;
+ let mut q=c.prepare("SELECT id,title,body FROM chats ORDER BY updated DESC,id LIMIT 100").map_err(err)?;
+ let rows=q.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?))).map_err(err)?;
+ let mut out=Vec::new();for row in rows{let(id,title,body)=row.map_err(err)?;out.push(Chat{id,title,messages:serde_json::from_str(&body).map_err(err)?});}Ok(out)
+}
+#[derive(Serialize)]
+pub struct Summary{pub id:String,pub title:String}
+pub fn summaries(p:&Path,query:&str,offset:u32)->R<Vec<Summary>>{
+ if query.len()>512||offset>1_000_000{return Err("Consulta fuera de límites".into())}
+ let c=connect(p,false)?;check_schema(&c)?;
+ let mut q=c.prepare("SELECT id,title FROM chats WHERE instr(lower(title),lower(?1))>0 OR instr(lower(body),lower(?1))>0 ORDER BY updated DESC,id LIMIT 50 OFFSET ?2").map_err(err)?;
+ let rows=q.query_map(params![query,offset],|r|Ok(Summary{id:r.get(0)?,title:r.get(1)?})).map_err(err)?;
+ rows.collect::<Result<Vec<_>,_>>().map_err(err)
+}
+pub fn get(p:&Path,id:&str)->R<Chat>{
+ if !id_ok(id){return Err("ID inválido".into())}
+ let c=connect(p,false)?;check_schema(&c)?;
+ let(title,body):(String,String)=c.query_row("SELECT title,body FROM chats WHERE id=?1",[id],|r|Ok((r.get(0)?,r.get(1)?))).map_err(err)?;
+ if body.len()>1024*1024{return Err("Conversación supera límite".into())}
+ Ok(Chat{id:id.into(),title,messages:serde_json::from_str(&body).map_err(err)?})
+}
+pub fn backup(p:&Path)->R<String>{
+ use std::{fs::{self,OpenOptions},time::Instant};
+ let src=connect(p,false)?;check_schema(&src)?;
+ let root=p.parent().ok_or("Ruta de datos inválida")?.join("backups");
+ fs::create_dir_all(&root).map_err(err)?;
+ let target=root.join(format!("history-{}.sqlite3",uuid::Uuid::new_v4()));
+ let reservation=OpenOptions::new().write(true).create_new(true).open(&target).map_err(err)?;drop(reservation);
+ let result=(||->R<String>{
+  let mut dst=Connection::open_with_flags(&target,OpenFlags::SQLITE_OPEN_READ_WRITE).map_err(err)?;
+  {
+   let b=rusqlite::backup::Backup::new(&src,&mut dst).map_err(err)?;
+   let deadline=Instant::now()+Duration::from_secs(30);
+   loop{
+    if matches!(b.step(128).map_err(err)?,rusqlite::backup::StepResult::Done){break}
+    if Instant::now()>=deadline{return Err("Backup excede tiempo permitido".into())}
+    std::thread::sleep(Duration::from_millis(10));
+   }
+  }
+  check_schema(&dst)?;
+  let check:String=dst.query_row("PRAGMA integrity_check(1)",[],|r|r.get(0)).map_err(err)?;
+  if check!="ok"{return Err("Copia no íntegra".into())}
+  let mode:String=dst.query_row("PRAGMA journal_mode=DELETE",[],|r|r.get(0)).map_err(err)?;
+  if mode!="delete"{return Err("Copia no autocontenida".into())}
+  drop(dst);
+  OpenOptions::new().write(true).open(&target).map_err(err)?.sync_all().map_err(err)?;
+  Ok(target.to_string_lossy().into_owned())
+ })();
+ if result.is_err(){let _=fs::remove_file(&target);}
+ result
+}
+// Import validated backup rows as new chats. Never replace the active database.
+pub fn import_backup(p:&Path,name:&str)->R<usize>{
+ let id=name.strip_prefix("history-").and_then(|n|n.strip_suffix(".sqlite3")).ok_or("Nombre de respaldo inválido")?;
+ if !id_ok(id){return Err("Nombre de respaldo inválido".into())}
+ let source=p.parent().ok_or("Ruta de datos inválida")?.join("backups").join(name);
+ let meta=std::fs::symlink_metadata(&source).map_err(err)?;
+ if !meta.is_file()||meta.file_type().is_symlink()||meta.len()>256*1024*1024{return Err("Respaldo no regular o demasiado grande".into())}
+ #[cfg(windows)]{use std::os::windows::fs::MetadataExt;if meta.file_attributes()&0x400!=0{return Err("Respaldo es un enlace".into())}}
+ let c=Connection::open_with_flags(&source,OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
+ c.busy_timeout(Duration::from_secs(3)).map_err(err)?;
+ c.pragma_update(None,"trusted_schema","OFF").map_err(err)?;
+ check_schema(&c)?;
+ let check:String=c.query_row("PRAGMA integrity_check(1)",[],|r|r.get(0)).map_err(err)?;
+ if check!="ok"{return Err("Respaldo dañado".into())}
+ let mut q=c.prepare("SELECT id,title,body FROM chats ORDER BY id LIMIT 10001").map_err(err)?;
+ let mut rows=q.query([]).map_err(err)?;
+ let mut dst=connect(p,false)?;
+ let tx=dst.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+ check_schema(&tx)?;
+ let mut count=0usize;let mut bytes=0usize;
+ while let Some(r)=rows.next().map_err(err)?{
+  count+=1;if count>10000{return Err("Demasiadas conversaciones en respaldo".into())}
+  let old_id:String=r.get(0).map_err(err)?;let title:String=r.get(1).map_err(err)?;let body:String=r.get(2).map_err(err)?;
+  bytes=bytes.checked_add(body.len()).ok_or("Respaldo demasiado grande")?;
+  if body.len()>1024*1024||bytes>128*1024*1024{return Err("Contenido excede límites".into())}
+  let messages:Vec<Message>=serde_json::from_str(&body).map_err(err)?;
+  validate(&Chat{id:old_id,title:title.clone(),messages:messages.clone()})?;
+  let new_id=uuid::Uuid::new_v4().to_string();
+  tx.execute("INSERT INTO chats(id,title,body,updated) VALUES(?1,?2,?3,unixepoch())",params![new_id,title,serde_json::to_string(&messages).map_err(err)?]).map_err(err)?;
+ }
+ tx.commit().map_err(err)?;Ok(count)
+}
+pub fn backup_names(p:&Path)->R<Vec<String>>{
+ let root=p.parent().ok_or("Ruta de datos inválida")?.join("backups");
+ if !root.exists(){return Ok(Vec::new())}
+ let mut out=Vec::new();
+ for item in std::fs::read_dir(root).map_err(err)?.take(10000){
+  let item=item.map_err(err)?;let name=item.file_name().to_string_lossy().into_owned();
+  if item.file_type().map_err(err)?.is_file()&&name.strip_prefix("history-").and_then(|n|n.strip_suffix(".sqlite3")).is_some_and(id_ok){out.push(name)}
+ }
+ out.sort();Ok(out)
+}
+pub fn rename(p:&Path,id:&str,title:&str)->R<()>{
+ if !id_ok(id)||title.trim().is_empty()||title.len()>512{return Err("Título o ID inválido".into())}
+ let c=connect(p,false)?;check_schema(&c)?;
+ if c.execute("UPDATE chats SET title=?2,updated=unixepoch() WHERE id=?1",params![id,title]).map_err(err)?!=1{return Err("Conversación no encontrada".into())}Ok(())
+}
+pub fn delete(p:&Path,id:&str)->R<()>{
+ if !id_ok(id){return Err("ID inválido".into())}
+ let c=connect(p,false)?;check_schema(&c)?;
+ c.execute("DELETE FROM chats WHERE id=?1",params![id]).map_err(err)?;Ok(())
+}
+#[cfg(test)]
+mod tests{
+ use super::*;
+ struct Fixture(std::path::PathBuf);
+ impl Fixture{fn new()->Self{let d=std::env::temp_dir().join(format!("mini-db-{}",uuid::Uuid::new_v4()));std::fs::create_dir(&d).unwrap();Self(d)} fn db(&self)->std::path::PathBuf{self.0.join("history.sqlite3")}}
+ impl Drop for Fixture{fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
+ fn chat(id:&str,turns:&[(&str,&str)])->Chat{Chat{id:id.into(),title:"Hola".into(),messages:turns.iter().map(|(r,c)|Message{role:(*r).into(),content:(*c).into()}).collect()}}
+ #[test]fn roundtrip_and_retry(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();
+ save(&p,chat(&id,&[("user","á")])).unwrap();save(&p,chat(&id,&[("user","á")])).unwrap();
+ assert_eq!(list(&p).unwrap()[0].messages.len(),1);
+ save(&p,chat(&id,&[("user","á"),("assistant","sí")])).unwrap();init(&p).unwrap();
+ assert_eq!(list(&p).unwrap()[0].messages[1].content,"sí");delete(&p,&id).unwrap();assert!(list(&p).unwrap().is_empty());}
+ #[test]fn stale_snapshot_rejected(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","a"),("assistant","b")])).unwrap();
+ assert!(save(&p,chat(&id,&[("user","a")])).is_err());assert!(save(&p,chat(&id,&[("user","a"),("assistant","c")])).is_err());assert_eq!(list(&p).unwrap()[0].messages[1].content,"b");}
+ #[test]fn future_schema_preserved(){let f=Fixture::new();let p=f.db();let c=Connection::open(&p).unwrap();c.execute_batch("PRAGMA user_version=9; CREATE TABLE future(x);").unwrap();drop(c);assert!(init(&p).is_err());assert_eq!(version(&Connection::open(&p).unwrap()).unwrap(),9);}
+ #[test]fn unversioned_data_preserved(){let f=Fixture::new();let p=f.db();Connection::open(&p).unwrap().execute_batch("CREATE TABLE old(x);").unwrap();assert!(init(&p).is_err());assert_eq!(version(&Connection::open(&p).unwrap()).unwrap(),0);}
+ #[test]fn legacy_v1_preserved(){let f=Fixture::new();let p=f.db();let c=Connection::open(&p).unwrap();c.execute_batch("CREATE TABLE chats(id TEXT PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,updated INTEGER NOT NULL); PRAGMA user_version=1;").unwrap();let id=uuid::Uuid::new_v4().to_string();c.execute("INSERT INTO chats VALUES(?1,'old','[{\"role\":\"user\",\"content\":\"hello\"}]',1)",[&id]).unwrap();drop(c);init(&p).unwrap();assert_eq!(list(&p).unwrap()[0].messages[0].content,"hello");}
+ #[test]fn rejects_invalid_turns(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();assert!(save(&p,chat(&id,&[("user","a"),("user","b")])).is_err());assert!(list(&p).unwrap().is_empty());}
+ #[test]fn backup_is_independent(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","a")])).unwrap();let b=backup(&p).unwrap();save(&p,chat(&id,&[("user","a"),("assistant","b")])).unwrap();assert_eq!(get(Path::new(&b),&id).unwrap().messages.len(),1);assert_eq!(get(&p,&id).unwrap().messages.len(),2);assert_ne!(b,backup(&p).unwrap());}
+ #[test]fn summaries_paginate_and_search(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","needle")])).unwrap();assert_eq!(summaries(&p,"needle",0).unwrap()[0].id,id);assert!(summaries(&p,"needle",50).unwrap().is_empty());assert!(summaries(&p,"missing",0).unwrap().is_empty());assert!(summaries(&p,"",1_000_001).is_err());}
+ #[test]fn import_preserves_existing(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","a")])).unwrap();backup(&p).unwrap();save(&p,chat(&id,&[("user","a"),("assistant","b")])).unwrap();let names=backup_names(&p).unwrap();assert_eq!(import_backup(&p,&names[0]).unwrap(),1);assert_eq!(list(&p).unwrap().len(),2);assert_eq!(get(&p,&id).unwrap().messages.len(),2);}
+ #[test]fn import_invalid_row_rolls_back(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","a")])).unwrap();let b=backup(&p).unwrap();let c=Connection::open(&b).unwrap();c.execute("INSERT INTO chats VALUES('zz-invalid','bad','[]',1)",[]).unwrap();drop(c);assert!(import_backup(&p,Path::new(&b).file_name().unwrap().to_str().unwrap()).is_err());assert_eq!(list(&p).unwrap().len(),1);}
+ #[test]fn import_rejects_path(){let f=Fixture::new();let p=f.db();init(&p).unwrap();assert!(import_backup(&p,"../history.sqlite3").is_err());}
+ #[test]fn rename_preserves_body(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();save(&p,chat(&id,&[("user","a")])).unwrap();rename(&p,&id,"Nuevo").unwrap();let row=get(&p,&id).unwrap();assert_eq!(row.title,"Nuevo");assert_eq!(row.messages[0].content,"a");assert!(rename(&p,&id,"").is_err());}
+ #[test]fn missing_database_not_recreated(){let f=Fixture::new();let p=f.db();assert!(list(&p).is_err());assert!(!p.exists());}
+}

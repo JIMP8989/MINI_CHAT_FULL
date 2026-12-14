@@ -1,0 +1,71 @@
+name: Dependency and license audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, implementation/mini-chat-rc01]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout exact public commit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = $env:GITHUB_SHA
+          if ($sha -match '^[0-9a-f]{64}$') { $format = 'sha256' }
+          elseif ($sha -match '^[0-9a-f]{40}$') { $format = 'sha1' }
+          else { throw 'Unexpected commit SHA' }
+          if ($env:GITHUB_REPOSITORY -ne 'JIMP8989/MINI_CHAT_FULL') { throw 'Unexpected repository' }
+          git init "--object-format=$format" .
+          if ($LASTEXITCODE -ne 0) { throw 'git init failed' }
+          git remote add origin https://github.com/JIMP8989/MINI_CHAT_FULL.git
+          if ($LASTEXITCODE -ne 0) { throw 'remote failed' }
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin $sha
+          if ($LASTEXITCODE -ne 0) { throw 'Exact commit fetch failed' }
+          git config --local core.autocrlf false
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot preserve exact bytes' }
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'checkout failed' }
+          $actual = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $sha) { throw 'Commit mismatch' }
+          Write-Host "Verified checkout $actual ($format)"
+      - name: Verify locked dependency graph
+        shell: pwsh
+        working-directory: src-tauri
+        run: |
+          if (!(Test-Path Cargo.lock)) { throw 'Cargo.lock required' }
+          if ((Get-FileHash Cargo.lock -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'e72f0bd69d3edbfe0286ac8afe5bf300ec23aca2cdf34abe49e4a2ca36511d04') { throw 'Unexpected lockfile' }
+          cargo metadata --locked --format-version 1 | Out-File -Encoding utf8 ../cargo-metadata.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install pinned development audit tools
+        shell: pwsh
+        run: |
+          cargo install cargo-deny --version 0.22.3 --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo install cargo-cyclonedx --version 0.5.10 --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Generate Rust SBOM
+        working-directory: src-tauri
+        run: cargo cyclonedx --format json --override-filename sbom
+      - name: Enforce dependency policy
+        working-directory: src-tauri
+        shell: pwsh
+        run: |
+          cargo deny --locked check 2>&1 | Tee-Object -FilePath ../cargo-deny-report.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publish audit evidence even on denial
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dependency-audit
+          path: |
+            cargo-metadata.json
+            cargo-deny-report.txt
+            src-tauri/**/sbom*.json
+          if-no-files-found: warn
+          retention-days: 7

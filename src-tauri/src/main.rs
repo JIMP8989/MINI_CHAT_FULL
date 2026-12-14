@@ -1,0 +1,99 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod engine;
+mod storage;
+mod gguf;
+mod resources;
+mod process;
+mod listener;
+mod runtime_integrity;
+mod instance;
+mod operations;
+mod memory_planner;
+mod context;
+mod sampling;
+mod gpu_probe;
+use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
+use std::{path::PathBuf, sync::atomic::Ordering};
+use tauri::{Manager, State, ipc::Channel};
+use tokio::sync::Mutex;
+struct App { engine: Mutex<Option<Engine>>, operations: operations::Operations, db: PathBuf, _instance: std::fs::File }
+#[tauri::command]
+fn physical_memory()->Result<resources::MemoryReading,String>{resources::capture()}
+#[tauri::command]
+fn scan_models(folder: String) -> Result<Vec<Model>, String> { engine::scan(&folder) }
+#[tauri::command]
+async fn load_model(state: State<'_, App>, folder: String, path: String, profile: Profile, operation_id:String) -> Result<Ready,String> {
+    let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
+    let model = engine::selected(&folder, &path)?;
+    profile.validate()?;
+    gguf::admit(model.native_context, profile.context)?;
+    let operation=state.operations.begin(&operation_id)?;
+    if let Some(mut old) = guard.take() { old.stop().await?; }
+    let runtime = Engine::start(model, profile, &operation.flag).await?;
+    let ready = runtime.ready.clone();
+    *guard = Some(runtime);
+    Ok(ready)
+}
+#[tauri::command]
+async fn unload(state: State<'_, App>) -> Result<(),String> {
+    let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
+    if let Some(mut engine) = guard.take() { engine.stop().await?; }
+    Ok(())
+}
+#[tauri::command]
+fn cancel(state: State<'_, App>,operation_id:String)->Result<bool,String>{state.operations.cancel(&operation_id)}
+#[tauri::command]
+async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, temperature: f32, on_event: Channel<ChatEvent>,operation_id:String,sampling:Option<sampling::Sampling>) -> Result<(),String> {
+    let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
+    let engine = guard.as_mut().ok_or("Carga primero un modelo")?;
+    let operation=state.operations.begin(&operation_id)?;
+    let result = engine.generate(messages, max_tokens, temperature, sampling.unwrap_or_default(), &operation.flag, on_event).await;
+    if operation.flag.load(Ordering::SeqCst) || result.is_err() {
+        if let Some(mut failed) = guard.take() { failed.stop().await?; }
+    }
+    if operation.flag.load(Ordering::SeqCst){return Err("Operación cancelada; recarga el modelo".into())}
+    result
+}
+#[tauri::command]
+fn list_chats(state: State<'_, App>) -> Result<Vec<storage::Chat>,String> { storage::list(&state.db) }
+#[tauri::command]
+fn save_chat(state: State<'_, App>, chat: storage::Chat) -> Result<(),String> { storage::save(&state.db, chat) }
+#[tauri::command]
+fn delete_chat(state: State<'_, App>, id: String) -> Result<(),String> { storage::delete(&state.db, &id) }
+#[tauri::command]
+async fn backup_history(state: State<'_,App>)->Result<String,String>{
+ let db=state.db.clone();
+ tokio::task::spawn_blocking(move||storage::backup(&db)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+fn get_chat(state: State<'_,App>,id:String)->Result<storage::Chat,String>{storage::get(&state.db,&id)}
+#[tauri::command]
+fn search_chats(state:State<'_,App>,query:String,offset:u32)->Result<Vec<storage::Summary>,String>{storage::summaries(&state.db,&query,offset)}
+#[tauri::command]
+async fn estimate_memory(folder:String,path:String,context:u32)->Result<memory_planner::Estimate,String>{
+ tokio::task::spawn_blocking(move||{let model=engine::selected(&folder,&path)?;memory_planner::estimate(&model,context)}).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+fn list_backups(state:State<'_,App>)->Result<Vec<String>,String>{storage::backup_names(&state.db)}
+#[tauri::command]
+async fn import_backup(state:State<'_,App>,name:String)->Result<usize,String>{
+ let db=state.db.clone();tokio::task::spawn_blocking(move||storage::import_backup(&db,&name)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+fn rename_chat(state:State<'_,App>,id:String,title:String)->Result<(),String>{storage::rename(&state.db,&id,&title)}
+#[tauri::command]
+async fn gpu_memory()->Result<Vec<gpu_probe::GpuMemory>,String>{
+ tokio::task::spawn_blocking(gpu_probe::capture).await.map_err(|e|e.to_string())?
+}
+fn main() {
+    tauri::Builder::default().setup(|app| {
+        let dir = app.path().app_local_data_dir()?;
+        std::fs::create_dir_all(&dir)?;
+        let instance=instance::acquire(&dir).map_err(std::io::Error::other)?;
+        let db = dir.join("history.sqlite3");
+        storage::init(&db).map_err(std::io::Error::other)?;
+        app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
+        Ok(())
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory])
+    .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");
+}

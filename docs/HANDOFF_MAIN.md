@@ -1,0 +1,32 @@
+# Handoff — consolidación main de RC07 (13 diciembre 2026 local / 14 UTC)
+El propietario ordenó consolidar en main. Esto es integración del código de desarrollo con historial preservado, no aceptación ni publicación. Baseline previa f7bff665515d98cd1770b60fa550d656a038a480e5806118dcdf6c8494d6fc59 (39 commits de PR).
+## Evidencia exacta anterior a consolidación
+- https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49208167204 : 32 Python, 18 JS, 47 Rust, 1 CTest PASS (98 activos), 1 ignored. Build Rust/Tauri Windows, C#, lock exacto, recepción atestada, CLI auténtica CPU, empaquetado y verificación ZIP PASS. E2E FAIL HTTP 500 al crear sesión (sin modelo). Workflow global FAIL.
+- https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49208167204/artifacts/16716121439 : artefacto temporal de CI, ZIP interno 31,205,755 bytes / 60 archivos / SHA256 89e552f655e8bbbd509164feaf1b91549a09372a68cec8e02b2c2f49e1be73e7. No es release comercial. No inferencia real.
+- https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49208012432 : SBOM PASS, cargo-deny FAIL (advisories, licenses), bans/sources ok. https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49208012432/artifacts/16715935853 : evidencia.
+## Backlog de entrega (no cerrado)
+P0 seguridad: RUSTSEC-2026-0459 / libsqlite3-sys 0.30.1, rusqlite 0.32.1 bundled. Upstream señala corrección en libsqlite3-sys 0.39.0 y rusqlite 0.41; revisar versión actual, actualizar y probar sin alterar controles. Resolver licencias restantes y avisos. No uso con datos reales.
+P0 E2E: HTTP 500 POST /session; comprobar versiones Edge/WebView2/driver, capacidad W3C, trazas del driver; no marcar éxito con mock.
+P0 G0-G2: construir revisión final, validar CLI/contratos y modelo auténtico 8192, prompt cercano a límite sin truncamiento, multi-turn y cancelación.
+P0 G3-G6: compilar CUDA 12.x SM61, confirmar con herramientas de NVIDIA, validar hardware, recursos, cierre, instalación y offline; probar restauración y rollback de datos. G7 aceptación propietario.
+P1: inventario GGUF persistente, validación tensorial, offload calibrado, diagnóstico, Markdown/export-import y accesibilidad. Consultar RC06/RC07 y trazabilidad.
+Estado: 0/8 gates aceptados; NO-GO. Las nuevas modificaciones de consolidación requieren sus propios checks. No se habilita ni se modifica la protección de ramas mediante este commit.
+## Referencias primarias para ejecución
+https://www.pmi.org/learning/library/practical-guidance-11898
+https://dora.dev/guides/dora-metrics/
+https://csrc.nist.gov/pubs/sp/800/218/final
+https://csrc.nist.gov/pubs/sp/800/218/a/final
+https://owasp.org/projects/ASVS/
+https://docs.github.com/en/actions/reference/security/secure-use
+https://doc.rust-lang.org/cargo/commands/cargo-build.html
+https://doc.rust-lang.org/stable/clippy/usage.html
+https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines
+https://peps.python.org/pep-0008/
+https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions
+https://learn.microsoft.com/powershell/utility-modules/psscriptanalyzer/overview
+https://sqlite.org/backup.html
+https://v2.tauri.app/develop/tests/webdriver/
+https://www.w3.org/TR/WCAG22/
+https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
+https://docs.nvidia.com/cuda/archive/12.9.0/cuda-toolkit-release-notes/
+https://rustsec.org/advisories/RUSTSEC-2026-0459

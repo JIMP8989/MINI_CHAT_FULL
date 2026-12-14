@@ -1,0 +1,10 @@
+{
+  "identifier": "main",
+  "description": "Local UI only; no shell or filesystem plugin",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}
