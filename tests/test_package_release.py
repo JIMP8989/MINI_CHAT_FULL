@@ -33,3 +33,16 @@ class PackageTests(unittest.TestCase):
             (c/"runtime-manifest.json").write_text(json.dumps({"schema":1,"files":entries(c)}))
             with self.assertRaises(ValueError):build(e,c,None,p/"a.zip","a"*64)
             self.assertFalse((p/"a.zip").exists())
+
+    def test_independent_zip_verifier(self):
+        from verify_candidate import verify_candidate
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d);result=build(e,c,None,p/"a.zip","a"*64)
+            self.assertEqual(verify_candidate(p/"a.zip",result["sha256"])["status"],"MATCH")
+            with self.assertRaises(ValueError):verify_candidate(p/"a.zip","0"*64)
+    def test_extra_zip_member_rejected(self):
+        from verify_candidate import verify_candidate
+        with tempfile.TemporaryDirectory() as d:
+            p,e,c=self.fixture(d);build(e,c,None,p/"a.zip","a"*64)
+            with zipfile.ZipFile(p/"a.zip","a") as z:z.writestr("unexpected.txt","bad")
+            with self.assertRaises(ValueError):verify_candidate(p/"a.zip")
