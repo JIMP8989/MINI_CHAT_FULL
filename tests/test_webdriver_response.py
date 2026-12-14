@@ -97,6 +97,8 @@ class TestWebDriverResponses(unittest.TestCase):
     def test_profile_validation(self):
         validate_profile(None,"cpu",0)
         validate_profile("model.gguf","gpu",1)
+        validate_profile("model.gguf","gpu",1,True)
+        with self.assertRaises(ValueError):validate_profile("model.gguf","cpu",0,True)
         for args in [(None,"gpu",1),("model.gguf","gpu",0),("model.gguf","cpu",1),("model.gguf","gpu",129),("model.gguf","gpu",True)]:
             with self.subTest(args=args),self.assertRaises(ValueError):validate_profile(*args)
 

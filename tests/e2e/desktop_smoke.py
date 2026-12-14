@@ -106,9 +106,9 @@ def request(p,method,path,body=None,timeout=15):
         # before closing it so a failed session retains its actual cause.
         with exc:
             return decode_response(exc, exc.code)
-def validate_profile(model,profile,layers):
-    if profile not in ("cpu","gpu") or type(layers) is not int:raise ValueError("invalid profile")
-    if profile=="cpu" and layers!=0:raise ValueError("CPU requires zero GPU layers")
+def validate_profile(model,profile,layers,quant_kv=False):
+    if profile not in ("cpu","gpu") or type(layers) is not int or type(quant_kv) is not bool:raise ValueError("invalid profile")
+    if profile=="cpu" and (layers!=0 or quant_kv):raise ValueError("CPU requires zero GPU layers and F16 KV")
     if profile=="gpu" and (model is None or not 1<=layers<=128):raise ValueError("GPU requires explicit GGUF and layers 1..128")
 
 def session_payload(exe):
@@ -137,8 +137,8 @@ def log_tail(stream, limit=8192):
     return stream.read(limit).decode("utf-8", errors="replace")
 
 
-def run(exe,driver,native,model=None,profile="cpu",layers=0):
-    validate_profile(model,profile,layers)
+def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False):
+    validate_profile(model,profile,layers,quant_kv)
     model_sha=None
     if model is not None:
         model=pathlib.Path(model).resolve(strict=True)
@@ -154,7 +154,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
     except BaseException:
         diagnostics.close()
         raise
-    sid=None;checks=[]
+    sid=None;checks=[];measurements=[]
     stage="driver readiness"
     try:
         deadline=time.monotonic()+25
@@ -236,20 +236,66 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
         wait_for(lambda:call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw===arguments[0];","args":[fixture["messages"][1]["content"]]}),"rendered SQLite conversation",30)
         check("imported_content_inert",call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant b')===null;","args":[]}) is True)
         check("both_history_copies_visible",True)
+        stage="native SQLite backup and non-destructive recovery"
+        backup=call("POST","/execute/async",{"script":"""
+            const fixture=arguments[0], originalId=arguments[1], done=arguments[arguments.length-1];
+            (async()=>{
+              const invoke=window.__TAURI__.core.invoke;
+              const path=await invoke('backup_history');
+              const name=path.split(String.fromCharCode(92)).pop().split('/').pop();
+              const listed=(await invoke('list_backups')).includes(name);
+              const count=await invoke('import_backup',{name});
+              const original=await invoke('get_chat',{id:originalId});
+              const copies=(await invoke('search_chats',{query:fixture.title,offset:0}))
+                .filter(row=>row.title===fixture.title);
+              done({listed,count,fixtureCopies:copies.length,
+                    independentIds:new Set(copies.map(row=>row.id)).size,
+                    preserved:JSON.stringify(original.messages)===JSON.stringify(fixture.messages)});
+            })().catch(error=>done({error:String(error)}));
+        ""","args":[fixture,portable["one"]["id"]]})
+        check("native_backup_listed",isinstance(backup,dict) and backup.get("listed") is True)
+        check("native_backup_imported",type(backup.get("count")) is int and backup["count"]>=2)
+        check("native_backup_original_preserved",backup.get("preserved") is True)
+        check("native_backup_independent_copies",backup.get("fixtureCopies")==4 and backup.get("independentIds")==4)
         call("POST",element("#historySearch")+"/clear",{})
         wait_for(lambda:enabled("#new"),"history loaded",30);click("#new")
         check("new_after_import",visible("#welcome"))
         stage="native desktop inference"
+        def snapshot(label):
+            # Observe the same read-only IPC used by the app; unavailable NVML is
+            # UNKNOWN, never a fabricated zero or a peak/process-exclusive measure.
+            observed=call("POST","/execute/async",{"script":"""
+                const done=arguments[arguments.length-1], invoke=window.__TAURI__.core.invoke;
+                (async()=>{
+                  const result={};
+                  for(const name of ['physical_memory','gpu_memory']){
+                    try{result[name]=await invoke(name);}catch(_){result[name]=null;}
+                  }
+                  done(result);
+                })().catch(()=>done({physical_memory:null,gpu_memory:null}));
+            ""","args":[]})
+            if not isinstance(observed,dict):raise AssertionError("invalid resource observation")
+            measurements.append({"stage":label,"resources":observed,
+                "scope":"system free RAM and NVML device memory snapshot; not a peak or process measurement"})
+        def metric(label):
+            value=text("#metrics")
+            check(label+"_metrics_observed","TTFT " in value and "tok/s" in value)
+            measurements.append({"stage":label,"reported_ui_metrics":value,
+                                 "scope":"real UI; end-to-end token rate includes prompt processing"})
         if model is not None:
+            snapshot("before_load")
             fill("#folder",model.parent);click("#scan")
             wait_for(lambda:enabled("#scan"),"scan completed",30)
             options=call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).map(o=>({value:o.value,disabled:o.disabled}));","args":[]})
             matches=[o["value"] for o in options if not o["disabled"] and pathlib.Path(o["value"]).name==model.name]
             check("model_admitted",len(matches)==1)
-            call("POST","/execute/sync",{"script":"document.querySelector('#models').value=arguments[0];document.querySelector('#context').value='8192';document.querySelector('#gpu').value=arguments[1];document.querySelector('#kv').value='no';","args":[matches[0],profile]})
+            call("POST","/execute/sync",{"script":"document.querySelector('#models').value=arguments[0];document.querySelector('#context').value='8192';document.querySelector('#gpu').value=arguments[1];document.querySelector('#kv').value=arguments[2];","args":[matches[0],profile,"yes" if quant_kv else "no"]})
             fill("#layers",layers);fill("#max","64");fill("#temp","0")
+            started=time.monotonic()
             click("#load")
             wait_for(lambda:enabled("#send"),"requested profile load confirmed",200)
+            measurements.append({"stage":"load","ui_elapsed_seconds":time.monotonic()-started})
+            snapshot("after_load")
             check("effective_8192","8192 tokens" in text("#active"))
             active_title=call("GET",element("#active")+"/property/title")
             check("model_sha_matches_local_file",model_sha in active_title)
@@ -259,18 +305,39 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
             reply=call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw || '';","args":[]})
             check("nonempty_final_response",bool(reply.strip()))
             check("real_token_budget","entrada / 8192" in text("#budget"))
+            metric("first_turn")
             fill("#prompt","Explica tu respuesta en una frase.");click("#send")
             wait_for(lambda:text("#status").startswith("Finalizado:"),"second turn completed",180)
             check("two_assistant_turns",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==2)
+            metric("second_turn");snapshot("after_second_turn")
             click("#toggle");click("#unload")
             wait_for(lambda:"Sin modelo" in text("#active"),"unload completed",30)
             check("send_disabled_after_unload",not enabled("#send"))
+            snapshot("after_unload")
+            # Real backend contract through ordinary UI: after reloading the
+            # same GGUF, an over-budget turn must be rejected before generation.
+            stage="native desktop reload and context rejection"
+            click("#new");fill("#max","4096");click("#load")
+            wait_for(lambda:enabled("#send"),"same model reload confirmed",200)
+            check("reload_same_model",model_sha in call("GET",element("#active")+"/property/title"))
+            check("reload_context_8192","8192 tokens" in text("#active"))
+            call("POST","/execute/sync",{"script":
+                "const p=document.querySelector('#prompt');p.value=arguments[0];p.dispatchEvent(new Event('input',{bubbles:true}));",
+                "args":["dato "*5000]})
+            click("#send")
+            wait_for(lambda:"Contexto insuficiente" in text("#status") and "Sin modelo" in text("#active"),
+                     "actual context over-budget rejection",90)
+            check("over_budget_no_completed_response",call("POST","/execute/sync",{
+                "script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==0)
+            check("over_budget_model_unloaded",not enabled("#send"))
+            snapshot("after_context_rejection")
         return {"status":"PASS","checks":checks,"model_sha256":model_sha,
-                "requested_profile":profile,"requested_gpu_layers":layers,
+                "requested_profile":profile,"requested_gpu_layers":layers,"requested_kv":"q8_0" if quant_kv else "f16",
+                "measurements":measurements,
                 "scope":"desktop inference with explicitly supplied GGUF; GPU execution not independently proven" if model is not None else "native desktop smoke with disposable synthetic JSON/SQLite records, no model"}
     except Exception:
         print(json.dumps({"status": "FAIL", "stage": stage, "driver_returncode": child.poll(),
-                          "passed_checks": checks}), file=sys.stderr)
+                          "passed_checks": checks, "measurements": measurements}), file=sys.stderr)
         raise
     finally:
         try:
@@ -288,4 +355,10 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0):
                 diagnostics.close()
 if __name__=="__main__":
     ap=argparse.ArgumentParser();ap.add_argument("--exe",required=True);ap.add_argument("--driver",required=True);ap.add_argument("--native-driver",required=True);ap.add_argument("--isolated-lab",action="store_true",required=True)
-    ap.add_argument("--model",help="Explicit local GGUF; only in disposable LAB");ap.add_argument("--profile",choices=("cpu","gpu"),default="cpu");ap.add_argument("--layers",type=int,default=0);a=ap.parse_args();print(json.dumps(run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers),ensure_ascii=False,indent=2))
+    ap.add_argument("--model",help="Explicit local GGUF; only in disposable LAB");ap.add_argument("--profile",choices=("cpu","gpu"),default="cpu");ap.add_argument("--layers",type=int,default=0);ap.add_argument("--quant-kv",action="store_true");ap.add_argument("--evidence",type=pathlib.Path)
+    a=ap.parse_args()
+    result=run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers,a.quant_kv)
+    output=json.dumps(result,ensure_ascii=False,indent=2)
+    if a.evidence is not None:
+        with a.evidence.open("x",encoding="utf-8") as file:file.write(output+"\n")
+    print(output)

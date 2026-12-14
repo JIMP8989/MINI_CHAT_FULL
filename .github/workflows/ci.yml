@@ -174,7 +174,7 @@ jobs:
           Write-Host "Runner image: $env:ImageOS $env:ImageVersion"
           $exe = 'src-tauri/target/release/mini-chat-full.exe'
           if ('${{ steps.install_candidate.conclusion }}' -eq 'success') { $exe = Join-Path $env:RUNNER_TEMP 'mcf-installed-candidate/mini-chat-full.exe' }
-          ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab
+          ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab -Evidence ci-evidence/desktop-smoke.json
       - name: Authentic CPU GGUF contract and near-limit 8192
         id: cpu_contract
         if: github.ref == 'refs/heads/main' && !cancelled() && steps.cpu_cli.conclusion == 'success'
@@ -215,4 +215,12 @@ jobs:
           $driver=(Get-Command tauri-driver.exe -CommandType Application -ErrorAction Stop).Source
           $native=$env:MCF_NATIVE_DRIVER
           if (-not $native -or -not (Test-Path -LiteralPath $native -PathType Leaf)) { throw 'Reviewed native driver not available' }
-          ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab -Model $model -Profile cpu -Layers 0
+          ./scripts/run_e2e.ps1 -Exe $exe -Driver $driver -NativeDriver $native -IsolatedLab -Model $model -Profile cpu -Layers 0 -Evidence ci-evidence/desktop-gguf.json
+      - name: Upload native desktop evidence
+        if: github.ref == 'refs/heads/main' && !cancelled() && steps.desktop_smoke.conclusion == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mini-chat-desktop-evidence
+          path: ci-evidence/desktop-*.json
+          if-no-files-found: error
+          retention-days: 7
