@@ -154,6 +154,73 @@ def log_tail(stream, limit=8192):
     return stream.read(limit).decode("utf-8", errors="replace")
 
 
+def native_window_rect(exe):
+    """Resize only the visible window owned by this exact disposable LAB executable."""
+    if sys.platform != "win32":
+        raise RuntimeError("Windows resize requires Windows")
+    import ctypes
+    from ctypes import wintypes as w
+
+    user = ctypes.WinDLL("user32", use_last_error=True)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    callback_type = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+    user.EnumWindows.argtypes = [callback_type, w.LPARAM]
+    user.EnumWindows.restype = w.BOOL
+    user.IsWindowVisible.argtypes = [w.HWND]
+    user.IsWindowVisible.restype = w.BOOL
+    user.GetWindowThreadProcessId.argtypes = [w.HWND, ctypes.POINTER(w.DWORD)]
+    user.GetWindowThreadProcessId.restype = w.DWORD
+    kernel.OpenProcess.argtypes = [w.DWORD, w.BOOL, w.DWORD]
+    kernel.OpenProcess.restype = w.HANDLE
+    kernel.QueryFullProcessImageNameW.argtypes = [w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)]
+    kernel.QueryFullProcessImageNameW.restype = w.BOOL
+    kernel.CloseHandle.argtypes = [w.HANDLE]
+    kernel.CloseHandle.restype = w.BOOL
+    user.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
+    user.GetWindowRect.restype = w.BOOL
+    user.SetWindowPos.argtypes = [w.HWND, w.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, w.UINT]
+    user.SetWindowPos.restype = w.BOOL
+    found = []
+
+    @callback_type
+    def visit(hwnd, _):
+        if not user.IsWindowVisible(hwnd):
+            return True
+        pid = w.DWORD()
+        user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        handle = kernel.OpenProcess(0x1000, False, pid.value)
+        if handle:
+            try:
+                path = ctypes.create_unicode_buffer(32768)
+                size = w.DWORD(len(path))
+                if kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size)):
+                    if pathlib.Path(path.value).resolve() == exe:
+                        found.append(hwnd)
+            except OSError:
+                pass
+            finally:
+                kernel.CloseHandle(handle)
+        return True
+
+    if not user.EnumWindows(visit, 0) or len(found) != 1:
+        raise RuntimeError("Cannot identify exactly one visible LAB app window")
+    hwnd = found[0]
+
+    def rect():
+        value = w.RECT()
+        if not user.GetWindowRect(hwnd, ctypes.byref(value)):
+            raise OSError(ctypes.get_last_error(), "GetWindowRect")
+        return (value.right-value.left, value.bottom-value.top)
+
+    def resize(width, height):
+        # Keep position, z-order and activation unchanged.
+        if not user.SetWindowPos(hwnd, None, 0, 0, width, height, 0x0002 | 0x0004 | 0x0010):
+            raise OSError(ctypes.get_last_error(), "SetWindowPos")
+        return rect()
+
+    return rect(), resize
+
+
 def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evidence=None):
     validate_profile(model,profile,layers,quant_kv)
     model_sha=None
@@ -225,8 +292,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("settings_hidden_at_start",not visible("#settings"))
         screenshot("welcome")
         click("#toggle");check("settings_visible",visible("#settings"))
+        check("library_exclusive_workspace",not visible("#prompt") and not visible("#timeline"))
         screenshot("model-library")
-        click("#toggle");check("settings_hidden",not visible("#settings"))
+        click("#toggle");check("settings_hidden",not visible("#settings") and visible("#prompt"))
+        click("#toggle");call("POST",element("#folder")+"/value",{"text":"\ue00c"})
+        check("escape_returns_to_chat",not visible("#settings") and visible("#prompt"))
         click("#theme");click("#theme");check("theme_toggle_roundtrip",visible("#prompt"))
         click("#theme");screenshot("light");click("#theme")
         click("#new");check("new_chat",visible("#welcome"))
@@ -237,6 +307,48 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         click("#sidebarToggle");check("sidebar_collapsed",not visible("#sidebar"))
         click("#sidebarToggle");check("sidebar_reopened",visible("#sidebar"))
         check("sidebar_expanded_a11y",call("GET",element("#sidebarToggle")+"/attribute/aria-expanded")=="true")
+        def read_layout():
+            return call("POST","/execute/sync",{"script":"""
+              const rect=id=>{const e=document.getElementById(id), r=e.getBoundingClientRect();
+                return {left:r.left,right:r.right,width:r.width,height:r.height};};
+              return {width:innerWidth,height:innerHeight,dpr:devicePixelRatio,
+                scrollWidth:document.documentElement.scrollWidth,
+                prompt:rect('prompt'),send:rect('send'),navigation:rect('sidebarToggle')};
+            ""","args":[]})
+        def check_layout(label):
+            layout=read_layout()
+            measurements.append({"stage":label,"layout":layout})
+            check(label+"_no_horizontal_overflow",layout["scrollWidth"]<=layout["width"]+2)
+            check(label+"_essential_controls_in_bounds",all(
+                layout[k]["left"]>=-2 and layout[k]["right"]<=layout["width"]+2
+                and layout[k]["width"]>0 and layout[k]["height"]>0
+                for k in ("prompt","send","navigation")))
+        check_layout("native_startup")
+        # Native physical-window resizing exercises actual WebView layout; record
+        # measured outer geometry and viewport instead of treating a request as proof.
+        try:
+            original, resize=native_window_rect(exe)
+        except (OSError,RuntimeError) as error:
+            measurements.append({"stage":"responsive_matrix","status":"BLOCKED","reason":str(error)[:200]})
+        else:
+            try:
+                for width,height in ((800,560),(1024,768),(1280,720),(1366,768),(1920,1080)):
+                    label=f"window_{width}x{height}"
+                    try:
+                        actual=resize(width,height)
+                    except OSError as error:
+                        measurements.append({"stage":label,"status":"BLOCKED","reason":str(error)[:200]})
+                        continue
+                    time.sleep(.6)
+                    measurements.append({"stage":label+"_outer","requested":[width,height],"actual":list(actual)})
+                    if any(abs(wanted-observed)>8 for wanted,observed in zip((width,height),actual)):
+                        measurements.append({"stage":label,"status":"BLOCKED","reason":"OS constrained requested outer size"})
+                        continue
+                    check_layout(label)
+                    screenshot(label)
+            finally:
+                resize(*original)
+                time.sleep(.6)
         check("native_ipc",call("POST","/execute/sync",{"script":"return typeof window.__TAURI__?.core?.invoke === 'function';","args":[]}) is True)
         empty=call("POST","/execute/async",{"script":"""
             const done=arguments[arguments.length-1];
@@ -338,7 +450,10 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             measurements.append({"stage":label,"resources":observed,
                 "scope":"system free RAM and NVML device memory snapshot; not a peak or process measurement"})
         def metric(label):
+            was_open=call("GET",element("#metricDetails")+"/property/open")
+            if not was_open:click("#metricDetails > summary")
             value=text("#metrics")
+            if not was_open:click("#metricDetails > summary")
             check(label+"_metrics_observed","TTFT " in value and "tok/s" in value)
             measurements.append({"stage":label,"reported_ui_metrics":value,
                                  "scope":"real UI; end-to-end token rate includes prompt processing"})
@@ -350,29 +465,49 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             options=call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).map(o=>({value:o.value,disabled:o.disabled}));","args":[]})
             matches=[o["value"] for o in options if not o["disabled"] and pathlib.Path(o["value"]).name==model.name]
             check("model_admitted",len(matches)==1)
-            call("POST","/execute/sync",{"script":"const selected=document.querySelector('#models');selected.value=arguments[0];selected.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#context').value='8192';document.querySelector('#gpu').value=arguments[1];document.querySelector('#kv').value=arguments[2];","args":[matches[0],profile,"yes" if quant_kv else "no"]})
+            call("POST","/execute/sync",{"script":"const selected=document.querySelector('#models');selected.value=arguments[0];selected.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#context').value='8192';const gpu=document.querySelector('#gpu');gpu.value=arguments[1];gpu.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#kv').value=arguments[2];","args":[matches[0],profile,"yes" if quant_kv else "no"]})
             click("#advancedSettings > summary")
             check("advanced_controls_disclosed",visible("#layers") and visible("#max"))
-            fill("#layers",layers);fill("#max","64");fill("#temp","0")
+            if profile=="gpu":fill("#layers",layers)
+            else:check("cpu_offload_controls_disabled",not enabled("#layers") and not enabled("#kv"))
+            fill("#max","64");fill("#temp","0");check("valid_model_load_enabled",enabled("#load"))
             started=time.monotonic()
             click("#load")
-            wait_for(lambda:enabled("#send"),"requested profile load confirmed",200)
+            wait_for(lambda:text("#engineState")=="Motor listo","requested profile load confirmed",200)
+            check("blank_composer_disabled",not enabled("#send"))
             measurements.append({"stage":"load","ui_elapsed_seconds":time.monotonic()-started})
             snapshot("after_load")
             check("effective_8192","8192 tokens" in text("#active"))
             active_title=call("GET",element("#active")+"/property/title")
             check("model_sha_matches_local_file",model_sha in active_title)
             check("requested_profile",("GPU " if profile=="gpu" else "CPU") in text("#active"))
-            # A stale catalog selection must not destroy the active model.
+            # A directory change invalidates the visible catalog, so stale
+            # selections cannot start a load. The active model remains usable.
             stage="native desktop rejected model selection"
             click("#toggle")
             missing=model.parent / ("mcf-missing-"+str(uuid.uuid4()))
-            fill("#folder",missing);click("#load")
-            wait_for(lambda:"Modelo anterior disponible" in text("#status") and enabled("#load"),
-                     "invalid candidate rejected but old engine preserved",45)
-            check("invalid_selection_preserves_model",model_sha in call("GET",element("#active")+"/property/title"))
-            fill("#folder",model.parent);click("#toggle")
-            fill("#prompt","Responde brevemente: ¿cuánto es 2 + 2?");click("#send")
+            fill("#folder",missing)
+            check("stale_catalog_load_disabled",not enabled("#load"))
+            check("directory_change_preserves_model",model_sha in call("GET",element("#active")+"/property/title"))
+            # The native boundary independently rejects an invalid candidate.
+            rejected=call("POST","/execute/async",{"script":"""
+                const folder=arguments[0], path=arguments[1], done=arguments[arguments.length-1];
+                const invoke=window.__TAURI__.core.invoke;
+                (async()=>{
+                  let rejected=false;
+                  try{await invoke('load_model',{operationId:crypto.randomUUID(),folder,path,
+                    profile:{context:8192,gpu:false,layers:0,quant_kv:false}});}catch(_){rejected=true;}
+                  const model=await invoke('current_model');
+                  done({rejected,sha:model?.sha256||null});
+                })().catch(()=>done({rejected:false}));
+            ""","args":[str(missing),str(model)]})
+            check("invalid_selection_preserves_model",rejected=={"rejected":True,"sha":model_sha})
+            fill("#folder",model.parent);click("#scan")
+            wait_for(lambda:enabled("#scan"),"catalog rescanned",30)
+            call("POST","/execute/sync",{"script":"const e=document.querySelector('#models');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}));","args":[matches[0]]})
+            check("selected_model_after_rescan",enabled("#load"))
+            click("#toggle")
+            fill("#prompt","Responde brevemente: ¿cuánto es 2 + 2?");check("typed_message_enabled",enabled("#send"));click("#send")
             wait_for(lambda:text("#status").startswith("Finalizado:"),"first turn completed",180)
             reply=call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw || '';","args":[]})
             check("nonempty_final_response",bool(reply.strip()))
@@ -389,8 +524,8 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             # Real backend contract through ordinary UI: after reloading the
             # same GGUF, an over-budget turn must be rejected before generation.
             stage="native desktop reload and context rejection"
-            click("#new");fill("#max","4096");click("#load")
-            wait_for(lambda:enabled("#send"),"same model reload confirmed",200)
+            click("#new");click("#toggle");fill("#max","4096");click("#load")
+            wait_for(lambda:text("#engineState")=="Motor listo","same model reload confirmed",200)
             check("reload_same_model",model_sha in call("GET",element("#active")+"/property/title"))
             check("reload_context_8192","8192 tokens" in text("#active"))
             call("POST","/execute/sync",{"script":
@@ -408,7 +543,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             # evidence rather than assuming the backend operation already exists.
             stage="native desktop cancellation"
             click("#new");click("#toggle");fill("#max","64");click("#toggle")
-            check("no_reload_after_rejection",enabled("#send") and model_sha in call("GET",element("#active")+"/property/title"))
+            check("no_reload_after_rejection",text("#engineState")=="Motor listo" and model_sha in call("GET",element("#active")+"/property/title"))
             fill("#prompt","Responde en una palabra: hola.");click("#send")
             wait_for(lambda:text("#status").startswith("Finalizado:"),"generation after rejection without reload",180)
             check("recovery_generation_without_reload",call("POST","/execute/sync",{
@@ -460,4 +595,5 @@ if __name__=="__main__":
     if a.evidence is not None:
         with a.evidence.open("x",encoding="utf-8") as file:file.write(output+"\n")
     print(output)
+
 

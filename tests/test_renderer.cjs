@@ -50,7 +50,7 @@ test("Obsidian Premium semantic color pairs meet minimum contrast",()=>{
  const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
  for(const [name,theme] of Object.entries({dark,light})){
   for(const surface of ["bg","panel","card"]){
-   for(const text of ["text","muted","accent"]){
+   for(const text of ["text","muted","accent","warning","error"]){
     const ratio=contrast(theme[text],theme[surface]);assert.ok(ratio>=4.5,name+" "+text+"/"+surface+" "+ratio.toFixed(2));
    }
    assert.ok(contrast(theme["control-line"],theme[surface])>=3,name+" control border "+surface);
@@ -75,3 +75,4 @@ test("inline Markdown creates only inert allowlisted elements",()=>{
  assert.deepEqual(parts.filter(x=>x.tag).map(x=>[x.tag,x.textContent]),[["strong","<b>literal</b>"],["em","énfasis"],["code","<img>"]]);
  assert.equal(parts[0].text,"A ");assert.equal(parts.at(-1).text,".");
 });
+
