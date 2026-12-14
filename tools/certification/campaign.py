@@ -166,6 +166,27 @@ def preflight(out, identity, req, paths):
         raise Blocked("free RAM/commit too low")
     if shutil.disk_usage(out).free < 15*1024**3:
         raise Blocked("evidence/staging volume needs 15 GiB free")
+    toolchain = {}
+    for name in ("git", "cargo", "rustc", "python"):
+        path = shutil.which(name)
+        if not path:
+            raise Blocked("required executable unavailable: "+name)
+        toolchain[name] = subprocess.check_output([path, "--version"], text=True, timeout=15).strip()
+    if sys.version_info < (3, 11):
+        raise Blocked("Python 3.11+ required")
+    if identity["profile"] == "PhysicalFull":
+        for name in ("nvcc", "cmake"):
+            path = shutil.which(name)
+            if not path:
+                raise Blocked("required CUDA build executable unavailable: "+name)
+            toolchain[name] = subprocess.check_output([path, "--version"], text=True, timeout=15).strip()
+        if not re.search(r"release 12\.[0-9]+", toolchain["nvcc"]):
+            raise Blocked("CUDA Toolkit 12.x required")
+        native = subprocess.check_output([shutil.which("nvcc"), "--list-gpu-code"], text=True, timeout=15)
+        if not re.search(r"(?m)^\s*sm_61\s*$", native):
+            raise Blocked("NVCC does not advertise native SM61")
+        toolchain["native_sm61"] = True
+    hardware["toolchain"] = toolchain
     webview = passive_command(
         "$roots=@((Join-Path ${env:ProgramFiles(x86)} 'Microsoft/EdgeWebView/Application'),"
         "(Join-Path $env:LOCALAPPDATA 'Microsoft/EdgeWebView/Application'));"
@@ -352,6 +373,8 @@ def rollback(out, identity, req, paths):
     from desktop import generation, session, snapshot_db, preserves
     db = pathlib.Path(os.environ["LOCALAPPDATA"])/"io.nexusagent.minichat/history.sqlite3"
     before = snapshot_db(db)
+    if before["schema"] != 1 or {req["model_sha256"], req["model_b_sha256"]} != {v["model_sha256"] for v in before["catalog"].values()}:
+        raise RuntimeError("expected schema and two synthetic model identities not preserved before rollback")
     # Negative test only on our own new throwaway archive. No executable corruption or data mutation.
     altered = out/"rejected-candidate.zip"
     shutil.copyfile(paths["candidate"], altered)
@@ -544,7 +567,8 @@ def verify_semantics(out, identity):
     require(offline["candidate_sha256"] == identity["candidate_sha256"] and offline["generation"]["completed"] is True and offline["gpu_generation"]["completed"] is True and len(offline["network_samples"]) >= 3 and all(s == {"up_adapters": 0,"default_routes": 0} for s in offline["network_samples"]), "offline evidence")
     rollback = load("rollback-observed")
     require(rollback["candidate_sha256"] == identity["candidate_sha256"] and rollback["previous_sha256"] != identity["candidate_sha256"] and rollback["tampered_rejected"] is True and rollback["previous_generation"]["completed"] is True, "rollback identity")
-    require(rollback["before"]["chats"] and all(rollback["after"]["chats"].get(k) == v for k,v in rollback["before"]["chats"].items()) and all(rollback[x]["integrity"] and rollback[x]["foreign_keys"] for x in ("before","after")), "history integrity")
+    from desktop import preserves
+    require(preserves(rollback["before"], rollback["after"]) and rollback["before"]["schema"] == 1 and len(rollback["before"]["catalog"]) == 2 and all(rollback[x]["integrity"] and rollback[x]["foreign_keys"] for x in ("before","after")), "history/catalog integrity")
     quality = load("quality-observed")
     require(quality["sbom_sha256"] == digest(out/"sbom.cdx.json") and quality["rust_components"] > 0, "SBOM identity")
     require(quality["candidate_exe_sha256"] == digest(out/"candidate-b/mini-chat-full.exe"), "candidate executable identity")

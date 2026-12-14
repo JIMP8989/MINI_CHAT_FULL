@@ -1,4 +1,5 @@
 """Fail-closed certification tests: synthetic fixtures do not certify hardware."""
+import contextlib
 import json
 import pathlib
 import sqlite3
@@ -127,14 +128,14 @@ class RollbackTests(unittest.TestCase):
     def test_structural_history_same_count_not_enough(self):
         with tempfile.TemporaryDirectory() as d:
             path = pathlib.Path(d)/"lab.sqlite3"
-            with sqlite3.connect(path) as con:
+            with contextlib.closing(sqlite3.connect(path)) as con, con:
                 con.execute("CREATE TABLE chats(id TEXT PRIMARY KEY,title TEXT,body TEXT)")
                 con.execute("INSERT INTO chats VALUES(?,?,?)", ("synthetic","title",'[{"role":"user","content":"A"}]'))
             before = snapshot_db(path)
-            with sqlite3.connect(path) as con:
+            with contextlib.closing(sqlite3.connect(path)) as con, con:
                 con.execute("UPDATE chats SET body=?", ('[{"content":"A","role":"user"}]',))
             self.assertTrue(preserves(before, snapshot_db(path)))
-            with sqlite3.connect(path) as con:
+            with contextlib.closing(sqlite3.connect(path)) as con, con:
                 con.execute("UPDATE chats SET body=?", ('[{"content":"B","role":"user"}]',))
             self.assertFalse(preserves(before, snapshot_db(path)))
 
@@ -143,7 +144,14 @@ class RollbackTests(unittest.TestCase):
             path = pathlib.Path(d)/"lab.sqlite3"
             with self.assertRaises(RuntimeError):
                 snapshot_db(path)
-            with sqlite3.connect(path) as con:
+            with contextlib.closing(sqlite3.connect(path)) as con, con:
                 con.execute("CREATE TABLE chats(id TEXT PRIMARY KEY,title TEXT,body TEXT)")
             with self.assertRaises(RuntimeError):
                 snapshot_db(path)
+
+    def test_catalog_identity_change_is_not_preservation(self):
+        before = {"schema": 1, "chats": {"a": "digest"},
+                  "catalog": {"b": {"model_sha256": "first", "path_sha256": "path"}}}
+        after = {"schema": 1, "chats": {"a": "digest"},
+                 "catalog": {"b": {"model_sha256": "second", "path_sha256": "path"}}}
+        self.assertFalse(preserves(before, after))

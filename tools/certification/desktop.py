@@ -241,8 +241,20 @@ def snapshot_db(path):
                 # Current schema stores JSON messages in body.
                 messages = value if isinstance(value, list) else value["messages"]
                 chats[chat_id] = chat_digest({"id": chat_id, "title": title, "messages": messages})
-            return {"integrity": True, "foreign_keys": True, "chats": chats}
+            catalog = {}
+            if copy.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='model_catalog_v1'").fetchone()[0] == 1:
+                entries = copy.execute("SELECT id,path,sha256 FROM model_catalog_v1 ORDER BY id LIMIT 257").fetchall()
+                if len(entries) > 256:
+                    raise RuntimeError("LAB model catalog exceeds bounds")
+                import hashlib
+                for model_id, path, sha in entries:
+                    # Last selected profile and updated timestamp may legitimately change on rollback.
+                    catalog[model_id] = {"model_sha256": sha, "path_sha256": hashlib.sha256(path.encode()).hexdigest()}
+            return {"integrity": True, "foreign_keys": True, "chats": chats,
+                    "schema": copy.execute("PRAGMA user_version").fetchone()[0], "catalog": catalog}
 
 
 def preserves(before, after):
-    return bool(before["chats"]) and all(after["chats"].get(k) == v for k, v in before["chats"].items())
+    return (bool(before["chats"]) and before["schema"] == after["schema"]
+            and all(after["chats"].get(k) == v for k, v in before["chats"].items())
+            and all(after["catalog"].get(k) == v for k, v in before["catalog"].items()))
