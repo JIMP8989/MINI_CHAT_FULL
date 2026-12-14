@@ -1,4 +1,4 @@
-# Inventario de arquitectura RC03
+# Inventario de arquitectura RC04
 Árbol real observado + este documento. No incluye binarios ni modelos. Cada ruta corresponde a fuente versionada; no implica compilación.
 
 | Ruta | Lenguaje/formato | Responsabilidad |
@@ -66,11 +66,19 @@
 | `tools/probe_contract.py` | Python | prueba contrato HTTP local |
 | `tools/verify_runtime.py` | Python | inventario PE/SHA |
 
+| `docs/RC04_ENGINEERING.md` | Markdown | Revisión fuentes, decisiones y evidencias RC04 |
+| `src-tauri/src/process.rs` | Rust | Job Object en creación y control árbol |
+| `src-tauri/src/runtime_integrity.rs` | Rust | Verificación obligatoria SHA/PE del runtime |
+| `src-tauri/src/instance.rs` | Rust | Lock de instancia por datos |
+| `scripts/inspect_pascal.ps1` | PowerShell | Comprobar objetos CUDA sm_61 estáticos |
+| `tools/stage_runtime.py` | Python | Staging nuevo desde referencia revisada |
+| `tests/test_stage_runtime.py` | Python | Pruebas de staging e integridad |
+
 ## Layout operativo objetivo
 ```text
 dist/mini-chat-full.exe
-dist/runtime/cpu/llama-server.exe + DLL
-dist/runtime/gpu/llama-server.exe + DLL (opcional)
+dist/runtime/cpu/llama-server.exe + DLL + runtime-manifest.json
+dist/runtime/gpu/llama-server.exe + DLL + runtime-manifest.json (opcional)
 carpeta GGUF externa elegida por usuario
 app-local-data/history.sqlite3 (fuera de Git)
 ```
