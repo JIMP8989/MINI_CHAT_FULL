@@ -107,6 +107,58 @@ mod win {
    let process=child.process.try_clone().unwrap();drop(child);
    assert_eq!(unsafe{WaitForSingleObject(raw(&process),10000)},WAIT_OBJECT_0);
   }
+  // Explicit disposable LAB fixture. The only process terminated by the outer
+  // test is its own std::process::Child; the observed job member is never killed by PID.
+  #[test]#[ignore]fn abrupt_owner_fixture(){
+   use std::io::Write;
+   let receipt=std::env::var_os("MCF_TEST_OWNER_RECEIPT").expect("fixture receipt");
+   let exe=std::env::current_exe().unwrap();
+   let args=vec!["--exact".into(),"process::win::tests::sleep_fixture".into(),"--ignored".into()];
+   let member=ManagedChild::spawn(&exe,exe.parent().unwrap(),&args,"synthetic-test-key").unwrap();
+   assert_eq!(member.active().unwrap(),1);
+   let pid=unsafe{GetProcessId(raw(&member.process))};assert_ne!(pid,0);
+   let mut file=std::fs::OpenOptions::new().write(true).create_new(true).open(receipt).unwrap();
+   writeln!(file,"{pid}").unwrap();file.sync_all().unwrap();drop(file);
+   // Bounded fallback cleanup if the outer test is interrupted.
+   std::thread::sleep(Duration::from_secs(30));
+   drop(member);
+  }
+  #[test]fn abrupt_owned_parent_exit_closes_job_member(){
+   use std::process::{Child,Command,Stdio};
+   use windows_sys::Win32::System::Threading::OpenProcess;
+   struct OwnedFixture{parent:Child,receipt:std::path::PathBuf}
+   impl Drop for OwnedFixture{fn drop(&mut self){
+    if self.parent.try_wait().ok().flatten().is_none(){let _=self.parent.kill();let _=self.parent.wait();}
+    let _=std::fs::remove_file(&self.receipt);
+   }}
+   let receipt=std::env::temp_dir().join(format!("mini-job-test-{}.pid",uuid::Uuid::new_v4()));
+   let parent=Command::new(std::env::current_exe().unwrap())
+    .args(["--exact","process::win::tests::abrupt_owner_fixture","--ignored"])
+    .env("MCF_TEST_OWNER_RECEIPT",&receipt).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+   let mut fixture=OwnedFixture{parent,receipt};
+   let deadline=std::time::Instant::now()+Duration::from_secs(10);
+   let pid=loop{
+    // Check the actual owner is running before consuming the private test receipt.
+    assert!(fixture.parent.try_wait().unwrap().is_none(),"fixture owner exited");
+    if let Ok(value)=std::fs::read_to_string(&fixture.receipt){
+     if let Some(complete)=value.strip_suffix("\n"){if let Ok(pid)=complete.parse::<u32>(){if pid!=0{break pid}}}
+    }
+    assert!(std::time::Instant::now()<deadline,"fixture PID receipt timed out");
+    std::thread::sleep(Duration::from_millis(25));
+   };
+   // Synchronize/query rights only; capture the process object before owner death.
+   // No terminate permission on this handle and no enumeration of foreign processes.
+   let handle=unsafe{OpenProcess(0x00100000|0x1000,0,pid)};
+   assert!(!handle.is_null(),"could not observe owned member");
+   let member=unsafe{OwnedHandle::from_raw_handle(handle)};
+   assert_eq!(unsafe{GetProcessId(raw(&member))},pid);
+   assert_eq!(unsafe{WaitForSingleObject(raw(&member),0)},WAIT_TIMEOUT);
+   assert_ne!(fixture.parent.id(),pid);
+   fixture.parent.kill().unwrap();
+   let _=fixture.parent.wait().unwrap();
+   assert_eq!(unsafe{WaitForSingleObject(raw(&member),10000)},WAIT_OBJECT_0,
+    "job member survived abrupt owner termination");
+  }
  }
 }
 #[cfg(windows)]
