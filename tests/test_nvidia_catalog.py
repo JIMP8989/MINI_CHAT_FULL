@@ -59,6 +59,16 @@ class NvidiaCatalogTests(unittest.TestCase):
             with self.subTest(data=data), self.assertRaises(RuntimeError):
                 nc.catalog_name(data.encode(), DRIVER["DriverVersion"])
 
+    def test_inf_native_ansi_and_unicode_are_not_lossily_decoded(self):
+        localized = INF + "[Strings]\nDescription=\"Adaptador gráfico\"\n"
+        self.assertEqual(nc.catalog_name(localized.encode("cp1252"), DRIVER["DriverVersion"],
+                                         ansi_encoding="cp1252"), "NV_DISP.CAT")
+        self.assertEqual(nc.catalog_name(localized.encode("utf-16"), DRIVER["DriverVersion"]), "NV_DISP.CAT")
+        with self.assertRaises(UnicodeError):
+            nc.catalog_name(localized.encode("cp1252"), DRIVER["DriverVersion"], ansi_encoding="ascii")
+        with self.assertRaisesRegex(RuntimeError, "NUL"):
+            nc.catalog_name((INF + "\x00").encode(), DRIVER["DriverVersion"])
+
     def test_live_proof_requires_all_membership_commands_and_unchanged_bytes(self):
         import json
         for failure in (None, "trust", "inf", "utility", "hash", "catalog_signer", "sdk_signer", "changed"):
