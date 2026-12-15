@@ -274,6 +274,55 @@ class RuntimeR3Tests(unittest.TestCase):
             self.assertEqual(report["phases"]["gpu_b"]["status"], "BLOCKED")
             self.assertEqual(report["gates_accepted"], 0)
 
+    def test_gpu_only_success_preserves_partial_combined_scope(self):
+        from dataclasses import asdict
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            model_a, model_b, smi = (root/name for name in ("a.gguf", "b.gguf", "nvidia-smi.exe"))
+            for item in (model_a, model_b, smi):
+                item.write_bytes(item.name.encode())
+            args = SimpleNamespace(models=str(root), expected_head="a"*64,
+                                   gpu_only=True, quick=True, tune=False, cache_reuse=False,
+                                   near_timeout_seconds=600, memory_wait_seconds=0,
+                                   gpu_sha256="b"*64, reviewed_receipt=None)
+            def fixture(models, which):
+                model = model_a if which == "a" else model_b
+                return model, {"blocks": 24, "full_layer_count": 25, "sha256": digest(model)}
+            def admit(log):
+                write_new(log.with_name("nvidia-identity.json"), {"sha256": digest(smi)})
+                return smi
+            calls = []
+            def measure(directory, model, layers, kv, near, log, smi_path, **kwargs):
+                calls.append((kwargs["profile"], model.name))
+                return {"offload_total_layers": 25, "layers_requested": layers,
+                        "kv": kv, "tuning": asdict(kwargs["tuning"])}
+            with patch.object(runtime_r3, "os", SimpleNamespace(name="nt")), \
+                 patch.object(runtime_r3, "ROOT", root), \
+                 patch.object(runtime_r3, "check_source", return_value={"head": args.expected_head}), \
+                 patch.object(runtime_r3, "fixture", side_effect=fixture), \
+                 patch.object(runtime_r3, "runtime", return_value=(root, None, {"files": {}})) as runtime, \
+                 patch.object(runtime_r3, "inventory", return_value={}), \
+                 patch.object(runtime_r3, "smi_path", side_effect=admit), \
+                 patch.object(runtime_r3, "gpu_sample", return_value={"driver": "581.57"}), \
+                 patch.object(runtime_r3, "wait_memory", return_value={"ram_available_mib": 4096, "commit_available_mib": 4096}), \
+                 patch.object(runtime_r3, "observe_runtime", side_effect=measure), \
+                 patch.object(runtime_r3, "validate_gpu_observation"), \
+                 patch.object(runtime_r3, "rank", side_effect=lambda rows: rows[0]), \
+                 patch("review_runtime.review", return_value={"lemonade_gpu_gate": {"status": "PASS"}}), \
+                 contextlib.redirect_stdout(__import__("io").StringIO()):
+                self.assertEqual(runtime_r3.run(args), 3)
+            runtime.assert_called_once()
+            self.assertEqual(runtime.call_args.args[0], "gpu")
+            self.assertEqual(calls, [("gpu", "a.gguf"), ("gpu", "b.gguf"), ("gpu", "a.gguf")])
+            report = read_json(next((root/"EVIDENCIAS").glob("*/RESULTADOS.json")))
+            self.assertEqual(report["phases"]["cpu_a"]["status"], "NOT_RUN")
+            self.assertEqual(report["phases"]["gpu_repeat"]["status"], "NOT_APPLICABLE")
+            self.assertEqual(report["scope_result"], "GPU_ONLY_A_B_A_OBSERVED")
+            self.assertEqual(report["result"], "LOCAL_GPU_ONLY_OBSERVATIONS_COMPLETE")
+            self.assertEqual(report["physical_certification"], "NOT_RUN")
+            self.assertEqual(report["gates_accepted"], 0)
+
     def test_local_near_timeout_plan_and_bounds(self):
         with contextlib.redirect_stdout(__import__("io").StringIO()) as output:
             self.assertEqual(runtime_r3.main(["--quick","--near-timeout-seconds","600"]),0)
