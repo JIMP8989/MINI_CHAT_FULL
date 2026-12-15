@@ -127,6 +127,26 @@ class OperatorEntryTests(unittest.TestCase):
         rows["source"] = op.report_row("FAIL")
         self.assertFalse(op.local_eligible(rows))
 
+    def test_gpu_directed_readiness_cannot_fall_back_to_cpu(self):
+        required = ("source", "upstream", "hardware", "memory", "fixture_a", "receipt")
+        rows = {k: op.report_row("PASS") for k in required}
+        rows["runtime_cpu"] = op.report_row("PASS")
+        rows["runtime_gpu"] = op.report_row("PASS")
+        self.assertTrue(op.local_eligible(rows))
+        self.assertFalse(op.local_eligible(rows, require_gpu=True))
+        rows["nvidia"] = op.report_row("PASS")
+        self.assertTrue(op.local_eligible(rows, require_gpu=True))
+        rows["runtime_gpu"] = op.report_row("FAIL")
+        self.assertFalse(op.local_eligible(rows, require_gpu=True))
+
+    def test_gpu_only_argument_is_forwarded(self):
+        args = op.argparse.Namespace(expected_head="a"*64, models=self.root,
+                                     near_timeout_seconds=600, memory_wait_seconds=180,
+                                     quick=True, tune=False, cache_reuse=False, gpu_only=True)
+        values = op.r3_args(args, self.folder)
+        self.assertIn("--quick", values)
+        self.assertIn("--gpu-only", values)
+
     def test_readiness_record_does_not_fake_pass(self):
         rows = {}
         with contextlib.redirect_stdout(io.StringIO()):
