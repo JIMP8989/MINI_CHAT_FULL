@@ -109,8 +109,18 @@ def generation(call, model, expected_sha, profile="cpu", layers=0, kv="f16"):
         fill("#layers", layers)
     fill("#max", 16)
     fill("#temp", 0)
+    # Exercise the actual native filter without changing the admitted reference.
+    fill("#modelSearch", "__mcf_no_match__")
+    if not call("POST", "/execute/sync", {"script":
+            "const s=document.querySelector('#models');return s.value===arguments[0] && s.selectedOptions[0]?.hidden===false && document.querySelector('#modelCount').textContent.startsWith('0 de');",
+            "args": [matches[0]]}):
+        raise RuntimeError("catalog filter changed admitted selection")
+    call("POST", "/execute/sync", {"script":
+        "const e=document.querySelector('#modelSearch');e.value='';e.dispatchEvent(new Event('input',{bubbles:true}));", "args": []})
     click("#load")
     wait(lambda: text("#engineState") == "Motor listo", "model ready")
+    if not call("GET", element("#loadProgress")+"/property/hidden") or not call("GET", element("#contextMeter")+"/property/hidden"):
+        raise RuntimeError("load progress or context evidence remained stale")
     if "8192 tokens" not in text("#active") or expected_sha not in call("GET", element("#active")+"/property/title"):
         raise RuntimeError("effective native context/model mismatch")
     click("#new")
@@ -121,9 +131,12 @@ def generation(call, model, expected_sha, profile="cpu", layers=0, kv="f16"):
         "return document.querySelectorAll('.msg.assistant[data-raw]').length===1 && Boolean(document.querySelector('.msg.assistant[data-raw]')?.dataset.raw.trim());",
         "args": []}):
         raise RuntimeError("no complete native assistant response")
+    if call("GET", element("#contextMeter")+"/property/hidden") or "entrada / 8192" not in text("#budget"):
+        raise RuntimeError("native generation budget not represented")
     if ("GPU " if profile == "gpu" else "CPU") not in text("#active"):
         raise RuntimeError("native requested profile mismatch")
     return {"model_sha256": expected_sha, "context": 8192, "completed": True, "requested_profile": profile,
+            "catalog_filter_preserved": True, "native_budget_visible": True,
             "scope": "real UI and native IPC; no fabricated token counts"}
 
 

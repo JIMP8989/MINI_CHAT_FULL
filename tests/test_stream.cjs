@@ -109,3 +109,12 @@ test("loading channel ignores unknown phases and nonnumeric counters",()=>{
  }
  assert.deepEqual(seen,[]);
 });
+
+test("loading progress callback exposes only validated native stage and bytes",()=>{
+ const seen=[];const p=loadProgress("op",(message,e)=>seen.push({message,...e}));
+ p.receive({operation_id:"op",stage:"validating_model",bytes_read:null,bytes_total:null});
+ p.receive({operation_id:"op",stage:"hashing_model",bytes_read:10,bytes_total:20});
+ p.receive({operation_id:"op",stage:"starting_engine",bytes_read:null,bytes_total:null});
+ assert.equal(seen.length,3);assert.equal(seen[1].bytes_read,10);assert.equal(seen[1].bytes_total,20);
+ assert.equal(seen[2].bytes_read,null);assert.equal(seen[2].stage,"starting_engine");
+});

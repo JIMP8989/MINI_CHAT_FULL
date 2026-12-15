@@ -9,10 +9,10 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 | Indicador | Resultado |
 |---|---|
 | Rama autorizada | main (única) |
-| Última CI exacta de entrada | 9ff68f37659125e44c7f81178b73dcdca22f6b7653303337b79152951c6dd66c |
+| Última CI exacta de entrada | b4c59a32193145e2c4edacd2592eb240912b18469bca78c2a7d9923c70764bef |
 | Madurez técnica ponderada | **71.77% (2225/3100)** |
-| Tests automatizados exacta revisión de entrada | **335 PASS**, 2 Rust ignored, 0 FAIL en suites |
-| Desktop real WebView2 | 103 checks sin modelo, 160 con GGUF, 14 reinicio (solapan) |
+| Tests automatizados exacta revisión de entrada | **346 PASS**, 2 Rust ignored, 0 FAIL en suites |
+| Desktop real WebView2 | 103 checks sin modelo, 161 con GGUF, 14 reinicio (solapan) |
 | CPU GGUF | PASS, 8192 contexto, 1 slot, 8144 tokens entrada al límite |
 | Build/audit/SBOM | SUCCESS |
 | Gates formalmente aceptados | **0/8** |
@@ -21,6 +21,14 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 **Corte histórico CI exacto MCF-KCP-001:** f97922cc1d3cbf420a45f92f4209be9befb088a921270d4473e2a9bc90199d38. [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683) (job 152121247548) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421051584) SUCCESS; 116 Python + 83 JavaScript + 69 Rust + 1 CTest = **269 PASS**, 0 FAIL, 2 Rust ignored. WebView2 103/158/14 checks PASS (solapados); build, CPU GGUF 8192, instalación y reinicio PASS. ZIP interno 31,411,909 bytes, 61 archivos, SHA-256 `61c18d7c21c6bca8f5ccc2644883ac3f6b774adbbe2b09f3d82e1d2b9e3cf244`, MATCH, publisher_verified=false; [artefacto CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683/artifacts/16824442529). No es certificación física ni release comercial.
 
 CI Windows no acredita hardware del propietario. GTX1050 física, crash/recuperación física, offline/rollback, UX humana y G7 pendientes. Guardados no confirmados conservan copia volátil, no recuperación garantizada ante cierre abrupto; RFC019 propuesto.
+
+## MCF-UX-002 · Experiencia conversacional local — 15/12/2026
+
+Se conserva OBSIDIAN PREMIUM; se reorganizan Biblioteca/Archivos/Carga/Ajustes, conversación y acciones por mensaje, temas, escalado, foco y estado distinguible. Selección de GGUF por lista filtrable, admite pegar rutas Windows entre comillas y Unicode; no inicia carga por seleccionar. Progreso nativo sólo cuantitativo durante hash, indeterminado durante otras etapas; presupuesto y métricas se reinician al cambiar conversación/modelo/turno; sin números ficticios. Sin dependencias residentes, permisos IPC ni cambios al motor.
+
+**CI exacta de entrada MCF-KCP-006:** `b4c59a32193145e2c4edacd2592eb240912b18469bca78c2a7d9923c70764bef`, [Candidate 49593958302](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958302) (job 152718723185) y [Quality 49593958294](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958294) SUCCESS. 180 Python + 87 JS + 78 Rust + 1 CTest = **346 PASS**, 0 FAIL, 2 Rust ignored; WebView2 103/161/14 checks PASS (solapados), CPU GGUF 8192, instalación y reinicio PASS. [ZIP CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958302/artifacts/16905454623) interno: 31,422,314 bytes, 61 archivos, SHA-256 `211d23ec6f1ccf1350ff13813f03523d3efed4f041fea02f3adf2b210b77cebb`. [Capturas nativas de esa revisión](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958302/artifacts/16906289540). No trasladar esta evidencia al nuevo SHA.
+
+**Regresión local del incremento:** 95 JS PASS, 177 Python PASS / 3 SKIP Windows (180 ejecutadas), 0 FAIL. Los fixtures de DOM no equivalen a WebView2 ni IA real. La suite WebDriver existente se amplía para navegar las secciones, comprobar foco, filtrado sin cambio de identidad, progreso/contexto y ausencia de métricas obsoletas; el recorrido físico CPU/GPU comparte verificaciones de catálogo y presupuesto. Su ejecución exacta queda pendiente del nuevo SHA. **71.77% (2225/3100), 0/8 gates, NO-GO.** Mantener el candidato previo únicamente como evidencia histórica. No publicar release hasta CI exacta y aceptación física/humana.
 
 ## MCF-KCP-006 · Auditoría y consolidación de integridad backend — 15/12/2026
 

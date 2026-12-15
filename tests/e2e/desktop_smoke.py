@@ -404,6 +404,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("settings_hidden_at_start",not visible("#settings"))
         check("empty_chat_actions_disclosed_only_when_needed",not visible("#chatActions"))
         check("first_run_model_action",visible("#welcome .welcome-action"))
+        check("no_unmeasured_context_or_load",not visible("#contextMeter") and not visible("#loadProgress"))
         check("no_forced_composer_focus",call("POST","/execute/sync",{"script":"return document.activeElement.id!=='prompt';","args":[]}) is True)
         if restart_expected is not None:
             stage="native restart: persisted synthetic chats and catalog"
@@ -438,6 +439,14 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         click("#toggle");call("POST",element("#folder")+"/value",{"text":"\ue00c"})
         check("escape_returns_to_chat",not visible("#settings") and visible("#prompt"))
         check("escape_restores_invoker_focus",call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="toggle")
+        click("#quickSettings")
+        check("direct_settings_focus",visible("#settings") and call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="advancedHeading")
+        click("#goFiles")
+        check("library_files_focus",call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="filesHeading")
+        click("#goExecution")
+        check("library_execution_focus",call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="executionHeading")
+        call("POST",element("#folder")+"/value",{"text":"\ue00c"})
+        check("settings_invoker_restored",not visible("#settings") and call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="quickSettings")
         click("#theme");click("#theme");check("theme_toggle_roundtrip",visible("#prompt"))
         click("#theme");screenshot("light");click("#theme")
         click("#new");check("new_chat",visible("#welcome"))
@@ -712,6 +721,12 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check("model_admitted",len(matches)==1)
             call("POST","/execute/sync",{"script":"const selected=document.querySelector('#models');selected.value=arguments[0];selected.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#context').value='8192';const gpu=document.querySelector('#gpu');gpu.value=arguments[1];gpu.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#kv').value=arguments[2];","args":[matches[0],profile,"yes" if quant_kv else "no"]})
             check("selected_model_facts_visible",visible("#modelFacts") and bool(text("#factSize")) and bool(text("#factQuant")) and "tokens" in text("#factContext"))
+            fill("#modelSearch","__mcf_no_match__")
+            filtered=call("POST","/execute/sync",{"script":"const el=document.querySelector('#models');return {value:el.value,hidden:el.selectedOptions[0]?.hidden,count:document.querySelector('#modelCount').textContent};","args":[]})
+            check("filter_preserves_admitted_selection",filtered["value"]==matches[0] and filtered["hidden"] is False and filtered["count"].startswith("0 de"))
+            call("POST","/execute/sync",{"script":"const e=document.querySelector('#modelSearch');e.value='';e.dispatchEvent(new Event('input',{bubbles:true}));","args":[]})
+            check("filter_clear_restores_catalog",call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).every(o=>!o.hidden);","args":[]}) is True)
+
             screenshot("model-selected")
             click("#advancedSettings > summary")
             check("advanced_controls_disclosed",visible("#layers") and visible("#max"))
@@ -740,6 +755,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                   and any("esperando confirmación nativa" in value for value in trace))
             measurements.append({"stage":"load","ui_elapsed_seconds":time.monotonic()-started,
                                  "progress_statuses":trace})
+            check("load_progress_hidden_and_no_stale_budget",not visible("#loadProgress") and not visible("#contextMeter"))
             check("blank_composer_disabled",not enabled("#send"))
             check("ready_prompt_suggestions_visible",visible(".suggestions button:first-child"))
             screenshot("ready-welcome")
@@ -848,7 +864,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             wait_for(lambda:text("#status").startswith("Respuesta guardada"),"first turn completed",180)
             reply=call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw || '';","args":[]})
             check("nonempty_final_response",bool(reply.strip()))
-            check("real_token_budget","entrada / 8192" in text("#budget"))
+            check("real_token_budget","entrada / 8192" in text("#budget") and visible("#contextMeter"))
             metric("first_turn");screenshot("real-response")
             click("#theme");screenshot("real-response-light");click("#theme")
             fill("#prompt","Explica tu respuesta en una frase.");click("#send")
@@ -895,7 +911,9 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 check("second_gguf_admitted",len(pair_matches)==1)
                 for label, selection, sha in (("switch_B",pair_matches[0],model_b_sha),
                                                ("return_A",matches[0],model_sha)):
-                    click("#new");click("#toggle")
+                    click("#new")
+                    check(label+"_turn_evidence_reset",not visible("#contextMeter") and call("POST","/execute/sync",{"script":"return document.querySelector('#metrics').textContent==='Métricas pendientes' && document.querySelector('#finishReason').textContent==='';","args":[]}) is True)
+                    click("#toggle")
                     call("POST","/execute/sync",{"script":"const e=document.querySelector('#models');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}));","args":[selection]})
                     check(label+"_load_enabled",enabled("#load"))
                     started=time.monotonic()

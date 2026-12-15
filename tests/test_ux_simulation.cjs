@@ -96,7 +96,7 @@ test('zoom, theme and preference reload simulated API',async()=>{const e=await s
 test('unload removes ready state / composer disabled',async()=>{const e=await setup();await e.click('toggle');await e.click('unload');assert.equal(e.state.ready,null);assert.ok(e.$('send').disabled);has(e,'Motor descargado')});
 test('restart preserves saved history (in-memory backend fixture)',async()=>{const e=await setup();await e.send('Persistida');const other=environment({db:e.db});await other.tick();assert.equal(other.$('history').querySelectorAll('button[data-chat-id]').length,1);await other.click(other.$('history').querySelector('button[data-chat-id]'));assert.equal(other.state.current.messages.length,2);assert.equal(other.state.ready,null)});
 test('narrow navigation opens as inert workspace and Escape restores focus',async()=>{const e=environment({narrow:true});await e.tick();assert.ok(e.$('sidebar').hidden);await e.click('sidebarToggle');assert.equal(e.$('main').inert,true);assert.equal(e.doc.activeElement,e.$('new'));await e.$('sidebar').dispatch('keydown',{key:'Escape'});assert.equal(e.$('main').inert,false);assert.ok(e.$('sidebar').hidden);assert.equal(e.doc.activeElement,e.$('sidebarToggle'))});
-test('copy assistant raw Markdown and individual code',async()=>{const e=await setup();await e.send('Copiar');const assistant=e.$('timeline').querySelector('.assistant');await e.click(assistant.querySelector('button'));assert.equal(e.clipboard,e.response);await e.click(assistant.querySelector('.code-block').querySelector('button'));assert.equal(e.clipboard,'const foo = 1;')});
+test('copy assistant raw Markdown and individual code',async()=>{const e=await setup();await e.send('Copiar');const assistant=e.$('timeline').querySelector('.assistant');await e.click(assistant.querySelector('.message-actions').querySelector('button'));assert.equal(e.clipboard,e.response);await e.click(assistant.querySelector('.code-block').querySelector('button'));assert.equal(e.clipboard,'const foo = 1;')});
 test('stream does not request scroll to end while reading previous content',async()=>{const e=await setup();e.setChat('cancel');await e.change('prompt','Lectura','input');e.$('form').dispatch('submit');await e.wait(()=>e.state.phase==='generating');const timeline=e.$('timeline');timeline.scrollHeight=1000;timeline.clientHeight=200;timeline.scrollTop=120;e.runFrames();assert.equal(timeline.scrollTop,120);assert.equal(e.$('jumpLatest').hidden,false);await e.click('stop');await e.wait(()=>!e.state.busy)});
 test('model admission and conservative GPU layer request',async()=>{const e=environment();await e.tick();await e.click('toggle');await e.change('folder','C:/GGUF','input');await e.click('scan');await e.change('gpu','gpu');assert.equal(e.$('layers').value,'1');await e.change('layers','99','input');assert.ok(e.$('load').disabled);assert.ok(e.$('modelValidation').textContent.includes('capas'));await e.change('layers','4','input');assert.equal(e.$('load').disabled,false)});
 test('backup controls preserve original and require confirmation for copies',async()=>{const e=await setup();await e.send('Original');const old=structuredClone(e.saved[0]);await e.click('backup');has(e,'Copia local verificada');await e.click('restoreHistory');assert.equal(e.$('restorePanel').hidden,false);e.confirm(false);await e.click('importBackup');assert.ok(!e.calls.includes('import_backup'));e.confirm(true);await e.click('importBackup');has(e,'recuperadas como copias');assert.deepEqual(e.db.get(old.id),old)});
@@ -169,4 +169,47 @@ test('real load progress cannot enable send before successful IPC',async()=>{
  assert.equal(e.state.ready,null);assert.ok(e.$('send').disabled);assert.ok(e.$('load').disabled);
  e.releaseChat();await running;await e.wait(()=>!!e.state.ready&&!e.state.busy);
  assert.match(e.$('status').textContent,/Modelo disponible/);
+});
+
+test('quoted Windows folder, Unicode and Enter scan are preserved',async()=>{
+ const e=environment();await e.tick();await e.click('toggle');
+ await e.change('folder','  "C:/GGUF"  ','input');
+ await e.$('folder').dispatch('keydown',{key:'Enter'});await e.wait(()=>!e.state.busy&&e.$('models').options.length===2);
+ assert.equal(e.$('folder').value,'C:/GGUF');assert.ok(!e.$('load').disabled);
+});
+test('catalog filter preserves selection and admission, never loads implicitly',async()=>{
+ const e=environment();await e.tick();await e.click('toggle');await e.change('folder','C:/GGUF','input');await e.click('scan');
+ const selected=e.$('models').value;assert.ok(selected);assert.equal(e.$('modelSearchGroup').hidden,false);
+ await e.change('modelSearch','4K','input');
+ assert.equal(e.$('models').value,selected);assert.equal(e.$('modelCount').textContent,'1 de 2 archivo(s) · selección conservada');
+ assert.ok(e.$('models').options[1].disabled);assert.equal(e.$('models').options[0].hidden,false);
+ await e.change('modelSearch','notfound','input');assert.ok(e.$('models').options[1].hidden);assert.ok(!e.$('models').options[0].hidden);
+ assert.equal(e.calls.filter(c=>c==='load_model').length,0);
+ await e.change('modelSearch','','change');assert.ok(!e.$('models').options[1].hidden);
+ await e.change('folder','C:/GGUF2','input');assert.ok(e.$('modelSearchGroup').hidden);assert.ok(e.$('load').disabled);
+});
+test('direct settings navigation and Escape restore the actual invoker',async()=>{
+ const e=environment();await e.tick();await e.click('quickSettings');
+ assert.equal(e.doc.activeElement,e.$('advancedHeading'));assert.equal(e.$('settings').hidden,false);
+ await e.click('goFiles');assert.equal(e.doc.activeElement,e.$('filesHeading'));
+ await e.click('goExecution');assert.equal(e.doc.activeElement,e.$('executionHeading'));
+ await e.$('settings').dispatch('keydown',{key:'Escape'});
+ assert.ok(e.$('settings').hidden);assert.equal(e.doc.activeElement,e.$('quickSettings'));
+});
+test('context and performance evidence are reset on new conversation',async()=>{
+ const e=await setup();assert.ok(e.$('contextMeter').hidden);await e.send('Primera');
+ assert.equal(e.$('contextMeter').hidden,false);assert.match(e.$('metrics').textContent,/TTFT/);
+ await e.click('new');assert.ok(e.$('contextMeter').hidden);assert.equal(e.$('metrics').textContent,'Métricas pendientes');
+ assert.equal(e.$('finishReason').textContent,'');assert.match(e.$('budget').textContent,/Ventana confirmada/);assert.ok(e.state.ready);
+});
+test('native hashing progress only displayed during active load',async()=>{
+ const e=environment();await e.tick();await e.click('toggle');await e.change('folder','C:/GGUF','input');await e.click('scan');
+ e.setLoad('held');const p=e.$('load').dispatch('click');await e.wait(()=>e.state.phase==='loading'&&e.$('loadProgress').getAttribute('value')==='50');
+ assert.equal(e.$('loadProgress').hidden,false);assert.equal(e.$('send').disabled,true);
+ e.releaseChat();await p;await e.wait(()=>!e.state.busy);assert.ok(e.$('loadProgress').hidden);assert.ok(e.state.ready);
+});
+test('Enter cannot submit while no model or no valid draft; draft survives',async()=>{
+ const e=environment();await e.tick();await e.change('prompt','Borrador','input');
+ let prevented=false;await e.$('prompt').dispatch('keydown',{key:'Enter',preventDefault(){prevented=true}});
+ assert.equal(prevented,false);assert.equal(e.$('prompt').value,'Borrador');assert.equal(e.calls.filter(c=>c==='chat').length,0);
 });

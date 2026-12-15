@@ -51,3 +51,11 @@ test("GGUF presentation shows declared type and actual byte-derived size only",(
  assert.equal(c.fileSizeLabel(104857600),"100.0 MiB");
  assert.equal(c.fileSizeLabel(undefined),"No observado");
 });
+
+test("folder path normalizes only Explorer double quotes and exterior whitespace",()=>{
+ const {folderPath}=require("../frontend/conversation.js");
+ assert.equal(folderPath('  "C:\\Users\\Javier Iván Moya\\Desktop\\MODELOS IA LOCAL"  '),'C:\\Users\\Javier Iván Moya\\Desktop\\MODELOS IA LOCAL');
+ assert.equal(folderPath("  C:/GGUF folder  "),"C:/GGUF folder");
+ assert.equal(folderPath('""'),"");
+ assert.equal(folderPath('"C:/GGUF'),'"C:/GGUF');
+});

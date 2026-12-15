@@ -18,6 +18,11 @@ function profileIssue({context,nativeContext,gpu,layers,blockCount}){
  if(gpu&&Number.isSafeInteger(blockCount)&&blockCount>0&&layers>blockCount+1)return "Las capas GPU superan las capas declaradas del modelo.";
  return "";
 }
+// Explorer can copy a Windows path in quotes; preserve interior spaces/Unicode.
+function folderPath(value){
+ const text=String(value??"").trim();
+ return text.length>=2&&text[0]==='"'&&text.at(-1)==='"'?text.slice(1,-1):text;
+}
 function hasDraft(text){return typeof text==="string"&&text.trim().length>0;}
 // Labels are projections of native events; no guessed metrics or timer-driven phases.
 function enginePresentation(phase,busy,ready){
@@ -41,6 +46,6 @@ function fileSizeLabel(bytes){
  if(!Number.isSafeInteger(bytes)||bytes<0)return "No observado";
  return bytes>=1073741824?(bytes/1073741824).toFixed(2)+" GiB":(bytes/1048576).toFixed(1)+" MiB";
 }
-const api={branch,lastUser,profileIssue,hasDraft,enginePresentation,completionStatus,canSuggest,showPagination,fileTypeLabel,fileSizeLabel};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
+const api={branch,lastUser,profileIssue,folderPath,hasDraft,enginePresentation,completionStatus,canSuggest,showPagination,fileTypeLabel,fileSizeLabel};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
 })(globalThis);
 

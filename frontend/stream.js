@@ -95,7 +95,7 @@ function loadProgress(operationId,onText){
     read=a;total=b;
     message+=" "+Math.floor(a/b*100)+"% del archivo leído";
    }else if(event.bytes_read!==null||event.bytes_total!==null||index===last)return false;
-   last=index;onText(message);return true;
+   last=index;onText(message,{stage:event.stage,bytes_read:event.bytes_read,bytes_total:event.bytes_total});return true;
   },
   close(){closed=true;}
  };

@@ -43,3 +43,45 @@ El CSS versionado define tokens de superficies, contraste, tipografía, contorno
 Aplicar HAX: antes de usar, comunicar capacidades y límites; durante, feedback real y control; cuando falle, facilitar corrección y alternativas; después, conservar historial y facilitar edición/variantes. https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/ . WCAG 2.2 como objetivo aplicable: contraste, teclado, foco, mensajes de estado, reflow 320 CSS px para contenido vertical (excepciones justificadas); probar además zoom del producto. https://www.w3.org/WAI/WCAG22/Understanding/reflow . No afirmar conformidad AA por capturas ni fixtures.
 
 Protocolo: tareas selección/carga/primer mensaje/multivuelta/cancelar/retry/búsqueda/exportación/recuperación; medir éxito sin asistencia, tiempo, errores, satisfacción; 5 participantes propuestos y revisión de propietario. Evidencia UI real exacta: CI del HEAD 56148f60, ejecución 49373106206 SUCCESS: 103 checks sin modelo, 158 con GGUF (escenarios compartidos), 14 reinicio; 82 JS de suite focal. Capturas anteriores no demuestran calidad humana ni paridad de todos DPI.
+
+## 4. MCF-UX-002 · Benchmark de patrones y decisiones de producto
+
+| Referencia técnica | Patrón aplicable a MCF | Implementación / límite |
+|---|---|---|
+| [KoboldCpp: GPU Layers](https://github.com/LostRuins/koboldcpp.net/blob/main/src/content/docs/docs/hardware/gpu-layers.mdoc) y [Context Size](https://github.com/LostRuins/koboldcpp.net/blob/main/src/content/docs/docs/settings/context-size.mdoc) | Configuración rápida frente a técnica; explicar capas y contexto | Motor/contexto visibles; capas, KV y muestreo bajo demanda, conservar estimador y rechazo backend. No importar autofit ni recortar contexto silenciosamente. |
+| [Jan](https://github.com/janhq/jan) | Biblioteca y conversación diferenciadas | Selección rápida, recientes, búsqueda y datos técnicos del GGUF; no migrar frontend ni motor. |
+| [GPT4All](https://github.com/nomic-ai/gpt4all) | Separar descubrimiento, modelos locales y chat | Archivos/Carga/Ajustes en una biblioteca, sin catálogo remoto obligatorio. |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) | Estado real de generación y presupuesto de tokens | Contexto sólo tras Budget IPC válido; conservar confirmación terminal y persistencia. |
+| [Microsoft HAX](https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/) | Control, límites y feedback durante la IA | Inicio sin modelo con acción directa, estado/cancelación visibles, menos fricción, errores y recuperación. |
+| [WCAG 2.2 reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow) / [foco visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible) | Adaptar secuencia al ancho y mantener indicador de foco | Grid de biblioteca sólo en ancho amplio; una columna en estrecho, navegador nativo de lista, regreso de foco al control invocador, contraste/superficies y zoom revisados. |
+
+Auditoría visual de capturas nativas de entrada (artefacto 16906289540): en 1366 y escritorio amplio, la biblioteca original deja hechos y configuración en una columna vertical larga; al 200% exige desplazamiento hasta los controles inferiores. La vista inicial muestra barra de contexto sin medición; acciones Copy/Editar sobre el encabezado compiten con el contenido. El incremento reduce la densidad, mueve acciones debajo del texto y diferencia explícitamente estados y navegación. Capturas anteriores inspeccionadas; las nuevas aún deben obtenerse en CI y en la laptop.
+
+No se copian interfaces, marcas o código de otros productos. Las referencias orientan diseño e ingeniería, no acreditan equivalencia ni compatibilidad CUDA.
+
+### Recorrido de aceptación física (G3/G4/G5/G6)
+
+Ejecutar con candidato del SHA exacto acreditado, cuenta LAB desechable y biblioteca seleccionada. Preservar el historial real. Reutilizar la campaña de [certificación física](CERTIFICATION_PHYSICAL.md), incluir la validación humana además de WebDriver.
+
+| Paso | Acción | Condición observable |
+|---|---|---|
+| UX01 | Abrir sin modelo, teclado y click en Modelos | Enviar deshabilitado; CTA visible, borrador editable; no presupuesto ficticio. |
+| UX02 | Pegar carpeta Unicode entre comillas y Enter | Escaneo explícito, lista con estados de admisión y tamaño; sin carga automática. |
+| UX03 | Filtrar 21 archivos, incluir búsqueda sin coincidencias | Conteo, selección previamente confirmada conservada; referencia inválida no disponible para carga. |
+| UX04 | Ajustes, Archivos, Carga; Escape | Foco en encabezado y regreso al invocador, controles accesibles. |
+| UX05 | Probar 1366×768 y resolución real, temas y zoom 100/125/150/200% | Sin controles esenciales cortados; scroll vertical previsto; comprobar teclado, Narrator, alto contraste y DPI real. |
+| UX06 | Cargar fixture A CPU, contexto 8192 | Estado real de hash, progreso indeterminado de inicio, Ready sólo al confirmar el backend. |
+| UX07 | Mantener borrador, enviar y cancelar; completar otro turno | Presupuesto real, terminal confirmado y mensaje persistido; parcial no presentada como guardada. |
+| UX08 | Abrir otro chat, volver, crear variante; A/B/A | Sin métricas de otro turno; historia intacta; versión de modelo explícita. |
+| UX09 | Perfil GPU GTX1050 y generación real | Verificar evidencia de offload físico, contexto y presupuesto; jamás deducir de un selector. |
+| UX10 | Guardado pendiente, caída, reinicio, offline y rollback | Estado honesto y recuperación; datos originales preservados; continuidad offline acreditada separadamente. |
+
+Registro humano: tarea, éxito/fracaso, ayuda, tiempo, error/bloqueo, comentario, zoom/DPI/resolución y SHA candidato. Capturas sólo con datos sintéticos y sin chats personales. No etiquetar conformidad WCAG ni usabilidad excelente sin evaluación. Todos los pasos pendientes de evaluación humana física; algunos se cubren por E2E automatizado. Mantener G4 y G7 abiertos.
+
+## MCF-UX-002 · Experiencia conversacional local — 15/12/2026
+
+Se conserva OBSIDIAN PREMIUM; se reorganizan Biblioteca/Archivos/Carga/Ajustes, conversación y acciones por mensaje, temas, escalado, foco y estado distinguible. Selección de GGUF por lista filtrable, admite pegar rutas Windows entre comillas y Unicode; no inicia carga por seleccionar. Progreso nativo sólo cuantitativo durante hash, indeterminado durante otras etapas; presupuesto y métricas se reinician al cambiar conversación/modelo/turno; sin números ficticios. Sin dependencias residentes, permisos IPC ni cambios al motor.
+
+**CI exacta de entrada MCF-KCP-006:** `b4c59a32193145e2c4edacd2592eb240912b18469bca78c2a7d9923c70764bef`, [Candidate 49593958302](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958302) (job 152718723185) y [Quality 49593958294](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958294) SUCCESS. 180 Python + 87 JS + 78 Rust + 1 CTest = **346 PASS**, 0 FAIL, 2 Rust ignored; WebView2 103/161/14 checks PASS (solapados), CPU GGUF 8192, instalación y reinicio PASS. [ZIP CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958302/artifacts/16905454623) interno: 31,422,314 bytes, 61 archivos, SHA-256 `211d23ec6f1ccf1350ff13813f03523d3efed4f041fea02f3adf2b210b77cebb`. [Capturas nativas de esa revisión](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958302/artifacts/16906289540). No trasladar esta evidencia al nuevo SHA.
+
+**Regresión local del incremento:** 95 JS PASS, 177 Python PASS / 3 SKIP Windows (180 ejecutadas), 0 FAIL. Los fixtures de DOM no equivalen a WebView2 ni IA real. La suite WebDriver existente se amplía para navegar las secciones, comprobar foco, filtrado sin cambio de identidad, progreso/contexto y ausencia de métricas obsoletas; el recorrido físico CPU/GPU comparte verificaciones de catálogo y presupuesto. Su ejecución exacta queda pendiente del nuevo SHA. **71.77% (2225/3100), 0/8 gates, NO-GO.** Mantener el candidato previo únicamente como evidencia histórica. No publicar release hasta CI exacta y aceptación física/humana.
