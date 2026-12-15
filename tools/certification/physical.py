@@ -16,7 +16,9 @@ import urllib.request
 from ctypes import wintypes
 from dataclasses import dataclass, asdict
 
-from evidence import digest, validate_probe
+from evidence import digest, validate_probe, write_new
+from windows_observation import (AdmissionBlocked, checked_capture, check_memory,
+                                 owns_loopback, windows_ps_command, windows_ps_environment)
 from probe_contract import NoRedirect, probe
 from stage_runtime import load_reference
 from verify_runtime import verify
@@ -25,43 +27,36 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def powershell(script: str, *args: str, timeout: int = 90) -> str:
-    # Fixed system executable; no interpolated user code.
-    exe = pathlib.Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    result = subprocess.run([str(exe), "-NoProfile", "-NonInteractive", "-File",
-                             script, *args], cwd=ROOT, capture_output=True,
-                            text=True, encoding="utf-8", errors="replace", timeout=timeout)
-    if result.returncode:
-        raise RuntimeError(f"{pathlib.Path(script).name} exit {result.returncode}: {result.stderr[-500:]}")
-    return result.stdout.strip()
+    # Explicit Windows PowerShell and its own modules; no change to execution policy.
+    exe, env = windows_ps_environment()
+    stdout, _ = checked_capture([exe, "-NoProfile", "-NonInteractive", "-File", script, *args],
+                                cwd=ROOT, env=env, timeout=timeout)
+    return stdout.strip()
 
 
 def passive_command(code: str, timeout: int = 20) -> str:
-    exe = pathlib.Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    result = subprocess.run([str(exe), "-NoProfile", "-NonInteractive", "-Command",
-                             "$ErrorActionPreference='Stop'; " + code],
-                            capture_output=True, text=True, timeout=timeout)
-    if result.returncode:
-        raise RuntimeError("Windows observation failed")
-    return result.stdout.strip()
+    return windows_ps_command(code, timeout=timeout)
 
 
-def smi_path() -> pathlib.Path:
+def smi_path(log: pathlib.Path | None = None) -> pathlib.Path:
     candidates = [pathlib.Path(os.environ["SystemRoot"]) / "System32/nvidia-smi.exe",
                   pathlib.Path(os.environ.get("ProgramFiles", "C:/Program Files")) /
                   "NVIDIA Corporation/NVSMI/nvidia-smi.exe"]
     for path in candidates:
         if path.is_file():
-            # Same vendor signature control as inspect_hardware.ps1; fixed paths only.
-            validated = passive_command(
-                "$p=@((Join-Path $env:SystemRoot 'System32/nvidia-smi.exe'),"
-                "(Join-Path $env:ProgramFiles 'NVIDIA Corporation/NVSMI/nvidia-smi.exe')) | "
-                "Where-Object {Test-Path -LiteralPath $_ -PathType Leaf} | Select-Object -First 1;"
-                "$s=Get-AuthenticodeSignature -LiteralPath $p;"
-                "if($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'NVIDIA'){ 'VALID' }")
-            if validated != "VALID":
-                raise RuntimeError("NVIDIA utility signature not verified")
+            if path.is_symlink() or getattr(path.lstat(), "st_file_attributes", 0) & 0x400:
+                raise RuntimeError("redirected NVIDIA utility not admitted")
+            # Verify this exact fixed path, not another PATH candidate.
+            quoted = str(path).replace("'", "''")
+            result = json.loads(windows_ps_command(
+                "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop;"
+                f"$s=Get-AuthenticodeSignature -LiteralPath '{quoted}';"
+                "[ordered]@{status=[string]$s.Status;subject=[string]$s.SignerCertificate.Subject}|ConvertTo-Json -Compress",
+                log=log))
+            if result.get("status") != "Valid" or "NVIDIA" not in result.get("subject", "").upper():
+                raise RuntimeError(f"NVIDIA utility signature not verified: {result.get('status')}")
             return path
-    raise RuntimeError("NVIDIA utility unavailable")
+    raise RuntimeError("NVIDIA utility unavailable at fixed driver locations")
 
 
 def gpu_sample(smi: pathlib.Path) -> dict:
@@ -197,8 +192,9 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
         raise ValueError("CPU must be independent of CUDA")
     start_mem = memory()
     # Conservative blanket admission for the pinned compact LAB fixture.
-    if min(start_mem["ram_available_mib"], start_mem["commit_available_mib"]) < 4096:
-        raise RuntimeError("insufficient measured RAM/commit headroom")
+    if diagnostic_dir is not None:
+        write_new(diagnostic_dir / "admission-memory.json", start_mem)
+    check_memory(start_mem)
     baseline_gpu = gpu_sample(smi) if smi is not None else None
     shared_start = None
     if smi is not None:
@@ -207,10 +203,12 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             # Unknown is diagnostic, never substituted by zero.
             pass
+    if diagnostic_dir is not None and baseline_gpu is not None:
+        write_new(diagnostic_dir / "admission-gpu.json", baseline_gpu)
     if layers and (baseline_gpu is None or baseline_gpu["free_mib"] < 1536):
-        raise RuntimeError("insufficient dedicated VRAM headroom")
+        raise AdmissionBlocked("insufficient dedicated VRAM headroom: " + str(baseline_gpu))
     if thermal_guard and baseline_gpu is not None and baseline_gpu["temperature_c"] >= 75:
-        raise RuntimeError("R3 conservative admission temperature reached; allow cooling")
+        raise AdmissionBlocked(f"R3 admission temperature={baseline_gpu['temperature_c']} C; allow cooling")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -280,11 +278,7 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                 except (OSError, ValueError):
                     pass
                 time.sleep(.5)
-            owners = json.loads(passive_command(
-                f"@(Get-NetTCPConnection -State Listen -LocalPort {port} | "
-                "Select-Object LocalAddress,OwningProcess)|ConvertTo-Json -Compress"))
-            owners = owners if isinstance(owners, list) else [owners]
-            if owners != [{"LocalAddress":"127.0.0.1","OwningProcess":child.pid}]:
+            if not owns_loopback(port, child.pid):
                 raise RuntimeError("local listener ownership mismatch")
             loaded = time.monotonic()-started
             stage[0] = "generation"
@@ -300,7 +294,6 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                     validate_probe(row, near_limit=near)
                     destination.append(row)
                     if diagnostic_dir is not None:
-                        from evidence import write_new
                         write_new(diagnostic_dir / f"{label}-{i+1}.json", row)
             if stop.is_set() or child.poll() is not None:
                 raise RuntimeError(f"owned engine stopped: {issues or child.returncode}")
@@ -317,7 +310,6 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                     child.kill()
                     child.wait(timeout=10)
             if diagnostic_dir is not None:
-                from evidence import write_new
                 write_new(diagnostic_dir / "monitor.json", {"issues": issues, "samples": len(series)})
     # Logs are synthetic and bounded for parsing; do not include secrets in JSON.
     if log.stat().st_size > 16*1024*1024:

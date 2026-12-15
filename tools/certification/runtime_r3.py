@@ -21,10 +21,12 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "tools")]
 from check_model import inspect_layout
 from evidence import digest, read_json, write_new, validate_gpu_observation
-from physical import Tuning, observe_runtime, smi_path
+from physical import Tuning, observe_runtime, smi_path, memory, gpu_sample
+from windows_observation import (AdmissionBlocked, checked_capture, native_cuda_inventory,
+                                 wait_memory)
 
 PHASES = ("source", "fixture_a", "fixture_b", "runtime_cpu", "runtime_gpu",
-          "cpu_a", "gpu_sweep", "gpu_tuning", "gpu_repeat", "gpu_b", "gpu_a_return")
+          "nvidia", "resources", "cpu_a", "gpu_sweep", "gpu_tuning", "gpu_repeat", "gpu_b", "gpu_a_return")
 
 
 def exact_hash(value):
@@ -106,6 +108,7 @@ def runtime(profile, sha, out):
         raise ValueError("server changed during inventory")
     details = {"server_sha256": expected, "files": rows,
                "scope": "local build hashes; DLLs observed, not independently attested"}
+    write_new(out/f"inventory-{profile}-observed.json", details)
     cuda_bin = None
     env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "SystemDrive", "TEMP", "TMP",
                                      "USERPROFILE", "LOCALAPPDATA") if k in os.environ}
@@ -115,31 +118,21 @@ def runtime(profile, sha, out):
         cuda_bin = pathlib.Path(os.environ["ProgramFiles"]) / "NVIDIA GPU Computing Toolkit/CUDA/v12.9/bin"
         local_plain(cuda_bin)
         paths.insert(1, cuda_bin)
-        # Reuse existing static inspector; its subprocess PATH is local, not system mutation.
         env["PATH"] = os.pathsep.join(map(str, paths))
-        ps = system/"System32/WindowsPowerShell/v1.0/powershell.exe"
-        static = subprocess.run([str(ps), "-NoProfile", "-NonInteractive", "-File",
-                                 str(ROOT/"scripts/inspect_pascal.ps1"), "-Directory", str(directory)],
-                                env=env, check=True, capture_output=True, text=True, timeout=120)
-        row = json.loads(static.stdout)
-        if (row.get("status") != "SM61_OBJECT_PRESENT" or row.get("server_sha256") != expected
-                or row.get("backend_sha256") != rows.get("ggml-cuda.dll", {}).get("sha256")):
-            raise ValueError("static SM61 or binary identity not confirmed")
-        details["static_sm61"] = row
+        details["static_sm61"] = native_cuda_inventory(
+            cuda_bin, directory, env, out, expected, rows["ggml-cuda.dll"]["sha256"])
     env["PATH"] = os.pathsep.join(map(str, paths))
     rev = read_json(ROOT / "config/runtime.lock.json")["target_commit"][:7]
     # Explicit local-build execution is diagnostic only, never publisher attestation.
-    version = subprocess.run([str(binary), "--version"], cwd=directory, env=env, check=True,
-                             capture_output=True, text=True, timeout=30)
-    text = version.stdout + version.stderr
+    stdout, stderr = checked_capture([binary, "--version"], cwd=directory, env=env,
+                                     timeout=30, log=out/f"version-{profile}.log")
+    text = stdout + stderr
     if rev not in text:
         raise ValueError("server revision not confirmed")
-    (out/f"version-{profile}.log").write_text(text, encoding="utf-8")
     if profile == "gpu":
-        devices = subprocess.run([str(binary), "--list-devices"], cwd=directory, env=env, check=True,
-                                 capture_output=True, text=True, timeout=30)
-        text = devices.stdout + devices.stderr
-        (out/"cuda-devices.log").write_text(text, encoding="utf-8")
+        stdout, stderr = checked_capture([binary, "--list-devices"], cwd=directory, env=env,
+                                         timeout=30, log=out/"cuda-devices.log")
+        text = stdout + stderr
         if re.search(r"CUDA0[^\r\n]*GTX\s*1050", text, re.I) is None:
             raise ValueError("CUDA0 GTX 1050 device enumeration not confirmed")
     write_new(out/f"inventory-{profile}.json", details)
@@ -202,7 +195,7 @@ def run(args):
         try:
             value = action()
             report["phases"][name] = {"status": "PASS", "data": value}
-        except FileNotFoundError as exc:
+        except (FileNotFoundError, AdmissionBlocked) as exc:
             report["phases"][name] = {"status": "BLOCKED", "reason": str(exc)}
             value = None
         except Exception as exc:
@@ -210,6 +203,8 @@ def run(args):
             value = None
         save()
         print("["+report["phases"][name]["status"]+"]", name, flush=True)
+        if value is None:
+            print("  ", report["phases"][name].get("reason", ""), flush=True)
         return value
     def skip(name, reason):
         report["phases"][name] = {"status": "BLOCKED", "reason": reason}
@@ -231,7 +226,25 @@ def run(args):
                 runtimes[profile] = runtime(profile, getattr(args, profile+"_sha256"), out)
                 return runtimes[profile][2]
             phase("runtime_"+profile, load_runtime)
-        smi = phase("nvidia", lambda: str(smi_path()))
+        def load_nvidia():
+            path = smi_path(log=out/"nvidia-signature.log")
+            row = gpu_sample(path)
+            write_new(out/"nvidia-baseline.json", row)
+            return {"path": str(path), "gpu": row}
+        nvidia = phase("nvidia", load_nvidia)
+        smi = nvidia["path"] if nvidia is not None else None
+        def admit_memory():
+            def record(row):
+                with (out/"memory-admission.jsonl").open("a", encoding="utf-8") as trace:
+                    trace.write(json.dumps(row, allow_nan=False) + "\n")
+                print(f"[MEMORY] available={row['ram_available_mib']} MiB; commit={row['commit_available_mib']} MiB; required=4096 each", flush=True)
+            return wait_memory(memory, seconds=args.memory_wait_seconds, emit=record)
+        resources = phase("resources", admit_memory)
+        if resources is None:
+            report["halt_reason"] = "memory admission not met; no inference started"
+            for name in ("cpu_a", "gpu_sweep_1", "gpu_sweep_2", "gpu_repeat", "gpu_b", "gpu_a_return"):
+                skip(name, report["halt_reason"])
+            return 2
         halt_reason = None
         def observe(name, profile, which, layers=0, kv="f16", tuning=Tuning(), short=0, near=1):
             nonlocal halt_reason
@@ -269,7 +282,7 @@ def run(args):
                 issues = read_json(monitor).get("issues", []) if monitor.is_file() else []
                 # A pressure or monitor failure stops the remaining workload instead of retrying hot.
                 if issues or any(word in reason.lower() for word in
-                                 ("thermal", "temperature", "resource reserve", "headroom")):
+                                 ("thermal", "temperature", "resource reserve", "headroom", "minimum=")):
                     halt_reason = "R3 stopped for resource/monitor admission; cool and inspect evidence"
                     report["halt_reason"] = halt_reason
                     save()
@@ -347,14 +360,18 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", action="store_true", help="explicitly run local verified binaries")
     parser.add_argument("--tune", action="store_true", help="extra bounded GPU thread/batch/KV trials")
+    parser.add_argument("--memory-wait-seconds", type=int, default=0, help="bounded wait for original 4096 MiB RAM and commit reserves (0..300)")
     parser.add_argument("--expected-head")
     parser.add_argument("--cpu-sha256")
     parser.add_argument("--gpu-sha256")
     parser.add_argument("--models", default=str(pathlib.Path.home()/"Desktop/MODELOS IA LOCAL"))
     args = parser.parse_args(argv)
+    if not 0 <= args.memory_wait_seconds <= 300:
+        parser.error("--memory-wait-seconds must be 0..300")
     if not args.execute:
         print(json.dumps({"campaign": "MCF-R3", "mode": "PLAN", "phases": PHASES,
-                          "tuning": args.tune, "physical_certification": "NOT_RUN",
+                          "tuning": args.tune, "memory_wait_seconds": args.memory_wait_seconds,
+                          "physical_certification": "NOT_RUN",
                           "commercial": "NO_GO"}, indent=2))
         return 0
     if not args.expected_head or not args.cpu_sha256 or not args.gpu_sha256:

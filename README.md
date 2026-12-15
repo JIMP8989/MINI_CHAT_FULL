@@ -30,6 +30,12 @@ Transferencia de patrones de KoboldCpp mediante implementación propia: sugerenc
 
 Nuevo ejecutor integrado [runtime_r3.py](tools/certification/runtime_r3.py), sin descargas, instalación o recompilación. Plan por defecto; ejecución sólo por consentimiento explícito con HEAD y hashes independientes de los servidores ya compilados. Reutiliza probe auténtico y monitor de la campaña existente: CPU y CUDA 8192, offload exacto y buffer CUDA0, perfiles completo/parcial, tres repeticiones, opción de comparación de hilos/batch/KV, A/B/A cuando existe fixture B. Registra logs, muestras y SHA en `EVIDENCIAS/` ignorado por Git. Si falta B preserva A sin certificar. Local R3: 124 Python PASS/1 SKIP Windows, 83 JS PASS y checker SDLC PASS. CI de esta nueva implementación y ejecución física aún pendientes. Consultar [procedimiento](docs/CERTIFICATION_PHYSICAL.md).
 
+**CI exacto R3 de entrada:** `d4abf79f93328f6de62048449f70a0532859c70de8327e847dbe5dd3de5aed26`: [Candidate 49424747613](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49424747613) y [Quality 49424747523](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49424747523) SUCCESS. Job 152134078466: Python 125 ejecutadas, JavaScript 83 PASS, Rust 69 PASS/2 ignored, CTest 1 PASS, build Windows, staging, CPU auténtico 8192, WebView2 con A/B/A y reinicio SUCCESS. No se transfiere este resultado al nuevo código.
+
+**Incidente físico R3, 14/12/2026:** fuente y revisión fijada PASS, ambos GGUF (24 bloques, N+1=25) PASS, runtime CPU y sus ocho archivos observados PASS. Los dos archivos de evidencia aportados coinciden con sus SHA en RESULTADOS. GPU estático: inspector PowerShell exit 1 sin stderr preservado; observación NVIDIA: error genérico; CPU: reserva RAM/commit insuficiente sin valores registrados. No hubo inferencia ni certificación. No se ha probado causa raíz exacta de los dos primeros errores.
+
+**R3-HOTFIX-001:** llama directamente a nvcc.exe y cuobjdump.exe de CUDA 12.9, con nombre de DLL relativo y logs stdout/stderr, sin PowerShell para SM61; conserva verificación del ejecutable y DLL observada. Aísla PSModulePath de Windows PowerShell 5.1, codifica comandos Unicode y mantiene firma NVIDIA válida en ruta fija. Control de listener IPv4 por GetExtendedTcpTable (mismo criterio que Rust) sin CIM. Registra memoria/commit inicial y por perfil; admite espera explícita de 0–300 s sin liberar recursos automáticamente, mantiene mínimos 4096 MiB de RAM y commit, y detiene carga ante presión/temperatura. Clasifica admisión BLOCKED; conserva diagnósticos y razones en consola. Cinco tests focales del nuevo helper PASS en Linux, uno Windows nativo SKIP; blobs coinciden exactamente con los probados. Integración Windows y GPU física aún NO_RUN. No se recompila, instala, cambia seguridad, aplica perfiles ni acepta gates. Madurez 71.77%, 0/8, NO-GO.
+
 ## Funcionalidades disponibles
 
 - Biblioteca GGUF, recientes persistentes, modelo y slot únicos; contexto/tokenización auténticos.
@@ -51,7 +57,7 @@ flowchart TD
     D --> H["CUDA12 SM61"]
 ```
 
-130 archivos versionados en 19 directorios, 22 comandos IPC, 19 requisitos, 22 historias y casos QA. Ver [Inventario completo con descripción por archivo y lenguaje](docs/ARCHITECTURE_INVENTORY.md).
+132 archivos versionados en 19 directorios, 22 comandos IPC, 19 requisitos, 22 historias y casos QA. Ver [Inventario completo con descripción por archivo y lenguaje](docs/ARCHITECTURE_INVENTORY.md).
 
 | Carpeta | Software y función |
 |---|---|
