@@ -19,7 +19,8 @@ import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(ROOT/"tools"), str(ROOT/"tests/e2e")]
+# The master launches Python with -I: explicitly admit the reviewed sibling modules.
+sys.path[:0] = [str(HERE), str(ROOT/"tools"), str(ROOT/"tests/e2e")]
 from evidence import (PHASES, REQUIRED, check, digest, read_json, receipt, write_new,
                       validate_receipt, validate_probe, validate_gpu_observation, validate_identity, utc)
 from check_model import inspect_layout

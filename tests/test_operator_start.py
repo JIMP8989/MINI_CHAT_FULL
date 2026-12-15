@@ -208,6 +208,20 @@ class OperatorEntryTests(unittest.TestCase):
         self.assertTrue((out/"SHA256.json").is_file())
         self.assertFalse((out/"LOCAL_R3_EXECUTION.json").exists())
 
+    def test_isolated_campaign_entry_points(self):
+        # Exercise the actual invocation mode of MCF_BACKEND_MASTER.ps1;
+        # importing campaign inside this test process cannot detect missing HERE.
+        for profile in ("Plan", "CI"):
+            with self.subTest(profile=profile):
+                result = subprocess.run(
+                    [sys.executable, "-I", "-B", str(ROOT / "tools/certification/campaign.py"),
+                     "--profile", profile], cwd=self.root, capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                data = json.loads(result.stdout)
+                self.assertEqual(data["scope"], profile)
+                self.assertEqual(data["physical_verdict"], "NOT_RUN")
+                self.assertEqual(data["owner_acceptance"], "PENDING")
+
     @unittest.skipIf(sys.platform == "win32", "non-Windows refusal only")
     def test_non_windows_refuses_physical(self):
         result = subprocess.run([sys.executable, "-I", "-B", str(ROOT/"tools/certification/operator_start.py"),

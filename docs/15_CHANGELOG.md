@@ -1,6 +1,10 @@
 # 15 · Changelog — corte vigente
 
 
+## MCF-DIR-PHYSICAL-CLOSE-001 · corrección de arranque aislado
+
+CI Windows [49607604362](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49607604362), job 152767762565, FALLÓ en Certification plan: Python `-I` excluye la carpeta del script y `campaign.py` no incluía los módulos hermanos al reconstruir sys.path. Reproducción local exacta, corrección mínima de la ruta canónica y regresión subprocess de Plan/CI con `-I -B` y directorio externo. No se elimina el aislamiento ni se modifica el producto. CI del nuevo SHA y pruebas físicas requieren verificación propia.
+
 ## MCF-DIR-PHYSICAL-CLOSE-001 · automatización física de entrada
 
 Ampliado el maestro existente con Readiness/LocalR3, Python concreto y delegación auténtica a R3 si se cumplen prerrequisitos. El inventario completo se contrasta con recibos previamente revisados, se registra SHA de diagnóstico y se conserva la semántica formal de PhysicalFull. No se cambia motor, aplicación productiva, locks, esquema SQLite ni marco de certificación. Sin GO comercial, nueva CI exacta y pruebas físicas pendientes.
