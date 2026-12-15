@@ -150,8 +150,25 @@ def verify_installed(root, archive, expected_sha):
             raise ValueError("staged candidate inventory changed")
 
 
+def webview_versions():
+    from physical import passive_command
+    webview = passive_command(
+        "$roots=@((Join-Path ${env:ProgramFiles(x86)} 'Microsoft/EdgeWebView/Application'),"
+        "(Join-Path $env:LOCALAPPDATA 'Microsoft/EdgeWebView/Application'));"
+        "$v=@(foreach($r in $roots){if(Test-Path -LiteralPath $r){"
+        "Get-ChildItem -LiteralPath $r -Directory | Where-Object {"
+        r"$_.Name -match '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' -and "
+        "(Test-Path -LiteralPath (Join-Path $_.FullName 'msedgewebview2.exe'))} | "
+        "ForEach-Object {$_.Name}}});"
+        "if($v.Count -eq 0){throw 'WebView2 runtime missing'}; $v | Sort-Object -Unique")
+    versions = webview.splitlines()
+    if not versions:
+        raise Blocked("WebView2 prerequisite absent")
+    return versions
+
+
 def preflight(out, identity, req, paths):
-    from physical import powershell, memory, smi_path, gpu_sample, passive_command
+    from physical import powershell, memory, smi_path, gpu_sample
     if (pathlib.Path(os.environ["LOCALAPPDATA"])/"io.nexusagent.minichat").exists():
         raise Blocked("LAB application data must be absent at preflight")
     hardware = json.loads(powershell(str(ROOT/"scripts/inspect_hardware.ps1")))
@@ -168,7 +185,7 @@ def preflight(out, identity, req, paths):
         raise Blocked("evidence/staging volume needs 15 GiB free")
     toolchain = {}
     for name in ("git", "cargo", "rustc", "python"):
-        path = shutil.which(name)
+        path = sys.executable if name == "python" else shutil.which(name)
         if not path:
             raise Blocked("required executable unavailable: "+name)
         toolchain[name] = subprocess.check_output([path, "--version"], text=True, timeout=15).strip()
@@ -187,18 +204,7 @@ def preflight(out, identity, req, paths):
             raise Blocked("NVCC does not advertise native SM61")
         toolchain["native_sm61"] = True
     hardware["toolchain"] = toolchain
-    webview = passive_command(
-        "$roots=@((Join-Path ${env:ProgramFiles(x86)} 'Microsoft/EdgeWebView/Application'),"
-        "(Join-Path $env:LOCALAPPDATA 'Microsoft/EdgeWebView/Application'));"
-        "$v=@(foreach($r in $roots){if(Test-Path -LiteralPath $r){"
-        "Get-ChildItem -LiteralPath $r -Directory | Where-Object {"
-        r"$_.Name -match '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' -and "
-        "(Test-Path -LiteralPath (Join-Path $_.FullName 'msedgewebview2.exe'))} | "
-        "ForEach-Object {$_.Name}}});"
-        "if($v.Count -eq 0){throw 'WebView2 runtime missing'}; $v | Sort-Object -Unique")
-    hardware["webview2_installed_versions"] = webview.splitlines()
-    if not hardware["webview2_installed_versions"]:
-        raise Blocked("WebView2 prerequisite absent")
+    hardware["webview2_installed_versions"] = webview_versions()
     model = paths["model"]
     if identity["profile"] == "PhysicalFull":
         hardware["target_gpu"] = gpu_sample(smi_path())

@@ -36,6 +36,44 @@ Single portable Tauri/Rust application, real llama.cpp b13171 (SHA fixed by conf
 5. For full offline operation, arrange physical disconnection **manually and with authorization** before the campaign (or before standalone offline phase). Keep loopback available. The network check is conservative: any Up adapter (including virtual/hidden) or default route blocks the offline phase. No network adapters, firewall, or system settings are changed by the scripts. No external test requests are made to prove isolation. Sampled topology cannot prove that no external access was ever attempted.
 
 ## One orchestrator
+
+
+### MCF-DIR-PHYSICAL-CLOSE-001 — entrada operativa automatizada
+
+El único punto de entrada sigue siendo `scripts/certification/MCF_BACKEND_MASTER.ps1`. Se amplía con dos perfiles de operador sin crear recibos ni una campaña formal paralela:
+
+| Perfil | Ejecución y límite |
+|---|---|
+| Plan / CI | Inerte; no declara prueba física. |
+| Readiness | Diagnóstico pasivo real de Windows, fuente, rutas, RAM/commit, NVIDIA, herramientas, modelos, inventarios históricos y elegibilidad LAB. No inicia motor. |
+| LocalR3 | El mismo diagnóstico y, sólo si es elegible, delegación al R3 existente con inferencia sintética auténtica. No ejecuta la interfaz ni toca SQLite. |
+| PhysicalCPU / PhysicalFull | Orquestación formal existente; requiere solicitud completa, candidato exacto, cuenta LAB desechable y raíz externa nueva. PhysicalCPU no certifica G3. |
+
+Desde la cuenta habitual, sincronizar de forma no destructiva según [runbook](14_RUNBOOKS.md#sincronización-segura-de-main), verificar el HEAD remoto exacto y usar PowerShell 7:
+
+```powershell
+$Repo = 'C:\Users\Javier Iván Moya\Desktop\MINI_CHAT_FULL'
+$Models = 'C:\Users\Javier Iván Moya\Desktop\MODELOS IA LOCAL'
+$Git = (Get-Command git.exe -CommandType Application | Select-Object -First 1).Source
+$Head = & $Git -C $Repo rev-parse HEAD
+if ($LASTEXITCODE -ne 0) { throw 'HEAD no verificable' }
+$Remote = @(& $Git -C $Repo ls-remote --heads origin)
+if ($LASTEXITCODE -ne 0 -or $Remote.Count -ne 1 -or $Remote[0] -ne "$Head`trefs/heads/main") { throw 'HEAD remoto no coincide' }
+$Master = Join-Path $Repo 'scripts/certification/MCF_BACKEND_MASTER.ps1'
+& pwsh -NoProfile -File $Master -Profile LocalR3 -ExpectedHead $Head -Models $Models -DiagnosticParent (Split-Path -Parent $Repo) -Tune -CacheReuse -NearTimeoutSeconds 600 -MemoryWaitSeconds 180
+Write-Host "Resultado local: $LASTEXITCODE"
+```
+
+El bloque presupone que se completó la sincronización segura y revisión de la fuente. No usa servidores desconocidos: busca pares de inventarios originales con SHA-256 fijados en `tools/assemble_local.py`, bajo subdirectorios directos `EVIDENCIAS/MCF_MEGACAMPANA_R3_*`. Si no aparecen, indicar `-Receipt` con la carpeta histórica exacta o recuperar los archivos originales autorizados; no recalcular hashes y declararlos de confianza. Verifica el conjunto completo de EXE/DLL, incluidos tamaños, hashes, ausencia de extras y rutas redirigidas; R3 repite esa verificación antes de ejecutar cada runtime y mantiene su monitor y comprobaciones posteriores. No altera los recibos históricos. El SHA del servidor por sí solo no cubre DLL alteradas. La referencia es observación local revisada, no firma de editor.
+
+`-Tune` mide perfiles completo/parcial, opciones de hilos/batch/KV y repeticiones; `-CacheReuse` añade una muestra caliente separada; omitir Tune ejecuta el perfil estándar de tres repeticiones. `-Quick` es diagnóstico GPU-first de una muestra corta/cercana al límite por perfil principal, no sustituye benchmark formal y no se combina con Tune. 600 s aplica únicamente al límite cercano en R3; se preserva el contrato 8192, el plazo corto original y el formal, así como las reservas y protecciones térmicas existentes. La espera máxima de admisión es 180 s en el comando; no cierra aplicaciones ajenas. No es garantía de duración ni de éxito. Un fixture B ausente no invalida las observaciones independientes de A; el resultado A/B/A queda incompleto.
+
+Evidencias: `Desktop/MCF_DIAGNOSTICO_<UTC>_<ID>/READINESS.json`, logs de firma/query si se alcanzan, `LOCAL_R3_EXECUTION.json` si se delegó R3 (código y ruta exacta) y `SHA256.json`. Los logs y pruebas de inferencia permanecen en el directorio R3 nuevo registrado, bajo `MINI_CHAT_FULL/EVIDENCIAS`. El diagnóstico crea una carpeta externa nueva, nunca los ocho recibos del certificador. En Readiness, 0 sólo significa elegibilidad R3; 70 indica bloqueo. LocalR3 devuelve 0/3/2/130 del R3 existente o 70 si no se admite. El diagnóstico puede contener FAIL/BLOCKED en controles formales aun con R3 permitido; es deliberado.
+
+La elegibilidad formal informa sobre cuenta LAB nueva y datos ausentes, aislamiento observado, WebView2 instalado, herramientas, cache CMake 61-real y solicitud explícita (si se pasa `-Request`). Son observaciones parciales, no aceptación. R3 usa `core/build-ninja-*`, mientras `build_cuda` formal exige `core/build-gpu-<revisión>/CMakeCache.txt` y coincidencia con los binarios extraídos; no renombrar cachés para aparentar procedencia. No convertir un ZIP CPU o una revisión de producto equivalente en candidato formal de otro SHA por edición de VERSION.json. Si faltan insumos se prepara la entrega autorizada, y se ejecuta el mismo maestro en `PhysicalFull` con Request/EvidenceRoot reales. El usuario debe autorizar cuenta LAB, aislamiento offline y pruebas humanas antes de cerrar G4/G7.
+
+Referencias primarias aplicadas: [CUDA 12.9/Pascal](https://developer.nvidia.com/blog/navigating-gpu-architecture-support-a-guide-for-nvidia-cuda-developers), [cuobjdump ELF](https://docs.nvidia.com/cuda/archive/12.9.0/cuda-binary-utilities/index.html), [RAM y commit Win32](https://learn.microsoft.com/windows/win32/api/psapi/ns-psapi-performance_information), [WebView2/EdgeDriver](https://learn.microsoft.com/microsoft-edge/webview2/how-to/webdriver), [Git fast-forward](https://git-scm.com/docs/git-merge), [Windows Job Objects](https://learn.microsoft.com/windows/win32/procthread/job-objects), [WCAG 2.2](https://www.w3.org/TR/WCAG22/). No se actualizan controladores, licencias, motores ni dependencias como consecuencia de este arranque.
+
 Read-only plan (works without physical inputs):
 ```powershell
 pwsh -NoProfile -File scripts/certification/MCF_BACKEND_MASTER.ps1 -Profile Plan

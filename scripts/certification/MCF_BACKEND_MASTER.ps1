@@ -1,14 +1,64 @@
-# Plan is read-only. Physical profiles require an explicitly reviewed request and fresh LAB account.
+# Single entry point. LocalR3 is explicitly authorized synthetic inference, not certification.
 [CmdletBinding()]
 param(
-    [ValidateSet('Plan','CI','PhysicalCPU','PhysicalFull')][string]$Profile='Plan',
+    [ValidateSet('Plan','CI','Readiness','LocalR3','PhysicalCPU','PhysicalFull')][string]$Profile='Plan',
     [string]$Request,
-    [string]$EvidenceRoot
+    [string]$EvidenceRoot,
+    [string]$ExpectedHead,
+    [string]$Models,
+    [string]$Receipt,
+    [string]$DiagnosticParent,
+    [string]$Python,
+    [ValidateRange(180,900)][int]$NearTimeoutSeconds=600,
+    [ValidateRange(0,300)][int]$MemoryWaitSeconds=180,
+    [switch]$Quick,
+    [switch]$Tune,
+    [switch]$CacheReuse
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$argsList=@((Join-Path $root 'tools/certification/campaign.py'),'--profile',$Profile)
-if($Request){$argsList+=@('--request',$Request)}
-if($EvidenceRoot){$argsList+=@('--out',$EvidenceRoot)}
-& python @argsList
+if (-not $Python) {
+    $Python=Get-Command python.exe -CommandType Application -All -ErrorAction Stop |
+        Where-Object { $_.Source -notmatch '\\WindowsApps\\' } |
+        Select-Object -First 1 -ExpandProperty Source
+}
+if (-not $Python -or -not (Test-Path -LiteralPath $Python -PathType Leaf) -or
+    -not [IO.Path]::IsPathFullyQualified($Python) -or
+    $Python -match '\\WindowsApps\\') {
+    throw 'Select one concrete Python 3.11+ x64 application (not WindowsApps)'
+}
+& $Python -I -B -c 'import sys,struct; sys.exit(0 if sys.version_info >= (3,11) and struct.calcsize("P")==8 else 2)'
+if ($LASTEXITCODE -ne 0) { throw 'Python 3.11+ x64 required' }
+Write-Host "Python: $Python"
+if ($Profile -in @('Readiness','LocalR3')) {
+    if ($ExpectedHead -notmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') { throw 'Reviewed full HEAD required' }
+    if ($Quick -and $Tune) { throw 'Quick and Tune are mutually exclusive' }
+    if ($EvidenceRoot) { throw 'Use DiagnosticParent here, not formal EvidenceRoot' }
+    $argsList=@((Join-Path $root 'tools/certification/operator_start.py'),
+        '--profile',$Profile,'--expected-head',$ExpectedHead,
+        '--near-timeout-seconds',"$NearTimeoutSeconds",'--memory-wait-seconds',"$MemoryWaitSeconds")
+    if ($Request) { $argsList+=@('--request',$Request) }
+    if ($Models) { $argsList+=@('--models',$Models) }
+    if ($Receipt) { $argsList+=@('--receipt',$Receipt) }
+    if ($DiagnosticParent) { $argsList+=@('--diagnostic-parent',$DiagnosticParent) }
+    if ($Quick) { $argsList+=@('--quick') }
+    if ($Tune) { $argsList+=@('--tune') }
+    if ($CacheReuse) { $argsList+=@('--cache-reuse') }
+} else {
+    if ($Profile -in @('PhysicalCPU','PhysicalFull')) {
+        if (-not $Request -or -not $EvidenceRoot) { throw 'Physical profile requires explicit Request and new external EvidenceRoot' }
+        if ($ExpectedHead) {
+            $Git=(Get-Command git.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+            $actual=& $Git -C $root rev-parse HEAD
+            if ($LASTEXITCODE -ne 0 -or $actual -ne $ExpectedHead) { throw 'Physical HEAD mismatch' }
+        }
+    }
+    if ($Models -or $Receipt -or $DiagnosticParent -or $Quick -or $Tune -or $CacheReuse) {
+        throw 'Local R3 options only apply to Readiness/LocalR3'
+    }
+    $argsList=@((Join-Path $root 'tools/certification/campaign.py'),'--profile',$Profile)
+    if ($Request) {$argsList+=@('--request',$Request)}
+    if ($EvidenceRoot) {$argsList+=@('--out',$EvidenceRoot)}
+}
+& $Python -I -B @argsList
 exit $LASTEXITCODE

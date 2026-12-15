@@ -1,5 +1,11 @@
 # 15 · Changelog — corte vigente
 
+
+## MCF-DIR-PHYSICAL-CLOSE-001 · automatización física de entrada
+
+Ampliado el maestro existente con Readiness/LocalR3, Python concreto y delegación auténtica a R3 si se cumplen prerrequisitos. El inventario completo se contrasta con recibos previamente revisados, se registra SHA de diagnóstico y se conserva la semántica formal de PhysicalFull. No se cambia motor, aplicación productiva, locks, esquema SQLite ni marco de certificación. Sin GO comercial, nueva CI exacta y pruebas físicas pendientes.
+
+
 ## MCF-DIR-PHYSICAL-CLOSE-001 · reconciliación documental (15/12/2026)
 
 - Conciliada CI exacta de MCF-UX-002 (354 PASS, 0 FAIL, 2 Rust ignored) con trazabilidad y artefactos originales.

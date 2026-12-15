@@ -1,5 +1,11 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+
+## Entrada operativa física MCF-DIR-PHYSICAL-CLOSE-001
+
+Implementación del arranque unificado: maestro Readiness/LocalR3 y PhysicalFull preservado; observadores, control de fuente, fixtures, revisión de recibos históricos y 18 pruebas focales de contrato. Ver [certificación física](CERTIFICATION_PHYSICAL.md) y [QA](12_QA.md). La nueva automatización reduce intervención manual de AC05/AC10/AC11 y preparación AC02b/AC12b, pero no sustituye sus pruebas auténticas. No se recalcula madurez, no se aceptan gates y no se reetiquetan candidatos ni CI. 71.77% / 0 de 8 / NO-GO hasta evidencia física y aceptación.
+
+
 ## MCF-DIR-PHYSICAL-CLOSE-001 — corte verificado MCF-UX-002 (15/12/2026)
 
 Última revisión con CI exacta observada al preparar esta actualización documental: `3b1e9f1eb85c842c4356ae523addcb004aa9775c503012263a6c180743d3f6b4`. [Candidate checks 49598249402](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249402), [job Windows 152734061246](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249402/job/152734061246) y [Dependency and license audit 49598249614](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249614) SUCCESS.

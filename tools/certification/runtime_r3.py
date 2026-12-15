@@ -97,7 +97,22 @@ def inventory(directory):
     return rows
 
 
-def runtime(profile, sha, out):
+def reviewed_inventory(profile, receipt, rows):
+    """Bind all executable files to the already reviewed original operator receipt."""
+    from assemble_local import RECEIPTS, SERVERS, exact_json, reference_rows
+    receipt = local_plain(pathlib.Path(receipt).absolute())
+    evidence = local_plain(ROOT / "EVIDENCIAS")
+    if receipt.parent.resolve() != evidence.resolve() or not receipt.is_dir():
+        raise ValueError("reviewed receipt must be a direct EVIDENCIAS subdirectory")
+    path = local_plain(receipt / f"inventory-{profile}.json")
+    record = exact_json(path, RECEIPTS[profile])
+    expected = reference_rows(record, SERVERS[profile])
+    if rows != {r["name"]: {"bytes": r["bytes"], "sha256": r["sha256"]} for r in expected}:
+        raise ValueError("runtime binary inventory differs from reviewed receipt")
+    return record
+
+
+def runtime(profile, sha, out, reviewed_receipt=None):
     directory = ROOT / "core" / ("build-ninja-cpu" if profile == "cpu" else "build-ninja-gpu") / "bin"
     binary = local_plain(directory / "llama-server.exe")
     expected = exact_hash(sha)
@@ -108,6 +123,9 @@ def runtime(profile, sha, out):
         raise ValueError("server changed during inventory")
     details = {"server_sha256": expected, "files": rows,
                "scope": "local build hashes; DLLs observed, not independently attested"}
+    if reviewed_receipt is not None:
+        reviewed_inventory(profile, reviewed_receipt, rows)
+        details["reviewed_receipt_match"] = True
     write_new(out/f"inventory-{profile}-observed.json", details)
     cuda_bin = None
     env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "SystemDrive", "TEMP", "TMP",
@@ -172,7 +190,7 @@ def rank(rows):
         v["end_to_end_tokens_per_second"] for v in r["records"]))
 
 
-def run(args):
+def run(args, *, on_evidence=None):
     if os.name != "nt":
         raise RuntimeError("Windows required for execute; use default plan elsewhere")
     models = local_plain(pathlib.Path(args.models).absolute())
@@ -182,6 +200,8 @@ def run(args):
     out = ev / ("MCF_MEGACAMPANA_R3_" + datetime.datetime.now().strftime("%Y%m%d_%H%M%S") +
                 "_" + secrets.token_hex(4))
     out.mkdir()
+    if on_evidence is not None:
+        on_evidence(out)
     report = {"scope": "LOCAL_RUNTIME_R3_NOT_CERTIFICATION", "physical_certification": "NOT_RUN",
               "commercial": "NO_GO", "gates_accepted": 0, "phases": {}, "result": "INCOMPLETE",
               "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED",
@@ -232,7 +252,7 @@ def run(args):
             phase("fixture_"+which, load_fixture)
         for profile in ("cpu", "gpu"):
             def load_runtime(profile=profile):
-                runtimes[profile] = runtime(profile, getattr(args, profile+"_sha256"), out)
+                runtimes[profile] = runtime(profile, getattr(args, profile+"_sha256"), out, args.reviewed_receipt)
                 return runtimes[profile][2]
             phase("runtime_"+profile, load_runtime)
         def load_nvidia():
@@ -400,7 +420,7 @@ def run(args):
             raise RuntimeError("artifact SHA index incomplete")
 
 
-def main(argv=None):
+def main(argv=None, *, on_evidence=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", action="store_true", help="explicitly run local verified binaries")
     mode = parser.add_mutually_exclusive_group()
@@ -411,6 +431,7 @@ def main(argv=None):
                         help="local observation only: near-limit SSE/HTTP deadline 180..900 seconds")
     parser.add_argument("--cache-reuse", action="store_true", help="optional warm repeat of identical GPU near-limit prompt; not part of cold score")
     parser.add_argument("--expected-head")
+    parser.add_argument("--reviewed-receipt", type=pathlib.Path, help="verify every binary against original reviewed R3 receipts before execution")
     parser.add_argument("--cpu-sha256")
     parser.add_argument("--gpu-sha256")
     parser.add_argument("--models", default=str(pathlib.Path.home()/"Desktop/MODELOS IA LOCAL"))
@@ -432,7 +453,11 @@ def main(argv=None):
         parser.error("--execute requires --expected-head, --cpu-sha256 and --gpu-sha256")
     exact_hash(args.cpu_sha256)
     exact_hash(args.gpu_sha256)
-    return run(args)
+    if args.reviewed_receipt is not None:
+        from assemble_local import SERVERS
+        if any(exact_hash(getattr(args, p+"_sha256")) != SERVERS[p] for p in ("cpu", "gpu")):
+            parser.error("reviewed receipt requires the corresponding reviewed server hashes")
+    return run(args, on_evidence=on_evidence)
 
 
 if __name__ == "__main__":

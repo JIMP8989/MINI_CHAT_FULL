@@ -6,6 +6,10 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 
 ## Estado real — 15/12/2026
 
+
+**Entrada física automatizada MCF-DIR-PHYSICAL-CLOSE-001:** el [maestro único](scripts/certification/MCF_BACKEND_MASTER.ps1) incorpora Readiness y LocalR3, con Python concreto, inventarios históricos originales, diagnóstico externo y delegación al R3 auténtico. [Instrucciones de inicio y evidencia](docs/CERTIFICATION_PHYSICAL.md#mcf-dir-physical-close-001--entrada-operativa-automatizada). PhysicalFull sigue siendo el certificador formal; requiere inputs exactos y LAB. No se eleva el porcentaje ni se aceptan gates automáticamente.
+
+
 | Indicador | Resultado |
 |---|---|
 | Rama autorizada | main (única) |
