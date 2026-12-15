@@ -202,11 +202,13 @@ def inspect_request(request, expected):
             "scope": "input verification only; independent provenance, authentic E2E and quality still required"}
 
 
-def local_eligible(rows):
+def local_eligible(rows, *, require_gpu=False):
     passed = lambda name: rows.get(name, {}).get("status") == "PASS"
-    # R3 independently admits GPU or CPU, permits absent fixture B, and waits for RAM if low.
-    return (all(passed(k) for k in ("source", "upstream", "hardware", "memory", "fixture_a", "receipt"))
-            and (passed("runtime_cpu") or (passed("runtime_gpu") and passed("nvidia"))))
+    # CPU-only diagnostics retain independent eligibility; a GPU-directed run
+    # must not spend time on CPU inference when GPU admission is incomplete.
+    prerequisites = all(passed(k) for k in ("source", "upstream", "hardware", "memory", "fixture_a", "receipt"))
+    gpu = passed("runtime_gpu") and passed("nvidia")
+    return prerequisites and (gpu if require_gpu else (passed("runtime_cpu") or gpu))
 
 
 def r3_args(args, receipt):
@@ -220,6 +222,8 @@ def r3_args(args, receipt):
         values.append("--quick")
     elif args.tune:
         values.append("--tune")
+    if getattr(args, "gpu_only", False):
+        values.append("--gpu-only")
     if args.cache_reuse:
         values.append("--cache-reuse")
     return values
@@ -786,7 +790,8 @@ def run(args):
             attempt(rows, "formal_request", lambda: inspect_request(args.request, args.expected_head))
         else:
             rows["formal_request"] = report_row("NOT_RUN", "explicit reviewed request required")
-        result["r3_eligible"] = local_eligible(rows)
+        result["gpu_required"] = bool(getattr(args, "gpu_only", False) or args.quick or args.profile == "Mega")
+        result["r3_eligible"] = local_eligible(rows, require_gpu=result["gpu_required"])
         result["formal_certification"] = "NOT_RUN"
     except KeyboardInterrupt:
         result["interrupted"] = True
@@ -843,6 +848,7 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--quick", action="store_true")
     mode.add_argument("--tune", action="store_true")
+    parser.add_argument("--gpu-only", action="store_true")
     parser.add_argument("--cache-reuse", action="store_true")
     parser.add_argument("--near-timeout-seconds", type=int, default=600)
     parser.add_argument("--memory-wait-seconds", type=int, default=180)
