@@ -290,13 +290,17 @@ def export_gpu_evidence(out, r3_directory=None):
         add(root, "RESULTADOS.json", "r3", report_sha)
 
     target = out.parent / ("MCF_GPU_ENVIAR_" + out.name.removeprefix("MCF_DIAGNOSTICO_") + ".zip")
-    # Use exclusive creation and never overwrite a previously collected export.
-    with zipfile.ZipFile(target, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+    # A failed verification leaves a .partial, never a final-looking ZIP.
+    # Exclusive creation and same-directory publication preserve prior exports.
+    staging = target.with_suffix(".partial")
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(target)
+    with zipfile.ZipFile(staging, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for name, path, expected in members.values():
             if digest(runtime_r3.local_plain(path)) != expected:
                 raise ValueError("diagnostic file changed before export")
             archive.write(path, name)
-    with zipfile.ZipFile(target) as archive:
+    with zipfile.ZipFile(staging) as archive:
         if archive.testzip() is not None or set(archive.namelist()) != {row[0] for row in members.values()}:
             raise ValueError("diagnostic ZIP integrity mismatch")
         for name, path, expected in members.values():
@@ -305,6 +309,13 @@ def export_gpu_evidence(out, r3_directory=None):
                     raise ValueError("diagnostic ZIP member changed: " + name)
             if digest(runtime_r3.local_plain(path)) != expected:
                 raise ValueError("diagnostic source changed during export: " + name)
+    if os.name == "nt":
+        # Windows rename refuses an existing destination.
+        staging.rename(target)
+    else:
+        # POSIX rename may overwrite; link publishes exclusively.
+        os.link(staging, target)
+        staging.unlink()
     return target
 
 
@@ -890,6 +901,8 @@ def run(args):
         return mega(args, out, result, receipt)
     if args.profile == "Readiness":
         index_diagnostic(out)
+        if getattr(args, "gpu_only", False):
+            finalize_gpu_evidence(out)
         return 0 if result["r3_eligible"] else 70
     if not result["r3_eligible"]:
         index_diagnostic(out)
