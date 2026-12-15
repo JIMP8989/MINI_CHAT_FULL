@@ -70,6 +70,11 @@ def inspect_layout(path):
                 if kind!=4:raise ValueError("invalid alignment type")
                 alignment=r.uint(4)
                 if not 1<=alignment<=4096 or alignment&(alignment-1):raise ValueError("unsupported alignment")
+            elif key in {"split.count","split.no","split.tensors.count"}:
+                raise ValueError("split GGUF requires a complete multi-file identity")
+            elif key=="general.type":
+                if kind!=8 or r.string(True)!="model":
+                    raise ValueError("GGUF is not an independent inference model")
             else:r.value(kind)
         seen=set();ranges=[];kinds=set();block_weights={};other_weights=0;payload_bytes=0
         for _ in range(tensors):

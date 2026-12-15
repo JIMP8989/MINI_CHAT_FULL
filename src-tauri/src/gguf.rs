@@ -43,6 +43,15 @@ fn read_metadata(path:&Path)->R<(Metadata,Reader,u64,u64,u64)>{
    alignment=u64::from(r.u32()?);
    if !(1..=4096).contains(&alignment)||!alignment.is_power_of_two(){return Err("Alineación GGUF no admitida".into())}
   }
+  // The runtime can discover and open sibling shards by itself. Our identity and
+  // capacity contract currently covers exactly one file; fail closed on split metadata.
+  else if key=="split.count"||key=="split.no"||key=="split.tensors.count"{
+   return Err("GGUF dividido: se requiere una identidad verificada de todas las partes; usa un GGUF único".into())
+  }
+  else if key=="general.type"{
+   if kind!=8{return Err("Tipo de modelo GGUF inválido".into())}
+   if r.string(true)?.as_deref().is_some_and(|t|t!="model"){return Err("El GGUF no declara un modelo de inferencia independiente".into())}
+  }
   else if key=="general.architecture"{if kind!=8{return Err("Arquitectura GGUF inválida".into())}out.architecture=r.string(true)?;}
   else if key=="general.license"&&kind==8{out.declared_license=r.string(true)?.filter(|s|!s.trim().is_empty());}
   else if key=="general.file_type"||[".context_length",".block_count",".embedding_length",".attention.head_count",".attention.head_count_kv",".attention.key_length",".attention.value_length"].iter().any(|suffix|key.ends_with(*suffix)){if let Some(n)=r.value(kind,true)?{if key=="general.file_type"{out.file_type=Some(n)}else{contexts.insert(key,n);}}}
@@ -153,6 +162,24 @@ mod tests{
   string(&mut b,"general.license");b.extend(8u32.to_le_bytes());string(&mut b,"apache-2.0");
   let m=inspect_bytes(&b).unwrap();assert_eq!(m.declared_license.as_deref(),Some("apache-2.0"));
   assert_eq!(inspect_bytes(&fixture(8192,false)).unwrap().declared_license,None);
+ }
+ #[test]fn rejects_split_metadata_even_in_first_shard(){
+  for (key,kind,value) in [("split.count",2u32,2u32),("split.no",2,0),("split.tensors.count",5,120)]{
+   let mut b=fixture(8192,false);b[16..24].copy_from_slice(&3u64.to_le_bytes());
+   string(&mut b,key);b.extend(kind.to_le_bytes());b.extend(value.to_le_bytes());
+   assert!(inspect_bytes(&b).unwrap_err().contains("GGUF dividido"));
+   assert!(layout_bytes(&b).unwrap_err().contains("GGUF dividido"));
+  }
+ }
+ #[test]fn rejects_explicit_non_model_type(){
+  for t in ["adapter","mmproj",""]{
+   let mut b=fixture(8192,false);b[16..24].copy_from_slice(&3u64.to_le_bytes());
+   string(&mut b,"general.type");b.extend(8u32.to_le_bytes());string(&mut b,t);
+   assert!(inspect_bytes(&b).is_err());
+  }
+  let mut b=fixture(8192,false);b[16..24].copy_from_slice(&3u64.to_le_bytes());
+  string(&mut b,"general.type");b.extend(8u32.to_le_bytes());string(&mut b,"model");
+  assert!(inspect_bytes(&b).is_ok());
  }
  #[test]fn duplicate_key(){assert!(inspect_bytes(&fixture(8192,true)).is_err());}
  #[test]fn truncation(){let b=fixture(8192,false);assert!(inspect_bytes(&b[..b.len()-1]).is_err());}

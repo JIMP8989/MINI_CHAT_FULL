@@ -126,3 +126,23 @@ No se cambian motor, binarios, interfaz, drivers, modelos, esquema SQLite, permi
 Fuentes exactas: [Lemonade benchmark](https://github.com/lemonade-sdk/lemonade/blob/117c724c2f43240e6834b31c65a7c99d09b664b7/.github/scripts/validate_backend_bench.py) y [llama.cpp GGUF validation fixtures](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/gguf-py/tests/test_gguf_reader_validation.py). No se importa el descargador de Lemonade ni NumPy/pytest.
 
 Regresión local del incremento MCF-KCP-004: 168 Python ejecutadas (165 PASS, 3 SKIP dependientes de Windows), 83 JS PASS; SDLC 16 familias / 19 requisitos PASS. Sin Windows/CUDA físico ni CI del nuevo commit acreditados todavía. Madurez 71.77%, gates 0/8, NO-GO.
+
+
+## MCF-KCP-005 · Intake de 400 archivos y mejora de producto
+
+Fuentes exactas verificadas contra los blobs directos de GitHub y el ZIP aportado:
+
+- [Lemonade: gguf_shard_utils.cpp](https://github.com/lemonade-sdk/lemonade/blob/117c724c2f43240e6834b31c65a7c99d09b664b7/src/cpp/server/gguf_shard_utils.cpp), blob `ed09810bb97ce3c5da0bbd83ca898748fa8d08c9`: reconoce familias de shards. MCF no importa la capa C++/filesystem: aplica admisión negativa hasta verificar cada parte y su identidad, priorizando garantía de un único expediente.
+- [llama-swap: loading_progress.go](https://github.com/mostlygeek/llama-swap/blob/acba906d387ef83f7c9b2f31c5390e48ffa69890/internal/process/loading_progress.go), blob `095cf1307157c6862919c3141a2715ff5788047a`: distingue carga pendiente y ready; adaptación propia Rust/JS al Channel nativo, sin Go ni depender de porcentajes reportados por otro runtime.
+- [llama.cpp fijado: llama-model-loader.cpp](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/src/llama-model-loader.cpp), confirma split.count UINT16 y descubrimiento de archivos hermanos. El commit llama.cpp del ZIP es diferente de la revisión canónica: no se mezcla ningún archivo de ambos motores.
+- [Tauri: Channels](https://v2.tauri.app/develop/calling-rust/#channels); [Channel de la revisión fijada](https://github.com/tauri-apps/tauri/blob/tauri-v2.13.1/crates/tauri/src/ipc/channel.rs). Las etapas no sustituyen el resultado de IPC y no incluyen contenido de conversaciones, rutas ni credenciales.
+
+Se auditó NEBULA_UPSTREAM_SCRIPTS_400.zip, sin ejecutar sus scripts. SHA-256 del ZIP `c3e15dd3ac2d67c4192af7d34b0fc1ffe6b338bfb24bea407bde8fceb7e9a952`, manifiesto `8e371dd3929dab44e33dc072af8a93a8168d5bd5a99f6161a74ce21ea463c15a`. 404 entradas (400 originales y 4 metadatos del paquete), 400/400 exactos contra manifiesto. No es certificación de seguridad, autoría ni aprobación de licencia. Los 33 repositorios quedan registrados en config/upstream_intake.lock.json con su disposición. Las licencias declaradas en este lock son datos del manifiesto; no equivalen a una auditoría legal. Los originales de campañas anteriores conservan procedencia y obligaciones en vendor/manifest.json. No se incorporan forks, servicios web, AGPL o multimodalidad al producto MIT por simple presencia en el archivo.
+
+Para reproducir este control sin extraer el ZIP, desde el checkout actualizado (ajusta la ruta del ZIP):
+```powershell
+python -I -B tools/certification/audit_upstream.py --archive "$HOME\Downloads\NEBULA_UPSTREAM_SCRIPTS_400.zip"
+```
+Devuelve JSON con los 400 archivos, SHA, commit y disposición. Código de salida 0 sólo para identidad exacta; 2 si se bloquea. No necesita modelos, CUDA, conexiones, otros repositorios ni instalar software. Es una herramienta de desarrollo, no un requisito de ejecución del chat. No guardar el ZIP en Git.
+
+Regresión local MCF-KCP-005: **173 Python PASS / 3 SKIP**, 87 JavaScript PASS, SDLC 16 familias/19 requisitos PASS; auditoría del ZIP original 400/400 MATCH. Rust/Windows y E2E nativo modificados pendientes de CI del nuevo SHA. Madurez conservada 71.77% (2225/3100), 0/8 gates, NO-GO.

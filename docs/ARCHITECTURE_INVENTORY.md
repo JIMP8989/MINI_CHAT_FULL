@@ -1,5 +1,18 @@
 # Inventario canónico — arquitectura, carpetas, archivos y software
 
+## MCF-KCP-005
+| Ruta | Lenguaje | Función |
+|---|---|---|
+| src-tauri/src/gguf.rs | Rust | Admisión de identidad unitaria y tipo declarado |
+| src-tauri/src/engine.rs, main.rs | Rust | Lectura SHA-256 observada y etapa IPC |
+| frontend/app.js, stream.js | JavaScript | Estado de carga correlacionado y catálogo de incompatibles |
+| tools/check_model.py | Python | Admisión estructural LAB equivalente |
+| config/upstream_intake.lock.json | JSON | Identidad y política de recepción 33 repositorios |
+| tools/certification/audit_upstream.py | Python | Verificador de ZIP completo offline, solo lectura |
+| tests/test_upstream_intake.py | Python | Fixtures hostiles de recepción |
+| tests/test_tools.py, test_stream.cjs, test_ux_simulation.cjs | Python/JS | Admisión, protocolo y estados |
+| tests/e2e/desktop_smoke.py, tools/certification/desktop.py | Python/JS | Consumidores del nuevo Channel y checks nativos |
+
 ## MCF-KCP-004 — incremento de integración
 
 | Archivo | Responsabilidad |

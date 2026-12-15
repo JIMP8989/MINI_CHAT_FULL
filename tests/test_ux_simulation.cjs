@@ -41,14 +41,18 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}=
  function build(n){const e=new El(n.tag,n.attrs,n.text);e.append(...n.children.map(build));return e}
  const root=build(html);doc={body:root.querySelector('body'),activeElement:null,createElement:t=>new El(t),createTextNode:t=>new El('#text',{},t),getElementById:id=>root.querySelector('#'+id),addEventListener:(...args)=>root.addEventListener(...args)};doc.activeElement=doc.body;
  const $=id=>{const e=doc.getElementById(id);if(!e)throw Error('missing '+id);return e};
- const model={path:'C:/GGUF/good.gguf',name:'Fixture 3B',bytes:2147483648,file_type:15,native_context:8192,metadata_status:'fixture',declared_license:'MIT',block_count:28,architecture:'fixture'},bad={...model,path:'C:/GGUF/bad.gguf',name:'Fixture 4K',native_context:4096};
+ const model={path:'C:/GGUF/good.gguf',name:'Fixture 3B',bytes:2147483648,file_type:15,native_context:8192,metadata_status:'inspected',declared_license:'MIT',block_count:28,architecture:'fixture'},bad={...model,path:'C:/GGUF/bad.gguf',name:'Fixture 4K',native_context:4096};
  const response='## Respuesta de prueba\n\n**Texto**\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```js\nconst foo = 1;\n```';
  const backend={Channel:class{},invoke:async(command,args={})=>{calls.push(command);switch(command){
  case 'physical_memory':return {physical_available_bytes:8*2**30,physical_total_bytes:16*2**30,commit_available_bytes:12*2**30,logical_cpus:8};
  case 'search_chats':if(++historyCount===failHistoryAt)throw Error('Historial no disponible');return [...db.values()].filter(c=>c.title.toLowerCase().includes(args.query.toLowerCase())).slice(args.offset,args.offset+50).map(({id,title})=>({id,title}));
  case 'estimate_hybrid_memory':return {host_estimate_bytes:3*2**30,gpu_estimate_bytes:2**30,available_vram_bytes:3*2**30,fits_estimate:true,suggested_gpu_layers:19,suggested_gpu_estimate_bytes:2*2**30,suggestion_reserve_bytes:256*2**20};
- case 'scan_models':if(nextScan==='missing')throw Error('Carpeta no encontrada');return nextScan==='empty'?[]:[model,bad];
- case 'load_model':if(nextLoad==='oom')throw Error('Memoria insuficiente');recent=true;return activeModel={model:model.name,context:8192,profile:'CPU',sha256:'fixture',declared_license:'MIT',catalog_persisted:true};
+ case 'scan_models':if(nextScan==='missing')throw Error('Carpeta no encontrada');return nextScan==='empty'?[]:nextScan==='split'?[model,{...bad,native_context:8192,metadata_status:'GGUF dividido'}]:[model,bad];
+ case 'load_model':if(nextLoad==='held'){
+  args.onProgress.onmessage({operation_id:args.operationId,stage:'validating_model',bytes_read:null,bytes_total:null});
+  args.onProgress.onmessage({operation_id:args.operationId,stage:'hashing_model',bytes_read:50,bytes_total:100});
+  await new Promise(res=>pending=res);
+ }if(nextLoad==='oom')throw Error('Memoria insuficiente');recent=true;return activeModel={model:model.name,context:8192,profile:'CPU',sha256:'fixture',declared_license:'MIT',catalog_persisted:true};
  case 'catalog_models':return recent?[{id:'fixture-recent',model,folder:'C:/GGUF',sha256:'fixture',last_result:'ready'}]:[];
  case 'current_model':return activeModel;case 'unload':activeModel=null;if(nextUnload==='failed')throw Error('Fallo al cerrar');return;
  case 'save_chat':if(++saveCount===failSaveAt)throw Error('Disco no disponible');if(saveCount===holdSaveAt)await new Promise(res=>persistWait=res);db.set(args.chat.id,structuredClone(args.chat));return;
@@ -151,4 +155,18 @@ test('GPU fit suggestion is informational, bounded to current profile and never 
  assert.ok(e.$('estimateResult').textContent.includes('la carga aún no se ha iniciado'));
  await e.change('context','16384');
  assert.ok(e.$('applyGpuSuggestion').disabled);
+});
+
+test('unadmitted split GGUF stays disabled despite declared 8K',async()=>{
+ const e=environment();await e.tick();await e.click('toggle');await e.change('folder','C:/GGUF','input');
+ e.setScan('split');await e.click('scan');const opt=e.$('models').options[1];assert.ok(opt.disabled);assert.match(opt.textContent,/GGUF dividido/);
+ await e.change('models',opt.value);assert.ok(e.$('load').disabled);assert.ok(e.$('estimateMemory').disabled);
+});
+test('real load progress cannot enable send before successful IPC',async()=>{
+ const e=environment();await e.tick();await e.click('toggle');await e.change('folder','C:/GGUF','input');
+ await e.click('scan');e.setLoad('held');const running=e.$('load').dispatch('click');
+ await e.wait(()=>e.$('status').textContent.includes('50% del archivo leído'));
+ assert.equal(e.state.ready,null);assert.ok(e.$('send').disabled);assert.ok(e.$('load').disabled);
+ e.releaseChat();await running;await e.wait(()=>!!e.state.ready&&!e.state.busy);
+ assert.match(e.$('status').textContent,/Modelo disponible/);
 });

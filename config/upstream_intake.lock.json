@@ -1,0 +1,212 @@
+{
+  "schema": 1,
+  "archive_sha256": "c3e15dd3ac2d67c4192af7d34b0fc1ffe6b338bfb24bea407bde8fceb7e9a952",
+  "manifest_sha256": "8e371dd3929dab44e33dc072af8a93a8168d5bd5a99f6161a74ce21ea463c15a",
+  "manifest_schema": 1,
+  "original_files": 400,
+  "counts": {
+    "source": 365,
+    "license": 35
+  },
+  "original_bytes": 10804396,
+  "repositories": {
+    "LostRuins/koboldcpp": {
+      "commit": "bc74893ef2ea394273bdc0a43bb4368a85d13151",
+      "files": 21,
+      "declared_root_license": "AGPL-3.0",
+      "disposition": "REFERENCE_APPLIED_PRIOR_CAMPAIGNS_NO_AGPL_IMPORT"
+    },
+    "mozilla-ai/llamafile": {
+      "commit": "c7991525e61589d8e61c0cf8eb8a75f2c0a860cb",
+      "files": 13,
+      "declared_root_license": "Apache-2.0",
+      "disposition": "REFERENCE_ONLY_NOT_FULLY_REVIEWED"
+    },
+    "oobabooga/textgen": {
+      "commit": "c93f8871239550de2ccfe1e95d469aa82616f07e",
+      "files": 13,
+      "declared_root_license": "AGPL-3.0",
+      "disposition": "REFERENCE_ONLY_LICENSE_REVIEW_REQUIRED"
+    },
+    "lemonade-sdk/lemonade": {
+      "commit": "117c724c2f43240e6834b31c65a7c99d09b664b7",
+      "files": 16,
+      "declared_root_license": "Apache-2.0",
+      "disposition": "REFERENCE_APPLIED_SHARD_ADMISSION_AND_EXISTING_LAB"
+    },
+    "ggml-org/llama.cpp": {
+      "commit": "0da2b846c5ab3a009f8ee022e065c95a3c4f4ac4",
+      "files": 20,
+      "declared_root_license": "MIT",
+      "disposition": "REFERENCE_ONLY_DIFFERENT_REVISION_KEEP_CANONICAL_LOCK"
+    },
+    "ikawrakow/ik_llama.cpp": {
+      "commit": "cbccaf356e139553a06ad11f0ff22e77378ab524",
+      "files": 11,
+      "declared_root_license": "MIT",
+      "disposition": "NO_ALTERNATE_ENGINE_REFERENCE_ONLY"
+    },
+    "theroyallab/tabbyAPI": {
+      "commit": "9c601088440e225979cc217473a767878beb024b",
+      "files": 11,
+      "declared_root_license": "AGPL-3.0",
+      "disposition": "NO_ALTERNATE_ENGINE_REFERENCE_ONLY"
+    },
+    "SillyTavern/SillyTavern": {
+      "commit": "82b64a45c34facbc98ff4b9f33c067d3ccab6a17",
+      "files": 11,
+      "declared_root_license": "AGPL-3.0",
+      "disposition": "REFERENCE_ONLY_LICENSE_REVIEW_REQUIRED"
+    },
+    "mudler/LocalAI": {
+      "commit": "74907abc7924d4b26ca8ee23abb9db9f955dd5e3",
+      "files": 11,
+      "declared_root_license": "MIT",
+      "disposition": "REFERENCE_ONLY_NOT_FULLY_REVIEWED"
+    },
+    "Nexesenex/croco.cpp": {
+      "commit": "ace6575a33ab4d560da5e077b098e755010cfcd3",
+      "files": 15,
+      "declared_root_license": "AGPL-3.0",
+      "disposition": "REFERENCE_ONLY_LICENSE_REVIEW_REQUIRED"
+    },
+    "YellowRoseCx/koboldcpp-rocm": {
+      "commit": "d31a4f28eba0e33b867dfcf803efd1dce0e5ce3d",
+      "files": 10,
+      "declared_root_license": "AGPL-3.0",
+      "disposition": "REFERENCE_ONLY_LICENSE_REVIEW_REQUIRED"
+    },
+    "KoboldAI/KoboldAI-Client": {
+      "commit": "6919e106a60066912b95d2752ea9877f1ba54085",
+      "files": 10,
+      "declared_root_license": "AGPL-3.0",
+      "disposition": "REFERENCE_ONLY_LICENSE_REVIEW_REQUIRED"
+    },
+    "EricLBuehler/mistral.rs": {
+      "commit": "3de766de0d2742f8362eef532d76f2be354bf9aa",
+      "files": 11,
+      "declared_root_license": "MIT",
+      "disposition": "NO_ALTERNATE_ENGINE_REFERENCE_ONLY"
+    },
+    "abetlen/llama-cpp-python": {
+      "commit": "c4efd1b38fdf97a6c6c132ae5fa8c80f6bfbd400",
+      "files": 11,
+      "declared_root_license": "MIT",
+      "disposition": "NO_ALTERNATE_ENGINE_REFERENCE_ONLY"
+    },
+    "janhq/jan": {
+      "commit": "49a84bdeaebdfc0f36c00f252eb638f516a48432",
+      "files": 15,
+      "declared_root_license": "Apache-2.0 (atribución)",
+      "disposition": "REFERENCE_ONLY_NOT_FULLY_REVIEWED"
+    },
+    "Mintplex-Labs/anything-llm": {
+      "commit": "a7ad033dacfda11c19ffbc3a276e325f1de6d9d5",
+      "files": 11,
+      "declared_root_license": "MIT",
+      "disposition": "REFERENCE_ONLY_NOT_FULLY_REVIEWED"
+    },
+    "ollama/ollama": {
+      "commit": "d39d880cf1b3223993fb83033cff4f31885e9bb9",
+      "files": 10,
+      "declared_root_license": "MIT",
+      "disposition": "NO_ALTERNATE_ENGINE_REFERENCE_ONLY"
+    },
+    "nomic-ai/gpt4all": {
+      "commit": "b666d16db5aeab8b91aaf7963adcee9c643734d7",
+      "files": 10,
+      "declared_root_license": "MIT",
+      "disposition": "REFERENCE_ONLY_NOT_FULLY_REVIEWED"
+    },
+    "open-webui/open-webui": {
+      "commit": "f8e9e6cef585b4bb83029d717ac4bef47ddb2a28",
+      "files": 12,
+      "declared_root_license": "Open WebUI / historial",
+      "disposition": "REFERENCE_ONLY_LICENSE_REVIEW_REQUIRED"
+    },
+    "LibreChat-AI/LibreChat": {
+      "commit": "e431522b4d414f09855f7e915a8396336e574f6f",
+      "files": 10,
+      "declared_root_license": "MIT",
+      "disposition": "REFERENCE_ONLY_NOT_FULLY_REVIEWED"
+    },
+    "lobehub/lobehub": {
+      "commit": "474309f467ab47d91f6926a8f655a842dd3e45ec",
+      "files": 13,
+      "declared_root_license": "LobeHub Community License",
+      "disposition": "REFERENCE_ONLY_LICENSE_REVIEW_REQUIRED"
+    },
+    "LostRuins/lite.koboldai.net": {
+      "commit": "e0a5ede4befc740069da53873e572928441f7598",
+      "files": 12,
+      "declared_root_license": "AGPL-3.0",
+      "disposition": "REFERENCE_ONLY_LICENSE_REVIEW_REQUIRED"
+    },
+    "vllm-project/vllm": {
+      "commit": "a26e9c772adeca2c69d16b242b15f740b23dbbc5",
+      "files": 10,
+      "declared_root_license": "Apache-2.0",
+      "disposition": "NO_ALTERNATE_ENGINE_REFERENCE_ONLY"
+    },
+    "sgl-project/sglang": {
+      "commit": "8225506aae557d0f1394b203e0061339607b8eed",
+      "files": 12,
+      "declared_root_license": "Apache-2.0",
+      "disposition": "NO_ALTERNATE_ENGINE_REFERENCE_ONLY"
+    },
+    "mostlygeek/llama-swap": {
+      "commit": "acba906d387ef83f7c9b2f31c5390e48ffa69890",
+      "files": 12,
+      "declared_root_license": "MIT",
+      "disposition": "REFERENCE_APPLIED_LOADING_STAGES"
+    },
+    "leejet/stable-diffusion.cpp": {
+      "commit": "bb5af6a8ae0eb55b76586a1b0874e11dfdd701b3",
+      "files": 10,
+      "declared_root_license": "MIT",
+      "disposition": "DEFER_OUTSIDE_TEXT_CHAT_SCOPE"
+    },
+    "mmwillet/TTS.cpp": {
+      "commit": "c04c77ab7575adf48c8af5a16e3bea179cba7dbb",
+      "files": 10,
+      "declared_root_license": "MIT",
+      "disposition": "DEFER_OUTSIDE_TEXT_CHAT_SCOPE"
+    },
+    "predict-woo/qwen3-tts.cpp": {
+      "commit": "134251fbf573036f4aebb0a2283a4fbfe7c31633",
+      "files": 10,
+      "declared_root_license": "MIT",
+      "disposition": "DEFER_OUTSIDE_TEXT_CHAT_SCOPE"
+    },
+    "ServeurpersoCom/acestep.cpp": {
+      "commit": "dea01b490beb0a58dfd6d4b8d37bfb8392236176",
+      "files": 10,
+      "declared_root_license": "MIT",
+      "disposition": "DEFER_OUTSIDE_TEXT_CHAT_SCOPE"
+    },
+    "0xShug0/audio.cpp": {
+      "commit": "a316a79b93433d68c60602559fd137df94543228",
+      "files": 10,
+      "declared_root_license": "Apache-2.0",
+      "disposition": "DEFER_OUTSIDE_TEXT_CHAT_SCOPE"
+    },
+    "ggml-org/whisper.cpp": {
+      "commit": "c331e9ca30b539cb5104150cabd654b6d6cd011c",
+      "files": 10,
+      "declared_root_license": "MIT",
+      "disposition": "DEFER_OUTSIDE_TEXT_CHAT_SCOPE"
+    },
+    "shakfu/chimera": {
+      "commit": "26d82129498dd61182855be75005eb0bfcd825f8",
+      "files": 12,
+      "declared_root_license": "MIT",
+      "disposition": "REFERENCE_APPLIED_PRIOR_BENCHMARK_NO_NEW_ENGINE"
+    },
+    "PurpleDoubleD/locally-uncensored": {
+      "commit": "7d1c4e7e52f7880239bed685bd34c2575fda2e3e",
+      "files": 17,
+      "declared_root_license": "AGPL-3.0",
+      "disposition": "REFERENCE_ONLY_LICENSE_REVIEW_REQUIRED"
+    }
+  }
+}

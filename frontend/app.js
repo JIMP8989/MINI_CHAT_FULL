@@ -343,10 +343,10 @@ $("scan").onclick=async()=>{
    const quant=MiniConversation.fileTypeLabel(m.file_type),size=MiniConversation.fileSizeLabel(m.bytes);
    o.textContent=m.name+" · "+quant+" · "+size;
    o.dataset.quant=quant;o.dataset.size=size;
-   o.dataset.license=m.declared_license||"No informada";
+   o.dataset.license=m.declared_license||"No informada";o.dataset.metadataStatus=m.metadata_status;
    if(Number.isSafeInteger(m.bytes))o.dataset.bytes=String(m.bytes);
-   o.disabled=!m.native_context||m.native_context<8192;
-   if(o.disabled)o.textContent+=" · No admisible (8K)";
+   o.disabled=m.metadata_status!=="inspected"||!m.native_context||m.native_context<8192;
+   if(o.disabled)o.textContent+=m.metadata_status!=="inspected"?" · "+m.metadata_status:" · No admisible (8K)";
    else admitted++;
    if(m.native_context)o.dataset.nativeContext=String(m.native_context);
    if(m.block_count)o.dataset.blocks=String(m.block_count);
@@ -355,7 +355,7 @@ $("scan").onclick=async()=>{
   }
   if(!models.length)catalogPlaceholder("Sin modelos en esta carpeta");
   updateModelDescription();
-  status(!models.length?"No se encontraron archivos GGUF. Elige otra carpeta.":admitted?admitted+" de "+models.length+" archivos con contexto declarado admisible (≥8192).":"Ningún archivo declara contexto suficiente. Elige otro modelo GGUF.");
+  status(!models.length?"No se encontraron archivos GGUF. Elige otra carpeta.":admitted?admitted+" de "+models.length+" archivos con metadatos admisibles y contexto declarado ≥8192.":"Ningún archivo supera la prevalidación. Consulta los motivos del catálogo.");
  }catch(e){
   catalogPlaceholder("No se pudo explorar la carpeta");updateModelDescription();
   status("No se pudo consultar la carpeta local. Revisa la ruta y vuelve a buscar. "+String(e));
@@ -405,7 +405,7 @@ function updateModelDescription(){
   $("modelDescription").textContent="Busca en una carpeta local para descubrir tus modelos.";
   return;
  }
- $("modelDescription").textContent=option.disabled?"El contexto declarado no permite la carga mínima de 8192 tokens.":"Archivo detectado. Se verificará su identidad, contexto y admisión al cargar.";
+ $("modelDescription").textContent=option.disabled?(option.dataset.metadataStatus!=="inspected"?option.dataset.metadataStatus:"El contexto declarado no permite la carga mínima de 8192 tokens."):"Archivo detectado. Se verificará su identidad, contexto y admisión al cargar.";
  $("factSize").textContent=option.dataset.size||"No observado";
  $("factSize").title=option.dataset.bytes?option.dataset.bytes+" bytes":"";
  $("factQuant").textContent=option.dataset.quant||"No declarada";
@@ -436,7 +436,7 @@ document.addEventListener("keydown",event=>{
  else if(key==="f"&&!$("historySearch").disabled){event.preventDefault();setSidebar(true);$("historySearch").focus();}
  else if(key===","&&!$("toggle").disabled){event.preventDefault();if(narrow.matches)setSidebar(false);setSettings($("settings").hidden,true);}
 });
-$("load").onclick=async()=>{if($("load").disabled)return;busy=true;phase="loading";operationId=crypto.randomUUID();active(null);status("Cargando motor…");refreshMemory();try{const gpu=$("gpu").value==="gpu";const r=await api.invoke("load_model",{operationId,folder:$("folder").value.trim(),path:$("models").value,profile:{context:Number($("context").value),gpu,layers:gpu?Number($("layers").value):0,quant_kv:gpu&&$("kv").value==="yes"}});operationId=null;cancelPendingId=null;active(r);status(r.catalog_persisted===false?"Modelo disponible; no se pudo guardar la referencia local.":"Modelo disponible");setSettings(false);if(!current?.messages.length)render();$("prompt").focus();}catch(e){operationId=null;cancelPendingId=null;const preserved=await reconcileModel();status(String(e)+(preserved?". Modelo anterior disponible.":""));}finally{operationId=null;cancelPendingId=null;busy=false;phase="idle";controls();}};
+$("load").onclick=async()=>{if($("load").disabled)return;busy=true;phase="loading";operationId=crypto.randomUUID();active(null);status("Validando modelo GGUF…");refreshMemory();const id=operationId;const progress=MiniStream.loadProgress(id,message=>{if(operationId===id&&!cancelPendingId)status(message);});try{const channel=new api.Channel();channel.onmessage=event=>progress.receive(event);const gpu=$("gpu").value==="gpu";const r=await api.invoke("load_model",{operationId,onProgress:channel,folder:$("folder").value.trim(),path:$("models").value,profile:{context:Number($("context").value),gpu,layers:gpu?Number($("layers").value):0,quant_kv:gpu&&$("kv").value==="yes"}});operationId=null;cancelPendingId=null;active(r);status(r.catalog_persisted===false?"Modelo disponible; no se pudo guardar la referencia local.":"Modelo disponible");setSettings(false);if(!current?.messages.length)render();$("prompt").focus();}catch(e){operationId=null;cancelPendingId=null;const preserved=await reconcileModel();status(String(e)+(preserved?". Modelo anterior disponible.":""));}finally{progress.close();operationId=null;cancelPendingId=null;busy=false;phase="idle";controls();}};
 $("unload").onclick=async()=>{busy=true;controls();try{await api.invoke("unload");active(null);status("Motor descargado");if(!current?.messages.length)render();}catch(e){const preserved=await reconcileModel();if(!current?.messages.length)render();status(String(e)+(preserved?". Modelo todavía disponible.":". Modelo no disponible."));}finally{busy=false;controls();}};
 $("stop").onclick=async()=>{
  const id=operationId;if(!id||cancelPendingId)return;

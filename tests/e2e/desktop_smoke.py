@@ -718,10 +718,28 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             if profile=="gpu":fill("#layers",layers)
             else:check("cpu_offload_controls_disabled",not enabled("#layers") and not enabled("#kv"))
             fill("#max","64");fill("#temp","0");check("valid_model_load_enabled",enabled("#load"))
+            # Observe actual DOM progress on real native load, without intercepting IPC.
+            call("POST","/execute/sync",{"script":"""
+                const status=document.querySelector('#status');
+                window.__mcfLoadTrace=[];
+                window.__mcfLoadObserver=new MutationObserver(()=>{
+                  if(window.__mcfLoadTrace.length<128)window.__mcfLoadTrace.push(status.textContent);
+                });
+                window.__mcfLoadObserver.observe(status,{childList:true,characterData:true,subtree:true});
+            ""","args":[]})
             started=time.monotonic()
             click("#load")
             wait_for(lambda:text("#engineState")=="Motor listo","requested profile load confirmed",200)
-            measurements.append({"stage":"load","ui_elapsed_seconds":time.monotonic()-started})
+            trace=call("POST","/execute/sync",{"script":"""
+                window.__mcfLoadObserver.disconnect();
+                const trace=window.__mcfLoadTrace;
+                delete window.__mcfLoadTrace;delete window.__mcfLoadObserver;
+                return trace;
+            ""","args":[]})
+            check("native_load_progress_observed",any("del archivo leído" in value for value in trace)
+                  and any("esperando confirmación nativa" in value for value in trace))
+            measurements.append({"stage":"load","ui_elapsed_seconds":time.monotonic()-started,
+                                 "progress_statuses":trace})
             check("blank_composer_disabled",not enabled("#send"))
             check("ready_prompt_suggestions_visible",visible(".suggestions button:first-child"))
             screenshot("ready-welcome")
@@ -771,7 +789,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 const invoke=window.__TAURI__.core.invoke;
                 (async()=>{
                   let rejected=false;
-                  try{await invoke('load_model',{operationId:crypto.randomUUID(),folder,path,
+                  try{await invoke('load_model',{operationId:crypto.randomUUID(),onProgress:new window.__TAURI__.core.Channel(),folder,path,
                     profile:{context:8192,gpu:false,layers:0,quant_kv:false}});}catch(_){rejected=true;}
                   const model=await invoke('current_model');
                   done({rejected,sha:model?.sha256||null});
@@ -793,13 +811,34 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     const invoke=window.__TAURI__.core.invoke;
                     (async()=>{
                       let rejected=false;
-                      try{await invoke('load_model',{operationId:crypto.randomUUID(),folder,path,
+                      try{await invoke('load_model',{operationId:crypto.randomUUID(),onProgress:new window.__TAURI__.core.Channel(),folder,path,
                         profile:{context:8192,gpu:false,layers:0,quant_kv:false}});}catch(_){rejected=true;}
                       const m=await invoke('current_model');
                       done({rejected,sha:m?.sha256||null});
                     })().catch(()=>done({rejected:false}));
                 ""","args":[str(invalid.parent),str(invalid)]})
                 check("malformed_tensor_preserves_model",malformed=={"rejected":True,"sha":model_sha})
+                split=pathlib.Path(temp)/"split-00001-of-00002.gguf"
+                raw=b"GGUF"+struct.pack("<IQQ",3,1,3)+ggstr("general.architecture")
+                raw+=struct.pack("<I",8)+ggstr("llama")+ggstr("llama.context_length")+struct.pack("<II",4,8192)
+                raw+=ggstr("split.count")+struct.pack("<IH",2,2)
+                split.write_bytes(raw)
+                rejected_split=call("POST","/execute/async",{"script":"""
+                    const folder=arguments[0],path=arguments[1],done=arguments[arguments.length-1];
+                    const {invoke,Channel}=window.__TAURI__.core;
+                    (async()=>{
+                      const id=crypto.randomUUID(),progress=new Channel(),events=[];
+                      progress.onmessage=e=>events.push(e);
+                      let rejected=false;
+                      try{await invoke('load_model',{operationId:id,onProgress:progress,folder,path,
+                        profile:{context:8192,gpu:false,layers:0,quant_kv:false}});}catch(e){rejected=String(e).includes("GGUF dividido");}
+                      const m=await invoke('current_model');
+                      for(let i=0;i<20&&!events.length;i++)await new Promise(resolve=>setTimeout(resolve,25));
+                      done({rejected,sha:m?.sha256||null,events:events.map(e=>[e.operation_id===id,e.stage])});
+                    })().catch(()=>done({rejected:false}));
+                ""","args":[str(split.parent),str(split)]})
+                check("split_rejection_preserves_active_model",rejected_split=={"rejected":True,"sha":model_sha,"events":[[True,"validating_model"]]})
+
             fill("#folder",model.parent);click("#scan")
             wait_for(lambda:enabled("#scan"),"catalog rescanned",30)
             call("POST","/execute/sync",{"script":"const e=document.querySelector('#models');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}));","args":[matches[0]]})

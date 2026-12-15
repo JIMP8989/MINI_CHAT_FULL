@@ -4,14 +4,14 @@
 
 Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, RAM 16 GiB y GTX 1050 4 GiB Pascal. Un motor llama.cpp, modelos GGUF seleccionables, contexto efectivo mínimo 8192, historial SQLite, operación local. Sin nube obligatoria, API de pago, Docker, WSL, Ollama, Electron ni Node residente.
 
-## Estado real — 14/12/2026
+## Estado real — 15/12/2026
 
 | Indicador | Resultado |
 |---|---|
 | Rama autorizada | main (única) |
-| Última CI exacta de entrada | 41edc90b97656914cadf7b16dff0794350225e97dcdcf345a0da39e55b581ffc |
+| Última CI exacta de entrada | eafecca75138712cf08f57f7c7e8ff786412ef11cb7dc24cd1050d63821793e5 |
 | Madurez técnica ponderada | **71.77% (2225/3100)** |
-| Tests automatizados exacta revisión de entrada | **310 PASS**, 2 Rust ignored, 0 FAIL en suites |
+| Tests automatizados exacta revisión de entrada | **321 PASS**, 2 Rust ignored, 0 FAIL en suites |
 | Desktop real WebView2 | 103 checks sin modelo, 158 con GGUF, 14 reinicio (solapan) |
 | CPU GGUF | PASS, 8192 contexto, 1 slot, 8144 tokens entrada al límite |
 | Build/audit/SBOM | SUCCESS |
@@ -21,6 +21,18 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 **Corte histórico CI exacto MCF-KCP-001:** f97922cc1d3cbf420a45f92f4209be9befb088a921270d4473e2a9bc90199d38. [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683) (job 152121247548) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421051584) SUCCESS; 116 Python + 83 JavaScript + 69 Rust + 1 CTest = **269 PASS**, 0 FAIL, 2 Rust ignored. WebView2 103/158/14 checks PASS (solapados); build, CPU GGUF 8192, instalación y reinicio PASS. ZIP interno 31,411,909 bytes, 61 archivos, SHA-256 `61c18d7c21c6bca8f5ccc2644883ac3f6b774adbbe2b09f3d82e1d2b9e3cf244`, MATCH, publisher_verified=false; [artefacto CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683/artifacts/16824442529). No es certificación física ni release comercial.
 
 CI Windows no acredita hardware del propietario. GTX1050 física, crash/recuperación física, offline/rollback, UX humana y G7 pendientes. Guardados no confirmados conservan copia volátil, no recuperación garantizada ante cierre abrupto; RFC019 propuesto.
+
+## MCF-KCP-005 · Integración de catálogo, carga y 400 fuentes upstream
+
+CI exacta de entrada: `eafecca75138712cf08f57f7c7e8ff786412ef11cb7dc24cd1050d63821793e5`, [Candidate 49464246435](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49464246435) y [Quality 49464246414](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49464246414) SUCCESS. Job 152268635621: 168 Python + 83 JavaScript + 69 Rust + 1 CTest = **321 PASS**, 0 FAIL, 2 Rust ignored. Build Windows, CPU GGUF 8192, desktop real, reinicio, instalación y auditoría PASS. [Artefacto CPU temporal 16843557977](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49464246435/artifacts/16843557977); ZIP interno 31,412,877 bytes/61 archivos, SHA-256 `649576f04f1bd2bbb02e31b96b6b3b8375df0dd7b5ff116f5073fc1d34061600`, MATCH, publisher_verified=false. No transferir estos resultados a la revisión nueva.
+
+- **Admisión de un solo GGUF:** el loader fijado puede abrir shards automáticamente (split.count UINT16). El contrato de identidad MCF sólo cubre un archivo; se rechazan split.count/no/tensors.count y general.type explícitamente distinto de model antes de sustituir motor. Los estimadores comparten admisión seleccionada; catálogo muestra motivo. No inferir tipo embedding/rerank por nombre: la compatibilidad de arquitectura continúa bajo autoridad del runtime. Un archivo auténtico independiente sin general.type sigue admitiéndose si satisface contratos. Una política estricta rechaza incluso metadatos split de un único shard; soporte multifichero requiere identidad y capacidad de la familia completa.
+- **Canal Tauri de carga:** seis etapas nativas, UUID por operación, progreso SHA-256 observado y acotado (cada max(64 MiB, tamaño/100) o final); sólo bytes leídos, no porcentaje GPU/carga. No anunciar modelo listo hasta retorno IPC Ready. Ignorar mensajes obsoletos, inválidos o duplicados; preservar cancelación. Se actualizan todos los consumidores nativos, pruebas y contrato. La interfaz sigue mostrando la etapa aunque sea indeterminada.
+- **Intake upstream:** se fijan ZIP aportado y manifiesto por SHA-256, 33 repositorios/revisiones, 365 fuentes/config y 35 licencias, 10,804,396 bytes de originales. Se comprueban SHA-256, Git blob SHA-1, ruta, tipo, tamaño, totalidad y ausencia de duplicados/extras; no extraer ni ejecutar código del ZIP. Disposiciones por repositorio indican política de reutilización, no revisión funcional de todos los archivos. Se mantiene vendor de 12 entradas de campañas anteriores. No se altera licencia ni lock de runtime, ni se añaden dependencias residentes.
+
+Regresión local MCF-KCP-005: **173 Python PASS / 3 SKIP**, 87 JavaScript PASS, SDLC 16 familias/19 requisitos PASS; auditoría del ZIP original 400/400 MATCH. Rust/Windows y E2E nativo modificados pendientes de CI del nuevo SHA. Madurez conservada 71.77% (2225/3100), 0/8 gates, NO-GO.
+
+Consulte [reutilización y origen](docs/REUSE_ENGINEERING.md), [contrato IPC](docs/10_API.md) y [lock de intake](config/upstream_intake.lock.json).
 
 ## MCF-KCP-004 · Corroboración y regresión upstream
 

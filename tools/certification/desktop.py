@@ -134,7 +134,7 @@ def reject_missing_runtime(call, model):
         const invoke=window.__TAURI__.core.invoke;
         (async()=>{
           let missing=false;
-          try{await invoke('load_model',{operationId:crypto.randomUUID(),folder,path,
+          try{await invoke('load_model',{operationId:crypto.randomUUID(),onProgress:new window.__TAURI__.core.Channel(),folder,path,
             profile:{context:8192,gpu:false,layers:0,quant_kv:false}});}
           catch(error){missing=String(error).includes('Falta runtime oficial');}
           const active=await invoke('current_model');
@@ -229,7 +229,7 @@ def lifecycle(exe, driver, native, model, sha, crash, engine_crash=False):
                         const invoke=window.__TAURI__.core.invoke;
                         (async()=>{
                           const empty=(await invoke('current_model'))===null;
-                          const ready=await invoke('load_model',{operationId:crypto.randomUUID(),folder,path,
+                          const ready=await invoke('load_model',{operationId:crypto.randomUUID(),onProgress:new window.__TAURI__.core.Channel(),folder,path,
                             profile:{context:8192,gpu:false,layers:0,quant_kv:false}});
                           await invoke('unload');
                           done({empty,sha:ready.sha256,context:ready.context,unloaded:(await invoke('current_model'))===null});

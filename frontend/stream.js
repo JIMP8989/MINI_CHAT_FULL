@@ -70,6 +70,36 @@ function frameBatch(render,request,cancel){
  }
  return {schedule,flush,close};
 }
-const api={create,frameBatch};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniStream=api;
+// Loading is informative, independent of the chat terminal protocol. The
+// promise result, not a progress message, establishes a loaded model.
+function loadProgress(operationId,onText){
+ const stages=[
+  ["validating_model","Validando modelo GGUF…"],
+  ["hashing_model","Calculando SHA-256 local…"],
+  ["verifying_runtime","Verificando integridad del motor…"],
+  ["switching_model","Preparando sustitución del motor…"],
+  ["starting_engine","Iniciando motor; esperando confirmación nativa…"],
+  ["persisting_catalog","Registrando resultado de carga…"]
+ ];
+ let last=-1,read=-1,total=null,closed=false;
+ return {
+  receive(event){
+   if(closed||!event||event.operation_id!==operationId)return false;
+   const index=stages.findIndex(s=>s[0]===event.stage);
+   if(index<0||index<last)return false;
+   let message=stages[index][1];
+   if(index===1){
+    const a=event.bytes_read,b=event.bytes_total;
+    if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||b<=0||a<0||a>b||a<read||(total!==null&&total!==b))return false;
+    if(index===last&&a===read)return false;
+    read=a;total=b;
+    message+=" "+Math.floor(a/b*100)+"% del archivo leído";
+   }else if(event.bytes_read!==null||event.bytes_total!==null||index===last)return false;
+   last=index;onText(message);return true;
+  },
+  close(){closed=true;}
+ };
+}
+const api={create,frameBatch,loadProgress};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniStream=api;
 })(globalThis);
 

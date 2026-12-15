@@ -23,25 +23,47 @@ fn physical_memory()->Result<resources::MemoryReading,String>{resources::capture
 async fn scan_models(folder: String) -> Result<Vec<Model>, String> {
     tokio::task::spawn_blocking(move || engine::scan(&folder)).await.map_err(|e| e.to_string())?
 }
+/// Informational stages only. Ready remains authoritative only on successful IPC return.
+#[derive(Clone,serde::Serialize)]
+struct LoadProgress {
+    operation_id:String,
+    stage:&'static str,
+    bytes_read:Option<u64>,
+    bytes_total:Option<u64>,
+}
+fn load_progress(channel:&Channel<LoadProgress>,operation_id:&str,stage:&'static str,bytes:Option<(u64,u64)>){
+    // A closed renderer must not alter backend lifecycle or persist a false success.
+    let _=channel.send(LoadProgress{operation_id:operation_id.to_owned(),stage,
+        bytes_read:bytes.map(|v|v.0),bytes_total:bytes.map(|v|v.1)});
+}
 #[tauri::command]
-async fn load_model(state: State<'_, App>, folder: String, path: String, profile: Profile, operation_id:String) -> Result<Ready,String> {
+async fn load_model(state: State<'_, App>, folder: String, path: String, profile: Profile, operation_id:String, on_progress:Channel<LoadProgress>) -> Result<Ready,String> {
     let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
     profile.validate()?;
     let operation=state.operations.begin(&operation_id)?;
     // Complete non-loading validation first; never hold two engines at once.
     let flag=operation.flag.clone();let context=profile.context;
+    let progress=on_progress.clone();let progress_id=operation_id.clone();
+    load_progress(&on_progress,&operation_id,"validating_model",None);
     let (model,sha256)=tokio::task::spawn_blocking(move || {
         let model=engine::selected(&folder,&path)?;
         gguf::admit(model.native_context,context)?;
-        let sha256=engine::fingerprint(std::path::Path::new(&model.path),model.bytes,&flag)?;
+        let bytes=model.bytes;
+        load_progress(&progress,&progress_id,"hashing_model",Some((0,bytes)));
+        let sha256=engine::fingerprint(std::path::Path::new(&model.path),bytes,&flag,
+            |read|load_progress(&progress,&progress_id,"hashing_model",Some((read,bytes))))?;
         Ok::<_,String>((model,sha256))
     }).await.map_err(|e| e.to_string())??;
+    load_progress(&on_progress,&operation_id,"verifying_runtime",None);
     let dir=Engine::prepare_runtime(&profile,&operation.flag).await?;
     if operation.flag.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
+    load_progress(&on_progress,&operation_id,"switching_model",None);
     if let Some(mut old) = guard.take() { old.stop().await?; }
+    load_progress(&on_progress,&operation_id,"starting_engine",None);
     let result = Engine::start(model.clone(), profile.clone(), sha256.clone(), dir, &operation.flag).await;
     let last=if operation.flag.load(Ordering::SeqCst){"cancelled"}else if result.is_ok(){"ready"}else{"start_failed"};
     let db=state.db.clone();
+    load_progress(&on_progress,&operation_id,"persisting_catalog",None);
     let persisted=tokio::task::spawn_blocking(move||storage::remember_model(&db,&model,&sha256,&profile,last))
         .await.is_ok_and(|r|r.is_ok());
     let mut runtime=result?;

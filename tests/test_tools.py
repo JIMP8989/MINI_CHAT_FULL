@@ -26,6 +26,20 @@ class TestTensorLayout(unittest.TestCase):
             return inspect_layout(p)
     def test_valid_layout(self):
         self.assertEqual(self.audit(self.fixture([("a",8,0,0),("b",16,1,32)]))["status"],"SUPPORTED_TENSOR_LAYOUT_PASS")
+    def test_split_metadata_rejected_before_tensor_read(self):
+        def ggstr(value):
+            raw=value.encode("utf-8");return struct.pack("<Q",len(raw))+raw
+        for key,kind,number in [("split.count",2,2),("split.no",2,0),("split.tensors.count",5,12)]:
+            raw=b"GGUF"+struct.pack("<IQQ",3,1,1)+ggstr(key)+struct.pack("<II",kind,number)
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,"split GGUF"):
+                self.audit(raw)
+    def test_non_model_type_rejected(self):
+        def ggstr(value):
+            raw=value.encode("utf-8");return struct.pack("<Q",len(raw))+raw
+        for kind in ("adapter","mmproj"):
+            raw=b"GGUF"+struct.pack("<IQQ",3,1,1)+ggstr("general.type")+struct.pack("<I",8)+ggstr(kind)
+            with self.subTest(kind=kind),self.assertRaisesRegex(ValueError,"independent inference"):
+                self.audit(raw)
     def test_tensor_payload_inventory_not_resident_vram(self):
         r=self.audit(self.fixture([("blk.0.attn_q.weight",8,0,0),("blk.0.attn_k.weight",16,1,32),
                                    ("blk.1.ffn.weight",8,0,64),("output.weight",8,0,96)]))

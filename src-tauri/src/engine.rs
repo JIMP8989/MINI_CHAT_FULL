@@ -71,19 +71,21 @@ pub fn selected(folder:&str,path:&str)->R<Model>{
 }
 /// Fingerprint the explicitly selected local file; never hash all catalog entries.
 /// This records observed bytes, not publisher authenticity or an immutable file lock.
-pub fn fingerprint(path:&Path,expected_bytes:u64,cancel:&AtomicBool)->R<String>{
+pub fn fingerprint(path:&Path,expected_bytes:u64,cancel:&AtomicBool,mut progress:impl FnMut(u64))->R<String>{
     if cancel.load(Ordering::SeqCst){return Err("Operación cancelada".into())}
     let metadata=fs::symlink_metadata(path).map_err(err)?;
     if !metadata.is_file()||metadata.file_type().is_symlink()||metadata.len()!=expected_bytes{return Err("El modelo cambió antes de calcular SHA-256".into())}
     let mut file=fs::File::open(path).map_err(err)?;
     let before=file.metadata().map_err(err)?;
     if before.len()!=expected_bytes{return Err("Tamaño GGUF cambió".into())}
-    let mut sum=Sha256::new();let mut buffer=vec![0u8;1024*1024];let mut read=0u64;
+    let mut sum=Sha256::new();let mut buffer=vec![0u8;1024*1024];let mut read=0u64;let mut reported=0u64;
+    let stride=(expected_bytes/100).max(64*1024*1024);
     loop{
         if cancel.load(Ordering::SeqCst){return Err("Operación cancelada".into())}
         let n=file.read(&mut buffer).map_err(err)?;if n==0{break}
         read=read.checked_add(n as u64).ok_or("Tamaño GGUF desbordado")?;
         if read>expected_bytes{return Err("GGUF cambió durante lectura".into())}sum.update(&buffer[..n]);
+        if read==expected_bytes||read-reported>=stride{progress(read);reported=read;}
     }
     let after=file.metadata().map_err(err)?;
     if read!=expected_bytes||after.len()!=expected_bytes||before.modified().ok()!=after.modified().ok(){return Err("GGUF cambió durante lectura".into())}
@@ -271,8 +273,10 @@ mod tests{
     #[test]fn local_fingerprint_observed_bytes_and_cancel(){
         let path=std::env::temp_dir().join(format!("mcf-fingerprint-{}.gguf",uuid::Uuid::new_v4()));
         fs::write(&path,b"abc").unwrap();let cancel=AtomicBool::new(false);
-        let observed=fingerprint(&path,3,&cancel);let wrong=fingerprint(&path,4,&cancel);
-        cancel.store(true,Ordering::SeqCst);let stopped=fingerprint(&path,3,&cancel);
+        let mut observed_progress=Vec::new();
+        let observed=fingerprint(&path,3,&cancel,|bytes|observed_progress.push(bytes));
+        assert_eq!(observed_progress,vec![3]);let wrong=fingerprint(&path,4,&cancel,|_|{});
+        cancel.store(true,Ordering::SeqCst);let stopped=fingerprint(&path,3,&cancel,|_|{});
         fs::remove_file(path).unwrap();
         assert_eq!(observed.unwrap(),"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         assert!(wrong.is_err());assert!(stopped.is_err());

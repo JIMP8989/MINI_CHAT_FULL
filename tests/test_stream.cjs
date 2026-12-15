@@ -79,3 +79,33 @@ test("metrics must have a confirmed token count and nonnegative finite rates",as
   await assert.rejects(s.join(Promise.resolve()),/Métricas inválidas/);
  }
 });
+
+const {loadProgress}=require("../frontend/stream.js");
+test("loading channel correlates operation and reports only actual bytes read",()=>{
+ const seen=[];const p=loadProgress("mine",s=>seen.push(s));
+ const emit=(stage,bytes_read=null,bytes_total=null,operation_id="mine")=>p.receive({stage,bytes_read,bytes_total,operation_id});
+ assert.equal(emit("validating_model",null,null,"other"),false);
+ assert.equal(emit("validating_model"),true);
+ assert.equal(emit("hashing_model",0,100),true);
+ assert.equal(emit("hashing_model",40,100),true);
+ assert.match(seen.at(-1),/40% del archivo leído/);
+ assert.equal(emit("hashing_model",40,100),false);
+ assert.equal(emit("hashing_model",20,100),false);
+ assert.equal(emit("hashing_model",80,99),false);
+ assert.equal(emit("hashing_model",101,100),false);
+ assert.equal(emit("hashing_model",100,100),true);
+ assert.equal(emit("verifying_runtime"),true);
+ assert.equal(emit("hashing_model",100,100),false);
+ assert.equal(emit("switching_model"),true);
+ assert.equal(emit("starting_engine"),true);
+ assert.equal(emit("persisting_catalog"),true);
+ assert.ok(!seen.some(s=>s.includes("Modelo disponible")));
+ p.close();assert.equal(emit("starting_engine"),false);assert.equal(seen.length,8);
+});
+test("loading channel ignores unknown phases and nonnumeric counters",()=>{
+ const seen=[];const p=loadProgress("op",s=>seen.push(s));
+ for(const event of [null,{operation_id:"op",stage:"ready"},{operation_id:"op",stage:"hashing_model",bytes_read:"1",bytes_total:4},{operation_id:"op",stage:"hashing_model",bytes_read:1,bytes_total:0},{operation_id:"op",stage:"starting_engine",bytes_read:1,bytes_total:4}]){
+  assert.equal(p.receive(event),false);
+ }
+ assert.deepEqual(seen,[]);
+});

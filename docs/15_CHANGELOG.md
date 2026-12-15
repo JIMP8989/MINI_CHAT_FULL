@@ -1,5 +1,13 @@
 # 15 · Changelog — corte vigente
 
+## MCF-KCP-005 · 15/12/2026
+
+- **Admisión de un solo GGUF:** el loader fijado puede abrir shards automáticamente (split.count UINT16). El contrato de identidad MCF sólo cubre un archivo; se rechazan split.count/no/tensors.count y general.type explícitamente distinto de model antes de sustituir motor. Los estimadores comparten admisión seleccionada; catálogo muestra motivo. No inferir tipo embedding/rerank por nombre: la compatibilidad de arquitectura continúa bajo autoridad del runtime. Un archivo auténtico independiente sin general.type sigue admitiéndose si satisface contratos. Una política estricta rechaza incluso metadatos split de un único shard; soporte multifichero requiere identidad y capacidad de la familia completa.
+- **Canal Tauri de carga:** seis etapas nativas, UUID por operación, progreso SHA-256 observado y acotado (cada max(64 MiB, tamaño/100) o final); sólo bytes leídos, no porcentaje GPU/carga. No anunciar modelo listo hasta retorno IPC Ready. Ignorar mensajes obsoletos, inválidos o duplicados; preservar cancelación. Se actualizan todos los consumidores nativos, pruebas y contrato. La interfaz sigue mostrando la etapa aunque sea indeterminada.
+- **Intake upstream:** se fijan ZIP aportado y manifiesto por SHA-256, 33 repositorios/revisiones, 365 fuentes/config y 35 licencias, 10,804,396 bytes de originales. Se comprueban SHA-256, Git blob SHA-1, ruta, tipo, tamaño, totalidad y ausencia de duplicados/extras; no extraer ni ejecutar código del ZIP. Disposiciones por repositorio indican política de reutilización, no revisión funcional de todos los archivos. Se mantiene vendor de 12 entradas de campañas anteriores. No se altera licencia ni lock de runtime, ni se añaden dependencias residentes.
+
+Regresión local MCF-KCP-005: **173 Python PASS / 3 SKIP**, 87 JavaScript PASS, SDLC 16 familias/19 requisitos PASS; auditoría del ZIP original 400/400 MATCH. Rust/Windows y E2E nativo modificados pendientes de CI del nuevo SHA. Madurez conservada 71.77% (2225/3100), 0/8 gates, NO-GO.
+
 ## MCF-KCP-004 — incremento de integración
 
 MCF-KCP-004 conecta dos extracciones adicionales de fuentes revisadas a los flujos existentes: Lemonade `check_regression` / `bench_models` / `THRESHOLDS` originales (sólo funciones puras), y el generador `_write_gguf` original de llama.cpp para fixtures hostiles. El manifiesto de 12 entradas preserva licencias, origen y SHA-256. Sin nuevas dependencias.
