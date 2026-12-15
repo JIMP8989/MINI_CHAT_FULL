@@ -1,6 +1,10 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
 
+## Corte CI verificado de la corrección de arranque (15/12/2026)
+
+Revisión `e1bce9b865488a8592f4a8b4e3a211ee6c1b1e6e1fd65d53593ed0feccd30285`: [Candidate checks](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49608052869) SUCCESS, job 152769388199, [audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49608052905) SUCCESS. Logs exactos: 199 Python ejecutadas, 1 skip (198 PASS); 95 JavaScript PASS; 78 Rust PASS, 2 ignored; 1 CTest PASS; **372 PASS, 0 FAIL**. Desktop real 108 sin modelo / 171 GGUF / 15 reinicio PASS (checks solapados), CPU_LAB_PASS 8192, build Windows/C#/empaquetado/staging y auditoría PASS. [Candidato CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49608052869/artifacts/16912887254): ZIP interno 31,423,157 bytes, 61 archivos MATCH, SHA-256 `3a46ea8372d75e8dec28dfb4f4dd5aa41c549c8ce66e97ccdba0a13466431a37`, publisher_verified=false; exterior 31,338,870 bytes SHA `642aae67b8a4eac561f753518ff943be9cd53365f266648f5029304dcffc8315`. No atribuir al próximo SHA. Mega aumenta preparación, no requisitos graduados: 2225/3100 = 71.77%, 0/8 aceptados, NO-GO.
+
 ## Entrada operativa física MCF-DIR-PHYSICAL-CLOSE-001
 
 Implementación del arranque unificado: maestro Readiness/LocalR3 y PhysicalFull preservado; observadores, control de fuente, fixtures, revisión de recibos históricos y 18 pruebas focales de contrato. Ver [certificación física](CERTIFICATION_PHYSICAL.md) y [QA](12_QA.md). La nueva automatización reduce intervención manual de AC05/AC10/AC11 y preparación AC02b/AC12b, pero no sustituye sus pruebas auténticas. No se recalcula madurez, no se aceptan gates y no se reetiquetan candidatos ni CI. 71.77% / 0 de 8 / NO-GO hasta evidencia física y aceptación.

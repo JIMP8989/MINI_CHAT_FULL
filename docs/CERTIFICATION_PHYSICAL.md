@@ -40,14 +40,31 @@ Single portable Tauri/Rust application, real llama.cpp b13171 (SHA fixed by conf
 
 ### MCF-DIR-PHYSICAL-CLOSE-001 — entrada operativa automatizada
 
-El único punto de entrada sigue siendo `scripts/certification/MCF_BACKEND_MASTER.ps1`. Se amplía con dos perfiles de operador sin crear recibos ni una campaña formal paralela:
+El único punto de entrada sigue siendo `scripts/certification/MCF_BACKEND_MASTER.ps1`. Los perfiles de operador no crean recibos ni una campaña formal paralela:
 
 | Perfil | Ejecución y límite |
 |---|---|
 | Plan / CI | Inerte; no declara prueba física. |
 | Readiness | Diagnóstico pasivo real de Windows, fuente, rutas, RAM/commit, NVIDIA, herramientas, modelos, inventarios históricos y elegibilidad LAB. No inicia motor. |
 | LocalR3 | El mismo diagnóstico y, sólo si es elegible, delegación al R3 existente con inferencia sintética auténtica. No ejecuta la interfaz ni toca SQLite. |
+| Mega | Readiness, regresiones, R3 independiente, recuperación de ZIP real, ensamblaje local sin activar y preparación de insumos formales. |
 | PhysicalCPU / PhysicalFull | Orquestación formal existente; requiere solicitud completa, candidato exacto, cuenta LAB desechable y raíz externa nueva. PhysicalCPU no certifica G3. |
+
+**Mega (inicio de máxima cobertura segura):** con main exacto y limpio, desde Windows PowerShell 7 (sin administrador):
+
+```powershell
+$Repo = 'C:\Users\Javier Iván Moya\Desktop\MINI_CHAT_FULL'
+$Models = 'C:\Users\Javier Iván Moya\Desktop\MODELOS IA LOCAL'
+$Head = git -C $Repo rev-parse HEAD
+if ($LASTEXITCODE -ne 0) { throw 'HEAD no verificable' }
+& pwsh -NoProfile -File (Join-Path $Repo 'scripts/certification/MCF_BACKEND_MASTER.ps1') -Profile Mega -ExpectedHead $Head -Models $Models -DiagnosticParent (Split-Path -Parent $Repo) -Tune -CacheReuse -AcquireArtifacts -AcquireFixtures -BuildDesktopIfNeeded
+```
+
+Este ejemplo presupone sincronización segura y verificación independiente del HEAD remoto. Las tres opciones son consentimiento explícito: AcquireFixtures sólo descarga fixtures faltantes fijados por sus locks (HTTPS, límite, tamaño y SHA, sin reemplazar archivos); AcquireArtifacts reutiliza la sesión GitHub CLI si existe, consulta CI exacta SUCCESS y valida digest exterior e interior antes de extraer miembros fijos. No instala gh ni inicia sesión. Si CI exacta no terminó, recupera como referencia el candidato histórico del job 152769388199 o un ZIP previamente fijado en Downloads. El zip interno histórico más reciente tiene 31,423,157 bytes, SHA `3a46ea8372d75e8dec28dfb4f4dd5aa41c549c8ce66e97ccdba0a13466431a37`; contenedor 31,338,870 bytes, SHA `642aae67b8a4eac561f753518ff943be9cd53365f266648f5029304dcffc8315`, [artefacto](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49608052869/artifacts/16912887254). No presentar su revisión como el nuevo HEAD. Un ZIP alternativo sólo con `-DesktopZip` y `-DesktopSha256` independiente.
+
+BuildDesktopIfNeeded autoriza **sólo el escritorio**, si no hay candidato exacto y existen runtime CPU revisado, upstream, hardware, RAM/commit y regresiones aprobadas; Cargo locked/offline con dos jobs. No recompila llama.cpp, no instala paquetes ni usa red Cargo. Si falta cache, conserva el fallo y puede preparar CPU o el artefacto histórico equivalente sin modificar VERSION.json. El ensamblador vuelve a validar inventarios y firmas antes de cualquier comando de runtime; si falla, staging CPU verificado es independiente. Nunca activa el paquete ni abre la aplicación en la cuenta habitual.
+
+El directorio externo `MCF_DIAGNOSTICO_...` incluye `READINESS.json`, `MEGA_RESULTS.json`, `FORMAL_INPUTS.json`, logs y `SHA256.json`; se referencian las carpetas de R3 y ensamblaje originales sin duplicar recibos. FORMAL_INPUTS no es una solicitud: informa candidato exacto/previo, SBOM de CI verificado si disponible, fixtures, herramientas, comparaciones de binarios locales, y bloqueos de cuenta, red, cache, etc. Exit 0 = preparación automatizada en su alcance (exacto dual, R3 completo, regresiones, previo y SBOM); 3 = avance parcial; 70 = sin candidato ni observación admisible o bloqueado; 130 = interrumpido. Ninguno acepta gates. No ejecutar PhysicalFull con parámetros inventados: falta LAB nuevo, insumos independientes, build CUDA canónico, calidad, aislamiento autorizado y UX humana.
 
 Desde la cuenta habitual, sincronizar de forma no destructiva según [runbook](14_RUNBOOKS.md#sincronización-segura-de-main), verificar el HEAD remoto exacto y usar PowerShell 7:
 

@@ -6,6 +6,10 @@
 Seguir [entrada física automatizada](CERTIFICATION_PHYSICAL.md#mcf-dir-physical-close-001--entrada-operativa-automatizada). LocalR3 intenta la inferencia auténtica con binarios verificados de R3 sin recompilar, registra diagnóstico nuevo y devuelve la ruta exacta de evidencia; los ocho recibos permanecen exclusivos de PhysicalFull. No asumir que el paquete de CI CPU es el candidato dual ni que un runtime observado tiene procedencia formal completa.
 
 
+## Continuidad operativa Mega
+
+El maestro existente acepta perfil Mega: iniciar conforme al bloque revisado en CERTIFICATION_PHYSICAL, después de reconciliar main de manera no destructiva. Regresiones, recuperación de artefactos, fixtures faltantes y build del escritorio opcional (locked/offline) anteceden la preparación de una candidatura no activada. Solicitar READINESS.json, MEGA_RESULTS.json, FORMAL_INPUTS.json y evidencia R3/ensamblaje señalada; no reclamar aceptación física del simple exit 0. El corte exacto CI de la corrección anterior y el hash independiente del candidato CPU constan en TRACEABILITY. Mantener 0/8, 71.77%, NO-GO hasta evidencia y revisión formal.
+
 ## Continuidad física MCF-DIR-PHYSICAL-CLOSE-001
 
 Último corte CI exacto MCF-UX-002: `3b1e9f1eb85c842c4356ae523addcb004aa9775c503012263a6c180743d3f6b4`, 354 PASS / 0 FAIL / 2 Rust ignored. Consultar [trazabilidad](TRACEABILITY.md) para el candidato y el SBOM, [rutas y separación de evidencias](CERTIFICATION_PHYSICAL.md#rutas-canónicas-del-operador-windows) y [sincronización segura](14_RUNBOOKS.md#sincronización-segura-de-main). El siguiente paso es diagnóstico pasivo del checkout/hardware y revisión de CPU/CUDA ya compilados, antes de preparar la cuenta LAB y la solicitud formal. No declarar adición de gates ni transferir evidencia a un SHA nuevo; 71.77%, 0/8, NO-GO.

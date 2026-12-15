@@ -231,5 +231,240 @@ class OperatorEntryTests(unittest.TestCase):
         self.assertIn("native Windows required", result.stderr)
 
 
+
+class MegaEntryTests(unittest.TestCase):
+    def setUp(self):
+        import struct
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = pathlib.Path(self.tmp.name)
+        self.cpu = self.root/"cpu"
+        self.cpu.mkdir()
+        self.exe = self.root/"mini-chat-full.exe"
+        b = bytearray(70)
+        b[:2] = b"MZ"
+        struct.pack_into("<I", b, 60, 64)
+        b[64:70] = b"PE\0\0\x64\x86"
+        self.exe.write_bytes(b)
+        (self.cpu/"llama-server.exe").write_bytes(b)
+        from verify_runtime import entries
+        (self.cpu/"runtime-manifest.json").write_text(json.dumps({"schema": 1, "files": entries(self.cpu)}))
+        (self.root/"trusted").mkdir()
+        (self.root/"trusted/cpu.json").write_bytes((self.cpu/"runtime-manifest.json").read_bytes())
+        self.inner = self.root/"candidate.zip"
+        self.head = "a"*64
+        self.package = assemble_local.build(self.exe, self.cpu, None, self.inner, self.head)
+        self.out = self.root/"out"
+        self.out.mkdir()
+
+    def outer(self, *, metadata=None, duplicate=False):
+        import zipfile
+        path = self.root/"outer.zip"
+        with zipfile.ZipFile(path, "w") as z:
+            z.write(self.inner, op.CPU_ZIP)
+            z.writestr("candidate-package.json", json.dumps(metadata or self.package))
+            if duplicate:
+                z.writestr("CANDIDATE-PACKAGE.JSON", "{}")
+            z.writestr("../never-extracted.txt", "unused attacker-controlled name")
+        return path, {"head": self.head, "outer_bytes": path.stat().st_size,
+                      "outer_sha256": digest(path), "inner_sha256": self.package["sha256"],
+                      "inner_bytes": self.package["bytes"]}
+
+    def test_independent_outer_inner_verified_no_extractall(self):
+        path, ref = self.outer()
+        item = op.extract_cpu_artifact(path, ref, self.out, "verified.zip")
+        self.assertEqual(item["revision"], self.head)
+        self.assertEqual(item["sha256"], self.package["sha256"])
+        self.assertFalse(item["publisher_verified"])
+        self.assertFalse((self.root/"never-extracted.txt").exists())
+
+    def test_tampered_outer_blocks_before_extract(self):
+        path, ref = self.outer()
+        ref["outer_sha256"] = "0"*64
+        with self.assertRaises(ValueError):
+            op.extract_cpu_artifact(path, ref, self.out, "verified.zip")
+        self.assertFalse((self.out/"verified.zip").exists())
+
+    def test_inner_metadata_cannot_override_pinned_identity(self):
+        path, ref = self.outer(metadata={**self.package, "sha256": "0"*64})
+        with self.assertRaises(ValueError):
+            op.extract_cpu_artifact(path, ref, self.out, "verified.zip")
+
+    def test_duplicate_case_insensitive_artifact_member_rejected(self):
+        path, ref = self.outer(duplicate=True)
+        with self.assertRaises(ValueError):
+            op.extract_cpu_artifact(path, ref, self.out, "verified.zip")
+
+    def test_wrong_revision_rejected_even_with_exact_hashes(self):
+        path, ref = self.outer()
+        ref["head"] = "b"*64
+        with self.assertRaises(ValueError):
+            op.extract_cpu_artifact(path, ref, self.out, "verified.zip")
+
+    def test_existing_extracted_zip_never_overwritten(self):
+        path, ref = self.outer()
+        dest = self.out/"verified.zip"
+        dest.write_bytes(b"keep")
+        with self.assertRaises(FileExistsError):
+            op.extract_cpu_artifact(path, ref, self.out, dest.name)
+        self.assertEqual(dest.read_bytes(), b"keep")
+
+    def test_exact_successful_main_workflow_only(self):
+        good = {"id": 9, "head_sha": self.head, "head_branch": "main", "event": "push",
+                "status": "completed", "conclusion": "success"}
+        rows = [dict(good, id=99, head_sha="b"*64), dict(good, id=100, conclusion="failure"),
+                dict(good, id=101, head_branch="dev"), dict(good, id=102, status="in_progress"), good]
+        with patch.object(op, "gh_json", return_value={"workflow_runs": rows}):
+            self.assertEqual(op.exact_run("ci.yml", self.head), 9)
+        with patch.object(op, "gh_json", return_value={"workflow_runs": rows[:-1]}):
+            with self.assertRaises(op.campaign.Blocked):
+                op.exact_run("ci.yml", self.head)
+
+    def test_artifact_digest_and_expiry_required(self):
+        row = {"name": "mini-chat-cpu-candidate", "id": 1, "expired": False,
+               "digest": "sha256:"+"a"*64, "size_in_bytes": 123}
+        with patch.object(op, "gh_json", return_value={"artifacts": [row]}):
+            self.assertEqual(op.artifact_ref(2, row["name"], self.head)["outer_bytes"], 123)
+        for bad in (dict(row, expired=True), dict(row, digest=None), dict(row, size_in_bytes=0)):
+            with patch.object(op, "gh_json", return_value={"artifacts": [bad]}):
+                with self.assertRaises((op.campaign.Blocked, ValueError, TypeError)):
+                    op.artifact_ref(2, row["name"], self.head)
+        with patch.object(op, "gh_json", return_value={"artifacts": [row, row]}):
+            with self.assertRaises(op.campaign.Blocked):
+                op.artifact_ref(2, row["name"], self.head)
+
+    def test_explicit_candidate_hash_required_and_no_other_profile(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            for argv in (["--profile", "Mega", "--desktop-zip", str(self.inner)],
+                         ["--profile", "Readiness", "--acquire-fixtures"]):
+                with self.assertRaises(SystemExit) as err:
+                    op.main(["--expected-head", self.head, *argv])
+                self.assertEqual(err.exception.code, 2)
+
+    def test_cpu_can_stage_without_physical_runtime(self):
+        candidate = {"path": str(self.inner), **op.verify_candidate(self.inner, self.package["sha256"])}
+        args = op.argparse.Namespace(desktop_zip=self.inner, desktop_sha256=self.package["sha256"],
+                                     acquire_artifacts=False, expected_head=self.head)
+        rows = {}
+        with patch.object(op, "historical_candidate", side_effect=[candidate, op.campaign.Blocked("missing prior")]), \
+                patch.object(op.install_candidate, "install", return_value={"activated": False}) as stage, \
+                patch.object(assemble_local, "assemble") as assemble, contextlib.redirect_stdout(io.StringIO()):
+            result = op.prepare_candidate(args, rows, None, self.out)
+        self.assertFalse(result["current"]["gpu"])
+        self.assertFalse(result["current"]["activated"])
+        self.assertIsNone(result["previous"])
+        stage.assert_called_once()
+        assemble.assert_not_called()
+
+    def test_no_build_without_explicit_authorization(self):
+        args = op.argparse.Namespace(desktop_zip=None, acquire_artifacts=False, expected_head=self.head)
+        with patch.object(op, "historical_candidate", side_effect=op.campaign.Blocked("missing")), \
+                patch.object(assemble_local, "assemble") as assemble, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(op.prepare_candidate(args, {}, None, self.out), {})
+        assemble.assert_not_called()
+
+    def test_ineligible_source_never_runs_regressions_or_artifacts(self):
+        args = op.argparse.Namespace(expected_head=self.head)
+        readiness = {"checks": {"source": {"status":"FAIL"}}, "r3_eligible": False}
+        with patch.object(op, "regressions") as regression, patch.object(op, "prepare_candidate") as candidate, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(op.mega(args, self.out, readiness, None), 70)
+        regression.assert_not_called()
+        candidate.assert_not_called()
+        report = json.loads((self.out/"MEGA_RESULTS.json").read_text())
+        self.assertEqual(report["gates_accepted"], 0)
+        self.assertEqual(report["exit_code"], 70)
+
+    def test_model_catalog_metadata_only(self):
+        library = self.root/"models"
+        library.mkdir()
+        (library/"a.gguf").write_bytes(b"not actually GGUF")
+        (library/"ignore.txt").write_text("not read")
+        result = op.model_inventory(library)
+        self.assertEqual(result["count"], 1)
+        self.assertEqual(result["files"][0]["bytes"], 17)
+        self.assertIn("metadata only", result["scope"])
+
+
+
+    def test_missing_fixture_not_overwritten_when_existing(self):
+        spec = op.read_json(ROOT/"config/lab_model.lock.json")
+        library = self.root/"models"
+        library.mkdir()
+        target = library/spec["file"]
+        target.write_bytes(b"preserve existing invalid model")
+        with patch.object(op, "run_logged") as download:
+            with self.assertRaises(ValueError):
+                op.acquire_fixture(library, "a", self.out)
+        self.assertEqual(target.read_bytes(), b"preserve existing invalid model")
+        download.assert_not_called()
+
+    def test_invalid_fixture_download_never_published(self):
+        spec = op.read_json(ROOT/"config/lab_model.lock.json")
+        library = self.root/"models"
+        library.mkdir()
+        with patch.object(op.shutil, "which", return_value="curl.exe"), \
+                patch.object(op.shutil, "disk_usage", return_value=op.argparse.Namespace(free=10*1024**3)), \
+                patch.object(op, "run_logged", return_value={"exit_code":0}) as download:
+            with self.assertRaises(ValueError):
+                op.acquire_fixture(library, "a", self.out)
+        self.assertFalse((library/spec["file"]).exists())
+        self.assertEqual(len(list(library.glob("*.part"))), 1)
+        download.assert_called_once()
+
+    def test_mega_preserves_partial_r3_and_stages_independent_candidate(self):
+        args = op.argparse.Namespace(expected_head=self.head, models=self.root, acquire_artifacts=False)
+        readiness = {"checks": {"source": {"status":"PASS"}}, "r3_eligible": True}
+        staged = {"path": str(self.inner), "revision": self.head, "gpu": False}
+        def regressions(rows, out):
+            for key in ("python_regression", "sdlc_regression", "javascript_regression"):
+                rows[key] = op.report_row("PASS")
+        def run_r3(values, *, on_evidence):
+            on_evidence(self.root/"r3")
+            return 3
+        def prepare(args, rows, receipt, out):
+            rows["candidate_stage"] = op.report_row("PASS", staged)
+            return {"current": staged, "previous": None}
+        with patch.object(op, "regressions", side_effect=regressions), patch.object(op, "source_identity", return_value={}), \
+                patch.object(op, "r3_args", return_value=[]), patch.object(op.runtime_r3, "main", side_effect=run_r3), \
+                patch.object(op, "prepare_candidate", side_effect=prepare) as assemble, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(op.mega(args, self.out, readiness, None), 3)
+        assemble.assert_called_once()
+        data = json.loads((self.out/"MEGA_RESULTS.json").read_text())
+        self.assertEqual(data["r3_exit_code"], 3)
+        self.assertEqual(data["checks"]["r3"]["status"], "BLOCKED")
+        self.assertEqual(data["gates_accepted"], 0)
+        self.assertIn("exact_dual_candidate", data["formal_blockers"])
+        inputs = json.loads((self.out/"FORMAL_INPUTS.json").read_text())
+        self.assertEqual(inputs["scope"], "PREPARATION_ONLY_NOT_REQUEST")
+        self.assertEqual(inputs["candidate"], staged)
+
+    def test_formal_build_alignment_distinguishes_exact_desktop_from_cuda(self):
+        local = self.root/"src-tauri/target/release/mini-chat-full.exe"
+        local.parent.mkdir(parents=True)
+        local.write_bytes(self.exe.read_bytes())
+        candidate = {"path": str(self.inner), "sha256": self.package["sha256"], "gpu": False}
+        with patch.object(op, "ROOT", self.root):
+            data = op.candidate_build_alignment(candidate)
+            self.assertTrue(data["local_exe_matches"])
+            self.assertFalse(data["canonical_gpu_matches"])
+            local.write_bytes(b"changed")
+            self.assertFalse(op.candidate_build_alignment(candidate)["local_exe_matches"])
+
+    def test_regression_failure_prevents_r3_but_keeps_preparation(self):
+        args = op.argparse.Namespace(expected_head=self.head, models=self.root, acquire_artifacts=False)
+        readiness = {"checks": {"source": {"status":"PASS"}}, "r3_eligible": True}
+        def regressions(rows, out):
+            rows["python_regression"] = op.report_row("FAIL")
+            rows["sdlc_regression"] = op.report_row("PASS")
+            rows["javascript_regression"] = op.report_row("PASS")
+        with patch.object(op, "regressions", side_effect=regressions), patch.object(op, "source_identity", return_value={}), \
+                patch.object(op.runtime_r3, "main") as execute, patch.object(op, "prepare_candidate", return_value={}) as prepare, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(op.mega(args, self.out, readiness, None), 70)
+        execute.assert_not_called()
+        prepare.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,7 @@ No automatic launch, global configuration change, or real history access.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -14,6 +15,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import uuid
 import zipfile
 from datetime import datetime
@@ -111,9 +114,26 @@ def copy_observed(source, destination, record, expected_server):
     return rows
 
 
+@contextmanager
+def progress(label):
+    """Heartbeat for bounded owned commands; not a fabricated completion percentage."""
+    stopped = threading.Event()
+    start = time.monotonic()
+    def beat():
+        while not stopped.wait(20):
+            print(f"[WAIT] {label}: {int(time.monotonic()-start)} s elapsed", flush=True)
+    worker = threading.Thread(target=beat, daemon=True)
+    worker.start()
+    try:
+        yield
+    finally:
+        stopped.set()
+        worker.join()
+
+
 def run(args, *, cwd, log, env=None, timeout=120):
     print("[RUN]", log.name, flush=True)
-    with log.open("xb") as stream:
+    with log.open("xb") as stream, progress(log.name):
         result = subprocess.run([str(x) for x in args], cwd=cwd, env=env,
                                 stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
     if result.returncode:
@@ -231,7 +251,7 @@ def desktop(args, work, out):
             raise ValueError("desktop archive changed during extraction")
         pe(target)
         return target, revision
-    flags = ["cargo", "build", "--release", "--locked"]
+    flags = ["cargo", "build", "--release", "--locked", "-j", "2"]
     if not args.allow_cargo_network:
         flags.append("--offline")
     run(flags, cwd=ROOT / "src-tauri", log=out / "desktop-build.log", timeout=3600)
@@ -240,7 +260,7 @@ def desktop(args, work, out):
     return target, args.expected_head
 
 
-def assemble(args):
+def assemble(args, *, on_evidence=None):
     if os.name != "nt":
         raise OSError("local assembly requires Windows")
     check_source(args.expected_head)
@@ -253,6 +273,8 @@ def assemble(args):
     out = evidence / ("MCF_ENTREGA_" + datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:8])
     out.mkdir()
     print("EVIDENCIAS:", out, flush=True)
+    if on_evidence is not None:
+        on_evidence(out)
     report = {"scope": "LOCAL_CANDIDATE_NOT_CERTIFIED", "source": args.expected_head,
               "physical_certification": "NOT_RUN", "publisher_verified": False,
               "commercial": "NO_GO", "phases": {}}

@@ -1,6 +1,10 @@
 # 15 · Changelog — corte vigente
 
 
+## MCF-DIR-PHYSICAL-CLOSE-001 · Mega: preparación integrada
+
+Amplía el maestro existente con selección explícita del primer Python 3.11+ x64 válido; regresiones aisladas, catálogo GGUF, descarga opcional de fixtures exclusivamente faltantes, adquisición Actions por CI exacta y hashes exterior/interior, ensamblaje original reutilizado, build escritorio locked/offline opcional si falta candidato exacto, comparación pasiva con binarios canónicos y entrega de inventario formal accionable. Continúa actividades independientes, preserva errores, no activa la aplicación, no altera la campaña formal, no modifica producto ni dependencias. Ver CERTIFICATION_PHYSICAL y QA. La nueva revisión requiere su propia CI y evidencia física.
+
 ## MCF-DIR-PHYSICAL-CLOSE-001 · corrección de arranque aislado
 
 CI Windows [49607604362](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49607604362), job 152767762565, FALLÓ en Certification plan: Python `-I` excluye la carpeta del script y `campaign.py` no incluía los módulos hermanos al reconstruir sys.path. Reproducción local exacta, corrección mínima de la ruta canónica y regresión subprocess de Plan/CI con `-I -B` y directorio externo. No se elimina el aislamiento ni se modifica el producto. CI del nuevo SHA y pruebas físicas requieren verificación propia.
