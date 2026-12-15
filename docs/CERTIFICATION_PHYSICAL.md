@@ -1,5 +1,11 @@
 # MCF-CLOSE-003 — physical certification campaign
 
+## R5 — Entrada GPU-only (15/12/2026)
+
+Después de CI exacta aprobada y con HEAD revisado, el maestro admite `-Profile LocalR3 -GpuOnly -Quick` con los parámetros existentes de revisión, modelos y recibo. No crea certificación ni ejecuta CPU. Readiness con `-GpuOnly` exige GPU y permite comprobar la admisión sin iniciar inferencia. La campaña verifica nuevamente el runtime y la firma antes del uso; conserva evidencia por directorio nuevo. La salida 3 con GPU-only A/B/A positivo es diagnóstica parcial, no un error de GPU ni un PASS global. No repetir CPU R3 por rutina ni transferir recibos entre revisiones.
+
+El camino de catálogo exige SignTool x64 del Windows SDK existente (no descarga ni instalación automática), firmado por Microsoft, y valida explícitamente el INF y el ejecutable contra el catálogo de la ruta DriverStore del INF activo. Si falta un prerrequisito, inspeccionar logs `nvidia-catalog-*.log`; no cambiar drivers ni seguridad para forzar admisión. Referencia y estado: [TRACEABILITY](TRACEABILITY.md).
+
 ## Actualización 15/12/2026 — protección de entradas y recibos
 El mismo certificador rechaza rutas redirigidas (incluidos padres y puntos de reanálisis), incluso si el archivo objetivo tiene el hash esperado. La raíz externa debe ser una carpeta nueva no redirigida con padre existente; no usar enlaces de OneDrive, junctions ni aliases para evitar este requisito. Ningún cambio al protocolo de ocho fases. No se alteran instalaciones, red, drivers ni datos; la creación de enlaces ocurre sólo en fixtures temporales de pruebas. El verificador es puntual; la cuenta LAB y el control exclusivo siguen obligatorios. Ver [TRACEABILITY](TRACEABILITY.md) para la revisión de entrada exacta, los artefactos comparados y los límites.
 Status: implementation and laboratory tests; **not physically certified**. No accepted gate is created by these files. Only the owner can accept G7; local JSON hashes are consistency checks, not signatures or independent attestations.
