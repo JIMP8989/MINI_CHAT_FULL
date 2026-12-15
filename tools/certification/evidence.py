@@ -40,6 +40,28 @@ def utc() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def plain_path(value, *, missing_leaf=False) -> Path:
+    """Check the original path before any resolution; reject symlinks and Win32 reparse points.
+
+    Only a new output leaf may be absent. The parent chain must already exist.
+    This is a point-in-time guard, not protection against concurrent filesystem changes.
+    """
+    path = Path(value)
+    if ".." in path.parts:
+        raise ValueError("parent traversal not admitted")
+    path = path.absolute()
+    for part in (*reversed(path.parents), path):
+        try:
+            info = part.lstat()
+        except FileNotFoundError:
+            if missing_leaf and part == path:
+                continue
+            raise
+        if part.is_symlink() or getattr(info, "st_file_attributes", 0) & 0x400:
+            raise ValueError("redirected path not admitted: " + part.name)
+    return path
+
+
 def digest(path: Path) -> str:
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -134,8 +156,8 @@ def validate_receipt(value: dict, identity: dict, phase: str, root: Path) -> Non
         relative = Path(name)
         path = root / relative
         if (relative.is_absolute() or ".." in relative.parts or not SHA.fullmatch(str(sha))
-                or path.is_symlink() or not path.is_file()
-                or not path.resolve().is_relative_to(root.resolve()) or digest(path) != sha):
+                or not path.is_file()
+                or not plain_path(path).is_relative_to(plain_path(root)) or digest(path) != sha):
             raise ValueError("evidence artifact mismatch: " + name)
 
 

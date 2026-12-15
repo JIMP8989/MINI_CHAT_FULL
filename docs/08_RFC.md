@@ -1,5 +1,8 @@
 # 08 · RFC — Propuestas y control de evolución
 
+## RFC019 — actualización focal 15/12/2026 (sin cierre)
+INT-003 reduce la ambigüedad de un acuse IPC perdido **después de una escritura existente**: tras rechazo de save_chat se consulta get_chat una sola vez y se exige igualdad exacta de UUID, título y secuencia ordenada de roles/textos. Una lectura ausente/divergente no modifica el DB ni libera la generación; la copia pendiente sigue volátil. No hay escritura automática adicional, nuevo almacenamiento, migración ni permiso nuevo. La solución no persiste contenido jamás escrito; sigue pendiente resolver la ventana entre terminal + retorno y commit, y probar crash/rollback/errores de disco reales. RFC019 continúa PROPUESTO/PARCIAL, sin aceptación ni disminución del criterio de G5.
+
 **14/12/2026.** RFC no autoriza implementar un cambio mayor; registrar problema, alternativas, decisión, compatibilidad, riesgo, plan de pruebas, reversibilidad y aprobación. Consultar ADR y TRACEABILITY.
 
 | RFC | Problema / alternativas | Estado y criterio |

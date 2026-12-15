@@ -21,7 +21,7 @@ function staticMarkup(source){
 }
 const html=staticMarkup(fs.readFileSync(path.join(dir,'index.html'),'utf8'));
 function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}={}){
- let doc, clipboard='', activeModel=null, nextScan='normal', nextLoad='normal', nextChat='normal',failHistoryAt=null,historyCount=0,nextUnload='normal',cancelAck=null,persistWait=null,holdSaveAt=null,saveCount=0,failSaveAt=null,pending=null,confirms=[],promptText='Edited question',zoom=1;
+ let doc, clipboard='', activeModel=null, nextScan='normal', nextLoad='normal', nextChat='normal',failHistoryAt=null,historyCount=0,nextUnload='normal',cancelAck=null,persistWait=null,holdSaveAt=null,saveCount=0,failSaveAt=null,lostAckAt=null,readbackMode=null,pending=null,confirms=[],promptText='Edited question',zoom=1;
  const calls=[],frames=new Map();let fid=0;
  const toAttr=k=>k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());
  function matches(el,s){if(!el||el.tag==='#text')return false;const m=/^(?:([a-zA-Z0-9_-]+))?(?:#([\w-]+))?(?:\.([\w-]+))?(?:\[([\w-]+)(?:="?([\w-]+)"?)?\])?$/.exec(s);if(!m)throw Error('selector '+s);return(!m[1]||el.tag===m[1].toLowerCase())&&(!m[2]||el.id===m[2])&&(!m[3]||el.classList.contains(m[3]))&&(!m[4]||(el.hasAttribute(m[4])&&(m[5]===undefined||el.getAttribute(m[4])===m[5])));}
@@ -55,8 +55,17 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}=
  }if(nextLoad==='oom')throw Error('Memoria insuficiente');recent=true;return activeModel={model:model.name,context:8192,profile:'CPU',sha256:'fixture',declared_license:'MIT',catalog_persisted:true};
  case 'catalog_models':return recent?[{id:'fixture-recent',model,folder:'C:/GGUF',sha256:'fixture',last_result:'ready'}]:[];
  case 'current_model':return activeModel;case 'unload':activeModel=null;if(nextUnload==='failed')throw Error('Fallo al cerrar');return;
- case 'save_chat':if(++saveCount===failSaveAt)throw Error('Disco no disponible');if(saveCount===holdSaveAt)await new Promise(res=>persistWait=res);db.set(args.chat.id,structuredClone(args.chat));return;
- case 'get_chat':if(!db.has(args.id))throw Error('No se encontró');return structuredClone(db.get(args.id));
+ case 'save_chat':if(++saveCount===failSaveAt)throw Error('Disco no disponible');if(saveCount===holdSaveAt)await new Promise(res=>persistWait=res);db.set(args.chat.id,structuredClone(args.chat));if(saveCount===lostAckAt)throw Error('Confirmación IPC perdida');return;
+ case 'get_chat':{
+  if(!db.has(args.id))throw Error('No se encontró');
+  const result=structuredClone(db.get(args.id));
+  if(saveCount===lostAckAt&&readbackMode==='unavailable')throw Error('Lectura no disponible');
+  if(saveCount===lostAckAt&&readbackMode==='different')result.messages.at(-1).content+=' alterado';
+  if(saveCount===lostAckAt&&readbackMode==='wrong-id')result.id=randomUUID();
+  if(saveCount===lostAckAt&&readbackMode==='prefix')result.messages.pop();
+  if(saveCount===lostAckAt&&readbackMode==='wrong-title')result.title+=' alterado';
+  return result;
+ }
  case 'chat': {const ch=args.onEvent;ch.onmessage({kind:'budget',data:{prompt_tokens:12,output_limit:nextChat==='wrong_budget'?args.maxTokens+1:args.maxTokens}});ch.onmessage({kind:'token',data:nextChat==='cancel'?'Texto parcial':response});if(nextChat==='cancel')return new Promise((_,rej)=>pending=rej);if(nextChat==='cancel_late')await new Promise(res=>pending=res);ch.onmessage({kind:'metrics',data:{ttft_ms:12,completion_tokens:24,tokens_per_second:3.2,decode_tokens_per_second:null,elapsed_ms:7500}});ch.onmessage({kind:'done',data:{finish_reason:nextChat==='length'?'length':'stop'}});return {};}
  case 'cancel':if(nextChat==='cancel_late')return new Promise(res=>cancelAck=res);if(pending){pending(Error('Cancelado'));pending=null;return true}return false;
  case 'rename_chat':db.get(args.id).title=args.title;return;case 'delete_chat':db.delete(args.id);return;
@@ -67,7 +76,7 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}=
  vm.createContext(globals);for(const file of ['conversation.js','renderer.js','stream.js','app.js'])vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),globals,{filename:file});
  const tick=()=>new Promise(r=>setTimeout(r,0));const wait=async(f)=>{for(let i=0;i<100;i++){if(f())return;await tick()}throw Error('state timeout: '+$('status').textContent)};
  const click=async(id)=>{const e=typeof id==='string'?$(id):id;if(e.disabled||e.hidden)throw Error('disabled/hidden '+e.id);await e.dispatch('click');await tick()};const change=async(id,v,event='change')=>{$(id).value=v;await $(id).dispatch(event);await tick()};
- const env={$,root,doc,db,calls,tick,wait,click,change,response,get clipboard(){return clipboard},get zoom(){return zoom},setScan:v=>nextScan=v,setLoad:v=>nextLoad=v,setChat:v=>nextChat=v,setUnload:v=>nextUnload=v,failHistory:n=>failHistoryAt=historyCount+n,holdSave:n=>holdSaveAt=saveCount+n,releaseChat:()=>{pending();pending=null},releaseCancel:()=>{cancelAck(true);cancelAck=null},releaseSave:()=>{persistWait();persistWait=null},failSave:n=>failSaveAt=saveCount+n,clearFailure:()=>failSaveAt=null,confirm:v=>confirms.push(v),setPrompt:v=>promptText=v,runFrames:()=>{for(const [id,fn] of frames){frames.delete(id);fn()}},get state(){return vm.runInContext('({current,ready,busy,phase,pendingSave})',globals)},get saved(){return [...db.values()]}};
+ const env={$,root,doc,db,calls,tick,wait,click,change,response,get clipboard(){return clipboard},get zoom(){return zoom},setScan:v=>nextScan=v,setLoad:v=>nextLoad=v,setChat:v=>nextChat=v,setUnload:v=>nextUnload=v,failHistory:n=>failHistoryAt=historyCount+n,holdSave:n=>holdSaveAt=saveCount+n,releaseChat:()=>{pending();pending=null},releaseCancel:()=>{cancelAck(true);cancelAck=null},releaseSave:()=>{persistWait();persistWait=null},failSave:n=>failSaveAt=saveCount+n,clearFailure:()=>failSaveAt=null,loseSaveAck:(n,mode=null)=>{lostAckAt=saveCount+n;readbackMode=mode},confirm:v=>confirms.push(v),setPrompt:v=>promptText=v,runFrames:()=>{for(const [id,fn] of frames){frames.delete(id);fn()}},get state(){return vm.runInContext('({current,ready,busy,phase,pendingSave})',globals)},get saved(){return [...db.values()]}};
  env.prepare=async()=>{await tick();if($('settings').hidden)await click('toggle');await change('folder','C:/GGUF','input');await click('scan');await change('models',model.path);await click('load');await wait(()=>!!env.state.ready&&!env.state.busy)};
  env.send=async(text,terminal=true)=>{await change('prompt',text,'input');const p=$('form').dispatch('submit');if(terminal){await p;await wait(()=>!env.state.busy)}return p};return env;
 }
@@ -91,6 +100,36 @@ test('failed final save locks navigation; retry persists',async()=>{const e=awai
 test('failed INITIAL user save must prevent unconfirmed data loss',async()=>{const e=await setup();e.failSave(1);await e.send('Datos no guardados');assert.equal(e.saved.length,0);assert.ok(e.state.pendingSave||e.$('new').disabled||e.$('prompt').value==='Datos no guardados','El turno no persistido queda en memoria sin bloqueo ni borrador: Nueva conversación permite descartarlo')});
 test('initial save retry persists user only then explicitly retries inference',async()=>{const e=await setup();e.failSave(1);await e.send('Mensaje crítico');assert.equal(e.state.pendingSave,true);assert.equal(e.calls.filter(c=>c==='chat').length,0);e.clearFailure();await e.click('saveAgain');assert.equal(e.saved[0].messages.length,1);assert.equal(e.calls.filter(c=>c==='chat').length,0);has(e,'Pulsa Reintentar turno');await e.click('retry');await e.wait(()=>!e.state.busy);assert.equal(e.saved[0].messages.length,2)});
 test('initial save recovery keeps existing draft and only starts new chat on consent',async()=>{const e=await setup();await e.send('Anterior guardada');const old=structuredClone(e.saved[0]);e.failSave(1);await e.send('Mensaje pendiente');await e.change('prompt','Otro borrador','input');await e.click('discardSave');assert.equal(e.$('prompt').value,'Otro borrador');assert.ok(e.state.pendingSave);await e.change('prompt','','input');e.confirm(false);await e.click('discardSave');assert.ok(e.state.pendingSave);await e.click('discardSave');assert.equal(e.$('prompt').value,'Mensaje pendiente');assert.equal(e.state.current.messages.length,0);assert.notEqual(e.state.current.id,old.id);assert.deepEqual(e.db.get(old.id),old);assert.equal(e.state.pendingSave,false)});
+test('lost initial write acknowledgement: exact readback permits one generation',async()=>{
+ const e=await setup();e.loseSaveAck(1);await e.send('Entrada con acuse perdido');
+ assert.equal(e.state.pendingSave,false);assert.equal(e.saved.length,1);
+ assert.equal(e.saved[0].messages.length,2);
+ assert.equal(e.calls.filter(c=>c==='chat').length,1);
+ assert.equal(e.calls.filter(c=>c==='save_chat').length,2);
+ assert.equal(e.calls.filter(c=>c==='get_chat').length,1);
+});
+test('lost final acknowledgement: exact readback confirms complete response without another write',async()=>{
+ const e=await setup();e.loseSaveAck(2);await e.send('Respuesta con acuse perdido');
+ assert.equal(e.state.pendingSave,false);assert.equal(e.saved[0].messages.length,2);
+ assert.equal(e.saved[0].messages[1].content,e.response);
+ assert.equal(e.calls.filter(c=>c==='save_chat').length,2);
+ assert.equal(e.calls.filter(c=>c==='chat').length,1);
+ has(e,'Respuesta guardada');has(e,'lectura local');
+});
+for(const mode of ['unavailable','different','wrong-id','prefix','wrong-title']){
+ test('lost initial acknowledgement: '+mode+' readback does not authorize generation',async()=>{
+  const e=await setup();e.loseSaveAck(1,mode);await e.send('No confirmar sin evidencia');
+  assert.equal(e.state.pendingSave,true);assert.equal(e.calls.filter(c=>c==='chat').length,0);
+  assert.equal(e.calls.filter(c=>c==='get_chat').length,1);
+  assert.equal(e.saved[0].messages.length,1);
+ });
+}
+test('unavailable readback after complete write retains pending state, explicit retry is idempotent',async()=>{
+ const e=await setup();e.loseSaveAck(2,'unavailable');await e.send('Conservar sin duplicar');
+ assert.equal(e.state.pendingSave,true);assert.equal(e.saved[0].messages.length,2);
+ await e.click('saveAgain');assert.equal(e.state.pendingSave,false);
+ assert.equal(e.saved[0].messages.length,2);assert.equal(e.calls.filter(c=>c==='chat').length,1);
+});
 test('recovered final save formats Markdown',async()=>{const e=await setup();e.failSave(2);await e.send('Guardar');e.clearFailure();await e.click('saveAgain');assert.equal(e.$('timeline').querySelectorAll('table').length,1,'La respuesta persiste pero sigue sin render Markdown')});
 test('zoom, theme and preference reload simulated API',async()=>{const e=await setup();await e.click('toggle');await e.change('zoom','2');assert.equal(e.zoom,2);await e.click('theme');assert.ok(e.doc.body.classList.contains('light'));await e.click('saveProfile');has(e,'Preferencias locales guardadas')});
 test('unload removes ready state / composer disabled',async()=>{const e=await setup();await e.click('toggle');await e.click('unload');assert.equal(e.state.ready,null);assert.ok(e.$('send').disabled);has(e,'Motor descargado')});

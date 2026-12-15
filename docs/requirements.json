@@ -144,7 +144,7 @@
       "evidence": "LAB_PASS",
       "weight": 2,
       "technical_grade_percent": 75,
-      "observed_evidence": "backup, copias, Unicode, 14 checks restart",
+      "observed_evidence": "backup, copias, Unicode, 15 checks restart (CI exacta de entrada)",
       "remaining_acceptance": "RFC019 y rollback físico",
       "gate_accepted": false
     },
@@ -204,7 +204,7 @@
       "evidence": "LAB_PASS",
       "weight": 2,
       "technical_grade_percent": 75,
-      "observed_evidence": "103/158 checks, 5 tamaños y zoom real",
+      "observed_evidence": "108/171 checks, 5 tamaños y zoom real (CI exacta de entrada)",
       "remaining_acceptance": "Narrator/DPI/alto contraste y humano",
       "gate_accepted": false
     },
@@ -390,17 +390,17 @@
     }
   ],
   "assessment": {
-    "date": "2026-12-14",
-    "engineering_revision": "56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661",
-    "candidate_run": 49373106206,
-    "quality_run": 49373105975,
+    "date": "2026-12-15",
+    "engineering_revision": "e1bce9b865488a8592f4a8b4e3a211ee6c1b1e6e1fd65d53593ed0feccd30285",
+    "candidate_run": 49608052869,
+    "quality_run": 49608052905,
     "weighted_score": 2225,
     "weighted_maximum": 3100,
     "maturity_percent": 71.77,
     "accepted_gates": 0,
     "total_gates": 8,
     "commercial_verdict": "NO_GO",
-    "scope": "LAB evidence, physical and owner acceptance pending",
+    "scope": "Exact Windows CI at engineering_revision; new changes require separate CI and physical/owner acceptance",
     "weight_rule": {
       "P0": 2,
       "P1": 1

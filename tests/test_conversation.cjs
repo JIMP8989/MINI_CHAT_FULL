@@ -59,3 +59,16 @@ test("folder path normalizes only Explorer double quotes and exterior whitespace
  assert.equal(folderPath('""'),"");
  assert.equal(folderPath('"C:/GGUF'),'"C:/GGUF');
 });
+
+test("readback requires identical nonempty ID, title and every ordered role/content",()=>{
+ const expected={id:"id",title:"Unicode 🧪",messages:[{role:"user",content:"¿Hola?\n"},{role:"assistant",content:"é"}]};
+ assert.equal(c.sameSnapshot(expected,structuredClone(expected)),true);
+ for(const value of [null,{}, {...expected,id:"other"}, {...expected,title:"Otro"},
+  {...expected,messages:[]}, {...expected,messages:expected.messages.slice(0,1)},
+  {...expected,messages:[...expected.messages,{role:"user",content:"extra"}]},
+  {...expected,messages:[...expected.messages].reverse()},
+  {...expected,messages:[expected.messages[0],{role:"assistant",content:"e\u0301"}]},
+  {...expected,messages:[expected.messages[0],{role:"user",content:"é"}]},
+  {...expected,messages:[expected.messages[0],null]}])assert.equal(c.sameSnapshot(expected,value),false);
+ assert.equal(c.sameSnapshot({...expected,messages:[]},{...expected,messages:[]}),false);
+});

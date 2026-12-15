@@ -897,12 +897,21 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     await invoke('rename_chat',{id,title:'LAB renamed'});
                     await invoke('save_chat',{chat:{...stale,messages:[...stale.messages,{role:'assistant',content:'LAB complete'}]}});
                     const saved=await invoke('get_chat',{id});
+                    const expected={id,title:'LAB renamed',messages:[...stale.messages,{role:'assistant',content:'LAB complete'}]};
+                    const exact=MiniConversation.sameSnapshot(expected,saved);
+                    const prefixRejected=!MiniConversation.sameSnapshot(stale,saved);
+                    await invoke('save_chat',{chat:expected});
+                    const replay=await invoke('get_chat',{id});
+                    const idempotent=MiniConversation.sameSnapshot(expected,replay);
                     await invoke('delete_chat',{id});
-                    done({title:saved.title,count:saved.messages.length});
+                    done({title:saved.title,count:saved.messages.length,exact,prefixRejected,idempotent});
                   }catch(error){try{await invoke('delete_chat',{id});}catch(_){}done({error:String(error)});}
                 })();
             ""","args":[]})
-            check("stale_snapshot_preserves_explicit_rename",concurrent_title=={"title":"LAB renamed","count":2})
+            check("stale_snapshot_preserves_explicit_rename",isinstance(concurrent_title,dict) and concurrent_title.get("title")=="LAB renamed" and concurrent_title.get("count")==2)
+            check("native_sqlite_readback_exact",concurrent_title.get("exact") is True)
+            check("native_sqlite_readback_prefix_rejected",concurrent_title.get("prefixRejected") is True)
+            check("native_sqlite_snapshot_retry_idempotent",concurrent_title.get("idempotent") is True)
 
             screenshot("contextual-variant")
             if model_b is not None:

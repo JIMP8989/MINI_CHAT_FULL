@@ -7,13 +7,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"tools/certification"))
 import campaign
 import runtime_r3
 from evidence import (REQUIRED, check, digest, overall, read_json, receipt,
-                      validate_identity, validate_probe, validate_gpu_observation, validate_receipt, write_new)
+                      validate_identity, validate_probe, validate_gpu_observation, validate_receipt, plain_path, write_new)
 from desktop import snapshot_db, preserves, reject_missing_runtime
 from physical import parse_offload_summary, cuda_model_buffers, Tuning, latest_prompt_progress
 
@@ -79,6 +80,66 @@ class EvidenceTests(unittest.TestCase):
         value["artifacts"] = {"unrelated.json": digest(self.artifact)}
         with self.assertRaises(ValueError):
             validate_receipt(value, IDENTITY, "preflight", self.root)
+
+    def make_symlink(self, link, target, directory=False):
+        try:
+            link.symlink_to(target, target_is_directory=directory)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest("symlink creation unavailable: " + str(exc))
+
+    def test_input_rejects_redirect_even_with_matching_hash(self):
+        link = self.root/"input-link.json"
+        self.make_symlink(link, self.artifact)
+        with self.assertRaises(ValueError):
+            campaign.verified(link, digest(self.artifact))
+
+    def test_new_run_rejects_dangling_output_link_before_writing(self):
+        dest, link = self.root/"not-created", self.root/"redirect"
+        self.make_symlink(link, dest, directory=True)
+        with patch.object(campaign, "lab_identity", return_value="1"*64), \
+             patch.object(campaign, "git", side_effect=lambda *a: "main" if a[0]=="branch" else ""):
+            with self.assertRaises(ValueError):
+                campaign.new_run("PhysicalFull", self.root/"absent-request.json", link)
+        self.assertFalse(dest.exists())
+
+    def test_artifact_rejects_redirected_parent_inside_run(self):
+        folder = self.root/"real";folder.mkdir()
+        other = folder/"extra.json";write_new(other, {"fixture": True})
+        link = self.root/"redirect";self.make_symlink(link, folder, directory=True)
+        value = self.valid()
+        value["artifacts"]["redirect/extra.json"] = digest(other)
+        with self.assertRaises(ValueError):
+            validate_receipt(value, IDENTITY, "preflight", self.root)
+
+    def test_declared_run_path_rejects_redirected_parent(self):
+        real = self.root/"real";real.mkdir()
+        link = self.root/"redirect";self.make_symlink(link, real, directory=True)
+        with patch.object(campaign, "lab_identity", return_value="1"*64), \
+             patch.object(campaign, "git", side_effect=lambda *a: "main" if a[0]=="branch" else ""):
+            with self.assertRaises(ValueError):
+                campaign.new_run("PhysicalFull", self.root/"absent-request.json", link/"new")
+        self.assertFalse((real/"new").exists())
+
+    def test_windows_reparse_attribute_rejected_even_without_symlink(self):
+        from types import SimpleNamespace
+        real_lstat = pathlib.Path.lstat
+        def reparse(path, *args, **kwargs):
+            info = real_lstat(path, *args, **kwargs)
+            if path == self.root:
+                return SimpleNamespace(st_mode=info.st_mode, st_file_attributes=0x400)
+            return info
+        with patch.object(pathlib.Path, "lstat", reparse):
+            with self.assertRaises(ValueError):
+                plain_path(self.artifact)
+            with self.assertRaises(ValueError):
+                plain_path(self.root/"new", missing_leaf=True)
+
+    def test_plain_path_accepts_new_leaf_but_not_missing_parent(self):
+        self.assertEqual(plain_path(self.root/"new", missing_leaf=True), self.root/"new")
+        with self.assertRaises(FileNotFoundError):
+            plain_path(self.root/"missing"/"new", missing_leaf=True)
+        with self.assertRaises(ValueError):
+            plain_path(self.root/".."/self.root.name/"new", missing_leaf=True)
 
     def test_no_overwrite(self):
         with self.assertRaises(FileExistsError):

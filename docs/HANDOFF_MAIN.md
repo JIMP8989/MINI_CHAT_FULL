@@ -1,5 +1,8 @@
 # Handoff vigente — 15/12/2026
 
+## Revisión ejecutiva 15/12/2026
+Ver [TRACEABILITY](TRACEABILITY.md): la CI exacta sucesora del arranque aislado terminó SUCCESS (372 PASS). Corrección focal INT-003: confirmación por lectura exacta tras acuse perdido; no se guarda una copia adicional. Protección de la solicitud/recibos y candidato staged contra redirección de rutas. El incremento requiere su propia CI. La ruta crítica sigue AC09 (RFC019 durable o decisión expresa), AC05/10/11 físicos, AC07 humano, AC12a/02b/12b, AC13 y AC14. No congelar un ZIP anterior como nuevo SHA. 71.77%, 0/8, NO-GO.
+
 
 ## Arranque único del operador
 

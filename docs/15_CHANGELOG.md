@@ -1,5 +1,10 @@
 # 15 · Changelog — corte vigente
 
+## INT-003 / RFC019 + MCF-DIR-PHYSICAL-CLOSE-001 — 15/12/2026
+- Corregida ambigüedad de acuse perdido mediante readback SQLite exacto (sin repetir escritura automática); rechaza divergencia y preserva pendiente. Añadidas 9 pruebas JS y 3 checks nativos de compatibilidad IPC real; RFC019 sigue abierto.
+- Protección de rutas de certificación contra symlink/reparse y reutilización del helper en R3; añadidos 6 casos Python. 325 PASS locales tras reconciliar Mega, 3 SKIP, 0 FAIL finales; CI exacta del incremento y pruebas físicas pendientes.
+- Revalidación de CI de entrada e1bce9b, 372 PASS con candidato CPU, auditoría/SBOM y 49/49 capturas MATCH. Sin cambio de madurez: 71.77%, 0/8, NO-GO.
+
 
 ## MCF-DIR-PHYSICAL-CLOSE-001 · Mega: preparación integrada
 

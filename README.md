@@ -1,5 +1,7 @@
 # MINI CHAT FULL
 
+**Actualización ejecutiva 15/12/2026 — INT-003 / RFC019 + arranque seguro:** revalidación de CI exacta de entrada `e1bce9b865488a8592f4a8b4e3a211ee6c1b1e6e1fd65d53593ed0feccd30285`: [candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49608052869) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49608052905) SUCCESS, **372 PASS**, 1 Python SKIP, 2 Rust ignored, 0 FAIL. Se descargó y verificó el [ZIP CPU de entrada](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49608052869/artifacts/16912887254) (61 archivos, SHA-256 `3a46ea8372d75e8dec28dfb4f4dd5aa41c549c8ce66e97ccdba0a13466431a37`), SBOM y 49/49 capturas nativas. No es el candidato del incremento siguiente. La nueva corrección confirma acuses perdidos sólo por lectura local exacta y protege rutas/recibos de certificación contra redirecciones. Regresión local combinada con Mega: 220 Python + 104 JS + 1 C PASS, 3 SKIP; CI exacta del incremento requerida. RFC019 durabilidad antes de commit, GTX1050 real, UX humana, offline/rollback y aceptación siguen abiertos. **71.77%, 0/8, NO-GO**. [Detalle y evidencia](docs/TRACEABILITY.md#int-003--rfc019--mcf-dir-physical-close-001--revisión-ejecutiva-15122026).
+
 **IA conversacional local para Windows · OBSIDIAN PREMIUM · 0.1.0 candidato**
 
 Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, RAM 16 GiB y GTX 1050 4 GiB Pascal. Un motor llama.cpp, modelos GGUF seleccionables, contexto efectivo mínimo 8192, historial SQLite, operación local. Sin nube obligatoria, API de pago, Docker, WSL, Ollama, Electron ni Node residente.
@@ -13,9 +15,9 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 | Indicador | Resultado |
 |---|---|
 | Rama autorizada | main (única) |
-| Última CI exacta verificada (MCF-UX-002) | `3b1e9f1eb85c842c4356ae523addcb004aa9775c503012263a6c180743d3f6b4` |
+| CI histórica verificada (MCF-UX-002) | `3b1e9f1eb85c842c4356ae523addcb004aa9775c503012263a6c180743d3f6b4` |
 | Madurez técnica ponderada | **71.77% (2225/3100)** |
-| Tests automatizados de esa revisión | **354 PASS**, 2 Rust ignored, 0 FAIL en suites |
+| Tests automatizados de MCF-UX-002 | **354 PASS**, 2 Rust ignored, 0 FAIL en suites |
 | Desktop real WebView2 | 108 checks sin modelo, 171 con GGUF, 15 reinicio (solapan) |
 | CPU GGUF | PASS, 8192 contexto, 1 slot, 8144 tokens entrada al límite |
 | Build/audit/SBOM | SUCCESS |

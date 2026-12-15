@@ -9,6 +9,19 @@ function branch(chat,id,index,replacement){
  }
  return {id,title:("Rama: "+chat.title).slice(0,100),messages};
 }
+// Readback is evidence only for the identical chat snapshot; a prefix or different
+// turn cannot confirm the write. Never normalize content or accept a different ID.
+function sameSnapshot(expected,observed){
+ if(!expected||!observed||typeof expected.id!=="string"||typeof expected.title!=="string"||
+    observed.id!==expected.id||observed.title!==expected.title||
+    !Array.isArray(expected.messages)||!Array.isArray(observed.messages)||
+    expected.messages.length===0||expected.messages.length!==observed.messages.length)return false;
+ for(let i=0;i<expected.messages.length;i++){
+  const a=expected.messages[i],b=observed.messages[i];
+  if(!a||!b||typeof a.role!=="string"||typeof a.content!=="string"||a.role!==b.role||a.content!==b.content)return false;
+ }
+ return true;
+}
 function lastUser(chat){return chat?.messages?.findLastIndex(m=>m.role==="user")??-1;}
 // UI-level validation. The backend remains the authority for admission and budgets.
 function profileIssue({context,nativeContext,gpu,layers,blockCount}){
@@ -46,6 +59,6 @@ function fileSizeLabel(bytes){
  if(!Number.isSafeInteger(bytes)||bytes<0)return "No observado";
  return bytes>=1073741824?(bytes/1073741824).toFixed(2)+" GiB":(bytes/1048576).toFixed(1)+" MiB";
 }
-const api={branch,lastUser,profileIssue,folderPath,hasDraft,enginePresentation,completionStatus,canSuggest,showPagination,fileTypeLabel,fileSizeLabel};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
+const api={branch,sameSnapshot,lastUser,profileIssue,folderPath,hasDraft,enginePresentation,completionStatus,canSuggest,showPagination,fileTypeLabel,fileSizeLabel};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
 })(globalThis);
 

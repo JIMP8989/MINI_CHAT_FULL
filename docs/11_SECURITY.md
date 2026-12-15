@@ -1,5 +1,7 @@
 # 11 · Seguridad, privacidad y cumplimiento
 
+**Actualización de MCF-CLOSE-003 (15/12/2026):** la admisión de rutas revisadas inspecciona la ruta original y sus antecesores antes de resolver, rechaza enlaces simbólicos, puntos de reanálisis Win32 y travesía ..; sólo se permite ausencia de la hoja de salida nueva. Se reutiliza el guard de rutas en R3 y en la campaña formal. Validación puntual, no garantía TOCTOU ni atestación de editor. Mantener directorios LAB bajo control exclusivo; no otorgar permisos ni cambiar ACL para evadir bloqueos.
+
 **Vigente 14/12/2026.** NIST SSDF como marco de prácticas, no certificación. Usuario local único y ejecución normal sin permisos elevados; RBAC empresarial/multiusuario fuera de alcance. https://csrc.nist.gov/pubs/sp/800/218/final .
 
 ## 1. Activos y límites de confianza

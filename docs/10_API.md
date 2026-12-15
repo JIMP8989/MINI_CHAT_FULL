@@ -1,5 +1,7 @@
 # 10 · Especificación API/IPC y contratos de datos
 
+**Actualización INT-003 (15/12/2026):** sin cambio de API. Al rechazo de save_chat el frontend puede intentar get_chat con el UUID de la misma instantánea. Sólo una concordancia exacta del título, roles, orden y texto completo demuestra que esa instantánea ya está en SQLite. Si no concuerda, conservar estado pendiente y requerir acción expresa; no repetir automáticamente la generación. El acuse perdido no equivale a fallo de commit ni esta lectura garantiza durabilidad de datos aún no escritos.
+
 **Vigente 14/12/2026.** 22 comandos registrados en src-tauri/src/main.rs, invocados mediante IPC Tauri desde frontend/app.js. No HTTP público propio, shell, ni key/puerto del motor en UI. [openapi.yaml](openapi.yaml) documenta únicamente el subconjunto HTTP de llama-server b13171 utilizado, no IPC ni servidor comercial.
 
 ## IPC vigente

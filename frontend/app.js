@@ -294,7 +294,20 @@ $("renameChat").onclick=async()=>{if(busy||pendingSave||!current?.messages.lengt
 $("backup").onclick=async()=>{if(busy||!api)return;busy=true;controls();try{const path=await api.invoke("backup_history");status("Copia local verificada: "+path);}catch(e){status(String(e))}finally{busy=false;controls();}};
 // A successful SQLite write remains authoritative even if the secondary list cannot refresh.
 async function historyWarning(){try{await history();return "";}catch(_){return " · no se actualizó la lista; vuelve a buscar.";}}
-async function save(){await api.invoke("save_chat",{chat:current});return historyWarning();}
+async function save(){
+ const snapshot=structuredClone(current);
+ let confirmedByReadback=false;
+ try{await api.invoke("save_chat",{chat:snapshot});}
+ catch(writeError){
+  // A lost acknowledgement is ambiguous. Query the same SQLite-backed chat once;
+  // neither repeat the write automatically nor proceed on a divergent snapshot.
+  let observed;
+  try{observed=await api.invoke("get_chat",{id:snapshot.id});}catch(_){throw writeError;}
+  if(!MiniConversation.sameSnapshot(snapshot,observed))throw writeError;
+  confirmedByReadback=true;
+ }
+ return (confirmedByReadback?" · Confirmado mediante lectura local.":"")+await historyWarning();
+}
 $("saveAgain").onclick=async()=>{if(busy||!pendingSave)return;busy=true;phase="saving";controls();try{const user=pendingSaveKind==="user";const warning=await save();pendingSave=false;pendingSaveKind=null;status((user?"Mensaje guardado. Pulsa Reintentar turno.":"Guardado confirmado")+warning);}catch(e){status("Guardado pendiente; la copia en memoria no acredita persistencia: "+String(e));}finally{busy=false;phase="idle";controls();}};
 $("discardSave").onclick=async()=>{
  if(busy||!pendingSave)return;

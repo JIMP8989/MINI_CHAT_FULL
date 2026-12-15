@@ -1,4 +1,7 @@
 # MCF-CLOSE-003 — physical certification campaign
+
+## Actualización 15/12/2026 — protección de entradas y recibos
+El mismo certificador rechaza rutas redirigidas (incluidos padres y puntos de reanálisis), incluso si el archivo objetivo tiene el hash esperado. La raíz externa debe ser una carpeta nueva no redirigida con padre existente; no usar enlaces de OneDrive, junctions ni aliases para evitar este requisito. Ningún cambio al protocolo de ocho fases. No se alteran instalaciones, red, drivers ni datos; la creación de enlaces ocurre sólo en fixtures temporales de pruebas. El verificador es puntual; la cuenta LAB y el control exclusivo siguen obligatorios. Ver [TRACEABILITY](TRACEABILITY.md) para la revisión de entrada exacta, los artefactos comparados y los límites.
 Status: implementation and laboratory tests; **not physically certified**. No accepted gate is created by these files. Only the owner can accept G7; local JSON hashes are consistency checks, not signatures or independent attestations.
 
 **Historical evidence cut (2026-12-14):** engineering revision 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661, candidate 49373106206 and quality 49373105975 SUCCESS; lab CPU 8192 and desktop authentic GGUF passed. Neither CI nor this documentation certifies the owner's physical GTX 1050, offline isolation, rollback or UX. Start with the current revision and exact same-revision artifact/SBOM, not a historical candidate; see TRACEABILITY.md.

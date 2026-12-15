@@ -20,7 +20,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "tools")]
 from check_model import inspect_layout
-from evidence import digest, read_json, write_new, validate_gpu_observation
+from evidence import digest, read_json, write_new, validate_gpu_observation, plain_path as local_plain
 from physical import Tuning, observe_runtime, smi_path, memory, gpu_sample
 from windows_observation import (AdmissionBlocked, checked_capture, native_cuda_inventory,
                                  wait_memory)
@@ -33,14 +33,6 @@ def exact_hash(value):
     if not isinstance(value, str) or re.fullmatch(r"[0-9a-fA-F]{64}", value) is None:
         raise ValueError("explicit 64-digit SHA-256 required")
     return value.lower()
-
-
-def local_plain(path):
-    """Reject reparse points, including intermediate directories inside the project."""
-    for p in (path, *path.parents):
-        if p.is_symlink() or getattr(p.lstat(), "st_file_attributes", 0) & 0x400:
-            raise ValueError("reparse point not admitted: " + p.name)
-    return path
 
 
 def git(root, *args):

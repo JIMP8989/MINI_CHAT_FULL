@@ -22,7 +22,7 @@ ROOT = HERE.parents[1]
 # The master launches Python with -I: explicitly admit the reviewed sibling modules.
 sys.path[:0] = [str(HERE), str(ROOT/"tools"), str(ROOT/"tests/e2e")]
 from evidence import (PHASES, REQUIRED, check, digest, read_json, receipt, write_new,
-                      validate_receipt, validate_probe, validate_gpu_observation, validate_identity, utc)
+                      validate_receipt, validate_probe, validate_gpu_observation, validate_identity, plain_path, utc)
 from check_model import inspect_layout
 from install_candidate import install
 from verify_candidate import verify_candidate
@@ -39,7 +39,7 @@ def git(*args):
 
 
 def verified(path, sha):
-    p = pathlib.Path(path).resolve(strict=True)
+    p = plain_path(path)
     if not re.fullmatch(r"[0-9a-f]{64}", str(sha)) or not p.is_file() or digest(p) != sha:
         raise ValueError("explicit independent SHA-256 mismatch")
     return p
@@ -86,12 +86,12 @@ def new_run(profile, request_path, out):
     account = lab_identity()
     if git("branch", "--show-current") != "main" or git("status", "--porcelain"):
         raise Blocked("clean main checkout required")
-    out = pathlib.Path(out).resolve()
+    out = plain_path(out, missing_leaf=True)
     if out.is_relative_to(ROOT) or not out.parent.is_dir():
         raise ValueError("new evidence directory outside repo required")
     if (out.exists() or out.is_symlink()):
         raise FileExistsError(out)
-    req = read_json(request_path)
+    req = read_json(plain_path(request_path))
     paths = inputs(req)
     head = git("rev-parse", "HEAD")
     identity = {"run_id": uuid.uuid4().hex, "git_head": head, "branch": "main",
@@ -109,7 +109,8 @@ def new_run(profile, request_path, out):
 
 
 def load_run(out):
-    data = read_json(out/"run.json")
+    out = plain_path(out)
+    data = read_json(plain_path(out/"run.json"))
     ident, req = data["identity"], data["request"]
     validate_identity(ident)
     if lab_identity() != ident.get("lab_account_sha256"):
@@ -128,24 +129,29 @@ def record(out, name, value):
 
 
 def prior(out, identity, phase):
-    value = read_json(out/(phase+".json"))
+    value = read_json(plain_path(out/(phase+".json")))
     validate_receipt(value, identity, phase, out)
     return value
 
 
 def verify_installed(root, archive, expected_sha):
+    root = plain_path(root)
     verify_candidate(archive, expected_sha)
     with zipfile.ZipFile(archive) as z:
         for member in z.infolist():
-            path = root / member.filename
-            if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+            path = plain_path(root / member.filename)
+            if not path.is_file() or not path.is_relative_to(root):
                 raise ValueError("staged candidate member missing or redirected")
             with z.open(member) as stream:
                 expected = hashlib.file_digest(stream, "sha256").hexdigest()
             if digest(path) != expected:
                 raise ValueError("staged candidate member changed: "+member.filename)
     # Reject unexpected runtime or executable payloads, including DLL search additions.
-    names = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    names = set()
+    for path in root.rglob("*"):
+        plain_path(path)
+        if path.is_file():
+            names.add(path.relative_to(root).as_posix())
     with zipfile.ZipFile(archive) as z:
         if names != set(z.namelist()):
             raise ValueError("staged candidate inventory changed")
@@ -530,7 +536,8 @@ def execute_phase(out, phase, identity, req, paths):
 
 
 def certify(out):
-    data = read_json(out/"run.json")
+    out = plain_path(out)
+    data = read_json(plain_path(out/"run.json"))
     identity = data["identity"]
     validate_identity(identity)
     reasons, phases = [], {}
@@ -539,7 +546,7 @@ def certify(out):
     for phase in PHASES:
         path = out/(phase+".json")
         try:
-            value = read_json(path)
+            value = read_json(plain_path(path))
             validate_receipt(value, identity, phase, out)
             phases[phase] = {"status": "PASS", "sha256": digest(path)}
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -618,18 +625,18 @@ def main(argv=None):
     if args.phase == "certify":
         if args.out is None:
             parser.error("--out required")
-        return certify(args.out.resolve())
+        return certify(args.out)
     if args.profile in ("Plan", "CI") and args.phase is None:
         print(json.dumps({"campaign_id":"MCF-CLOSE-003", "scope":args.profile, "physical_verdict":"NOT_RUN",
                           "phases":list(ORDER), "owner_acceptance":"PENDING"}, indent=2))
         return 0
     if args.out is None:
         parser.error("--out required")
-    out = args.out.resolve()
+    out = plain_path(args.out, missing_leaf=True)
     if args.initialize:
         if args.phase != "preflight" or args.request is None:
             parser.error("--initialize requires --phase preflight, --profile and --request")
-        ident, paths = new_run(args.profile, args.request.resolve(), out)
+        ident, paths = new_run(args.profile, args.request, out)
         req = read_json(out/"run.json")["request"]
         return 0 if execute_phase(out, "preflight", ident, req, paths) == "PASS" else 70
     if args.phase:
@@ -637,7 +644,7 @@ def main(argv=None):
         return 0 if execute_phase(out, args.phase, ident, req, paths) == "PASS" else 70
     if args.request is None:
         parser.error("--request required")
-    ident, paths = new_run(args.profile, args.request.resolve(), out)
+    ident, paths = new_run(args.profile, args.request, out)
     req = read_json(out/"run.json")["request"]
     for phase in ORDER:
         ident, req, paths = load_run(out)
