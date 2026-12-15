@@ -1,5 +1,14 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## R5.1 — Cierre operativo de recuperación GPU (15/12/2026)
+
+- La CI exacta del fix Git `e2c35e311bd58ca601950b2013faac9b95ef575215909b42e520d128ed8420c8` terminó SUCCESS en Candidate 49636014078 y Audit 49636013968: logs del job 152869754196, 222 Python + 104 JS + 78 Rust + 1 CTest = 405 PASS, 1 Python SKIP y 2 Rust ignored. No atribuir esa CI al sucesor.
+- En `aa5ae1f71a88bb63cb910c2e35d1435c18218b6a4c7dd8cf7630cad53f84736f` se observaron checkout, PowerShell, plan, Python/SDLC, JavaScript y Rust SUCCESS; la CI integral aún no había terminado al corte. En `88b4e3a90b231207e9e26b3a717b5b15572772170d662e98a390d8c5c3fff868` el job 152882458825 superó Python/SDLC con las tres nuevas pruebas de exportación. Los sucesores requieren su CI exacta.
+- Se corrigió el lector INF para ANSI nativo Windows y Unicode sin sustitución silenciosa de caracteres, según [General Unicode Requirement in INF Files](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/general-unicode-requirement). Se mantiene la verificación criptográfica explícita de catálogo; el SDK existente sigue siendo prerrequisito no observado en la laptop.
+- `LocalR3 -GpuOnly -Quick` exporta automáticamente `MCF_GPU_ENVIAR_<identificador>.zip` en el directorio de diagnóstico padre: índice del diagnóstico y R3 original cuando existe. También exporta Readiness GPU-only y bloqueos de admisión. Límite 128 MiB, 1500 miembros, tipos de evidencia textual, rutas no redirigidas, hash antes/después, CRC y SHA de miembros. Publicación exclusiva sólo después de validar; un fallo deja .partial o ninguna entrega, no borra los originales ni cambia el resultado de inferencia. No ejecuta CPU en este modo ni empaqueta modelos, binarios o candidatos.
+- Próxima acción física: una sola ejecución GPU-only tras CI exacta revisada, sin repetir CPU ni descargar artefactos históricos. Entregar el ZIP indicado por ENVIAR, incluso si NVIDIA no admite. No usar el paquete .partial.
+- Escala canónica auditada: 17 requisitos a 75 y R08/R09 a 50, 2225/3100 = 71.77%; sin cambio hasta evidencia de nivel superior. R09 de 50 a 75 (GPU física positiva, focal revisada) añadiría 50 puntos ponderados: 2275/3100 = 73.39%. R08 de 50 a 75 (ensayo offline focal revisado) añadiría otros 50: 2325/3100 = 75.00%. Son objetivos condicionados, no progreso certificado. Los restantes 775 puntos corresponden a aceptación integral; no subir ningún requisito a 100 sin acreditación. G0–G7 siguen 0/8, NO-GO.
+
 ## R5 — Recuperación física focalizada (15/12/2026)
 
 - Entrada histórica R4: ZIP SHA-256 `b5a44eb039e9fb7ca3e3f0a3d882441e311d48ee784b1fb4bbd2821831277db9`; R3 original 26/26 hashes, CPU A PASS de alcance diagnóstico, CUDA sin inferencia porque falló la admisión NVIDIA. Los dos ZIP CPU son históricos y no son candidatos del nuevo HEAD.
