@@ -109,6 +109,47 @@ class OperatorEntryTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             op.index_diagnostic(out)
 
+    def test_gpu_export_preserves_original_indexed_diagnostics_and_r3(self):
+        import zipfile
+        out = op.new_diagnostic(self.root, self.checkout)
+        (out/"READINESS.json").write_text("{}", encoding="utf-8")
+        (out/"nvidia-signature.log").write_text("synthetic denied", encoding="utf-8")
+        op.index_diagnostic(out)
+        (self.folder/"probe.json").write_text("{}", encoding="utf-8")
+        index = {"probe.json": digest(self.folder/"probe.json")}
+        report = {"scope": "LOCAL_RUNTIME_R3_NOT_CERTIFICATION", "artifact_sha256": index}
+        (self.folder/"RESULTADOS.json").write_text(json.dumps(report), encoding="utf-8")
+        with patch.object(op, "ROOT", self.checkout):
+            target = op.export_gpu_evidence(out, self.folder)
+            with zipfile.ZipFile(target) as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertEqual(set(archive.namelist()), {
+                    "diagnostic/READINESS.json", "diagnostic/nvidia-signature.log",
+                    "diagnostic/SHA256.json", "r3/probe.json", "r3/RESULTADOS.json"})
+                self.assertEqual(archive.read("r3/RESULTADOS.json"), (self.folder/"RESULTADOS.json").read_bytes())
+            with self.assertRaises(FileExistsError):
+                op.export_gpu_evidence(out, self.folder)
+        self.assertEqual(digest(self.folder/"probe.json"), index["probe.json"])
+
+    def test_gpu_export_refuses_changed_or_non_diagnostic_file(self):
+        out = op.new_diagnostic(self.root, self.checkout)
+        (out/"READINESS.json").write_text("{}", encoding="utf-8")
+        op.index_diagnostic(out)
+        (out/"READINESS.json").write_text('{"changed": true}', encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "hash mismatch"):
+            op.export_gpu_evidence(out)
+        self.assertFalse(list(self.root.glob("MCF_GPU_ENVIAR_*.zip")))
+
+    def test_gpu_export_only_readiness_when_admission_blocked(self):
+        import zipfile
+        out = op.new_diagnostic(self.root, self.checkout)
+        (out/"READINESS.json").write_text('{"r3_eligible": false}', encoding="utf-8")
+        op.index_diagnostic(out)
+        target = op.export_gpu_evidence(out)
+        with zipfile.ZipFile(target) as archive:
+            self.assertEqual(set(archive.namelist()), {"diagnostic/READINESS.json", "diagnostic/SHA256.json"})
+            self.assertFalse(json.loads(archive.read("diagnostic/READINESS.json"))["r3_eligible"])
+
     def test_independent_cpu_and_gpu_admission(self):
         required = ("source", "upstream", "hardware", "memory", "fixture_a", "receipt")
         rows = {k: op.report_row("PASS") for k in required}
