@@ -19,11 +19,12 @@ class AdmissionBlocked(RuntimeError):
 
 def windows_ps_environment(source=None):
     """Do not inherit the PS7 module path into Windows PowerShell 5.1."""
-    env = dict(os.environ if source is None else source)
-    root = pathlib.Path(env["SystemRoot"])
+    env = {k.upper(): v for k, v in (os.environ if source is None else source).items()}
+    if not env.get("SYSTEMROOT"):
+        raise RuntimeError("SYSTEMROOT missing from Windows environment")
+    root = pathlib.Path(env["SYSTEMROOT"])
     home = root / "System32/WindowsPowerShell/v1.0"
-    env = {k: v for k, v in env.items() if k.upper() != "PSMODULEPATH"}
-    env["PSModulePath"] = str(home / "Modules")
+    env["PSMODULEPATH"] = str(home / "Modules")
     return home / "powershell.exe", env
 
 

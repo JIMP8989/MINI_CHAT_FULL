@@ -234,10 +234,15 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
     series, issues = [], []
     started = time.monotonic()
     stage = ["load"]
+    request_state = [("load", started)]
     def monitor():
+        next_heartbeat = started + 10
         while not stop.is_set():
             try:
-                row = {"elapsed_seconds": time.monotonic()-started, "stage": stage[0], **memory()}
+                now = time.monotonic()
+                label, request_start = request_state[0]
+                row = {"elapsed_seconds": now-started, "stage": stage[0],
+                       "request": label, "request_elapsed_seconds": max(0, now-request_start), **memory()}
                 if smi is not None:
                     row["gpu"] = gpu_sample(smi)
                 series.append(row)
@@ -249,6 +254,15 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                     raise RuntimeError("critical sampled resource reserve")
                 if thermal_guard and row.get("gpu", {}).get("temperature_c", 0) >= 80:
                     raise RuntimeError("R3 conservative thermal stop")
+                if progress is not None and now >= next_heartbeat:
+                    gpu_note = ""
+                    if "gpu" in row:
+                        g = row["gpu"]
+                        gpu_note = f"; GPU {g['util_percent']}%, {g['temperature_c']} C, VRAM libre {g['free_mib']} MiB"
+                    progress(f"HEARTBEAT {label}: {row['request_elapsed_seconds']:.0f}s; RAM libre "
+                             f"{row['ram_available_mib']} MiB; commit libre {row['commit_available_mib']} MiB"
+                             f"{gpu_note}; recursos observados, no avance de tokens confirmado")
+                    next_heartbeat = now + 10
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                 issues.append(str(exc)[:160])
                 stop.set()
@@ -288,13 +302,17 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                     if stop.is_set() or child.poll() is not None:
                         raise RuntimeError(f"owned engine stopped: {issues or child.returncode}")
                     label = "near" if near else "short"
+                    request_state[0] = (f"{label} {i+1}/{count}", time.monotonic())
                     if progress is not None:
-                        progress(f"{label} {i+1}/{count}")
+                        progress(f"{label} {i+1}/{count} started")
                     row = probe(port, key, 8192, near_limit=near, uncached=True)
                     validate_probe(row, near_limit=near)
                     destination.append(row)
                     if diagnostic_dir is not None:
                         write_new(diagnostic_dir / f"{label}-{i+1}.json", row)
+                    if progress is not None:
+                        progress(f"{label} {i+1}/{count} PASS: TTFT={row['ttft_seconds']:.2f}s; "
+                                 f"E2E={row['end_to_end_tokens_per_second']:.2f} tok/s")
             if stop.is_set() or child.poll() is not None:
                 raise RuntimeError(f"owned engine stopped: {issues or child.returncode}")
         finally:

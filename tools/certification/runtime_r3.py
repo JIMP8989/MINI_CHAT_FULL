@@ -183,7 +183,8 @@ def run(args):
                 "_" + secrets.token_hex(4))
     out.mkdir()
     report = {"scope": "LOCAL_RUNTIME_R3_NOT_CERTIFICATION", "physical_certification": "NOT_RUN",
-              "commercial": "NO_GO", "gates_accepted": 0, "phases": {}, "result": "INCOMPLETE"}
+              "commercial": "NO_GO", "gates_accepted": 0, "phases": {}, "result": "INCOMPLETE",
+              "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED"}
     def save():
         tmp = out/"RESULTADOS.tmp"
         tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
@@ -195,6 +196,10 @@ def run(args):
         try:
             value = action()
             report["phases"][name] = {"status": "PASS", "data": value}
+        except KeyboardInterrupt:
+            report["phases"][name] = {"status": "INTERRUPTED", "reason": "operator interruption"}
+            save()
+            raise
         except (FileNotFoundError, AdmissionBlocked) as exc:
             report["phases"][name] = {"status": "BLOCKED", "reason": str(exc)}
             value = None
@@ -287,7 +292,8 @@ def run(args):
                     report["halt_reason"] = halt_reason
                     save()
             return result
-        cpu = observe("cpu_a", "cpu", "a", short=3, near=3)
+        count = 1 if args.quick else 3
+        cpu = None if args.quick else observe("cpu_a", "cpu", "a", short=count, near=count)
         stable = []
         if "a" in fixtures:
             for i, (layers, kv) in enumerate(gpu_trials(fixtures["a"][1]["blocks"])):
@@ -308,6 +314,8 @@ def run(args):
             if row is not None:
                 stable.append(row)
         if not stable or halt_reason:
+            if args.quick:
+                skip("cpu_a", halt_reason or "quick mode: GPU prerequisite not confirmed; no CPU repetition")
             skip("gpu_repeat", halt_reason or "no positively observed GPU profile")
             skip("gpu_b", "no positively observed GPU profile")
             skip("gpu_a_return", "no positively observed GPU profile")
@@ -318,7 +326,7 @@ def run(args):
         report["selected_trial"] = {"layers": layers, "kv": kv, "tuning": winner["tuning"],
                                     "scope": "candidate from comparable local observations, not product default"}
         save()
-        gpu = observe("gpu_repeat", "gpu", "a", layers, kv, chosen, short=3, near=3)
+        gpu = observe("gpu_repeat", "gpu", "a", layers, kv, chosen, short=count, near=count)
         b = None
         if gpu and "b" in fixtures:
             b = observe("gpu_b", "gpu", "b", min(layers, fixtures["b"][1]["full_layer_count"]), kv, chosen)
@@ -327,6 +335,10 @@ def run(args):
         returned = observe("gpu_a_return", "gpu", "a", layers, kv, chosen) if b else None
         if not b:
             skip("gpu_a_return", "A/B/A incomplete; A observation retained")
+        if args.quick:
+            cpu = observe("cpu_a", "cpu", "a", short=count, near=count) if gpu else None
+            if not gpu:
+                skip("cpu_a", "quick mode: selected GPU profile did not pass")
         if cpu and gpu:
             report["cpu_gpu_near_speed_ratio"] = compare(cpu, gpu)
             report["scope_result"] = "CPU_GPU_A_OBSERVED"
@@ -359,7 +371,9 @@ def run(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", action="store_true", help="explicitly run local verified binaries")
-    parser.add_argument("--tune", action="store_true", help="extra bounded GPU thread/batch/KV trials")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--tune", action="store_true", help="extra bounded GPU thread/batch/KV trials")
+    mode.add_argument("--quick", action="store_true", help="GPU first; one short and one near-limit sample per primary profile; no tuning")
     parser.add_argument("--memory-wait-seconds", type=int, default=0, help="bounded wait for original 4096 MiB RAM and commit reserves (0..300)")
     parser.add_argument("--expected-head")
     parser.add_argument("--cpu-sha256")
@@ -370,7 +384,9 @@ def main(argv=None):
         parser.error("--memory-wait-seconds must be 0..300")
     if not args.execute:
         print(json.dumps({"campaign": "MCF-R3", "mode": "PLAN", "phases": PHASES,
-                          "tuning": args.tune, "memory_wait_seconds": args.memory_wait_seconds,
+                          "tuning": args.tune, "quick": args.quick,
+                          "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED",
+                          "memory_wait_seconds": args.memory_wait_seconds,
                           "physical_certification": "NOT_RUN",
                           "commercial": "NO_GO"}, indent=2))
         return 0

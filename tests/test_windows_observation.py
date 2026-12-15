@@ -15,10 +15,27 @@ class WindowsObservationTests(unittest.TestCase):
         source = {"SystemRoot": "C:/Windows", "PSMODULEPATH": "wrong", "TEMP": "keep"}
         exe, env = obs.windows_ps_environment(source)
         self.assertEqual(exe.name, "powershell.exe")
-        self.assertTrue(env["PSModulePath"].replace("\\", "/").endswith("WindowsPowerShell/v1.0/Modules"))
-        self.assertNotIn("PSMODULEPATH", env)
+        self.assertTrue(env["PSMODULEPATH"].replace("\\", "/").endswith("WindowsPowerShell/v1.0/Modules"))
+        self.assertNotIn("PSModulePath", env)
         self.assertEqual(source["PSMODULEPATH"], "wrong")
         self.assertEqual(env["TEMP"], "keep")
+
+    def test_windows_environ_uppercase_and_mixed_case(self):
+        for key in ("SYSTEMROOT", "SystemRoot", "systemroot"):
+            source = {key: "C:/Windows", "PsModulePath": "wrong"}
+            exe, env = obs.windows_ps_environment(source)
+            self.assertEqual(env["SYSTEMROOT"], "C:/Windows")
+            self.assertEqual(set(env), {"SYSTEMROOT", "PSMODULEPATH"})
+            self.assertEqual(exe.name, "powershell.exe")
+        with self.assertRaisesRegex(RuntimeError, "SYSTEMROOT missing"):
+            obs.windows_ps_environment({})
+
+    @unittest.skipUnless(os.name == "nt", "native Windows environment")
+    def test_actual_windows_environment(self):
+        exe, env = obs.windows_ps_environment()
+        self.assertTrue(exe.is_file())
+        self.assertEqual(env["SYSTEMROOT"], os.environ["SYSTEMROOT"])
+        self.assertEqual(obs.windows_ps_command("'MCF_PS_ENV_OK'"), "MCF_PS_ENV_OK")
 
     def test_capture_retains_failed_stderr(self):
         from subprocess import CompletedProcess

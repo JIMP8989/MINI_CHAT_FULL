@@ -161,6 +161,18 @@ class RuntimeR3Tests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue())["mode"], "PLAN")
         self.assertEqual(json.loads(output.getvalue())["physical_certification"], "NOT_RUN")
 
+    def test_quick_plan_explicit_single_sample_and_no_tuning(self):
+        with contextlib.redirect_stdout(__import__("io").StringIO()) as output:
+            self.assertEqual(runtime_r3.main(["--quick"]), 0)
+        plan = json.loads(output.getvalue())
+        self.assertTrue(plan["quick"])
+        self.assertFalse(plan["tuning"])
+        self.assertEqual(plan["sample_policy"], "QUICK_GPU_FIRST_SINGLE_SAMPLE")
+        self.assertEqual(plan["physical_certification"], "NOT_RUN")
+        with contextlib.redirect_stderr(__import__("io").StringIO()), self.assertRaises(SystemExit) as err:
+            runtime_r3.main(["--quick", "--tune"])
+        self.assertEqual(err.exception.code, 2)
+
     def test_explicit_sha_required(self):
         self.assertEqual(runtime_r3.exact_hash("A"*64), "a"*64)
         for value in ("x"*64, "", None, "abc"):
