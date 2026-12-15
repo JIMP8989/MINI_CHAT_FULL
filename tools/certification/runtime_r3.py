@@ -148,13 +148,13 @@ def gpu_trials(blocks):
 
 
 def signature(row):
-    return (row["model_sha256"], tuple(sorted({
+    return (row["model_sha256"], tuple(sorted(
         (r["context"], r["prompt_tokens"], r["output_limit"], r["usage"]["completion_tokens"])
-        for r in row["records"]})))
+        for r in row["records"])))
 
 
 def compare(reference, candidate):
-    if signature(reference) != signature(candidate) or len(signature(reference)[1]) != 1:
+    if signature(reference) != signature(candidate) or len(set(signature(reference)[1])) != 1:
         return None
     return (statistics.median(r["end_to_end_tokens_per_second"] for r in candidate["records"]) /
             statistics.median(r["end_to_end_tokens_per_second"] for r in reference["records"]))

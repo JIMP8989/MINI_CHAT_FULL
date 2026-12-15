@@ -1,5 +1,19 @@
 # 15 · Changelog — corte vigente
 
+## MCF-KCP-004 — incremento de integración
+
+MCF-KCP-004 conecta dos extracciones adicionales de fuentes revisadas a los flujos existentes: Lemonade `check_regression` / `bench_models` / `THRESHOLDS` originales (sólo funciones puras), y el generador `_write_gguf` original de llama.cpp para fixtures hostiles. El manifiesto de 12 entradas preserva licencias, origen y SHA-256. Sin nuevas dependencias.
+
+- R3 ahora contrasta el log nativo y la telemetría JSONL con el recibo antes de que el gate de Lemonade declare PASS: capas, buffers CUDA0, actividad durante generación, RAM/commit, VRAM, identidad del dispositivo, picos y archivos runtime; exige hashes de los tres artefactos para evidencia anterior. Mismo parser compartido con medición física; log limitado a 32 MiB y telemetría a 8 MiB. No es autenticación independiente ni atribución VRAM exclusiva al proceso.
+- Se comprueba que tokens reales / duración equivalgan a la tasa extremo a extremo; muestras de diferente cardinalidad no son comparables. Decodificación desconocida produce PARTIAL, no PASS completo.
+- Contra baseline explícito y compatible de tres muestras frías, Lemonade alerta caída de tasa decode ≥5% (WARN) o ≥15% (CRITICAL), TTFT +10% (WARN), y Chimera conserva su comparación de medianas. No confundir TTFT y velocidad prefill. Sin métrica disponible se abstiene; cambio de inventario de binarios excluye la comparación.
+- Los adversarios GGUF originales: rango 1,000,000, producto de dimensiones que desborda uint64 y offset uint64 máximo, se ejecutan contra el auditor MCF con stdlib. También se alinean límites de nombre tensorial con Rust (menos de 64 bytes UTF-8, sin NUL).
+
+No se cambian motor, binarios, interfaz, drivers, modelos, esquema SQLite, permisos ni campaña física canónica. El usuario obtendrá el análisis adicional sin recompilar servidores.
+
+Regresión local del incremento MCF-KCP-004: 168 Python ejecutadas (165 PASS, 3 SKIP dependientes de Windows), 83 JS PASS; SDLC 16 familias / 19 requisitos PASS. Sin Windows/CUDA físico ni CI del nuevo commit acreditados todavía. Madurez 71.77%, gates 0/8, NO-GO.
+
+
 ## MCF-KCP-003 · corte de transferencia
 
 Último CI exacto de entrada: `f23c5ae85806e25309bceda44746a962e9594e58649d05a0f9686185856d85b9`, [candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49439948127) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49439948180) SUCCESS. 147 Python + 83 JS + 69 Rust + 1 CTest = 300 PASS, 2 Rust ignored; desktop, CPU auténtico 8192, instalación y reinicio PASS. El nuevo incremento importa código upstream con hashes/licencias y añade revisión secundaria R3 automática y de resultados existentes. Ver REUSE_ENGINEERING.md y CERTIFICATION_PHYSICAL.md. No extrapolar CI al nuevo SHA ni confundir diagnóstico con certificación. Ruta crítica y madurez (71.77%, 0/8, NO-GO) no cambian: ensamblar candidato local, corroborar GPU en laptop, E2E/recuperación real, offline, rollback, UX y aceptación.

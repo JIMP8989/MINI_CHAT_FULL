@@ -125,6 +125,26 @@
         "git_blob": "83d87227a4573bc49bd8aea85da5011112427e3c"
       },
       "sha256": "debaf36c136dd40ea206cfbb54ab69e6de5cef4f70e76055bbf6b3649b90c08a"
+    },
+    {
+      "path": "lemonade/benchmark_regression.py",
+      "repository": "lemonade-sdk/lemonade",
+      "commit": "117c724c2f43240e6834b31c65a7c99d09b664b7",
+      "source": ".github/scripts/validate_backend_bench.py",
+      "git_blob": "35649ee7dc764301c5d11d2abffe1a37391261fa",
+      "license": "Apache-2.0",
+      "transformation": "pure THRESHOLDS, bench_models and check_regression extracted verbatim; header added; no downloads/installations",
+      "sha256": "9dafb2c0b806a931af4a7a03f0f9457616b2c756e57e71b6baf775e3507a8149"
+    },
+    {
+      "path": "koboldcpp/gguf_adversarial.py",
+      "repository": "ggml-org/llama.cpp",
+      "commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+      "source": "gguf-py/tests/test_gguf_reader_validation.py",
+      "git_blob": "e6564ed7d592911c19dd815afb64d90ede5d9afc",
+      "license": "MIT",
+      "transformation": "verbatim _write_gguf fixture function; header/import added; pytest/NumPy excluded",
+      "sha256": "064da166e1d2254b3afc40e1670f2067526fb5574df720356c2cede9a072f16b"
     }
   ]
 }

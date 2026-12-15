@@ -157,6 +157,9 @@ def validate_probe(row: dict, *, near_limit: bool = True) -> None:
             raise ValueError("invalid measurement: " + field)
     if row["ttft_seconds"] > row["elapsed_seconds"]:
         raise ValueError("invalid timing order")
+    expected_rate = usage["completion_tokens"] / row["elapsed_seconds"]
+    if not math.isclose(row["end_to_end_tokens_per_second"], expected_rate, rel_tol=1e-6):
+        raise ValueError("end-to-end rate inconsistent with tokens and wall time")
 
 
 def validate_gpu_observation(row: dict) -> None:

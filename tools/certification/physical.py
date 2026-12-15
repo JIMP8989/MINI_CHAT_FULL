@@ -17,6 +17,7 @@ from ctypes import wintypes
 from dataclasses import dataclass, asdict
 
 from evidence import digest, validate_probe, write_new
+from offload_evidence import clean_log_text, cuda_model_buffers, parse_offload_summary, read_log
 from windows_observation import (AdmissionBlocked, checked_capture, check_memory,
                                  owns_loopback, windows_ps_command, windows_ps_environment, validate_nvidia_signature)
 from probe_contract import NoRedirect, probe
@@ -140,17 +141,6 @@ def verified_runtime(directory: pathlib.Path) -> dict:
             "manifest_sha256": digest(reference)}
 
 
-def clean_log_text(raw: str) -> str:
-    return re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", raw)
-
-
-def cuda_model_buffers(raw: str) -> list[float]:
-    values = [float(v) for v in re.findall(
-        r"\bCUDA0[ \t]+model buffer size[ \t]*=[ \t]*([0-9]+(?:\.[0-9]+)?)[ \t]+MiB\b",
-        clean_log_text(raw))]
-    return [v for v in values if math.isfinite(v) and v > 0]
-
-
 @dataclass(frozen=True)
 class Tuning:
     threads: int = 4
@@ -167,20 +157,6 @@ class Tuning:
             raise ValueError("unapproved bounded tuning profile")
         return ["-t", str(self.threads), "-tb", str(self.threads_batch),
                 "-b", str(self.batch), "-ub", str(self.ubatch)]
-
-
-def parse_offload_summary(raw: str, requested: int) -> dict:
-    """Interpret the pinned llama.cpp total, not a request or buffer count."""
-    counts = {(int(done), int(total)) for done, total in
-              re.findall(r"(?m)^.*?offloaded[ \t]+(\d+)[ \t]*/[ \t]*(\d+)[ \t]+layers to GPU[ \t\r]*$", clean_log_text(raw))}
-    if not counts and requested == 0:
-        return {"observed": 0, "total": None, "complete": False}
-    if len(counts) != 1:
-        raise RuntimeError("GPU offload summary missing or contradictory")
-    done, total = counts.pop()
-    if not 1 <= total <= 513 or not 0 <= done <= total or done != requested:
-        raise RuntimeError(f"GPU offload mismatch: requested {requested}, logged {done}/{total}")
-    return {"observed": done, "total": total, "complete": done == total}
 
 
 def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: str,
@@ -418,7 +394,7 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
     # Logs are synthetic and bounded for parsing; do not include secrets in JSON.
     if log.stat().st_size > 16*1024*1024:
         raise RuntimeError("unexpected oversized engine log")
-    raw = log.read_text(encoding="utf-8", errors="replace")
+    raw = read_log(log)
     offload = parse_offload_summary(raw, layers)
     observed = offload["observed"]
     buffers = cuda_model_buffers(raw)

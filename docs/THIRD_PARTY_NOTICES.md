@@ -21,3 +21,7 @@ Scope: these notices address the six specific failures observed in the RC07 audi
 ## MCF-KCP-003 — fuentes de ingeniería reutilizadas
 
 Las fuentes bajo `tools/certification/vendor/` son utilidades de LAB, no componentes del runtime distribuido. [Manifiesto exacto](../tools/certification/vendor/manifest.json) y licencias junto a cada grupo. KoboldCpp v1.126.2 (`bc74893ef2ea394273bdc0a43bb4368a85d13151`): el comparador SPEED-Bench, el archivo del que se extrajeron dos funciones puras de formato, gguf_hash y gguf_dump se verificaron por blob idéntico en llama.cpp MIT `88405c1afe4557e6e90e078650d94d61a3a568aa`; se conservan MIT de llama.cpp y MIT de gguf-py. No se incorpora código exclusivo AGPL de KoboldCpp. Lemonade `117c724c2f43240e6834b31c65a7c99d09b664b7`: checker GPU original Apache-2.0, licencia completa incluida; Chimera `26d82129498dd61182855be75005eb0bfcd825f8`: comparador original MIT, licencia incluida. La extracción de funciones de formato queda explícita en el manifiesto y no arrastra requests/datasets/tqdm. No se altera la licencia MIT del producto; no se distribuyen las utilidades de LAB con el ejecutable. No se presume licencia por nombre del repositorio.
+
+### MCF-KCP-004
+
+Funciones puras de Lemonade del blob `35649ee7dc764301c5d11d2abffe1a37391261fa` (Apache-2.0) y writer de fixture de llama.cpp del blob `e6564ed7d592911c19dd815afb64d90ede5d9afc` (MIT) extraídos sin modificar sus cuerpos. Se mantienen los avisos y licencias contiguos; ver el manifiesto. Uso exclusivo de LAB, no binario distribuido.

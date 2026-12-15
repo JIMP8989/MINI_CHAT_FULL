@@ -9,9 +9,9 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 | Indicador | Resultado |
 |---|---|
 | Rama autorizada | main (única) |
-| Última CI exacta de entrada | f23c5ae85806e25309bceda44746a962e9594e58649d05a0f9686185856d85b9 |
+| Última CI exacta de entrada | 41edc90b97656914cadf7b16dff0794350225e97dcdcf345a0da39e55b581ffc |
 | Madurez técnica ponderada | **71.77% (2225/3100)** |
-| Tests automatizados exacta revisión de entrada | **300 PASS**, 2 Rust ignored, 0 FAIL en suites |
+| Tests automatizados exacta revisión de entrada | **310 PASS**, 2 Rust ignored, 0 FAIL en suites |
 | Desktop real WebView2 | 103 checks sin modelo, 158 con GGUF, 14 reinicio (solapan) |
 | CPU GGUF | PASS, 8192 contexto, 1 slot, 8144 tokens entrada al límite |
 | Build/audit/SBOM | SUCCESS |
@@ -21,6 +21,21 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 **Corte histórico CI exacto MCF-KCP-001:** f97922cc1d3cbf420a45f92f4209be9befb088a921270d4473e2a9bc90199d38. [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683) (job 152121247548) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421051584) SUCCESS; 116 Python + 83 JavaScript + 69 Rust + 1 CTest = **269 PASS**, 0 FAIL, 2 Rust ignored. WebView2 103/158/14 checks PASS (solapados); build, CPU GGUF 8192, instalación y reinicio PASS. ZIP interno 31,411,909 bytes, 61 archivos, SHA-256 `61c18d7c21c6bca8f5ccc2644883ac3f6b774adbbe2b09f3d82e1d2b9e3cf244`, MATCH, publisher_verified=false; [artefacto CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683/artifacts/16824442529). No es certificación física ni release comercial.
 
 CI Windows no acredita hardware del propietario. GTX1050 física, crash/recuperación física, offline/rollback, UX humana y G7 pendientes. Guardados no confirmados conservan copia volátil, no recuperación garantizada ante cierre abrupto; RFC019 propuesto.
+
+## MCF-KCP-004 · Corroboración y regresión upstream
+
+CI exacta de entrada: `41edc90b97656914cadf7b16dff0794350225e97dcdcf345a0da39e55b581ffc`, [candidate 49450819139](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49450819139) y [quality 49450819010](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49450819010) SUCCESS. Log job 152223525538: 157 Python + 83 JS + 69 Rust + 1 CTest = **310 PASS**, 0 FAIL, 2 Rust ignored; build, CPU GGUF 8192, WebView2 real, reinicio, instalación y auditoría PASS. ZIP CPU [artefacto 16838585775](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49450819139/artifacts/16838585775) interior 31,412,707 bytes, 61 archivos, SHA-256 `bb30854c3f34b887eb6d652bb6837b6bae4d0c15dad6a10e5ed2a1c77ec36676`, MATCH, publisher_verified=false. No es release ni certificación.
+
+MCF-KCP-004 conecta dos extracciones adicionales de fuentes revisadas a los flujos existentes: Lemonade `check_regression` / `bench_models` / `THRESHOLDS` originales (sólo funciones puras), y el generador `_write_gguf` original de llama.cpp para fixtures hostiles. El manifiesto de 12 entradas preserva licencias, origen y SHA-256. Sin nuevas dependencias.
+
+- R3 ahora contrasta el log nativo y la telemetría JSONL con el recibo antes de que el gate de Lemonade declare PASS: capas, buffers CUDA0, actividad durante generación, RAM/commit, VRAM, identidad del dispositivo, picos y archivos runtime; exige hashes de los tres artefactos para evidencia anterior. Mismo parser compartido con medición física; log limitado a 32 MiB y telemetría a 8 MiB. No es autenticación independiente ni atribución VRAM exclusiva al proceso.
+- Se comprueba que tokens reales / duración equivalgan a la tasa extremo a extremo; muestras de diferente cardinalidad no son comparables. Decodificación desconocida produce PARTIAL, no PASS completo.
+- Contra baseline explícito y compatible de tres muestras frías, Lemonade alerta caída de tasa decode ≥5% (WARN) o ≥15% (CRITICAL), TTFT +10% (WARN), y Chimera conserva su comparación de medianas. No confundir TTFT y velocidad prefill. Sin métrica disponible se abstiene; cambio de inventario de binarios excluye la comparación.
+- Los adversarios GGUF originales: rango 1,000,000, producto de dimensiones que desborda uint64 y offset uint64 máximo, se ejecutan contra el auditor MCF con stdlib. También se alinean límites de nombre tensorial con Rust (menos de 64 bytes UTF-8, sin NUL).
+
+No se cambian motor, binarios, interfaz, drivers, modelos, esquema SQLite, permisos ni campaña física canónica. El usuario obtendrá el análisis adicional sin recompilar servidores.
+
+Regresión local del incremento MCF-KCP-004: 168 Python ejecutadas (165 PASS, 3 SKIP dependientes de Windows), 83 JS PASS; SDLC 16 familias / 19 requisitos PASS. Sin Windows/CUDA físico ni CI del nuevo commit acreditados todavía. Madurez 71.77%, gates 0/8, NO-GO.
 
 ## MCF-KCP-003 · Extracción directa e integración upstream (R3)
 

@@ -74,7 +74,7 @@ def inspect_layout(path):
         seen=set();ranges=[];kinds=set();block_weights={};other_weights=0;payload_bytes=0
         for _ in range(tensors):
             name=r.string(True);ndim=r.uint(4)
-            if name in seen or not 1<=ndim<=4:raise ValueError("invalid tensor name or rank")
+            if len(name.encode("utf-8"))>=64 or "\0" in name or name in seen or not 1<=ndim<=4:raise ValueError("invalid tensor name or rank")
             seen.add(name);dims=[r.uint(8) for _ in range(ndim)]
             if any(d==0 or d>2**63-1 for d in dims):raise ValueError("invalid tensor dimension")
             kind=r.uint(4);offset=r.uint(8)

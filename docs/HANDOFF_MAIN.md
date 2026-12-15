@@ -1,5 +1,14 @@
 # Handoff vigente — 14/12/2026
 
+## MCF-KCP-004 — incremento de integración
+
+CI exacta de entrada: `41edc90b97656914cadf7b16dff0794350225e97dcdcf345a0da39e55b581ffc`, [candidate 49450819139](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49450819139) y [quality 49450819010](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49450819010) SUCCESS. Log job 152223525538: 157 Python + 83 JS + 69 Rust + 1 CTest = **310 PASS**, 0 FAIL, 2 Rust ignored; build, CPU GGUF 8192, WebView2 real, reinicio, instalación y auditoría PASS. ZIP CPU [artefacto 16838585775](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49450819139/artifacts/16838585775) interior 31,412,707 bytes, 61 archivos, SHA-256 `bb30854c3f34b887eb6d652bb6837b6bae4d0c15dad6a10e5ed2a1c77ec36676`, MATCH, publisher_verified=false. No es release ni certificación.
+
+Regresión local del incremento MCF-KCP-004: 168 Python ejecutadas (165 PASS, 3 SKIP dependientes de Windows), 83 JS PASS; SDLC 16 familias / 19 requisitos PASS. Sin Windows/CUDA físico ni CI del nuevo commit acreditados todavía. Madurez 71.77%, gates 0/8, NO-GO.
+
+Siguiente paso: revisar R3 existente con el nuevo verificador y recuperar únicamente evidencia faltante; luego MCF-CLOSE-003 físico, UX y aceptación. No reinstalar ni reconstruir motores sin necesidad.
+
+
 ## MCF-KCP-003 · corte de transferencia
 
 Último CI exacto de entrada: `f23c5ae85806e25309bceda44746a962e9594e58649d05a0f9686185856d85b9`, [candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49439948127) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49439948180) SUCCESS. 147 Python + 83 JS + 69 Rust + 1 CTest = 300 PASS, 2 Rust ignored; desktop, CPU auténtico 8192, instalación y reinicio PASS. El nuevo incremento importa código upstream con hashes/licencias y añade revisión secundaria R3 automática y de resultados existentes. Ver REUSE_ENGINEERING.md y CERTIFICATION_PHYSICAL.md. No extrapolar CI al nuevo SHA ni confundir diagnóstico con certificación. Ruta crítica y madurez (71.77%, 0/8, NO-GO) no cambian: ensamblar candidato local, corroborar GPU en laptop, E2E/recuperación real, offline, rollback, UX y aceptación.

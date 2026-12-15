@@ -45,5 +45,41 @@ class TestTensorLayout(unittest.TestCase):
     def test_unsupported_quant(self):
         with self.assertRaisesRegex(ValueError,"unsupported tensor type"):self.audit(self.fixture([("a",32,999,0)]))
 
+class UpstreamGgufAdversarialTests(unittest.TestCase):
+    # Exact upstream fixture writer and vectors, stdlib-only.
+    def setUp(self):
+        import runpy
+        vendor=pathlib.Path(__file__).resolve().parents[1]/"tools/certification/vendor/koboldcpp"
+        self.write_gguf=runpy.run_path(str(vendor/"gguf_adversarial.py"))["_write_gguf"]
+        temporary=tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.path=pathlib.Path(temporary.name)/"attack.gguf"
+
+    def test_rank_one_million_rejected(self):
+        self.write_gguf(self.path,1_000_000,[1]*8)
+        with self.assertRaisesRegex(ValueError,"rank"):
+            inspect_layout(self.path)
+
+    def test_dims_uint64_wrap_rejected(self):
+        dims=[4194305,4194305,211106198978564]
+        self.assertEqual((dims[0]*dims[1]*dims[2]) % 2**64,4)
+        self.write_gguf(self.path,len(dims),dims)
+        with self.assertRaisesRegex(ValueError,"exceeds file"):
+            inspect_layout(self.path)
+
+    def test_maximum_uint64_offset_rejected(self):
+        self.write_gguf(self.path,1,[4],offset=2**64-1)
+        with self.assertRaises(ValueError):
+            inspect_layout(self.path)
+
+    def test_positive_fixture_and_tensor_name_bound(self):
+        self.write_gguf(self.path,1,[4])
+        self.assertEqual(inspect_layout(self.path)["stored_tensor_bytes"],16)
+        for name in ("a"*64,"a\0b","é"*32):
+            data=TestTensorLayout().fixture([(name,8,0,0)])
+            with self.assertRaisesRegex(ValueError,"name"):
+                TestTensorLayout().audit(data)
+
+
 if __name__=="__main__":unittest.main()
 

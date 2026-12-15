@@ -1,4 +1,17 @@
 # Inventario canónico — arquitectura, carpetas, archivos y software
+
+## MCF-KCP-004 — incremento de integración
+
+| Archivo | Responsabilidad |
+|---|---|
+| tools/certification/offload_evidence.py | Parser compartido y reconciliación acotada log/telemetría |
+| tools/certification/vendor/lemonade/benchmark_regression.py | Funciones puras originales Apache-2.0 |
+| tools/certification/vendor/koboldcpp/gguf_adversarial.py | Fixture original MIT GGUF hostil |
+| tools/certification/review_runtime.py | Adaptador y verificación contextual |
+| tests/test_upstream_review.py, tests/test_tools.py | Contratos de regresión y admisión sintética |
+
+Regresión local del incremento MCF-KCP-004: 168 Python ejecutadas (165 PASS, 3 SKIP dependientes de Windows), 83 JS PASS; SDLC 16 familias / 19 requisitos PASS. Sin Windows/CUDA físico ni CI del nuevo commit acreditados todavía. Madurez 71.77%, gates 0/8, NO-GO.
+
 **Corte 14/12/2026.** Árbol Git exacto de entrada: 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661. 134 archivos y 19 directorios versionados; Megacampaña R3 incorpora un ejecutor de observación local. Cada ruta tiene descripción; no se confunden con artefactos generados.
 ## 1. Capas y herramientas
 | Capa | Software/lenguaje | Uso |
