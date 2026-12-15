@@ -28,6 +28,7 @@ from package_release import build, pe
 from install_candidate import install
 from verify_candidate import verify_candidate
 from verify_runtime import entries, verify
+from certification.windows_observation import windows_ps_command
 
 # Reviewed from the operator's R3 physical receipt; not a vendor signature.
 RECEIPTS = {
@@ -158,23 +159,27 @@ def check_source(expected):
 
 def cuda_library(path, out):
     """Local installed toolkit only; keep signature evidence and never copy drivers."""
-    import base64
     path = plain(path)
     pe(path)
     before = digest(path)
-    system = pathlib.Path(os.environ["SYSTEMROOT"])
-    ps = system / "System32/WindowsPowerShell/v1.0/powershell.exe"
     quoted = str(path).replace("'", "''")
-    code = ("$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);"
+    code = ("Import-Module Microsoft.PowerShell.Security -ErrorAction Stop;"
             f"$s=Get-AuthenticodeSignature -LiteralPath '{quoted}';"
-            f"$v=(Get-Item -LiteralPath '{quoted}').VersionInfo;"
+            f"$v=(Get-Item -LiteralPath '{quoted}' -ErrorAction Stop).VersionInfo;"
             "[ordered]@{status=[string]$s.Status;subject=[string]$s.SignerCertificate.Subject;"
             "company=[string]$v.CompanyName;version=[string]$v.FileVersion}|ConvertTo-Json -Compress")
-    env = {k.upper(): v for k, v in os.environ.items()}
-    env["PSMODULEPATH"] = str(ps.parent / "Modules")
-    result = json.loads(run([ps, "-NoProfile", "-NonInteractive", "-EncodedCommand",
-                             base64.b64encode(code.encode("utf-16-le")).decode("ascii")],
-                            cwd=ps.parent, env=env, log=out / (path.name + ".signature.log")))
+    # Reuse the physical observation path. Windows PowerShell can emit CLIXML
+    # diagnostics on stderr; merging streams destroys the JSON protocol.
+    log = out / (path.name + ".signature.log")
+    raw = windows_ps_command(code, timeout=90, log=log)
+    try:
+        result = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path.name}: invalid signature JSON on stdout; see {log.name}") from exc
+    if (not isinstance(result, dict) or
+            set(result) != {"status", "subject", "company", "version"} or
+            any(not isinstance(value, str) for value in result.values())):
+        raise ValueError(f"{path.name}: invalid signature record; see {log.name}")
     fields = [part.strip().casefold() for part in result["subject"].split(",")]
     cn = [v[3:] for v in fields if v.startswith("cn=")]
     org = [v[2:] for v in fields if v.startswith("o=")]
@@ -297,6 +302,9 @@ def assemble(args, *, on_evidence=None):
                 gpu = None
                 report["phases"]["gpu"] = {"status": "INCOMPLETE", "error": str(exc)}
                 print("[GPU INCOMPLETE]", exc, flush=True)
+                if getattr(args, "require_gpu", False):
+                    # Do not spend time compiling or package a CPU fallback.
+                    raise RuntimeError("dual assembly required; GPU stage incomplete") from exc
             save()
             exe, revision = desktop(args, work, out)
             report["desktop_revision"] = revision
@@ -330,6 +338,8 @@ def main(argv=None):
     mode.add_argument("--build-desktop", action="store_true")
     parser.add_argument("--desktop-sha256")
     parser.add_argument("--allow-cargo-network", action="store_true")
+    parser.add_argument("--require-gpu", action="store_true",
+                        help="stop before desktop build if GPU staging is incomplete")
     args = parser.parse_args(argv)
     if not args.execute:
         print(json.dumps({"scope": "PLAN_ONLY", "engine_rebuild": False, "physical_certification": "NOT_RUN"}))

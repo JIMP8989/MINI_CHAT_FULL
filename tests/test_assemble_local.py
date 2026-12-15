@@ -68,6 +68,43 @@ class AssemblyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.reference_rows(record, 'b' * 64)
 
+    def test_signature_protocol_separate_stdout_and_strict_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            dll = root / "cuda.dll"
+            fixture(dll)
+            valid = {"status": "Valid", "subject": "CN=NVIDIA Corporation, O=NVIDIA Corporation",
+                     "company": "NVIDIA Corporation", "version": "12.9"}
+            with patch.object(a, "windows_ps_command", return_value=json.dumps(valid)) as capture:
+                row = a.cuda_library(dll, root)
+                self.assertEqual(row["signature"], valid)
+                self.assertIn("Import-Module Microsoft.PowerShell.Security", capture.call_args.args[0])
+                self.assertEqual(capture.call_args.kwargs["log"], root / "cuda.dll.signature.log")
+            for invalid in ("", "#< CLIXML", "[]", json.dumps({**valid, "company": 42}),
+                            json.dumps({**valid, "status": "NotSigned"}),
+                            json.dumps({**valid, "subject": "CN=Other, O=Other"})):
+                with self.subTest(invalid=invalid), patch.object(a, "windows_ps_command", return_value=invalid):
+                    with self.assertRaises(ValueError):
+                        a.cuda_library(dll, root)
+
+    def test_require_gpu_prevents_desktop_work_on_failed_staging(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            receipt = root / "EVIDENCIAS" / "receipt"
+            receipt.mkdir(parents=True)
+            args = SimpleNamespace(expected_head="a"*64, receipt=receipt, require_gpu=True)
+            with patch.object(a, "os", SimpleNamespace(name="nt", environ={})), \
+                 patch.object(a, "ROOT", root), patch.object(a, "check_source"), \
+                 patch.object(a.shutil, "disk_usage", return_value=SimpleNamespace(free=5*1024**3)), \
+                 patch.object(a, "stage_profile", side_effect=[root, ValueError("signature invalid")]), \
+                 patch.object(a, "desktop") as desktop, contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(a.assemble(args), 2)
+                desktop.assert_not_called()
+            report = json.loads(next((root/"EVIDENCIAS").glob("MCF_ENTREGA_*/RESULTADOS.json")).read_text())
+            self.assertEqual(report["phases"]["gpu"]["status"], "INCOMPLETE")
+            self.assertEqual(report["result"], "INCOMPLETE")
+
     def test_gpu_stage_and_dual_package_synthetic(self):
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder)
