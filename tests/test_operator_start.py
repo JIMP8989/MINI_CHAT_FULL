@@ -140,6 +140,17 @@ class OperatorEntryTests(unittest.TestCase):
             op.export_gpu_evidence(out)
         self.assertFalse(list(self.root.glob("MCF_GPU_ENVIAR_*.zip")))
 
+    def test_gpu_export_failed_zip_validation_never_publishes_final(self):
+        import zipfile
+        out = op.new_diagnostic(self.root, self.checkout)
+        (out/"READINESS.json").write_text("{}", encoding="utf-8")
+        op.index_diagnostic(out)
+        with patch.object(zipfile.ZipFile, "testzip", return_value="diagnostic/READINESS.json"):
+            with self.assertRaisesRegex(ValueError, "ZIP integrity"):
+                op.export_gpu_evidence(out)
+        self.assertFalse(list(self.root.glob("MCF_GPU_ENVIAR_*.zip")))
+        self.assertEqual(len(list(self.root.glob("MCF_GPU_ENVIAR_*.partial"))), 1)
+
     def test_gpu_export_only_readiness_when_admission_blocked(self):
         import zipfile
         out = op.new_diagnostic(self.root, self.checkout)
