@@ -17,11 +17,35 @@ from evidence import (REQUIRED, check, digest, overall, read_json, receipt,
                       validate_identity, validate_probe, validate_gpu_observation, validate_receipt, plain_path, write_new)
 from desktop import snapshot_db, preserves, reject_missing_runtime
 from physical import parse_offload_summary, cuda_model_buffers, Tuning, latest_prompt_progress
+from offload_evidence import StartupObservabilityError, startup_gpu_evidence
 
 IDENTITY = {"run_id": "a"*32, "git_head": "b"*64, "branch": "main",
             "profile": "PhysicalFull", "request_sha256": "c"*64,
             "candidate_sha256": "d"*64, "model_sha256": "e"*64,
             "runtime_revision": "f"*40, "lab_account_sha256": "1"*64}
+
+
+class StartupGpuTests(unittest.TestCase):
+    def test_positive(self):
+        for n in (13,25):
+            with self.subTest(n=n):
+                raw = f"load_tensors: offloaded {n}/25 layers to GPU\nCUDA0 model buffer size = 438.25 MiB\n"
+                self.assertEqual(startup_gpu_evidence(raw, n, 25)["observed"], n)
+
+    def test_negative(self):
+        summary = "load_tensors: offloaded 25/25 layers to GPU\n"
+        buffer = "CUDA0 model buffer size = 438.25 MiB\n"
+        for raw in ("health OK\n", summary, buffer, summary + "CUDA_Host model buffer size = 10 MiB\n",
+                    summary + "CUDA0 KV buffer size = 10 MiB\n", summary + "CUDA0 model buffer size = 0.0 MiB\n",
+                    summary + "offloaded 13/25 layers to GPU\n" + buffer,
+                    "offloaded 24/25 layers to GPU\n" + buffer,
+                    "offloaded 25/26 layers to GPU\n" + buffer):
+            with self.subTest(raw=raw), self.assertRaises(StartupObservabilityError):
+                startup_gpu_evidence(raw, 25, 25)
+
+    def test_cpu_rejected(self):
+        with self.assertRaises(StartupObservabilityError):
+            startup_gpu_evidence("CPU ready",0)
 
 
 class EvidenceTests(unittest.TestCase):
@@ -320,6 +344,56 @@ class RuntimeR3Tests(unittest.TestCase):
             self.assertEqual(report["phases"]["gpu_repeat"]["status"], "NOT_APPLICABLE")
             self.assertEqual(report["scope_result"], "GPU_ONLY_A_B_A_OBSERVED")
             self.assertEqual(report["result"], "LOCAL_GPU_ONLY_OBSERVATIONS_COMPLETE")
+            self.assertEqual(report["physical_certification"], "NOT_RUN")
+            self.assertEqual(report["gates_accepted"], 0)
+
+    def test_gpu_only_startup_observability_failure_stops_sweep(self):
+        from dataclasses import asdict
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            model_a, model_b, smi = (root/name for name in ("a.gguf", "b.gguf", "nvidia-smi.exe"))
+            for item in (model_a, model_b, smi):
+                item.write_bytes(item.name.encode())
+            args = SimpleNamespace(models=str(root), expected_head="a"*64,
+                                   gpu_only=True, quick=True, tune=False, cache_reuse=False,
+                                   near_timeout_seconds=600, memory_wait_seconds=0,
+                                   gpu_sha256="b"*64, reviewed_receipt=None)
+            def fixture(models, which):
+                model = model_a if which == "a" else model_b
+                return model, {"blocks": 24, "full_layer_count": 25, "sha256": digest(model)}
+            def admit(log):
+                write_new(log.with_name("nvidia-identity.json"), {"sha256": digest(smi)})
+                return smi
+            calls = []
+            def measure(directory, model, layers, kv, near, log, smi_path, **kwargs):
+                calls.append((kwargs["profile"], model.name))
+                raise StartupObservabilityError("GPU offload summary missing or contradictory")
+            with patch.object(runtime_r3, "os", SimpleNamespace(name="nt")), \
+                 patch.object(runtime_r3, "ROOT", root), \
+                 patch.object(runtime_r3, "check_source", return_value={"head": args.expected_head}), \
+                 patch.object(runtime_r3, "fixture", side_effect=fixture), \
+                 patch.object(runtime_r3, "runtime", return_value=(root, None, {"files": {}})) as runtime, \
+                 patch.object(runtime_r3, "inventory", return_value={}), \
+                 patch.object(runtime_r3, "smi_path", side_effect=admit), \
+                 patch.object(runtime_r3, "gpu_sample", return_value={"driver": "581.57"}), \
+                 patch.object(runtime_r3, "wait_memory", return_value={"ram_available_mib": 4096, "commit_available_mib": 4096}), \
+                 patch.object(runtime_r3, "observe_runtime", side_effect=measure), \
+                 patch.object(runtime_r3, "validate_gpu_observation"), \
+                 patch.object(runtime_r3, "rank", side_effect=lambda rows: rows[0]), \
+                 patch("review_runtime.review", return_value={"lemonade_gpu_gate": {"status": "PASS"}}), \
+                 contextlib.redirect_stdout(__import__("io").StringIO()):
+                self.assertEqual(runtime_r3.run(args), 2)
+            runtime.assert_called_once()
+            self.assertEqual(runtime.call_args.args[0], "gpu")
+            self.assertEqual(calls, [("gpu", "a.gguf")])
+            report = read_json(next((root/"EVIDENCIAS").glob("*/RESULTADOS.json")))
+            self.assertEqual(report["phases"]["cpu_a"]["status"], "NOT_RUN")
+            self.assertEqual(report["phases"]["gpu_sweep_1"]["status"], "FAIL")
+            self.assertEqual(report["phases"]["gpu_sweep_2"]["status"], "BLOCKED")
+            self.assertEqual(report["phases"]["gpu_b"]["status"], "BLOCKED")
+            self.assertIn("observability", report["halt_reason"])
+            self.assertEqual(report["result"], "INCOMPLETE")
             self.assertEqual(report["physical_certification"], "NOT_RUN")
             self.assertEqual(report["gates_accepted"], 0)
 

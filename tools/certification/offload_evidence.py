@@ -37,6 +37,25 @@ def parse_offload_summary(raw: str, requested: int) -> dict:
 
 
 
+class StartupObservabilityError(RuntimeError):
+    """Required GPU startup evidence is absent or inconsistent."""
+
+
+def startup_gpu_evidence(raw: str, requested: int, expected_total: int | None = None) -> dict:
+    """Require native layer and device buffer evidence before any GPU request."""
+    try:
+        offload = parse_offload_summary(raw, requested)
+    except RuntimeError as exc:
+        raise StartupObservabilityError(str(exc)) from exc
+    if requested <= 0 or not offload["observed"]:
+        raise StartupObservabilityError("positive GPU offload required")
+    if expected_total is not None and offload["total"] != expected_total:
+        raise StartupObservabilityError("offload total does not match audited GGUF")
+    if not cuda_model_buffers(raw):
+        raise StartupObservabilityError("positive CUDA0 model buffer missing")
+    return offload
+
+
 def bounded_bytes(path: Path, limit: int) -> bytes:
     if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode):
         raise ValueError("regular evidence file required")

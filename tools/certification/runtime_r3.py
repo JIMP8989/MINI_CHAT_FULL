@@ -310,6 +310,7 @@ def run(args, *, on_evidence=None):
                                       inventory=inv, tuning=tuning, short_samples=short, cuda_bin=cuda,
                                       diagnostic_dir=folder, thermal_guard=True,
                                       near_timeout_seconds=args.near_timeout_seconds,
+                                      expected_total=meta["full_layer_count"] if profile == "gpu" else None,
                                       warm_cache=args.cache_reuse and name.startswith("gpu_sweep_"),
                                       progress=lambda s: print(f"[MEASURE] {name}: {s}", flush=True))
                 if profile == "gpu":
@@ -326,7 +327,12 @@ def run(args, *, on_evidence=None):
                 monitor = out/name/"monitor.json"
                 issues = read_json(monitor).get("issues", []) if monitor.is_file() else []
                 # A pressure or monitor failure stops the remaining workload instead of retrying hot.
-                if issues or any(word in reason.lower() for word in
+                if reason.startswith("StartupObservabilityError:"):
+                    # A shared logging contract failure is not a layer-tuning failure.
+                    halt_reason = "R3 stopped: GPU startup observability incomplete; no retry"
+                    report["halt_reason"] = halt_reason
+                    save()
+                elif issues or any(word in reason.lower() for word in
                                  ("thermal", "temperature", "resource reserve", "headroom", "minimum=")):
                     halt_reason = "R3 stopped for resource/monitor admission; cool and inspect evidence"
                     report["halt_reason"] = halt_reason

@@ -18,7 +18,8 @@ from dataclasses import dataclass, asdict
 
 from evidence import digest, plain_path, validate_probe, write_new
 from nvidia_catalog import verify_catalog_package
-from offload_evidence import clean_log_text, cuda_model_buffers, parse_offload_summary, read_log
+from offload_evidence import (clean_log_text, cuda_model_buffers, parse_offload_summary, read_log,
+                              StartupObservabilityError, startup_gpu_evidence)
 from windows_observation import (AdmissionBlocked, checked_capture, check_memory,
                                  owns_loopback, windows_ps_command, windows_ps_environment, validate_nvidia_signature)
 from probe_contract import NoRedirect, probe
@@ -222,7 +223,7 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                     short_samples: int = 0, cuda_bin: pathlib.Path | None = None,
                     diagnostic_dir: pathlib.Path | None = None, progress=None,
                     thermal_guard: bool = False, near_timeout_seconds: int = 180,
-                    warm_cache: bool = False) -> dict:
+                    warm_cache: bool = False, expected_total: int | None = None) -> dict:
     """Common measurement core. Caller verifies runtime; only run_profile makes candidate evidence."""
     if type(near_timeout_seconds) is not int or not 180 <= near_timeout_seconds <= 900:
         raise ValueError("near-limit timeout must be 180..900 seconds")
@@ -268,7 +269,8 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
     env["LLAMA_API_KEY"] = key
     args = [str(directory/"llama-server.exe"), "--host", "127.0.0.1", "--port", str(port),
             "-m", str(model), "-c", "8192", "-np", "1", *tuning_flags,
-            "--log-verbosity", "3", "--log-colors", "off",
+            # b13171 routes native INFO through TRACE (4); CPU keeps its prior level.
+            "--log-verbosity", "4" if layers else "3", "--log-colors", "off",
             "--fit", "off", "--no-context-shift", "--no-ui", "--no-agent", "--no-slots",
             "--cache-ram", "0", "-ngl", str(layers), "--flash-attn",
             "on" if kv == "q8_0" else "auto", "-ctk", kv, "-ctv", kv]
@@ -348,6 +350,22 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
             if not owns_loopback(port, child.pid):
                 raise RuntimeError("local listener ownership mismatch")
             loaded = time.monotonic()-started
+            if layers:
+                # The logger is asynchronous. Allow a bounded drain after health,
+                # without generating tokens or weakening the final log review.
+                deadline = time.monotonic() + 5
+                while True:
+                    if stop.is_set() or child.poll() is not None:
+                        raise RuntimeError(f"owned engine stopped: {issues or child.returncode}")
+                    try:
+                        if log.stat().st_size > 16*1024*1024:
+                            raise StartupObservabilityError("oversized startup log")
+                        startup_gpu_evidence(read_log(log), layers, expected_total)
+                        break
+                    except StartupObservabilityError:
+                        if time.monotonic() >= deadline:
+                            raise
+                        time.sleep(.2)
             stage[0] = "generation"
             records, short_records, warm_records = [], [], []
             cache_error = None
