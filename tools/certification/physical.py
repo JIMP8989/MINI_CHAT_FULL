@@ -175,13 +175,46 @@ def run_profile(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: s
                            profile=directory.name, inventory=inventory)
 
 
+def latest_prompt_progress(log, offset):
+    """Last complete pinned llama.cpp prefill log after this request began; not an ETA."""
+    try:
+        with log.open("rb") as stream:
+            stream.seek(0, os.SEEK_END)
+            size = stream.tell()
+            if size <= offset:
+                return None
+            stream.seek(max(offset, size - 65536))
+            raw = stream.read(65536)
+    except OSError:
+        return None
+    # Ignore an incomplete trailing line and do not expose raw logs.
+    lines = raw.split(b"\n")[:-1]
+    pattern = (rb"prompt processing, n_tokens =\s*(\d+), progress =\s*([0-9.]+),"
+               rb"\s*t =\s*([0-9.]+) s /\s*([0-9.]+) tokens per second")
+    for line in reversed(lines):
+        match = re.search(pattern, line)
+        if match:
+            try:
+                tokens = int(match.group(1))
+                fraction, elapsed, rate = map(float, match.groups()[1:])
+                if (0 <= tokens <= 8192 and 0 <= fraction <= 1 and elapsed >= 0 and rate >= 0
+                        and all(math.isfinite(v) for v in (fraction, elapsed, rate))):
+                    return {"processed_tokens": tokens, "fraction": fraction,
+                            "reported_seconds": elapsed, "prompt_tokens_per_second": rate}
+            except ValueError:
+                pass
+    return None
+
+
 def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, kv: str,
                     samples: int, log: pathlib.Path, smi: pathlib.Path | None, *,
                     profile: str, inventory: dict, tuning: Tuning = Tuning(),
                     short_samples: int = 0, cuda_bin: pathlib.Path | None = None,
                     diagnostic_dir: pathlib.Path | None = None, progress=None,
-                    thermal_guard: bool = False) -> dict:
+                    thermal_guard: bool = False, near_timeout_seconds: int = 180) -> dict:
     """Common measurement core. Caller verifies runtime; only run_profile makes candidate evidence."""
+    if type(near_timeout_seconds) is not int or not 180 <= near_timeout_seconds <= 900:
+        raise ValueError("near-limit timeout must be 180..900 seconds")
     tuning_flags = tuning.flags()
     if (profile not in {"cpu", "gpu"} or (cuda_bin is not None and profile != "gpu")
             or type(short_samples) is not int or not 0 <= short_samples <= 3):
@@ -234,13 +267,16 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
     series, issues = [], []
     started = time.monotonic()
     stage = ["load"]
-    request_state = [("load", started)]
+    request_state = [("load", started, 0, None)]
     def monitor():
         next_heartbeat = started + 10
         while not stop.is_set():
             try:
                 now = time.monotonic()
-                label, request_start = request_state[0]
+                active = request_state[0]
+                label, request_start, offset, hard_limit = active
+                if hard_limit is not None and now-request_start >= hard_limit and request_state[0] is active:
+                    raise TimeoutError(f"owned request wall budget exceeded ({hard_limit}s including preflight)")
                 row = {"elapsed_seconds": now-started, "stage": stage[0],
                        "request": label, "request_elapsed_seconds": max(0, now-request_start), **memory()}
                 if smi is not None:
@@ -256,12 +292,16 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                     raise RuntimeError("R3 conservative thermal stop")
                 if progress is not None and now >= next_heartbeat:
                     gpu_note = ""
+                    pp = latest_prompt_progress(log, offset) if hard_limit is not None else None
+                    pp_note = (f"; último prefill reportado={pp['fraction']:.0%}, "
+                               f"{pp['processed_tokens']} tokens, {pp['prompt_tokens_per_second']:.2f} tok/s"
+                               if pp is not None else "; prefill aún no observado")
                     if "gpu" in row:
                         g = row["gpu"]
                         gpu_note = f"; GPU {g['util_percent']}%, {g['temperature_c']} C, VRAM libre {g['free_mib']} MiB"
                     progress(f"HEARTBEAT {label}: {row['request_elapsed_seconds']:.0f}s; RAM libre "
                              f"{row['ram_available_mib']} MiB; commit libre {row['commit_available_mib']} MiB"
-                             f"{gpu_note}; recursos observados, no avance de tokens confirmado")
+                             f"{gpu_note}{pp_note}; no es ETA")
                     next_heartbeat = now + 10
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                 issues.append(str(exc)[:160])
@@ -302,10 +342,28 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                     if stop.is_set() or child.poll() is not None:
                         raise RuntimeError(f"owned engine stopped: {issues or child.returncode}")
                     label = "near" if near else "short"
-                    request_state[0] = (f"{label} {i+1}/{count}", time.monotonic())
+                    deadline = near_timeout_seconds if near else 180
+                    request_state[0] = (f"{label} {i+1}/{count}", time.monotonic(), log.stat().st_size, deadline+120)
                     if progress is not None:
-                        progress(f"{label} {i+1}/{count} started")
-                    row = probe(port, key, 8192, near_limit=near, uncached=True)
+                        progress(f"{label} {i+1}/{count} started; SSE deadline={deadline}s")
+                    try:
+                        row = probe(port, key, 8192, near_limit=near, uncached=True,
+                                    deadline_seconds=deadline, progress=progress)
+                    except Exception as exc:
+                        timed_out = isinstance(exc, TimeoutError) or any(
+                            "owned request wall budget exceeded" in issue for issue in issues)
+                        if diagnostic_dir is not None:
+                            write_new(diagnostic_dir / f"{label}-{i+1}-failure.json",
+                                      {"status": "TIMEOUT" if timed_out else "FAIL",
+                                       "elapsed_seconds": time.monotonic()-request_state[0][1],
+                                       "stream_deadline_seconds": deadline,
+                                       "last_prompt_progress": latest_prompt_progress(log, request_state[0][2]),
+                                       "error": str(exc)[:300], "monitor_issues": list(issues)})
+                        if timed_out and not isinstance(exc, TimeoutError):
+                            raise TimeoutError("owned request wall budget exceeded") from exc
+                        raise
+                    finally:
+                        request_state[0] = ("between requests", time.monotonic(), log.stat().st_size, None)
                     validate_probe(row, near_limit=near)
                     destination.append(row)
                     if diagnostic_dir is not None:

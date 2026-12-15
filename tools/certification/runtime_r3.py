@@ -184,7 +184,8 @@ def run(args):
     out.mkdir()
     report = {"scope": "LOCAL_RUNTIME_R3_NOT_CERTIFICATION", "physical_certification": "NOT_RUN",
               "commercial": "NO_GO", "gates_accepted": 0, "phases": {}, "result": "INCOMPLETE",
-              "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED"}
+              "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED",
+              "near_timeout_seconds": args.near_timeout_seconds}
     def save():
         tmp = out/"RESULTADOS.tmp"
         tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
@@ -200,6 +201,9 @@ def run(args):
             report["phases"][name] = {"status": "INTERRUPTED", "reason": "operator interruption"}
             save()
             raise
+        except TimeoutError as exc:
+            report["phases"][name] = {"status": "TIMEOUT", "reason": str(exc)[:600]}
+            value = None
         except (FileNotFoundError, AdmissionBlocked) as exc:
             report["phases"][name] = {"status": "BLOCKED", "reason": str(exc)}
             value = None
@@ -271,6 +275,7 @@ def run(args):
                                       pathlib.Path(smi) if smi else None, profile=profile,
                                       inventory=inv, tuning=tuning, short_samples=short, cuda_bin=cuda,
                                       diagnostic_dir=folder, thermal_guard=True,
+                                      near_timeout_seconds=args.near_timeout_seconds,
                                       progress=lambda s: print(f"[MEASURE] {name}: {s}", flush=True))
                 if profile == "gpu":
                     validate_gpu_observation(row)
@@ -326,7 +331,16 @@ def run(args):
         report["selected_trial"] = {"layers": layers, "kv": kv, "tuning": winner["tuning"],
                                     "scope": "candidate from comparable local observations, not product default"}
         save()
-        gpu = observe("gpu_repeat", "gpu", "a", layers, kv, chosen, short=count, near=count)
+        if args.quick:
+            # The successful sweep already measured one cold short and one near-limit
+            # request. Do not repeat identical work or label an omitted test as PASS.
+            gpu = winner
+            report["phases"]["gpu_repeat"] = {"status": "NOT_APPLICABLE",
+                 "reason": "quick mode uses the successful measured sweep; no repeated benchmark"}
+            report["gpu_primary_evidence"] = "gpu_sweep"
+            save()
+        else:
+            gpu = observe("gpu_repeat", "gpu", "a", layers, kv, chosen, short=count, near=count)
         b = None
         if gpu and "b" in fixtures:
             b = observe("gpu_b", "gpu", "b", min(layers, fixtures["b"][1]["full_layer_count"]), kv, chosen)
@@ -348,6 +362,10 @@ def run(args):
                 return 0
             report["result"] = "LOCAL_RUNTIME_A_OBSERVED_B_OR_RETURN_INCOMPLETE"
             return 3  # valuable A evidence, incomplete full local campaign
+        if gpu:
+            report["scope_result"] = "GPU_A_B_A_OBSERVED_CPU_INCOMPLETE" if b and returned else "GPU_A_OBSERVED_CPU_OR_SWITCH_INCOMPLETE"
+            report["result"] = "LOCAL_GPU_OBSERVED_PARTIAL"
+            return 3
         return 2
     except KeyboardInterrupt:
         report["result"] = "INTERRUPTED"
@@ -375,11 +393,15 @@ def main(argv=None):
     mode.add_argument("--tune", action="store_true", help="extra bounded GPU thread/batch/KV trials")
     mode.add_argument("--quick", action="store_true", help="GPU first; one short and one near-limit sample per primary profile; no tuning")
     parser.add_argument("--memory-wait-seconds", type=int, default=0, help="bounded wait for original 4096 MiB RAM and commit reserves (0..300)")
+    parser.add_argument("--near-timeout-seconds", type=int, default=180,
+                        help="local observation only: near-limit SSE/HTTP deadline 180..900 seconds")
     parser.add_argument("--expected-head")
     parser.add_argument("--cpu-sha256")
     parser.add_argument("--gpu-sha256")
     parser.add_argument("--models", default=str(pathlib.Path.home()/"Desktop/MODELOS IA LOCAL"))
     args = parser.parse_args(argv)
+    if not 180 <= args.near_timeout_seconds <= 900:
+        parser.error("--near-timeout-seconds must be 180..900")
     if not 0 <= args.memory_wait_seconds <= 300:
         parser.error("--memory-wait-seconds must be 0..300")
     if not args.execute:
@@ -387,6 +409,7 @@ def main(argv=None):
                           "tuning": args.tune, "quick": args.quick,
                           "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED",
                           "memory_wait_seconds": args.memory_wait_seconds,
+                          "near_timeout_seconds": args.near_timeout_seconds,
                           "physical_certification": "NOT_RUN",
                           "commercial": "NO_GO"}, indent=2))
         return 0

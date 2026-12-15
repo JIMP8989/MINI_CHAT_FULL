@@ -25,13 +25,19 @@ def server_decode_rate(event, maximum):
     return rate if abs(rate-expected)<=expected*.05+.01 else None
 
 
-def stream_evidence(stream,started=None,maximum=4096,clock=None):
+def stream_evidence(stream,started=None,maximum=4096,clock=None,*,deadline_seconds=180):
     """Require a complete bounded SSE response containing visible model text."""
+    if type(deadline_seconds) is not int or not 1 <= deadline_seconds <= 900:
+        raise ValueError("invalid SSE deadline")
     clock=time.monotonic if clock is None else clock
     size=0;pending=[];finish=None;content=False;usage=None;started=clock() if started is None else started;first=None;decode=None
     while True:
-        if clock()-started>180:raise TimeoutError("SSE contract deadline exceeded")
+        if clock()-started>=deadline_seconds:
+            raise TimeoutError(f"SSE contract deadline exceeded ({deadline_seconds}s)")
         line=stream.readline(MAX_LINE+1)
+        observed=clock()
+        if observed-started>=deadline_seconds:
+            raise TimeoutError(f"SSE contract deadline exceeded ({deadline_seconds}s)")
         if not line:break
         size+=len(line)
         if size>MAX_STREAM or len(line)>MAX_LINE:raise ValueError("stream too large")
@@ -40,7 +46,7 @@ def stream_evidence(stream,started=None,maximum=4096,clock=None):
             raw=b"\n".join(pending);pending=[]
             if raw==b"[DONE]":
                 if not finish or not content:raise ValueError("incomplete stream")
-                elapsed=clock()-started
+                elapsed=observed-started
                 return {"finish_reason":finish,"usage":usage,"ttft_seconds":first-started,
                         "elapsed_seconds":elapsed,
                         "end_to_end_tokens_per_second":usage["completion_tokens"]/elapsed if usage and elapsed>0 else None,
@@ -71,7 +77,7 @@ def stream_evidence(stream,started=None,maximum=4096,clock=None):
                 if any(v is not None and not isinstance(v,str) for v in (text,reasoning)):
                     raise ValueError("invalid content")
                 if finish is not None and (text or reasoning):raise ValueError("content after finish")
-                if first is None and (text or reasoning):first=clock()
+                if first is None and (text or reasoning):first=observed
                 content=content or bool(text and text.strip())
                 reason=choice.get("finish_reason")
                 if reason is not None:
@@ -106,7 +112,9 @@ def near_limit_messages(count_tokens, ctx, maximum=16):
     return best
 
 
-def probe(port,key,ctx,near_limit=False,uncached=False,max_tokens=None):
+def probe(port,key,ctx,near_limit=False,uncached=False,max_tokens=None,*,deadline_seconds=180,progress=None):
+    if type(deadline_seconds) is not int or not 180 <= deadline_seconds <= 900:
+        raise ValueError("probe deadline must be 180..900 seconds")
     if type(port) is not int or not 1<=port<=65535 or ctx not in (8192,16384,32768): raise ValueError("invalid port/context")
     if not isinstance(key,str) or not key or "\r" in key or "\n" in key:raise ValueError("invalid key")
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
@@ -141,15 +149,22 @@ def probe(port,key,ctx,near_limit=False,uncached=False,max_tokens=None):
     if near_limit:messages,n=near_limit_messages(count,ctx,maximum)
     else:n=count(messages)
     if n+32+maximum>ctx:raise ValueError("invalid token budget")
+    if progress is not None:
+        progress(f"dispatch: prompt={n} tokens; output_limit={maximum}; SSE deadline={deadline_seconds}s")
     started=time.monotonic()
     body={"messages":messages,"stream":True,"max_tokens":maximum,"temperature":0,"stream_options":{"include_usage":True}}
     if uncached:body["cache_prompt"]=False
-    with call("/v1/chat/completions",body,timeout=180) as stream:
-        evidence=stream_evidence(stream,started,maximum)
+    try:
+        with call("/v1/chat/completions",body,timeout=deadline_seconds) as stream:
+            evidence=stream_evidence(stream,started,maximum,deadline_seconds=deadline_seconds)
+    except TimeoutError as exc:
+        raise TimeoutError(f"inference timeout: elapsed={time.monotonic()-started:.1f}s; "
+                           f"deadline={deadline_seconds}s; prompt={n}; {exc}") from exc
     usage=evidence["usage"]
     if usage is None or usage["prompt_tokens"]!=n or not 0<usage["completion_tokens"]<=maximum:
         raise ValueError("real prompt/usage mismatch or missing usage")
-    return {"context":ctx,"slots":1,"prompt_tokens":n,"output_limit":maximum,"contract":"PASS",**evidence,
+    return {"context":ctx,"slots":1,"prompt_tokens":n,"output_limit":maximum,"contract":"PASS",
+            "stream_deadline_seconds":deadline_seconds,**evidence,
             "scope":"near-limit synthetic real inference; no physical GPU certification" if near_limit else "short synthetic prompt only; no capacity or GPU certification"}
 
 

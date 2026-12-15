@@ -55,10 +55,43 @@ class TestContractStream(unittest.TestCase):
                 stream_evidence(io.BytesIO(TEXT+FINISH+data+DONE),maximum=16)
     def test_reasoning_ttft_and_visible_response(self):
         reasoning=b'data: {"choices":[{"delta":{"reasoning_content":"paso"}}]}\n\n'
-        times=iter((0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4,1.5,1.6))
-        r=stream_evidence(io.BytesIO(reasoning+TEXT+FINISH+USAGE+DONE),started=0,clock=lambda:next(times))
+        now=[0.0]
+        class TimedStream(io.BytesIO):
+            def readline(self, *args):
+                now[0] += 0.1
+                return super().readline(*args)
+        r=stream_evidence(TimedStream(reasoning+TEXT+FINISH+USAGE+DONE),started=0,clock=lambda:now[0])
         self.assertAlmostEqual(r["ttft_seconds"],0.2)
         with self.assertRaises(ValueError):stream_evidence(io.BytesIO(reasoning+FINISH+USAGE+DONE))
+    def test_slow_first_read_requires_explicit_extended_deadline(self):
+        now=[0.0]
+        class SlowStream(io.BytesIO):
+            def readline(self,*args):
+                if self.tell()==0:
+                    now[0]=181.0
+                return super().readline(*args)
+        data=TEXT+FINISH+USAGE+DONE
+        with self.assertRaisesRegex(TimeoutError,"180s"):
+            stream_evidence(SlowStream(data),started=0,clock=lambda:now[0])
+        now[0]=0
+        row=stream_evidence(SlowStream(data),started=0,clock=lambda:now[0],deadline_seconds=600)
+        self.assertEqual(row["ttft_seconds"],181)
+        self.assertEqual(row["finish_reason"],"stop")
+
+    def test_late_terminal_read_never_passes(self):
+        now=[0.0]
+        class SlowDone(io.BytesIO):
+            def readline(self,*args):
+                row=super().readline(*args)
+                if self.tell()==len(TEXT+FINISH+DONE):
+                    now[0]=600
+                return row
+        with self.assertRaisesRegex(TimeoutError,"600s"):
+            stream_evidence(SlowDone(TEXT+FINISH+DONE),started=0,clock=lambda:now[0],deadline_seconds=600)
+        for invalid in (True,0,901,3.5):
+            with self.assertRaises(ValueError):
+                stream_evidence(io.BytesIO(TEXT+FINISH+DONE),deadline_seconds=invalid)
+
     def test_conflicting_usage(self):
         with self.assertRaises(ValueError):
             stream_evidence(io.BytesIO(TEXT+FINISH+USAGE+USAGE.replace(b"8100",b"8101")+DONE))

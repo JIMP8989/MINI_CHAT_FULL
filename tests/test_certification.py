@@ -15,7 +15,7 @@ import runtime_r3
 from evidence import (REQUIRED, check, digest, overall, read_json, receipt,
                       validate_identity, validate_probe, validate_gpu_observation, validate_receipt, write_new)
 from desktop import snapshot_db, preserves, reject_missing_runtime
-from physical import parse_offload_summary, cuda_model_buffers, Tuning
+from physical import parse_offload_summary, cuda_model_buffers, Tuning, latest_prompt_progress
 
 IDENTITY = {"run_id": "a"*32, "git_head": "b"*64, "branch": "main",
             "profile": "PhysicalFull", "request_sha256": "c"*64,
@@ -172,6 +172,27 @@ class RuntimeR3Tests(unittest.TestCase):
         with contextlib.redirect_stderr(__import__("io").StringIO()), self.assertRaises(SystemExit) as err:
             runtime_r3.main(["--quick", "--tune"])
         self.assertEqual(err.exception.code, 2)
+
+    def test_local_near_timeout_plan_and_bounds(self):
+        with contextlib.redirect_stdout(__import__("io").StringIO()) as output:
+            self.assertEqual(runtime_r3.main(["--quick","--near-timeout-seconds","600"]),0)
+        self.assertEqual(json.loads(output.getvalue())["near_timeout_seconds"],600)
+        for value in ("179","901"):
+            with contextlib.redirect_stderr(__import__("io").StringIO()), self.assertRaises(SystemExit):
+                runtime_r3.main(["--near-timeout-seconds",value])
+
+    def test_prompt_progress_scoped_to_current_request(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=pathlib.Path(folder)/"server.log"
+            old=b"prompt processing, n_tokens =  8100, progress = 1.00, t = 150.00 s / 54.00 tokens per second\n"
+            new=b"slot prompt processing, n_tokens =  2048, progress = 0.25, t = 60.00 s / 34.13 tokens per second\n"
+            path.write_bytes(old)
+            self.assertIsNone(latest_prompt_progress(path,len(old)))
+            path.write_bytes(old+new+b"prompt processing, n_tokens = 9999")
+            self.assertEqual(latest_prompt_progress(path,len(old)),{"processed_tokens":2048,"fraction":.25,
+                           "reported_seconds":60.0,"prompt_tokens_per_second":34.13})
+            path.write_bytes(old+new.replace(b"0.25",b"9.99"))
+            self.assertIsNone(latest_prompt_progress(path,len(old)))
 
     def test_explicit_sha_required(self):
         self.assertEqual(runtime_r3.exact_hash("A"*64), "a"*64)
