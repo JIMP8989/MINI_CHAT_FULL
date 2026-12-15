@@ -1,5 +1,5 @@
 # Inventario canónico — arquitectura, carpetas, archivos y software
-**Corte 14/12/2026.** Árbol Git exacto de entrada: 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661. 132 archivos y 19 directorios versionados; Megacampaña R3 incorpora un ejecutor de observación local. Cada ruta tiene descripción; no se confunden con artefactos generados.
+**Corte 14/12/2026.** Árbol Git exacto de entrada: 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661. 134 archivos y 19 directorios versionados; Megacampaña R3 incorpora un ejecutor de observación local. Cada ruta tiene descripción; no se confunden con artefactos generados.
 ## 1. Capas y herramientas
 | Capa | Software/lenguaje | Uso |
 |---|---|---|
@@ -23,8 +23,8 @@
 | frontend | 6 | UI y módulos JS |
 | scripts | 14 | PowerShell, certificación |
 | src-tauri | 20 | Rust, recursos y configuración desktop |
-| tests | 17 | unitarias, contratos, E2E y simulación |
-| tools | 21 | Python de ingeniería y certificación |
+| tests | 18 | unitarias, contratos, E2E y simulación |
+| tools | 22 | Python de ingeniería y certificación |
 
 Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/history, scripts/certification, src-tauri/src, src-tauri/capabilities, src-tauri/icons, tests/e2e y tools/certification.
 
@@ -42,7 +42,7 @@ Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/histo
 | JavaScript (incluye CommonJS QA) | 8 |
 | Markdown | 33 |
 | PowerShell | 14 |
-| Python (incluye QA) | 34 |
+| Python (incluye QA) | 36 |
 | Rust | 15 |
 | TOML | 4 |
 | Texto | 3 |
@@ -50,7 +50,7 @@ Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/histo
 | XML/MSBuild | 1 |
 | YAML | 3 |
 
-## 4. Descripción archivo por archivo (132/132)
+## 4. Descripción archivo por archivo (134/134)
 
 ### (raíz)
 | Ruta exacta | Lenguaje/formato | Responsabilidad |
@@ -201,6 +201,7 @@ Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/histo
 | `tests/test_tools.py` | Python | unitarias herramientas GGUF |
 | `tests/test_ux_simulation.cjs` | JavaScript QA | Harness DOM/IPC reducido, casos negativos de estado y recuperación |
 | `tests/test_webdriver_response.py` | Python | respuestas WebDriver |
+| `tests/test_assemble_local.py` | Python QA | Integridad de recibos y ensamblaje dual sintético |
 | `tests/test_windows_observation.py` | Python QA | Regresiones de aislamiento PS, logs, CUDA estático, RAM y listener Win32 |
 
 ### tools
@@ -216,6 +217,7 @@ Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/histo
 | `tools/certification/evidence.py` | Python | Identidad de run, manifest SHA y validación recibos |
 | `tools/certification/physical.py` | Python | Observación hardware, memoria, proceso, red y CUDA acotadas; núcleo compartido R3 |
 | `tools/certification/runtime_r3.py` | Python | Plan por defecto, diagnóstico de runtime local explícito, matriz y evidencia no certificante |
+| `tools/assemble_local.py` | Python | Ensamblador local del candidato desktop CPU/CUDA con recibos y ZIP verificado |
 | `tools/certification/windows_observation.py` | Python | Captura nativa Windows, SM61 directo, aislamiento de módulos PowerShell, listener Win32 y admisión RAM/commit |
 | `tools/check_model.py` | Python | cabecera y SHA GGUF |
 | `tools/check_sdlc.py` | Python | verificador estructural SDLC |
@@ -239,3 +241,11 @@ Subdirectorios relevantes: .github/workflows, clients/HardwareDoctor, docs/histo
 <evidence-root>/run-nuevo (recibos, hashes y capturas LAB)
 ```
 Los productos compilados, core/upstream, core/build-*, target, runtime, dist, ZIP, evidencias temporales, pesos y datos de usuario no son archivos fuente versionados. No añadirlos a Git. El formato Git SHA-256 es distinto del hash del ZIP. Los archivos listados arriba se derivan del árbol remoto, no de una estimación. La app requiere WebView2; CUDA sólo GPU.
+
+## MCF-DELIVERY-001 — candidato gráfico y ensamblaje local CPU/CUDA sin recompilar motores
+
+Se recuperó el artefacto exacto [16831409121](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49437998225/artifacts/16831409121) del CI Windows de `781e97b42f0630b5348b9873c5169843b3971ca8b1b121d14923bcbc8ead195d`: ZIP exterior 31,328,303 bytes SHA256 `0dfcd3898dda057ccfc463859c76089bde2d75e57da63796afe72fca702d4cec`; ZIP de candidato CPU interior 31,412,074 bytes SHA256 `f38f616b48c83806041f6db9fa27865d8dcd507d8cdd0e418b835be47d45462c`, CRC correcto, inventario 61 entradas MATCH y revisión exacta. Build desktop, Rust, Python, JavaScript, CPU CLI y staging del CI observados SUCCESS; las demás pruebas dependen del resultado final de CI. Se dispone del candidato gráfico CPU real, no de un mockup. Aún no es release comercial.
+
+`tools/assemble_local.py` reutiliza ese EXE (ZIP SHA independiente y equivalencia de fuente de producto) o permite build desktop explícito con Cargo.lock, sin recompilar llama.cpp. Verifica inventarios CPU/GPU previamente aportados, los hashes de todos sus binarios, AMD64 PE y el recibo estático SM61. Copia únicamente tres DLL CUDA 12.9 instaladas y con firma válida del editor autorizado, registra hashes y prueba --version/--list-devices con PATH limitado al candidato y Windows. Conserva manifiestos separados, empaqueta y verifica el ZIP, extrae a una ubicación nueva `EVIDENCIAS/MCF_ENTREGA_*/APP`, no abre la app ni historial. Un fallo GPU preserva el candidato CPU (exit 3) si las demás fases pasan. Plan inerte por defecto, exit 2 incompleto, exit 0 candidato dual ensamblado, ninguno equivale a certificación. Sin descargas, cambios de driver o copia de pesos. WebView2, VC++ runtime y driver NVIDIA compatibles siguen siendo prerrequisitos del sistema; no se declara zero-install universal. Las DLL locales no se publican ni se certifica su redistribución. Cinco pruebas sintéticas focales PASS en Linux; Windows físico aún NO_RUN. El ensamblador no modifica la aplicación Rust/JS del commit de entrada.
+
+Uso local con el ZIP interior de CI: `python -I -B tools/assemble_local.py --execute --expected-head <HEAD_EXACTO> --receipt EVIDENCIAS/MCF_MEGACAMPANA_R3_20261214_181452_4a6ae812 --desktop-zip <ZIP_CPU_781e97b> --desktop-sha256 f38f616b48c83806041f6db9fa27865d8dcd507d8cdd0e418b835be47d45462c`. Mantener la cuenta de LAB y datos sintéticos antes de abrir INICIAR.cmd; revisar RESULTADOS.json. No publicar ni activar comercialmente. Gates 0/8, última madurez documentada 71.77%.
