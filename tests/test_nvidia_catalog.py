@@ -107,5 +107,42 @@ class NvidiaCatalogTests(unittest.TestCase):
                         self.assertEqual(result["utility_sha256"], nc.digest(smi))
 
 
+    def test_legacy_identity_never_accepts_contradictory_internal_name(self):
+        good = {**R4, "original_filename": "nvidia-smi.exe", "internal_name": "nvidia-smi"}
+        self.assertEqual(validate_nvidia_signature(good), "MICROSOFT_HARDWARE_COMPATIBILITY")
+        with self.assertRaisesRegex(RuntimeError, "identity not confirmed"):
+            validate_nvidia_signature({**good, "internal_name": "other.exe"})
+
+    def test_physical_catalog_path_never_launches_unverified_telemetry(self):
+        import json
+        import physical
+        for failure in (None, "proof", "changed_hash", "driver"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as folder:
+                system = Path(folder)
+                smi = system / "System32/nvidia-smi.exe"
+                smi.parent.mkdir()
+                smi.write_bytes(b"synthetic utility; never executed")
+                proof = {"policy": "WHCP_EXPLICIT_CATALOG_MEMBERSHIP",
+                         "utility_sha256": "0"*64 if failure == "changed_hash" else nc.digest(smi),
+                         "smi_version": "581.57"}
+                with patch.dict(os.environ, {"SystemRoot": str(system)}), \
+                     patch.object(physical, "windows_ps_command", return_value=json.dumps(R4)), \
+                     patch.object(physical, "verify_catalog_package",
+                                  side_effect=RuntimeError("membership denied") if failure == "proof" else None,
+                                  return_value=proof) as verify, \
+                     patch.object(physical, "gpu_sample",
+                                  return_value={"driver": "999.99" if failure == "driver" else "581.57"}) as telemetry:
+                    if failure is None:
+                        self.assertEqual(physical.smi_path(), smi)
+                    else:
+                        with self.assertRaises(RuntimeError):
+                            physical.smi_path()
+                    verify.assert_called_once()
+                    if failure in ("proof", "changed_hash"):
+                        telemetry.assert_not_called()
+                    else:
+                        telemetry.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
