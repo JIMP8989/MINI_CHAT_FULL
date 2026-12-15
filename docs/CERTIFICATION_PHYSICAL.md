@@ -112,3 +112,22 @@ Se recuperó el artefacto exacto [16831409121](https://github.com/JIMP8989/MINI_
 `tools/assemble_local.py` reutiliza ese EXE (ZIP SHA independiente y equivalencia de fuente de producto) o permite build desktop explícito con Cargo.lock, sin recompilar llama.cpp. Verifica inventarios CPU/GPU previamente aportados, los hashes de todos sus binarios, AMD64 PE y el recibo estático SM61. Copia únicamente tres DLL CUDA 12.9 instaladas y con firma válida del editor autorizado, registra hashes y prueba --version/--list-devices con PATH limitado al candidato y Windows. Conserva manifiestos separados, empaqueta y verifica el ZIP, extrae a una ubicación nueva `EVIDENCIAS/MCF_ENTREGA_*/APP`, no abre la app ni historial. Un fallo GPU preserva el candidato CPU (exit 3) si las demás fases pasan. Plan inerte por defecto, exit 2 incompleto, exit 0 candidato dual ensamblado, ninguno equivale a certificación. Sin descargas, cambios de driver o copia de pesos. WebView2, VC++ runtime y driver NVIDIA compatibles siguen siendo prerrequisitos del sistema; no se declara zero-install universal. Las DLL locales no se publican ni se certifica su redistribución. Cinco pruebas sintéticas focales PASS en Linux; Windows físico aún NO_RUN. El ensamblador no modifica la aplicación Rust/JS del commit de entrada.
 
 Uso local con el ZIP interior de CI: `python -I -B tools/assemble_local.py --execute --expected-head <HEAD_EXACTO> --receipt EVIDENCIAS/MCF_MEGACAMPANA_R3_20261214_181452_4a6ae812 --desktop-zip <ZIP_CPU_781e97b> --desktop-sha256 f38f616b48c83806041f6db9fa27865d8dcd507d8cdd0e418b835be47d45462c`. Mantener la cuenta de LAB y datos sintéticos antes de abrir INICIAR.cmd; revisar RESULTADOS.json. No publicar ni activar comercialmente. Gates 0/8, última madurez documentada 71.77%.
+
+## Direct upstream review (MCF-KCP-003)
+
+R3 produce `UPSTREAM_REVIEW/REVIEW.json`, `gpu-validation.json`, `check_gpu_offload.log` y, cuando CPU/GPU son comparables, `speed-cpu.json`, `speed-gpu.json`, `speed_bench_compare.log`. Se incluyen en el índice de hashes de R3. Un fallo del diagnóstico secundario se conserva sin alterar el resultado o código de salida original de R3. No se realiza inferencia ni se modifica la máquina por esta revisión. Los scripts exactos y licencias se almacenan en `tools/certification/vendor/`; ver [procedencia](REUSE_ENGINEERING.md#mcf-kcp-003--extracción-literal-de-ingeniería-cierre-r3-sin-motor-alternativo).
+
+Para reutilizar evidencia ya obtenida, sin volver a ejecutar servidores, desde el checkout canónico, seleccione explícitamente el directorio R3:
+
+```powershell
+$Root = 'C:\Users\Javier Iván Moya\Desktop\MINI_CHAT_FULL'
+Set-Location -LiteralPath $Root
+$Python = Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
+$Run = Get-ChildItem -LiteralPath (Join-Path $Root 'EVIDENCIAS') -Directory -Filter 'MCF_MEGACAMPANA_R3_*' |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $Run) { throw 'Falta una campaña R3 local.' }
+& $Python.Source -I -B tools/certification/review_runtime.py --run $Run.FullName
+Write-Host "EXIT_CODE=$LASTEXITCODE"
+```
+
+Para comparar contra otro informe específico, añada `--baseline <directorio_R3_anterior>` (requiere 3 muestras frías por perfil comparable, misma revisión del runtime/driver/tuning/fixture y presupuesto/uso equivalente). Sale 0 si hay gate secundario positivo y comparación CPU/GPU ejecutada; 2 si hay ausencia de positivos, fallo en GPU, fallo de comparación de regresión o validación; 3 si evidencia/comparación parcial. El informe nuevo se guarda en `EVIDENCIAS/MCF_UPSTREAM_REVIEW_*/REVIEW.json`, no reescribe el original. Nunca es certificación ni acepta G3. Un PASS aislado no oculta FAIL/TIMEOUT de otro perfil. El script de Chimera se usa únicamente cuando existe baseline compatible. Las utilidades GGUF de KoboldCpp/llama.cpp son referencias ejecutables opcionales: sólo con el paquete gguf del upstream fijado y sus dependencias ya disponibles, en entorno LAB; no son necesarios para R3 y no se instala nada automáticamente.

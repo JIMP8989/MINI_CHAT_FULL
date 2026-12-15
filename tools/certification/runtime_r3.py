@@ -377,6 +377,14 @@ def run(args):
         report["result"] = "INTERRUPTED"
         return 130
     finally:
+        # Secondary upstream diagnostics never replace canonical observations or exit status.
+        try:
+            from review_runtime import review
+            report["upstream_review"] = review(report, out, out/"UPSTREAM_REVIEW", indexed=False)
+            print("[UPSTREAM REVIEW]", report["upstream_review"]["lemonade_gpu_gate"]["status"], flush=True)
+        except Exception as exc:
+            report["upstream_review"] = {"status": "INCOMPLETE", "reason": str(exc)[:300]}
+            print("[UPSTREAM REVIEW INCOMPLETE]", str(exc)[:300], flush=True)
         try:
             artifacts = {}
             for path in sorted(out.rglob("*")):

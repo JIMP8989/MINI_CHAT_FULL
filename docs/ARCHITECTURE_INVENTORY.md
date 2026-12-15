@@ -249,3 +249,18 @@ Se recuperó el artefacto exacto [16831409121](https://github.com/JIMP8989/MINI_
 `tools/assemble_local.py` reutiliza ese EXE (ZIP SHA independiente y equivalencia de fuente de producto) o permite build desktop explícito con Cargo.lock, sin recompilar llama.cpp. Verifica inventarios CPU/GPU previamente aportados, los hashes de todos sus binarios, AMD64 PE y el recibo estático SM61. Copia únicamente tres DLL CUDA 12.9 instaladas y con firma válida del editor autorizado, registra hashes y prueba --version/--list-devices con PATH limitado al candidato y Windows. Conserva manifiestos separados, empaqueta y verifica el ZIP, extrae a una ubicación nueva `EVIDENCIAS/MCF_ENTREGA_*/APP`, no abre la app ni historial. Un fallo GPU preserva el candidato CPU (exit 3) si las demás fases pasan. Plan inerte por defecto, exit 2 incompleto, exit 0 candidato dual ensamblado, ninguno equivale a certificación. Sin descargas, cambios de driver o copia de pesos. WebView2, VC++ runtime y driver NVIDIA compatibles siguen siendo prerrequisitos del sistema; no se declara zero-install universal. Las DLL locales no se publican ni se certifica su redistribución. Cinco pruebas sintéticas focales PASS en Linux; Windows físico aún NO_RUN. El ensamblador no modifica la aplicación Rust/JS del commit de entrada.
 
 Uso local con el ZIP interior de CI: `python -I -B tools/assemble_local.py --execute --expected-head <HEAD_EXACTO> --receipt EVIDENCIAS/MCF_MEGACAMPANA_R3_20261214_181452_4a6ae812 --desktop-zip <ZIP_CPU_781e97b> --desktop-sha256 f38f616b48c83806041f6db9fa27865d8dcd507d8cdd0e418b835be47d45462c`. Mantener la cuenta de LAB y datos sintéticos antes de abrir INICIAR.cmd; revisar RESULTADOS.json. No publicar ni activar comercialmente. Gates 0/8, última madurez documentada 71.77%.
+
+### MCF-KCP-003 · adiciones al inventario
+
+| Archivo | Lenguaje | Responsabilidad |
+|---|---|---|
+| tools/certification/review_runtime.py | Python | Adaptador secundario R3, revisión de artefactos offline y delegación a scripts originales |
+| tools/certification/vendor/manifest.json | JSON | Procedencia, blobs, revisión, SHA-256, transformación y licencias |
+| tools/certification/vendor/koboldcpp/speed_bench_compare.py | Python | Comparador original, también publicado bajo MIT en llama.cpp fijado |
+| tools/certification/vendor/koboldcpp/speed_bench.py | Python | Dos funciones de formato originales extraídas sin dependencias de datasets |
+| tools/certification/vendor/koboldcpp/gguf_hash.py | Python | Inspección opcional hashes tensores GGUF, MIT |
+| tools/certification/vendor/koboldcpp/gguf_dump.py | Python | Inspección opcional metadatos GGUF, MIT |
+| tools/certification/vendor/koboldcpp/LICENSE-LLAMA y LICENSE-GGUF | Texto | Licencias originales de ambos ámbitos |
+| tools/certification/vendor/lemonade/check_gpu_offload.py y LICENSE | Python / Texto | Gate GPU literal y licencia Apache-2.0 |
+| tools/certification/vendor/chimera/test_diff.py y LICENSE | Python / Texto | Medición regresiones literal y licencia MIT |
+| tests/test_upstream_review.py | Python | Contratos sintéticos, ejecución scripts upstream y protección contra evidencia incompleta |

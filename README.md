@@ -9,18 +9,26 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 | Indicador | Resultado |
 |---|---|
 | Rama autorizada | main (única) |
-| Fuente de ingeniería acreditada | f97922cc1d3cbf420a45f92f4209be9befb088a921270d4473e2a9bc90199d38 |
+| Última CI exacta de entrada | f23c5ae85806e25309bceda44746a962e9594e58649d05a0f9686185856d85b9 |
 | Madurez técnica ponderada | **71.77% (2225/3100)** |
-| Tests automatizados exacta revisión | **269 PASS**, 2 Rust ignored, 0 FAIL en suites |
+| Tests automatizados exacta revisión de entrada | **300 PASS**, 2 Rust ignored, 0 FAIL en suites |
 | Desktop real WebView2 | 103 checks sin modelo, 158 con GGUF, 14 reinicio (solapan) |
 | CPU GGUF | PASS, 8192 contexto, 1 slot, 8144 tokens entrada al límite |
 | Build/audit/SBOM | SUCCESS |
 | Gates formalmente aceptados | **0/8** |
 | Estado comercial | **NO-GO** |
 
-**Corte CI exacto MCF-KCP-001:** f97922cc1d3cbf420a45f92f4209be9befb088a921270d4473e2a9bc90199d38. [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683) (job 152121247548) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421051584) SUCCESS; 116 Python + 83 JavaScript + 69 Rust + 1 CTest = **269 PASS**, 0 FAIL, 2 Rust ignored. WebView2 103/158/14 checks PASS (solapados); build, CPU GGUF 8192, instalación y reinicio PASS. ZIP interno 31,411,909 bytes, 61 archivos, SHA-256 `61c18d7c21c6bca8f5ccc2644883ac3f6b774adbbe2b09f3d82e1d2b9e3cf244`, MATCH, publisher_verified=false; [artefacto CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683/artifacts/16824442529). No es certificación física ni release comercial.
+**Corte histórico CI exacto MCF-KCP-001:** f97922cc1d3cbf420a45f92f4209be9befb088a921270d4473e2a9bc90199d38. [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683) (job 152121247548) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421051584) SUCCESS; 116 Python + 83 JavaScript + 69 Rust + 1 CTest = **269 PASS**, 0 FAIL, 2 Rust ignored. WebView2 103/158/14 checks PASS (solapados); build, CPU GGUF 8192, instalación y reinicio PASS. ZIP interno 31,411,909 bytes, 61 archivos, SHA-256 `61c18d7c21c6bca8f5ccc2644883ac3f6b774adbbe2b09f3d82e1d2b9e3cf244`, MATCH, publisher_verified=false; [artefacto CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683/artifacts/16824442529). No es certificación física ni release comercial.
 
 CI Windows no acredita hardware del propietario. GTX1050 física, crash/recuperación física, offline/rollback, UX humana y G7 pendientes. Guardados no confirmados conservan copia volátil, no recuperación garantizada ante cierre abrupto; RFC019 propuesto.
+
+## MCF-KCP-003 · Extracción directa e integración upstream (R3)
+
+Se incorporan fuentes reales, no sólo patrones: [manifiesto de procedencia](tools/certification/vendor/manifest.json) con 10 entradas, commits, blobs, SHA-256 y licencias. Cinco scripts originales (KoboldCpp/llama.cpp: comparador SPEED-Bench y dos utilidades GGUF; Lemonade: gate GPU; Chimera: diff de tiempos), más el módulo de formato extraído de SPEED-Bench y los cuatro textos de licencia. Tres scripts se ejecutan desde las herramientas de LAB, sin nuevas dependencias residentes. Los dos de GGUF son herramientas opcionales, no se ejecutan automáticamente.
+
+R3 genera `UPSTREAM_REVIEW/REVIEW.json` y logs al finalizar, incluidos en su índice de SHA-256. El gate independiente de Lemonade exige evidencia GPU positiva y no oculta un ensayo fallido; el comparador auténtico de KoboldCpp compara latencia y tasa de decodificación sólo para cargas equivalentes; Chimera compara medianas de tres muestras con una campaña anterior equivalente. No diagnostican rendimiento físico sin observaciones reales ni aceptan gates. Ver [procedimiento](docs/CERTIFICATION_PHYSICAL.md#direct-upstream-review-mcf-kcp-003).
+
+**Última CI exacta anterior a MCF-KCP-003:** `f23c5ae85806e25309bceda44746a962e9594e58649d05a0f9686185856d85b9`, [candidate 49439948127](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49439948127) y [quality 49439948180](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49439948180) SUCCESS: 147 Python + 83 JS + 69 Rust + 1 CTest = **300 PASS**, 2 Rust ignored. Build, instalación, CPU GGUF auténtico 8192, desktop real y persistencia SUCCESS. Madurez documentada 71.77%, 0/8; CI del nuevo incremento y certificación física independientes. Pruebas locales de MCF-KCP-003: 154 Python PASS/3 SKIP (incluyen 10 casos nuevos), 83 JS PASS; SDLC 16 familias/19 requisitos PASS.
 
 ## Prioridad P0 · MCF-KCP-001
 

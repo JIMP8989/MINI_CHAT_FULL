@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "koboldcpp/speed_bench_compare.py",
+      "repository": "LostRuins/koboldcpp",
+      "commit": "bc74893ef2ea394273bdc0a43bb4368a85d13151",
+      "source": "tools/server/bench/speed-bench/speed_bench_compare.py",
+      "git_blob": "070ab57db5d35fdc21ded746ca9b67ee86547d8d",
+      "license": "MIT",
+      "transformation": "verbatim",
+      "identical_mit_source": {
+        "repository": "ggml-org/llama.cpp",
+        "commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+        "git_blob": "070ab57db5d35fdc21ded746ca9b67ee86547d8d"
+      },
+      "sha256": "bc40afa8182d0acfa0195f5b30f1dd29609c19c31fcfdda194082380fcb3bb71"
+    },
+    {
+      "path": "koboldcpp/gguf_hash.py",
+      "repository": "LostRuins/koboldcpp",
+      "commit": "bc74893ef2ea394273bdc0a43bb4368a85d13151",
+      "source": "gguf-py/gguf/scripts/gguf_hash.py",
+      "git_blob": "3ef98992197e987d8aefc8fb5f5bf9c787e9d06a",
+      "license": "MIT",
+      "transformation": "verbatim",
+      "identical_mit_source": {
+        "repository": "ggml-org/llama.cpp",
+        "commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+        "git_blob": "3ef98992197e987d8aefc8fb5f5bf9c787e9d06a"
+      },
+      "sha256": "9f277c9338d12a73857a4e54683d7da4d5de01531751f14401267c9289e4197f"
+    },
+    {
+      "path": "koboldcpp/gguf_dump.py",
+      "repository": "LostRuins/koboldcpp",
+      "commit": "bc74893ef2ea394273bdc0a43bb4368a85d13151",
+      "source": "gguf-py/gguf/scripts/gguf_dump.py",
+      "git_blob": "8177dff386c7ee1e130ed0a013c2d297ee866439",
+      "license": "MIT",
+      "transformation": "verbatim",
+      "identical_mit_source": {
+        "repository": "ggml-org/llama.cpp",
+        "commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+        "git_blob": "8177dff386c7ee1e130ed0a013c2d297ee866439"
+      },
+      "sha256": "d8b8fc28e96d15d8a4d6f05cdff4a747f5a06f31172efee9dfc971998ed0203f"
+    },
+    {
+      "path": "koboldcpp/LICENSE-GGUF",
+      "repository": "LostRuins/koboldcpp",
+      "commit": "bc74893ef2ea394273bdc0a43bb4368a85d13151",
+      "source": "gguf-py/LICENSE",
+      "git_blob": "76f67efdc6470081b512a8db5bf2b1d4962d9c3c",
+      "license": "MIT",
+      "transformation": "verbatim",
+      "identical_mit_source": {
+        "repository": "ggml-org/llama.cpp",
+        "commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+        "git_blob": "76f67efdc6470081b512a8db5bf2b1d4962d9c3c"
+      },
+      "sha256": "ef78c7e6659e34c798194f0d344e807c722de70cbca1359ef54772661e11ca38"
+    },
+    {
+      "path": "koboldcpp/LICENSE-LLAMA",
+      "repository": "ggml-org/llama.cpp",
+      "commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+      "source": "LICENSE",
+      "git_blob": "e7dca554bcb802f98408383a864404e3aa4eacca",
+      "license": "MIT",
+      "transformation": "verbatim",
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    },
+    {
+      "path": "lemonade/check_gpu_offload.py",
+      "repository": "lemonade-sdk/lemonade",
+      "commit": "117c724c2f43240e6834b31c65a7c99d09b664b7",
+      "source": ".github/scripts/check_gpu_offload.py",
+      "git_blob": "7f9111aad210c30024e95e1a15f33759e37924a0",
+      "license": "Apache-2.0",
+      "transformation": "verbatim",
+      "sha256": "11811a98d9757f535ba842af4b30ea83a0bc9185bdf5f413891fa196c0b60ccf"
+    },
+    {
+      "path": "lemonade/LICENSE",
+      "repository": "lemonade-sdk/lemonade",
+      "commit": "117c724c2f43240e6834b31c65a7c99d09b664b7",
+      "source": "LICENSE",
+      "git_blob": "65407ed43413d4fcc1c6abff4883ad7adcf47170",
+      "license": "Apache-2.0",
+      "transformation": "verbatim",
+      "sha256": "538c7744904f665cd2d9f28c1068e3298538244984d73ce265af22b4cac6cf31"
+    },
+    {
+      "path": "chimera/test_diff.py",
+      "repository": "shakfu/chimera",
+      "commit": "26d82129498dd61182855be75005eb0bfcd825f8",
+      "source": "scripts/test_diff.py",
+      "git_blob": "60da8f3076d056f1cc60a97cc3bf4180ae559ea5",
+      "license": "MIT",
+      "transformation": "verbatim",
+      "sha256": "8fd864023126a2d1e9f1c0df4ca7c43863efad2fc00f5873a2e2a66d46f86ec0"
+    },
+    {
+      "path": "chimera/LICENSE",
+      "repository": "shakfu/chimera",
+      "commit": "26d82129498dd61182855be75005eb0bfcd825f8",
+      "source": "LICENSE",
+      "git_blob": "971463b44c855544e61947b886e77fce56eaa56c",
+      "license": "MIT",
+      "transformation": "verbatim",
+      "sha256": "43a77671c2c5ae4e997dae8261e3755dc6383a502f3d523156cc55b48dfca8b8"
+    },
+    {
+      "path": "koboldcpp/speed_bench.py",
+      "repository": "LostRuins/koboldcpp",
+      "commit": "bc74893ef2ea394273bdc0a43bb4368a85d13151",
+      "source": "tools/server/bench/speed-bench/speed_bench.py",
+      "git_blob": "83d87227a4573bc49bd8aea85da5011112427e3c",
+      "license": "MIT",
+      "transformation": "only fmt_value and print_rows; import typing.Any; header added",
+      "identical_mit_source": {
+        "repository": "ggml-org/llama.cpp",
+        "commit": "88405c1afe4557e6e90e078650d94d61a3a568aa",
+        "git_blob": "83d87227a4573bc49bd8aea85da5011112427e3c"
+      },
+      "sha256": "debaf36c136dd40ea206cfbb54ab69e6de5cef4f70e76055bbf6b3649b90c08a"
+    }
+  ]
+}
