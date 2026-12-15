@@ -16,7 +16,8 @@ import urllib.request
 from ctypes import wintypes
 from dataclasses import dataclass, asdict
 
-from evidence import digest, validate_probe, write_new
+from evidence import digest, plain_path, validate_probe, write_new
+from nvidia_catalog import verify_catalog_package
 from offload_evidence import clean_log_text, cuda_model_buffers, parse_offload_summary, read_log
 from windows_observation import (AdmissionBlocked, checked_capture, check_memory,
                                  owns_loopback, windows_ps_command, windows_ps_environment, validate_nvidia_signature)
@@ -45,8 +46,8 @@ def smi_path(log: pathlib.Path | None = None) -> pathlib.Path:
                   "NVIDIA Corporation/NVSMI/nvidia-smi.exe"]
     for path in candidates:
         if path.is_file():
-            if path.is_symlink() or getattr(path.lstat(), "st_file_attributes", 0) & 0x400:
-                raise RuntimeError("redirected NVIDIA utility not admitted")
+            # Inspect the original path and every ancestor before reading or executing.
+            path = plain_path(path)
             # Verify this exact fixed path, not another PATH candidate.
             before = digest(path)
             quoted = str(path).replace("'", "''")
@@ -57,14 +58,31 @@ def smi_path(log: pathlib.Path | None = None) -> pathlib.Path:
                 "[ordered]@{status=[string]$s.Status;subject=[string]$s.SignerCertificate.Subject;"
                 "signature_type=[string]$s.SignatureType;thumbprint=[string]$s.SignerCertificate.Thumbprint;"
                 "company=[string]$v.CompanyName;original_filename=[string]$v.OriginalFilename;"
-                "internal_name=[string]$v.InternalName;file_version=[string]$v.FileVersion}|ConvertTo-Json -Compress",
+                "internal_name=[string]$v.InternalName;file_version=[string]$v.FileVersion;"
+                "description=[string]$v.FileDescription;product=[string]$v.ProductName}|ConvertTo-Json -Compress",
                 log=log))
-            signer = validate_nvidia_signature(result)
-            if digest(path) != before:
+            proof = None
+            # Do not catch arbitrary trust errors or synthesize PE metadata. Only the
+            # explicit missing-name catalog case can use live package verification.
+            if (result.get("signature_type") == "Catalog"
+                    and result.get("original_filename") == ""
+                    and result.get("internal_name") == ""):
+                proof = verify_catalog_package(path, result, log)
+                signer = proof["policy"]
+                if proof["utility_sha256"] != before or digest(plain_path(path)) != before:
+                    raise RuntimeError("NVIDIA utility changed before verified telemetry")
+                telemetry = gpu_sample(path, log=None if log is None else log.with_name("nvidia-catalog-telemetry.log"))
+                if telemetry["driver"] != proof["smi_version"]:
+                    raise RuntimeError("verified utility and active device telemetry versions disagree")
+                proof["initial_device_telemetry"] = telemetry
+            else:
+                signer = validate_nvidia_signature(result)
+            if digest(plain_path(path)) != before:
                 raise RuntimeError("NVIDIA utility changed during signature verification")
             if log is not None:
                 write_new(log.with_name("nvidia-identity.json"),
-                          {"path": str(path), "sha256": before, "publisher_policy": signer, **result})
+                          {"path": str(path), "sha256": before, "publisher_policy": signer,
+                           "catalog_proof": proof, **result})
             return path
     raise RuntimeError("NVIDIA utility unavailable at fixed driver locations")
 
