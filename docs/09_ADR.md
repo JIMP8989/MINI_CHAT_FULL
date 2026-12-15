@@ -30,5 +30,9 @@
 | 024 | separar commit SQLite de refresh de historial | escritura confirmada no depende de vista; aviso de refresh |
 | 025 | certificación física con orquestador existente | receipts/hash/datos LAB; sin aceptación automática |
 | 026 | transferencia de conceptos KoboldCpp sin copiar código AGPL | conserva licencia y motor MIT, perfiles estimados y opt-in; acredita rendimiento sólo por medición |
+| 027 | Contrato SSE fijado estricto y corpus compartido | rechazar desorden y uso discrepante; no cambia IPC público |
+| 028 | Reserva GGUF read-share Windows | mantener identidad normal durante vida del motor; prohibir nueva escritura/rename |
+| 029 | SQLite append preserva título; límites de lectura por bytes | rename explícito es autoridad, preservar esquema v1 |
+| 030 | Intake opt-in de fuentes a EVIDENCIAS | 400 archivos exactos separados, no ejecución ni distribución automática |
 
 RFC019 (durabilidad de pendientes) y RFC020 (criterios físicos) **no son decisiones aprobadas**. No prometer cifrado ni migración no probada. Rollback por revisión/commit correctivo y candidato previo con respaldo verificado, no reset, force push ni borrado de datos. Aceptación G7 exclusiva del propietario.

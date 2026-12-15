@@ -106,3 +106,10 @@ Transferencia propia de KoboldCpp: producción explicita CUDA0 para GPU y cache_
 
 ### Progreso de carga (MCF-KCP-005)
 `onProgress` es un Channel Tauri por operación. Mensajes: `{operation_id,stage,bytes_read,bytes_total}`. Etapas: validating_model, hashing_model, verifying_runtime, switching_model, starting_engine, persisting_catalog. Los bytes sólo existen en hashing_model y representan lectura SHA-256, no carga del modelo ni offload. El resto son etapas indeterminadas. El receptor ignora UUID ajeno, etapas obsoletas, duplicados y cifras inválidas; al cancelar o terminar no se cambia el estado con eventos tardíos. Únicamente el retorno IPC exitoso Ready autoriza el envío. Se requiere Channel en todos los consumidores nativos, incluso pruebas de rechazo; no se añade un comando ni una dependencia.
+
+
+### Contrato SSE interno y almacenamiento (MCF-KCP-006)
+
+El servidor fijado debe responder `text/event-stream`, con objeto chat.completion.chunk e ID constante no vacío. Antes del finish: exactamente choice index 0, delta objeto, rol assistant cuando exista, texto/reasoning string o null, ninguna tool call. Sólo stop/length, sin texto en el terminal. Luego exactamente un evento choices vacío con usage: prompt de la tokenización previa, completion positivo dentro del presupuesto, total coherente si existe y cached dentro del prompt. Después sólo DONE; un fallo invalida la generación y no produce Done IPC. El frontend conserva su requisito de Done IPC más retorno exitoso. Telemetría opcional no se inventa. El probe real Python exige la misma forma; parser diagnóstico histórico no acredita contrato.
+
+save_chat conserva el título existente en extensiones y reintentos; rename_chat es autoridad de cambios de título. Las filas defectuosas, no textuales, fuera del límite en bytes (ID 36, título 512, body 1 MiB) o con turnos inválidos se rechazan; no se corrigen silenciosamente. No cambia el esquema SQLite v1. En load_model, el archivo GGUF se reserva para lectura antes de validar y hash; Windows deniega nuevas aperturas para escritura y eliminación mientras el handle vive. Si la reserva falla, no se sustituye el motor anterior.

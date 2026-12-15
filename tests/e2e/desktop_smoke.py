@@ -870,6 +870,24 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             variant=persisted_conversation(selected_conversation())
             check("variant_has_independent_id_and_two_messages",variant.get("id")!=original_id and len(variant.get("messages",[]))==2 and variant["messages"][0]==original["messages"][0] and variant["messages"][1].get("role")=="assistant")
             check("original_multiturn_preserved",persisted_conversation(original_id)==original)
+            # Use a temporary synthetic chat through actual Tauri IPC + SQLite.
+            concurrent_title=call("POST","/execute/async",{"script":"""
+                const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+                (async()=>{
+                  const id=crypto.randomUUID();
+                  try {
+                    const stale={id,title:'LAB original',messages:[{role:'user',content:'LAB'}]};
+                    await invoke('save_chat',{chat:stale});
+                    await invoke('rename_chat',{id,title:'LAB renamed'});
+                    await invoke('save_chat',{chat:{...stale,messages:[...stale.messages,{role:'assistant',content:'LAB complete'}]}});
+                    const saved=await invoke('get_chat',{id});
+                    await invoke('delete_chat',{id});
+                    done({title:saved.title,count:saved.messages.length});
+                  }catch(error){try{await invoke('delete_chat',{id});}catch(_){}done({error:String(error)});}
+                })();
+            ""","args":[]})
+            check("stale_snapshot_preserves_explicit_rename",concurrent_title=={"title":"LAB renamed","count":2})
+
             screenshot("contextual-variant")
             if model_b is not None:
                 stage="native desktop alternating independently hashed GGUF variants A/B/A"

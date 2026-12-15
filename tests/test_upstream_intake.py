@@ -50,6 +50,34 @@ class IntakeTests(unittest.TestCase):
             self.assertEqual(result["original_files"], 1)
             self.assertEqual(result["files"][0]["disposition"], "REFERENCE_ONLY")
 
+    def test_materialize_preserves_original_and_receipt(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d)
+            path,lock=self.fixture(parent)
+            result=audit(path,lock,evidence_root=parent/"evidence")
+            target=Path(result["evidence_directory"])
+            self.assertEqual(result["materialized_files"],1)
+            self.assertEqual((target/"example/source/script.py").read_bytes(),b"original upstream source\n")
+            self.assertEqual(json.loads((target/"SOURCE_RECEIPT.json").read_text()),result)
+            second=audit(path,lock,evidence_root=parent/"evidence")
+            self.assertNotEqual(second["evidence_directory"],str(target))
+
+    def test_verify_all_before_materializing(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d)
+            path,lock=self.fixture(parent,corrupt=True)
+            with self.assertRaises(ValueError):audit(path,lock,evidence_root=parent/"evidence")
+            self.assertFalse((parent/"evidence").exists())
+
+    def test_unsafe_windows_paths_before_materialization(self):
+        for extra in ("CON.py","x./abc","LPT1.txt","x /abc","script.py/child","UPSTREAM/other/a"):
+            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as d:
+                parent=Path(d)
+                name=PREFIX+("upstream/example/source/"+extra if not extra.startswith("UPSTREAM") else extra)
+                path,lock=self.fixture(parent,extra=name)
+                with self.assertRaises(ValueError):audit(path,lock,evidence_root=parent/"evidence")
+                self.assertFalse((parent/"evidence").exists())
+
     def test_outer_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as d:
             path, lock = self.fixture(Path(d))

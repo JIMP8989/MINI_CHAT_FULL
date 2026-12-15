@@ -14,6 +14,16 @@ DONE=b'data: [DONE]\n\n'
 USAGE=b'data: {"choices":[],"usage":{"prompt_tokens":8100,"completion_tokens":1}}\n\n'
 
 class TestContractStream(unittest.TestCase):
+    def test_shared_pinned_contract_vectors(self):
+        cases=json.loads((pathlib.Path(__file__).parent/"fixtures/stream_contract.json").read_text(encoding="utf-8"))
+        for case in cases:
+            with self.subTest(name=case["name"]):
+                stream=io.BytesIO(b"".join(b"data: "+json.dumps(e,ensure_ascii=False).encode()+b"\r\n\r\n" for e in case["events"])+DONE)
+                if case["valid"]:
+                    self.assertEqual(stream_evidence(stream,maximum=16,strict_prompt_tokens=8144)["usage"]["prompt_tokens"],8144)
+                else:
+                    with self.assertRaises(ValueError):stream_evidence(stream,maximum=16,strict_prompt_tokens=8144)
+
     def test_real_usage_parser(self):
         result=stream_evidence(io.BytesIO(TEXT+FINISH+USAGE+DONE))
         self.assertEqual(result["usage"],{"prompt_tokens":8100,"completion_tokens":1})

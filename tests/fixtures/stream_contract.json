@@ -1,0 +1,1369 @@
+[
+  {
+    "name": "valid_stop",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "assistant",
+              "content": null
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "reasoning_content": "paso"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "valid_length",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "length"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "no_visible_answer",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "assistant",
+              "content": null
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "reasoning_content": "paso"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "only_whitespace",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "  "
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "missing_finish",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "missing_usage",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "usage_before_finish",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate_usage",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate_finish",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "content_after_finish",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "content_after_usage",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "identity_change",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "another",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "missing_id",
+    "events": [
+      {
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "wrong_object",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid_index",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 1,
+            "delta": {
+              "content": "x"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "multiple_choices",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "x"
+            },
+            "finish_reason": null
+          },
+          {
+            "index": 0,
+            "delta": {
+              "content": "y"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid_content",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": 7
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid_reasoning",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "x",
+              "reasoning_content": []
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "tool_call",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "id": "x"
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid_role",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "user",
+              "content": "bad"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "content_at_finish",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "x"
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unknown_finish",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "tool_calls"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "zero_usage",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 0
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "wrong_input_usage",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8143,
+          "completion_tokens": 3
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "over_budget",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 17
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "wrong_total",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 1
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "cached_exceeds_prompt",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "prompt_tokens_details": {
+            "cached_tokens": 8145
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "error_frame",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "error": "test"
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "nonobject",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      [],
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "usage_with_choice",
+    "events": [
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Sí 🙂"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      },
+      {
+        "id": "mcf-fixture",
+        "object": "chat.completion.chunk",
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 8144,
+          "completion_tokens": 3,
+          "total_tokens": 8147,
+          "prompt_tokens_details": {
+            "cached_tokens": 3
+          }
+        }
+      }
+    ],
+    "valid": false
+  }
+]

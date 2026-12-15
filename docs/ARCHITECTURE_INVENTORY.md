@@ -1,5 +1,16 @@
 # Inventario canónico — arquitectura, carpetas, archivos y software
 
+## MCF-KCP-006
+| Ruta | Lenguaje | Función |
+|---|---|---|
+| src-tauri/src/stream_contract.rs | Rust | Máquina de estados del protocolo SSE fijado |
+| src-tauri/src/engine.rs, main.rs | Rust | MIME, adaptador IPC y reserva GGUF RAII |
+| src-tauri/src/storage.rs | Rust/SQL | Validación tablas/filas y título autoritativo |
+| tools/probe_contract.py | Python | Verificador LAB real estricto |
+| tests/fixtures/stream_contract.json | JSON | Corpus compartido de 30 secuencias sintéticas |
+| tools/certification/audit_upstream.py | Python | Recepción y copia segura opt-in de 400 archivos |
+| tests/test_probe_contract.py, test_upstream_intake.py, e2e/desktop_smoke.py | Python | Regresión adversarial y nuevo check nativo renombrado |
+
 ## MCF-KCP-005
 | Ruta | Lenguaje | Función |
 |---|---|---|

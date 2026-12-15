@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod engine;
+mod stream_contract;
 mod storage;
 mod gguf;
 mod resources;
@@ -45,14 +46,14 @@ async fn load_model(state: State<'_, App>, folder: String, path: String, profile
     let flag=operation.flag.clone();let context=profile.context;
     let progress=on_progress.clone();let progress_id=operation_id.clone();
     load_progress(&on_progress,&operation_id,"validating_model",None);
-    let (model,sha256)=tokio::task::spawn_blocking(move || {
-        let model=engine::selected(&folder,&path)?;
+    let (model,sha256,model_lease)=tokio::task::spawn_blocking(move || {
+        let (model,model_lease)=engine::selected_locked(&folder,&path)?;
         gguf::admit(model.native_context,context)?;
         let bytes=model.bytes;
         load_progress(&progress,&progress_id,"hashing_model",Some((0,bytes)));
         let sha256=engine::fingerprint(std::path::Path::new(&model.path),bytes,&flag,
             |read|load_progress(&progress,&progress_id,"hashing_model",Some((read,bytes))))?;
-        Ok::<_,String>((model,sha256))
+        Ok::<_,String>((model,sha256,model_lease))
     }).await.map_err(|e| e.to_string())??;
     load_progress(&on_progress,&operation_id,"verifying_runtime",None);
     let dir=Engine::prepare_runtime(&profile,&operation.flag).await?;
@@ -60,7 +61,7 @@ async fn load_model(state: State<'_, App>, folder: String, path: String, profile
     load_progress(&on_progress,&operation_id,"switching_model",None);
     if let Some(mut old) = guard.take() { old.stop().await?; }
     load_progress(&on_progress,&operation_id,"starting_engine",None);
-    let result = Engine::start(model.clone(), profile.clone(), sha256.clone(), dir, &operation.flag).await;
+    let result = Engine::start(model.clone(), profile.clone(), sha256.clone(), dir, model_lease, &operation.flag).await;
     let last=if operation.flag.load(Ordering::SeqCst){"cancelled"}else if result.is_ok(){"ready"}else{"start_failed"};
     let db=state.db.clone();
     load_progress(&on_progress,&operation_id,"persisting_catalog",None);

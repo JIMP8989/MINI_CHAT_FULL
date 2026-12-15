@@ -61,16 +61,40 @@ pub fn scan(folder:&str)->R<Vec<Model>>{
     }
     out.sort_by(|a,b|a.name.cmp(&b.name)); Ok(out)
 }
-pub fn selected(folder:&str,path:&str)->R<Model>{
+fn selected_path(folder:&str,path:&str)->R<PathBuf>{
     let root=fs::canonicalize(folder).map_err(err)?;
     let original=Path::new(path);
     model_file(original)?;
     let p=fs::canonicalize(original).map_err(err)?;
     if p.parent()!=Some(root.as_path()){return Err("Modelo fuera de carpeta".into())}
-    model(&p,true)
+    Ok(p)
+}
+pub fn selected(folder:&str,path:&str)->R<Model>{model(&selected_path(folder,path)?,true)}
+/// Windows read-share handle: deny other write/delete opens while launch/use
+/// is active. The model remains external; this is not a publisher signature.
+fn lock_model(path:&Path)->R<fs::File>{
+    let mut options=fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]{
+        use std::os::windows::fs::OpenOptionsExt;
+        // FILE_SHARE_READ | FILE_FLAG_OPEN_REPARSE_POINT (separate flags).
+        options.share_mode(1).custom_flags(0x00200000);
+    }
+    let file=options.open(path).map_err(|e|format!("No se pudo reservar GGUF para lectura: {e}"))?;
+    let meta=file.metadata().map_err(err)?;
+    if !meta.is_file()||meta.file_type().is_symlink(){return Err("GGUF no regular".into())}
+    #[cfg(windows)]{use std::os::windows::fs::MetadataExt;if meta.file_attributes()&0x400!=0{return Err("GGUF no regular".into())}}
+    Ok(file)
+}
+pub fn selected_locked(folder:&str,path:&str)->R<(Model,fs::File)>{
+    let p=selected_path(folder,path)?;
+    let lease=lock_model(&p)?;
+    let selected=model(&p,true)?;
+    if lease.metadata().map_err(err)?.len()!=selected.bytes{return Err("GGUF cambió antes de validación".into())}
+    Ok((selected,lease))
 }
 /// Fingerprint the explicitly selected local file; never hash all catalog entries.
-/// This records observed bytes, not publisher authenticity or an immutable file lock.
+/// Load calls hold the selected read-share lease; standalone calls observe bytes only.
 pub fn fingerprint(path:&Path,expected_bytes:u64,cancel:&AtomicBool,mut progress:impl FnMut(u64))->R<String>{
     if cancel.load(Ordering::SeqCst){return Err("Operación cancelada".into())}
     let metadata=fs::symlink_metadata(path).map_err(err)?;
@@ -112,27 +136,6 @@ pub fn validate_messages(m:&[Message])->R<()>{
     }
     if m.last().unwrap().role!="user"{return Err("El último turno debe ser de usuario".into())} Ok(())
 }
-// The pinned server reports usage on the final OpenAI-compatible SSE chunk.
-fn observe_usage(event:&Value,prompt_tokens:usize,max:u32,previous:&mut Option<u64>)->R<()>{
-    let Some(usage)=event.get("usage").filter(|v|!v.is_null())else{return Ok(())};
-    let prompt=usage["prompt_tokens"].as_u64().ok_or("Uso de entrada inválido")?;
-    let completion=usage["completion_tokens"].as_u64().ok_or("Uso de salida inválido")?;
-    if prompt!=prompt_tokens as u64||completion>u64::from(max){return Err("Uso del motor no coincide con presupuesto contextual".into())}
-    if previous.is_some_and(|n|n!=completion){return Err("Uso de salida inconsistente".into())}
-    *previous=Some(completion);Ok(())
-}
-// Optional runtime-reported decode telemetry is not inferred from SSE chunks.
-// Reject nonsensical readings as unknown without discarding valid textual output.
-fn decode_rate(event:&Value,max:u32)->Option<f64>{
-    let timing=event.get("timings")?;
-    let n=timing["predicted_n"].as_u64()?;
-    let ms=timing["predicted_ms"].as_f64()?;
-    let rate=timing["predicted_per_second"].as_f64()?;
-    if n==0||n>u64::from(max)+1||!ms.is_finite()||ms<=0.0||!rate.is_finite()||rate<=0.0{return None}
-    let calculated=n as f64*1000.0/ms;
-    if (rate-calculated).abs()>calculated*0.05+0.01{return None}
-    Some(rate)
-}
 #[derive(Clone,Serialize)]
 pub struct Ready{pub model:String,pub context:u32,pub profile:String,pub sha256:String,pub declared_license:Option<String>,pub catalog_persisted:bool}
 #[derive(Clone,Serialize)]
@@ -147,7 +150,7 @@ impl GenerationFailure{
 }
 impl From<String> for GenerationFailure{fn from(s:String)->Self{Self::Engine(s)}}
 impl From<&str> for GenerationFailure{fn from(s:&str)->Self{Self::Engine(s.into())}}
-pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub ready:Ready}
+pub struct Engine{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub ready:Ready,_model_lease:fs::File}
 impl Engine{
     /// Validate the chosen runtime before relinquishing any currently loaded model.
     pub async fn prepare_runtime(p:&Profile,cancel:&AtomicBool)->R<PathBuf>{
@@ -161,7 +164,7 @@ impl Engine{
         if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
         Ok(dir)
     }
-    pub async fn start(model:Model,p:Profile,sha256:String,dir:PathBuf,cancel:&AtomicBool)->R<Self>{
+    pub async fn start(model:Model,p:Profile,sha256:String,dir:PathBuf,model_lease:fs::File,cancel:&AtomicBool)->R<Self>{
         crate::gguf::admit(model.native_context, p.context)?;
         if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
         let bin=dir.join("llama-server.exe");
@@ -174,7 +177,7 @@ impl Engine{
         if p.quant_kv{args.extend(["--flash-attn","on","-ctk","q8_0","-ctv","q8_0"].into_iter().map(str::to_owned));}else{args.extend(["--flash-attn","auto","-ctk","f16","-ctv","f16"].into_iter().map(str::to_owned));}
         let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(2)).timeout(Duration::from_secs(900)).build().map_err(err)?;
         let child=ManagedChild::spawn(&bin,&dir,&args,&key)?;
-        let mut s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,port,ready:Ready{model:model.name,context:p.context,sha256,declared_license:model.declared_license,catalog_persisted:false,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
+        let mut s=Self{child,http,_model_lease:model_lease,base:format!("http://127.0.0.1:{port}"),key,port,ready:Ready{model:model.name,context:p.context,sha256,declared_license:model.declared_license,catalog_persisted:false,profile:if p.gpu{format!("GPU {} capas solicitadas",p.layers)}else{"CPU".into()}}};
         let until=Instant::now()+Duration::from_secs(180);
         loop{
             if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
@@ -219,50 +222,45 @@ impl Engine{
         ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max}).map_err(err)?;
         let started=Instant::now();
         let mut first_text:Option<u64>=None;
-        let mut completion_tokens:Option<u64>=None;
-        let mut decode_tokens_per_second:Option<f64>=None;
+        let mut completion=crate::stream_contract::Completion::new(n,max);
         let mut body=json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true,"cache_prompt":true,"stream_options":{"include_usage":true}});
         sampling.merge(&mut body)?;
         let request=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&body);
         let wait_cancel=async{while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}};
         let response=tokio::select!{_ = wait_cancel=>return Err("Cancelado; recarga el modelo".into()), r=request.send()=>r.map_err(err)?.error_for_status().map_err(err)?};
+        let mime=response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v|v.to_str().ok());
+        if !mime.is_some_and(|v|v.split(';').next().is_some_and(|s|s.trim().eq_ignore_ascii_case("text/event-stream"))){
+            return Err("Tipo de contenido SSE inesperado".into())
+        }
         let mut received=0usize;
         let mut events=response.bytes_stream().map(move |r| -> Result<_,String>{
             let b=r.map_err(err)?;
             received=received.checked_add(b.len()).ok_or("Overflow SSE")?;
             if received>8*1024*1024{return Err("Flujo SSE supera límite total".into())}Ok(b)
         }).eventsource();
-        let mut finish=String::new();
-        let mut size=0usize;
+        
         loop{
             let wait_cancel=async{while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}};
             let next=tokio::select!{_ = wait_cancel=>return Err("Cancelado; recarga el modelo".into()), n=events.next()=>n};
             let e=next.ok_or("Flujo interrumpido sin DONE")?.map_err(err)?;
             if e.data.len()>1024*1024{return Err("Evento SSE supera límite".into())}
             if e.data=="[DONE]"{
-                if finish.is_empty(){return Err("Flujo sin motivo de finalización".into())}
-                if completion_tokens.is_none(){return Err("Flujo sin uso de tokens confirmado".into())}
+                let terminal=completion.terminal()?;
+                if cancel.load(Ordering::SeqCst){return Err("Cancelado; recarga el modelo".into())}
                 let elapsed_ms=started.elapsed().as_millis() as u64;
-                // End-to-end rate includes prompt processing. Never count SSE chunks as tokens.
+                let completion_tokens=Some(terminal.completion_tokens);
                 let tokens_per_second=completion_tokens.filter(|_|elapsed_ms>0).map(|n|n as f64*1000.0/elapsed_ms as f64);
-                ch.send(ChatEvent::Metrics{ttft_ms:first_text,elapsed_ms,completion_tokens,tokens_per_second,decode_tokens_per_second}).map_err(err)?;
-                ch.send(ChatEvent::Done{finish_reason:finish}).map_err(err)?;return Ok(())
+                ch.send(ChatEvent::Metrics{ttft_ms:first_text,elapsed_ms,completion_tokens,tokens_per_second,decode_tokens_per_second:terminal.decode_tokens_per_second}).map_err(err)?;
+                ch.send(ChatEvent::Done{finish_reason:terminal.finish_reason}).map_err(err)?;return Ok(())
             }
             let v:Value=serde_json::from_str(&e.data).map_err(err)?;
-            if v.get("error").is_some(){return Err("Error de inferencia".into())}
-            observe_usage(&v,n,max,&mut completion_tokens)?;
-            if let Some(rate)=decode_rate(&v,max){decode_tokens_per_second=Some(rate);}
-            if let Some(c)=v["choices"].as_array().and_then(|a|a.first()){
-                if let Some(f)=c["finish_reason"].as_str(){
-                    if !finish.is_empty()||!matches!(f,"stop"|"length"){return Err("Finalización SSE inválida o duplicada".into())}
-                    finish=f.to_string()
-                }
-                for (field,reason) in [("content",false),("reasoning_content",true)]{
-                    if let Some(t)=c["delta"][field].as_str(){
-                        size+=t.len();if size>1024*1024{return Err("Salida excede límite".into())}
-                        if !t.is_empty(){if first_text.is_none(){first_text=Some(started.elapsed().as_millis() as u64);}ch.send(if reason{ChatEvent::Reasoning(t.into())}else{ChatEvent::Token(t.into())}).map_err(err)?;}
-                    }
-                }
+            for part in completion.accept(&v)? {
+                if first_text.is_none(){first_text=Some(started.elapsed().as_millis() as u64);}
+                let event=match part{
+                    crate::stream_contract::Part::Content(s)=>ChatEvent::Token(s),
+                    crate::stream_contract::Part::Reasoning(s)=>ChatEvent::Reasoning(s),
+                };
+                ch.send(event).map_err(err)?;
             }
         }
     }
@@ -270,6 +268,17 @@ impl Engine{
 #[cfg(test)]
 mod tests{
     use super::*;
+    #[cfg(windows)]
+    #[test]fn model_read_share_lease_blocks_write_and_rename(){
+        let path=std::env::temp_dir().join(format!("mcf-lease-{}.gguf",uuid::Uuid::new_v4()));
+        let moved=path.with_extension("moved");
+        fs::write(&path,b"test").unwrap();
+        let lease=lock_model(&path).unwrap();
+        assert_eq!(fs::read(&path).unwrap(),b"test");
+        assert!(fs::OpenOptions::new().write(true).open(&path).is_err());
+        assert!(fs::rename(&path,&moved).is_err());
+        drop(lease);fs::rename(&path,&moved).unwrap();fs::remove_file(moved).unwrap();
+    }
     #[test]fn local_fingerprint_observed_bytes_and_cancel(){
         let path=std::env::temp_dir().join(format!("mcf-fingerprint-{}.gguf",uuid::Uuid::new_v4()));
         fs::write(&path,b"abc").unwrap();let cancel=AtomicBool::new(false);
@@ -280,23 +289,6 @@ mod tests{
         fs::remove_file(path).unwrap();
         assert_eq!(observed.unwrap(),"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         assert!(wrong.is_err());assert!(stopped.is_err());
-    }
-    #[test]fn usage_matches_preflight_and_rejects_conflicts(){
-        let mut observed=None;
-        assert!(observe_usage(&json!({"usage":null}),8144,16,&mut observed).is_ok());
-        assert!(observed.is_none());
-        assert!(observe_usage(&json!({"usage":{"prompt_tokens":8144,"completion_tokens":3}}),8144,16,&mut observed).is_ok());
-        assert_eq!(observed,Some(3));
-        for invalid in [json!({"usage":{"prompt_tokens":8143,"completion_tokens":3}}),json!({"usage":{"prompt_tokens":8144,"completion_tokens":17}}),json!({"usage":{"prompt_tokens":8144,"completion_tokens":2}}),json!({"usage":{"completion_tokens":3}})]{
-            assert!(observe_usage(&invalid,8144,16,&mut observed).is_err());
-        }
-    }
-    #[test]fn decode_speed_is_server_reported_not_chunk_count(){
-        let event=json!({"timings":{"predicted_n":4,"predicted_ms":200.0,"predicted_per_second":20.0}});
-        assert_eq!(decode_rate(&event,16),Some(20.0));
-        assert_eq!(decode_rate(&event,2),None);
-        assert_eq!(decode_rate(&json!({"timings":{"predicted_n":4,"predicted_ms":200.0,"predicted_per_second":1000.0}}),16),None);
-        assert_eq!(decode_rate(&json!({}),16),None);
     }
     #[test]fn generation_failure_disposition_is_explicit(){
         assert!(GenerationFailure::Rejected("entrada inválida".into()).recoverable());

@@ -1,10 +1,11 @@
-"""Read-only intake of the owner-supplied upstream archive; never execute/extract."""
+"""Verify original upstream sources; optionally materialize a separate evidence tree. Never execute."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
 import stat
+import uuid
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,12 +33,54 @@ def decode(data):
 
 
 def safe_member(name):
-    return (name.startswith(PREFIX) and "\\" not in name and ":" not in name
-            and all(p not in ("", ".", "..") for p in name.split("/"))
-            and not any(ord(c) < 32 for c in name))
+    if not name.startswith(PREFIX) or any(c in name for c in '\\:<>|"*?'):
+        return False
+    for part in name.split("/"):
+        if (part in ("", ".", "..") or part.endswith((" ", ".")) or len(part.encode("utf-8")) > 255
+                or any(ord(c) < 32 or ord(c) == 127 for c in part)
+                or re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]", part.split(".")[0].rstrip(" "), re.I)):
+            return False
+    return True
 
 
-def audit(path, lock):
+def ordinary_directory(path):
+    info = path.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+            or getattr(info, "st_file_attributes", 0) & 0x400):
+        raise ValueError("evidence directory may not be a link or reparse point")
+
+
+def materialize(directory, originals, report):
+    # The caller has already verified the entire archive and each file.
+    directory = Path(directory).absolute()
+    for parent in reversed(directory.parents):
+        ordinary_directory(parent)
+    directory.mkdir(exist_ok=True)
+    ordinary_directory(directory)
+    target = directory / ("MCF_UPSTREAM_ORIGINALS_" + uuid.uuid4().hex)
+    target.mkdir(exist_ok=False)
+    for name, data, expected in originals:
+        path = target.joinpath(*name.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for parent in path.parents:
+            ordinary_directory(parent)
+            if parent == target:
+                break
+        with path.open("xb") as out:
+            out.write(data)
+        with path.open("rb") as source:
+            if hashlib.file_digest(source, "sha256").hexdigest() != expected:
+                raise ValueError("materialized content mismatch: " + name)
+    report = dict(report, materialized_files=len(originals), evidence_directory=str(target),
+                  materialization_status="PASS_EXACT_COPY_NOT_EXECUTED")
+    # Receipt is written only after every original has been independently re-read.
+    with (target / "SOURCE_RECEIPT.json").open("x", encoding="utf-8") as out:
+        json.dump(report, out, indent=2)
+    return report
+
+
+def audit(path, lock, *, evidence_root=None):
+    originals = []
     path = Path(path)
     if path.is_symlink() or not path.is_file():
         raise ValueError("regular archive required")
@@ -63,6 +106,18 @@ def audit(path, lock):
                     raise ValueError("unsafe or duplicate archive member")
                 casefolded.add(name.casefold())
                 members[name] = info
+            for name in casefolded:
+                parts = name.split("/")
+                if any("/".join(parts[:i]) in casefolded for i in range(1, len(parts))):
+                    raise ValueError("file/directory collision")
+            directories = {}
+            for name in members:
+                parts = name.split("/")
+                for i in range(1, len(parts)):
+                    directory = "/".join(parts[:i])
+                    alias = directories.setdefault(directory.casefold(), directory)
+                    if alias != directory:
+                        raise ValueError("case-insensitive directory collision")
             if not EXTRAS.issubset(members):
                 raise ValueError("missing archive metadata")
             raw = archive.read(members[PREFIX + "MANIFEST.json"])
@@ -99,6 +154,8 @@ def audit(path, lock):
                     digest = hashlib.sha256(data).hexdigest()
                     if len(data) != row["size"] or blob != row["sha"] or digest != row["sha256"]:
                         raise ValueError("original content mismatch: " + name + "/" + filename)
+                    if evidence_root is not None:
+                        originals.append((name + "/" + filename, data, digest))
                     total += len(data)
                     counts[row["kind"]] += 1
                     files.append({"repo": name, "commit": commit, "path": filename,
@@ -108,20 +165,22 @@ def audit(path, lock):
                     or len(files) != lock["original_files"] or counts != lock["counts"]
                     or total != lock["original_bytes"]):
                 raise ValueError("incomplete or unexpected archive contents")
-    return {"status": "PASS_ARCHIVE_INTEGRITY", "archive_sha256": archive_sha,
+    report = {"status": "PASS_ARCHIVE_INTEGRITY", "archive_sha256": archive_sha,
             "manifest_sha256": lock["manifest_sha256"], "repositories": len(repositories),
             "original_files": len(files), "counts": counts, "bytes": total,
             "scope": "identity against pinned intake, not security review, license approval, or implementation",
             "files": files}
+    return materialize(evidence_root, originals, report) if evidence_root is not None else report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True, type=Path)
+    parser.add_argument("--materialize", action="store_true", help="copy verified originals to a fresh EVIDENCIAS folder; never execute")
     args = parser.parse_args()
     try:
         lock = decode((ROOT / "config/upstream_intake.lock.json").read_bytes())
-        report = audit(args.archive, lock)
+        report = audit(args.archive, lock, evidence_root=ROOT / "EVIDENCIAS" if args.materialize else None)
     except (ValueError, OSError, KeyError, TypeError, zipfile.BadZipFile) as exc:
         parser.exit(2, "BLOCKED: " + str(exc) + "\n")
     print(json.dumps(report, indent=2))

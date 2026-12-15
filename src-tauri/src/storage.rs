@@ -17,12 +17,18 @@ fn connect(p:&Path,create:bool)->R<Connection>{
  if create{flags|=OpenFlags::SQLITE_OPEN_CREATE;}
  let c=Connection::open_with_flags(p,flags).map_err(err)?;
  c.busy_timeout(Duration::from_secs(3)).map_err(err)?;
+ c.pragma_update(None,"trusted_schema","OFF").map_err(err)?;
  c.pragma_update(None,"synchronous","FULL").map_err(err)?;
  Ok(c)
 }
 fn version(c:&Connection)->R<i64>{c.pragma_query_value(None,"user_version",|r|r.get(0)).map_err(err)}
+fn require_table(c:&Connection,name:&str)->R<()>{
+ let kind:Option<String>=c.query_row("SELECT type FROM pragma_table_list WHERE schema='main' AND name=?1",[name],|r|r.get(0)).optional().map_err(err)?;
+ if kind.as_deref()!=Some("table"){return Err("Objeto SQLite no es tabla ordinaria".into())}Ok(())
+}
 fn check_schema(c:&Connection)->R<()>{
  if version(c)?!=1{return Err("Esquema SQLite no compatible; no modificar".into())}
+ require_table(c,"chats")?;
  c.prepare("SELECT id,title,body,updated FROM chats LIMIT 0").map_err(err)?;
  Ok(())
 }
@@ -53,6 +59,7 @@ const CATALOG_LIMIT:usize=256;
 const CATALOG_RECORD_LIMIT:usize=64*1024;
 fn check_catalog_schema(c:&Connection)->R<()>{
  check_schema(c)?;
+ require_table(c,"model_catalog_v1")?;
  c.prepare("SELECT id,path,metadata,sha256,profile,last_result,updated FROM model_catalog_v1 LIMIT 0").map_err(err)?;
  Ok(())
 }
@@ -81,7 +88,7 @@ pub fn remember_model(p:&Path,model:&Model,sha:&str,profile:&Profile,last:&str)-
  let mut c=connect(p,false)?;
  let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
  check_catalog_schema(&tx)?;
- let known:Option<String>=tx.query_row("SELECT id FROM model_catalog_v1 WHERE path=?1",[&model.path],|r|r.get(0)).optional().map_err(err)?;
+ let known:Option<String>=tx.query_row("SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))<=36 THEN id END FROM model_catalog_v1 WHERE path=?1",[&model.path],|r|r.get(0)).optional().map_err(err)?;
  let id=if let Some(id)=known{if !id_ok(&id){return Err("ID de catálogo inválido".into())}id}else{
   let count:i64=tx.query_row("SELECT count(*) FROM model_catalog_v1",[],|r|r.get(0)).map_err(err)?;
   if count>=CATALOG_LIMIT as i64{return Err("Catálogo lleno; referencia no guardada".into())}
@@ -94,7 +101,7 @@ pub fn remember_model(p:&Path,model:&Model,sha:&str,profile:&Profile,last:&str)-
 /// The read-only catalog contains historical observations, not current file validity.
 pub fn model_catalog(p:&Path)->R<Vec<CatalogEntry>>{
  let c=connect(p,false)?;check_catalog_schema(&c)?;
- let mut stmt=c.prepare("SELECT id,path,CASE WHEN length(metadata)<=65536 THEN metadata END,sha256,CASE WHEN length(profile)<=1024 THEN profile END,last_result,updated FROM model_catalog_v1 ORDER BY updated DESC,id LIMIT 256").map_err(err)?;
+ let mut stmt=c.prepare("SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))<=36 THEN id END,CASE WHEN typeof(path)='text' AND length(CAST(path AS BLOB))<=32768 THEN path END,CASE WHEN typeof(metadata)='text' AND length(CAST(metadata AS BLOB))<=65536 THEN metadata END,CASE WHEN typeof(sha256)='text' AND length(CAST(sha256 AS BLOB))<=64 THEN sha256 END,CASE WHEN typeof(profile)='text' AND length(CAST(profile AS BLOB))<=1024 THEN profile END,CASE WHEN typeof(last_result)='text' AND length(CAST(last_result AS BLOB))<=32 THEN last_result END,updated FROM model_catalog_v1 ORDER BY updated DESC,id LIMIT 256").map_err(err)?;
  let mut rows=stmt.query([]).map_err(err)?;
  let mut result=Vec::new();
  while let Some(row)=rows.next().map_err(err)?{
@@ -125,18 +132,24 @@ fn validate(x:&Chat)->R<()>{
  if x.messages.last().is_some_and(|m|m.role=="system"){return Err("Conversación sin turno".into())}
  Ok(())
 }
+fn decode_chat(id:String,title:String,body:String)->R<Chat>{
+ if body.len()>1024*1024{return Err("Conversación supera límite".into())}
+ let chat=Chat{id,title,messages:serde_json::from_str(&body).map_err(err)?};
+ validate(&chat)?;Ok(chat)
+}
 pub fn save(p:&Path,x:Chat)->R<()>{
  validate(&x)?;
  let body=serde_json::to_string(&x.messages).map_err(err)?;
  if body.len()>1024*1024{return Err("Conversación supera 1 MiB".into())}
  let mut c=connect(p,false)?;let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
  check_schema(&tx)?;
- let old:Option<String>=tx.query_row("SELECT body FROM chats WHERE id=?1",[&x.id],|r|r.get(0)).optional().map_err(err)?;
+ let old:Option<String>=tx.query_row("SELECT CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=1048576 THEN body END FROM chats WHERE id=?1",[&x.id],|r|r.get(0)).optional().map_err(err)?;
  if let Some(old)=old{
   let prev:Vec<Message>=serde_json::from_str(&old).map_err(err)?;
+  validate(&Chat{id:x.id.clone(),title:x.title.clone(),messages:prev.clone()})?;
   if prev.len()>x.messages.len()||!prev.iter().zip(&x.messages).all(|(a,b)|same(a,b)){return Err("Historial cambió: vuelve a abrirlo; no se sobrescribió".into())}
   if prev.len()==x.messages.len(){tx.commit().map_err(err)?;return Ok(())}
-  tx.execute("UPDATE chats SET title=?2,body=?3,updated=unixepoch() WHERE id=?1",params![x.id,x.title,body]).map_err(err)?;
+  tx.execute("UPDATE chats SET body=?2,updated=unixepoch() WHERE id=?1",params![x.id,body]).map_err(err)?;
  }else{
   tx.execute("INSERT INTO chats(id,title,body,updated) VALUES(?1,?2,?3,unixepoch())",params![x.id,x.title,body]).map_err(err)?;
  }
@@ -144,25 +157,24 @@ pub fn save(p:&Path,x:Chat)->R<()>{
 }
 pub fn list(p:&Path)->R<Vec<Chat>>{
  let c=connect(p,false)?;check_schema(&c)?;
- let mut q=c.prepare("SELECT id,title,body FROM chats ORDER BY updated DESC,id LIMIT 100").map_err(err)?;
+ let mut q=c.prepare("SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))<=36 THEN id END,CASE WHEN typeof(title)='text' AND length(CAST(title AS BLOB))<=512 THEN title END,CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=1048576 THEN body END FROM chats ORDER BY updated DESC,id LIMIT 100").map_err(err)?;
  let rows=q.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?))).map_err(err)?;
- let mut out=Vec::new();for row in rows{let(id,title,body)=row.map_err(err)?;out.push(Chat{id,title,messages:serde_json::from_str(&body).map_err(err)?});}Ok(out)
+ let mut out=Vec::new();for row in rows{let(id,title,body)=row.map_err(err)?;out.push(decode_chat(id,title,body)?);}Ok(out)
 }
 #[derive(Serialize)]
 pub struct Summary{pub id:String,pub title:String}
 pub fn summaries(p:&Path,query:&str,offset:u32)->R<Vec<Summary>>{
  if query.len()>512||offset>1_000_000{return Err("Consulta fuera de límites".into())}
  let c=connect(p,false)?;check_schema(&c)?;
- let mut q=c.prepare("SELECT id,title FROM chats WHERE instr(lower(title),lower(?1))>0 OR instr(lower(body),lower(?1))>0 ORDER BY updated DESC,id LIMIT 50 OFFSET ?2").map_err(err)?;
+ let mut q=c.prepare("SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))<=36 THEN id END,CASE WHEN typeof(title)='text' AND length(CAST(title AS BLOB))<=512 THEN title END FROM chats WHERE instr(lower(title),lower(?1))>0 OR instr(lower(body),lower(?1))>0 ORDER BY updated DESC,id LIMIT 50 OFFSET ?2").map_err(err)?;
  let rows=q.query_map(params![query,offset],|r|Ok(Summary{id:r.get(0)?,title:r.get(1)?})).map_err(err)?;
- rows.collect::<Result<Vec<_>,_>>().map_err(err)
+ let mut out=Vec::new();for row in rows{let row=row.map_err(err)?;if !id_ok(&row.id)||row.title.trim().is_empty(){return Err("Referencia de conversación inválida".into())}out.push(row);}Ok(out)
 }
 pub fn get(p:&Path,id:&str)->R<Chat>{
  if !id_ok(id){return Err("ID inválido".into())}
  let c=connect(p,false)?;check_schema(&c)?;
- let(title,body):(String,String)=c.query_row("SELECT title,body FROM chats WHERE id=?1",[id],|r|Ok((r.get(0)?,r.get(1)?))).map_err(err)?;
- if body.len()>1024*1024{return Err("Conversación supera límite".into())}
- Ok(Chat{id:id.into(),title,messages:serde_json::from_str(&body).map_err(err)?})
+ let(title,body):(String,String)=c.query_row("SELECT CASE WHEN typeof(title)='text' AND length(CAST(title AS BLOB))<=512 THEN title END,CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=1048576 THEN body END FROM chats WHERE id=?1",[id],|r|Ok((r.get(0)?,r.get(1)?))).map_err(err)?;
+ decode_chat(id.into(),title,body)
 }
 // Portable conversation interchange, independent of the database schema.
 const INTERCHANGE_LIMIT:usize=2*1024*1024;
@@ -237,7 +249,7 @@ pub fn import_backup(p:&Path,name:&str)->R<usize>{
  check_schema(&c)?;
  let check:String=c.query_row("PRAGMA integrity_check(1)",[],|r|r.get(0)).map_err(err)?;
  if check!="ok"{return Err("Respaldo dañado".into())}
- let mut q=c.prepare("SELECT id,title,body FROM chats ORDER BY id LIMIT 10001").map_err(err)?;
+ let mut q=c.prepare("SELECT CASE WHEN typeof(id)='text' AND length(CAST(id AS BLOB))<=36 THEN id END,CASE WHEN typeof(title)='text' AND length(CAST(title AS BLOB))<=512 THEN title END,CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=1048576 THEN body END FROM chats ORDER BY id LIMIT 10001").map_err(err)?;
  let mut rows=q.query([]).map_err(err)?;
  let mut dst=connect(p,false)?;
  let tx=dst.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
@@ -339,5 +351,27 @@ mod tests{
  for (key,value) in [("version",serde_json::json!(2)),("id",serde_json::json!("bad")),("title",serde_json::json!(" ")),("messages",serde_json::json!([{"role":"assistant","content":"a"}])),("unexpected",serde_json::json!(true))]{let mut v=valid.clone();v[key]=value;assert!(import_json(&p,&v.to_string()).is_err());}
  assert!(import_json(&p,&"x".repeat(INTERCHANGE_LIMIT+1)).is_err());assert!(list(&p).unwrap().is_empty());}
  #[test]fn portable_duplicate_fields_rejected(){let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();let raw=format!(r#"{{"version":1,"version":1,"id":"{id}","title":"T","messages":[{{"role":"user","content":"a"}}]}}"#);assert!(import_json(&p,&raw).is_err());assert!(list(&p).unwrap().is_empty());}
+ #[test]fn stale_append_cannot_undo_rename(){
+  let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();
+  save(&p,chat(&id,&[("user","a")])).unwrap();rename(&p,&id,"Nuevo").unwrap();
+  save(&p,chat(&id,&[("user","a"),("assistant","b")])).unwrap();
+  let row=get(&p,&id).unwrap();assert_eq!(row.title,"Nuevo");assert_eq!(row.messages.len(),2);
+ }
+ #[test]fn corrupt_rows_rejected_before_materialization(){
+  let f=Fixture::new();let p=f.db();init(&p).unwrap();let id=uuid::Uuid::new_v4().to_string();
+  save(&p,chat(&id,&[("user","a")])).unwrap();let c=Connection::open(&p).unwrap();
+  c.execute("UPDATE chats SET title=?1 WHERE id=?2",params!["á".repeat(257),id]).unwrap();
+  assert!(get(&p,&id).is_err());assert!(summaries(&p,"",0).is_err());
+  c.execute("UPDATE chats SET title='OK',body=?1 WHERE id=?2",params!["x".repeat(1024*1024+1),id]).unwrap();
+  assert!(get(&p,&id).is_err());assert!(list(&p).is_err());assert!(save(&p,chat(&id,&[("user","a")])).is_err());
+  c.execute("UPDATE chats SET body='[]' WHERE id=?1",[&id]).unwrap();
+  assert!(get(&p,&id).is_err());assert!(list(&p).is_err());assert!(save(&p,chat(&id,&[("user","a")])).is_err());
+ }
+ #[test]fn view_cannot_impersonate_chat_table(){
+  let f=Fixture::new();let p=f.db();let c=Connection::open(&p).unwrap();
+  c.execute_batch("CREATE TABLE original(id,title,body,updated); CREATE VIEW chats AS SELECT * FROM original; PRAGMA user_version=1;").unwrap();
+  assert!(check_schema(&c).is_err());assert!(init(&p).is_err());
+  assert_eq!(c.query_row("SELECT count(*) FROM sqlite_schema WHERE name='model_catalog_v1'",[],|r|r.get::<_,i64>(0)).unwrap(),0);
+ }
  #[test]fn missing_database_not_recreated(){let f=Fixture::new();let p=f.db();assert!(list(&p).is_err());assert!(!p.exists());}
 }

@@ -9,10 +9,10 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 | Indicador | Resultado |
 |---|---|
 | Rama autorizada | main (única) |
-| Última CI exacta de entrada | eafecca75138712cf08f57f7c7e8ff786412ef11cb7dc24cd1050d63821793e5 |
+| Última CI exacta de entrada | 9ff68f37659125e44c7f81178b73dcdca22f6b7653303337b79152951c6dd66c |
 | Madurez técnica ponderada | **71.77% (2225/3100)** |
-| Tests automatizados exacta revisión de entrada | **321 PASS**, 2 Rust ignored, 0 FAIL en suites |
-| Desktop real WebView2 | 103 checks sin modelo, 158 con GGUF, 14 reinicio (solapan) |
+| Tests automatizados exacta revisión de entrada | **335 PASS**, 2 Rust ignored, 0 FAIL en suites |
+| Desktop real WebView2 | 103 checks sin modelo, 160 con GGUF, 14 reinicio (solapan) |
 | CPU GGUF | PASS, 8192 contexto, 1 slot, 8144 tokens entrada al límite |
 | Build/audit/SBOM | SUCCESS |
 | Gates formalmente aceptados | **0/8** |
@@ -21,6 +21,32 @@ Aplicación independiente de NEXUSAGENT, diseñada para HP OMEN i7-7700HQ AVX2, 
 **Corte histórico CI exacto MCF-KCP-001:** f97922cc1d3cbf420a45f92f4209be9befb088a921270d4473e2a9bc90199d38. [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683) (job 152121247548) y [quality](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421051584) SUCCESS; 116 Python + 83 JavaScript + 69 Rust + 1 CTest = **269 PASS**, 0 FAIL, 2 Rust ignored. WebView2 103/158/14 checks PASS (solapados); build, CPU GGUF 8192, instalación y reinicio PASS. ZIP interno 31,411,909 bytes, 61 archivos, SHA-256 `61c18d7c21c6bca8f5ccc2644883ac3f6b774adbbe2b09f3d82e1d2b9e3cf244`, MATCH, publisher_verified=false; [artefacto CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49421050683/artifacts/16824442529). No es certificación física ni release comercial.
 
 CI Windows no acredita hardware del propietario. GTX1050 física, crash/recuperación física, offline/rollback, UX humana y G7 pendientes. Guardados no confirmados conservan copia volátil, no recuperación garantizada ante cierre abrupto; RFC019 propuesto.
+
+## MCF-KCP-006 · Auditoría y consolidación de integridad backend — 15/12/2026
+
+**CI exacta de entrada MCF-KCP-005:** `9ff68f37659125e44c7f81178b73dcdca22f6b7653303337b79152951c6dd66c`, [Candidate 49589896718](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49589896718) (job 152704094469) y [Quality 49589896973](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49589896973) SUCCESS. 176 Python + 87 JS + 71 Rust + 1 CTest = **335 PASS**, 0 FAIL, 2 Rust ignored. WebView2 103/160/14 checks PASS (solapados), CPU GGUF 8192, alternancia A/B/A, reinicio, instalación, build y auditoría PASS. [Artefacto CPU 16904433058](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49589896718/artifacts/16904433058); ZIP interno 31,417,283 bytes/61 archivos, SHA-256 `a9e3c7806bf5bc11fe0c5efedb0a410932564fe59420194954c59aa338837290`, MATCH, publisher_verified=false. No transferir automáticamente al nuevo SHA ni a hardware físico.
+
+| Frontera | Corrección | Evidencia / pendiente |
+|---|---|---|
+| HTTP SSE → Rust → IPC | MIME, identidad estable, objeto, índice y cardinalidad, finish único, uso una sola vez posterior al finish y previo a DONE, coherencia con tokenización, texto visible, límites | 30 vectores sintéticos comunes (2 admitidos, 28 rechazados); Rust y GGUF CI del nuevo SHA requeridos |
+| Python LAB → servidor | Mismo contrato estricto para probe real; parser diagnóstico legado sin certificación conservado | 30/30 vectores PASS Python; probe real del SHA pendiente |
+| GGUF → proceso | Reserva de archivo Windows read-share desde antes de validar/hash hasta descargar; no abrir dos motores | Prueba Rust Windows de escritura/rename denegados y lectura permitida; E2E real pendiente |
+| SQLite → historial | Validación de tabla ordinaria, trusted_schema OFF, límites bytes antes de materializar columnas, validar turnos al leer, append no sobreescribe título | Pruebas Rust de filas inválidas, vista impostora, renombrado/append; check IPC nativo sobre DB desechable |
+| Recepción upstream | Extracción opt-in segura, íntegra y separada a EVIDENCIAS, no ejecutar | **400/400 verificados y materializados**, 33 repos, 365 fuentes y 35 licencias, 10,804,396 bytes; recibo y hash por archivo |
+
+**Regresión ejecutada en entorno de desarrollo:** 180 Python ejecutadas (177 PASS, 3 Windows SKIP), 87 JavaScript PASS, 0 FAIL; SDLC 16 familias/19 requisitos PASS. El corpus se cuenta como subcasos de una prueba por lenguaje, no como requisitos nuevos. No se ejecutó Rust, WebView2 ni CUDA física en este entorno; se conserva el pipeline Windows canónico. El contrato de proveedor se fijó contra [server-task.cpp del runtime exacto](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/tools/server/server-task.cpp), [SQLite pragmas](https://www.sqlite.org/pragma.html) y [Win32 CreateFileW](https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-createfilew).
+
+**Reproducir intake completo (PowerShell, desde la carpeta canónica, con ZIP original descargado):**
+
+```powershell
+$Py = (Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+& $Py -I -B tools/certification/audit_upstream.py --archive "$HOME\Downloads\NEBULA_UPSTREAM_SCRIPTS_400.zip" --materialize
+if ($LASTEXITCODE -ne 0) { throw "Intake no confirmado" }
+```
+
+Crea exclusivamente `EVIDENCIAS/MCF_UPSTREAM_ORIGINALS_<uuid>/`, conserva nombres y licencias y re-lee 400 hashes; `SOURCE_RECEIPT.json` se emite al completar. No modifica el checkout, runtime, modelos ni datos del propietario; una carpeta incompleta carece de recibo. Los originales no se incorporan indiscriminadamente al EXE ni se ejecutan: permanecen 12 entradas vendor revisadas e integraciones propias. No se modifican los permisos IPC, el motor fijado, el esquema versionado ni las dependencias.
+
+**Ruta crítica:** cerrar candidato y quality del nuevo commit con E2E nativo; reusar CPU/GPU existentes si los inventarios coinciden y ejecutar campaña física canónica, validación GTX1050, crash/recuperación, offline y rollback, UX humana y G7. Persistencia de pendientes sólo volátil (RFC019 pendiente); reserva GGUF no garantiza autenticidad del editor ni protección de kernel/directorios. Madurez **71.77% (2225/3100)**, **0/8 gates**, **NO-GO**. No cambiar puntuación por subcasos ni aceptar gates sin evidencia.
 
 ## MCF-KCP-005 · Integración de catálogo, carga y 400 fuentes upstream
 

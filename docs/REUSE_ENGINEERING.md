@@ -146,3 +146,10 @@ python -I -B tools/certification/audit_upstream.py --archive "$HOME\Downloads\NE
 Devuelve JSON con los 400 archivos, SHA, commit y disposición. Código de salida 0 sólo para identidad exacta; 2 si se bloquea. No necesita modelos, CUDA, conexiones, otros repositorios ni instalar software. Es una herramienta de desarrollo, no un requisito de ejecución del chat. No guardar el ZIP en Git.
 
 Regresión local MCF-KCP-005: **173 Python PASS / 3 SKIP**, 87 JavaScript PASS, SDLC 16 familias/19 requisitos PASS; auditoría del ZIP original 400/400 MATCH. Rust/Windows y E2E nativo modificados pendientes de CI del nuevo SHA. Madurez conservada 71.77% (2225/3100), 0/8 gates, NO-GO.
+
+
+## MCF-KCP-006 · Materialización y transferencia segura
+
+El intake MCF-KCP-005 era de sólo lectura. El modo explícito `--materialize` añade 400 copias byte-exactas, sin ejecutar, en una nueva carpeta de EVIDENCIAS; valida el ZIP y manifest completo, rutas Windows, colisiones, tipos, revisión, blob y SHA antes de escribir; vuelve a verificar SHA después. No se importan los cuatro wrappers del paquete: sólo 400 originales, incluidas 35 licencias. El recibo final delimita identidad, no aprobación legal/seguridad. Se ejecutó contra el ZIP real: 400/400 MATCH, 10,804,396 bytes. Ver README para el comando. Los repositorios AGPL, motores alternativos y agentes se conservan como referencia, no pasan a la distribución ni al runtime por extracción automática.
+
+El contrato SSE se transfirió directamente de la forma de salida del servidor fijado [server-task.cpp](https://github.com/ggml-org/llama.cpp/blob/88405c1afe4557e6e90e078650d94d61a3a568aa/tools/server/server-task.cpp) a una máquina de estados propia en Rust y Python. No sustituye llama.cpp. Las pruebas compartidas ejercitan identidad, tipos, secuencia, terminal, uso, Unicode, contenido vacío y límites. En almacenamiento se aplican pragmas de SQLite y reserva de lectura Win32 bajo RAII; ver ADR y API. Integración física y regresión de Windows exacta pendientes.

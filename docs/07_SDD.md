@@ -76,3 +76,8 @@ Misma base app-local-data/history.sqlite3, user_version=1. Tablas independientes
 ## 5. Despliegue y observabilidad
 
 Runtime CPU y GPU en directorios separados, manifiestos y referencias independientes. Git contiene fuente y locks, no pesos, DLL, EXE, dist ni datos de usuario. Logs/evidencia LAB acotados sin conversaciones privadas. Candidato Windows portable; WebView2 debe estar presente o prepararse independientemente con autorización. Python y herramientas de build no residentes. No IaC de nube: infraestructura local y preflight declarativos. Diseño físico y evidencia en CERTIFICATION_PHYSICAL.md. Los controles de ciclo de vida requieren ensayo físico, no se certifican por fuente.
+
+
+### Incremento MCF-KCP-006
+
+`stream_contract.rs` es autoridad de forma y secuencia SSE antes de Channel. Transporte eventsource-stream sigue intacto, ChatEvent no cambia; Python probe comparte fixtures. El supervisor mantiene un handle GGUF de lectura compartida hasta cierre, no un motor adicional. SQLite conserva v1, valida tipo de tabla y materializa sólo campos acotados. La reproducción de upstream va a EVIDENCIAS opt-in, aislada de packaging. Consultar QA, API y ADR 027–030 para alcance y pruebas.

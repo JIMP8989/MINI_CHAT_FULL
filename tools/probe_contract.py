@@ -22,15 +22,69 @@ def server_decode_rate(event, maximum):
         expected=n*1000/ms
     except (OverflowError,ZeroDivisionError):
         return None
-    return rate if abs(rate-expected)<=expected*.05+.01 else None
+    return rate if math.isfinite(expected) and abs(rate-expected)<=expected*.05+.01 else None
 
 
-def stream_evidence(stream,started=None,maximum=4096,clock=None,*,deadline_seconds=180):
+class StrictStream:
+    """Pinned server wire contract, shared vectors with Rust. Not a generic API."""
+    def __init__(self,prompt,limit):
+        self.prompt,self.limit=prompt,limit
+        self.identity,self.finish,self.usage=None,None,None
+        self.visible=False
+        self.events=self.bytes=0
+    def accept(self,event):
+        self.events+=1
+        if self.events>16384:raise ValueError("too many SSE events")
+        identity=event.get("id")
+        if (event.get("object")!="chat.completion.chunk" or not isinstance(identity,str)
+                or not 0<len(identity.encode())<=256 or (self.identity is not None and identity!=self.identity)
+                or self.usage is not None):
+            raise ValueError("invalid stream identity/order")
+        self.identity=identity
+        choices=event.get("choices")
+        if not isinstance(choices,list):raise ValueError("invalid choices")
+        usage=event.get("usage")
+        if not choices:
+            if self.finish is None or not isinstance(usage,dict):raise ValueError("usage without terminal")
+            p,c=usage.get("prompt_tokens"),usage.get("completion_tokens")
+            if type(p) is not int or p!=self.prompt or type(c) is not int or not 0<c<=self.limit:
+                raise ValueError("usage mismatch")
+            if "total_tokens" in usage and (type(usage["total_tokens"]) is not int or usage["total_tokens"]!=p+c):
+                raise ValueError("invalid total")
+            details=usage.get("prompt_tokens_details")
+            if details is not None:
+                if not isinstance(details,dict):raise ValueError("invalid details")
+                if "cached_tokens" in details and (type(details["cached_tokens"]) is not int or not 0<=details["cached_tokens"]<=p):
+                    raise ValueError("invalid cached tokens")
+            self.usage=c
+            return
+        if len(choices)!=1 or self.finish is not None or usage is not None:raise ValueError("invalid choice order")
+        choice=choices[0]
+        if not isinstance(choice,dict) or type(choice.get("index")) is not int or choice["index"]!=0:raise ValueError("invalid index")
+        delta=choice.get("delta")
+        if not isinstance(delta,dict) or ("role" in delta and delta["role"]!="assistant"):raise ValueError("invalid delta or role")
+        if any(delta.get(k) is not None for k in ("tool_calls","function_call")):raise ValueError("tool calls unsupported")
+        if "finish_reason" not in choice or choice["finish_reason"] not in (None,"stop","length"):raise ValueError("invalid finish")
+        for field in ("reasoning_content","content"):
+            value=delta.get(field)
+            if value is None:continue
+            if not isinstance(value,str):raise ValueError("invalid content")
+            if value and choice["finish_reason"] is not None:raise ValueError("text at terminal")
+            self.bytes+=len(value.encode())
+            if self.bytes>1024*1024:raise ValueError("text limit exceeded")
+            if field=="content" and value.strip():self.visible=True
+        self.finish=choice["finish_reason"]
+    def terminal(self):
+        if self.finish is None or self.usage is None or not self.visible:raise ValueError("incomplete strict SSE contract")
+
+
+def stream_evidence(stream,started=None,maximum=4096,clock=None,*,deadline_seconds=180,strict_prompt_tokens=None):
     """Require a complete bounded SSE response containing visible model text."""
     if type(deadline_seconds) is not int or not 1 <= deadline_seconds <= 900:
         raise ValueError("invalid SSE deadline")
     clock=time.monotonic if clock is None else clock
     size=0;pending=[];finish=None;content=False;usage=None;started=clock() if started is None else started;first=None;decode=None;cached=None
+    strict=StrictStream(strict_prompt_tokens,maximum) if strict_prompt_tokens is not None else None
     while True:
         if clock()-started>=deadline_seconds:
             raise TimeoutError(f"SSE contract deadline exceeded ({deadline_seconds}s)")
@@ -46,6 +100,7 @@ def stream_evidence(stream,started=None,maximum=4096,clock=None,*,deadline_secon
             raw=b"\n".join(pending);pending=[]
             if raw==b"[DONE]":
                 if not finish or not content:raise ValueError("incomplete stream")
+                if strict:strict.terminal()
                 elapsed=observed-started
                 return {"finish_reason":finish,"usage":usage,"ttft_seconds":first-started,
                         "elapsed_seconds":elapsed,
@@ -53,6 +108,7 @@ def stream_evidence(stream,started=None,maximum=4096,clock=None,*,deadline_secon
                         "server_decode_tokens_per_second":decode, "cached_prompt_tokens":cached}
             event=json.loads(raw)
             if not isinstance(event,dict) or "error" in event:raise ValueError("inference error")
+            if strict:strict.accept(event)
             rate=server_decode_rate(event,maximum)
             if rate is not None:decode=rate
             reported=event.get("usage")
@@ -165,7 +221,8 @@ def probe(port,key,ctx,near_limit=False,uncached=False,max_tokens=None,*,deadlin
     body["cache_prompt"]=not uncached
     try:
         with call("/v1/chat/completions",body,timeout=deadline_seconds) as stream:
-            evidence=stream_evidence(stream,started,maximum,deadline_seconds=deadline_seconds)
+            if stream.headers.get_content_type()!="text/event-stream":raise ValueError("unexpected SSE content type")
+            evidence=stream_evidence(stream,started,maximum,deadline_seconds=deadline_seconds,strict_prompt_tokens=n)
     except TimeoutError as exc:
         raise TimeoutError(f"inference timeout: elapsed={time.monotonic()-started:.1f}s; "
                            f"deadline={deadline_seconds}s; prompt={n}; {exc}") from exc

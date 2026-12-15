@@ -1,5 +1,13 @@
 # 15 · Changelog — corte vigente
 
+## MCF-KCP-006 · 15/12/2026
+
+- Contrato SSE estricto fijado al runtime: MIME, identidad, eventos ordenados, finish/usage/DONE, texto visible, presupuesto observado, límites. Prueba común de 30 casos Rust/Python. No cambia ChatEvent ni IPC público.
+- SQLite: lectura acotada por bytes, tablas ordinarias, trusted_schema OFF, validación de registros; título explícito no se revierte por snapshot anterior.
+- GGUF: reserva de lectura Windows durante validación, fingerprint, inicio y vida útil del motor. No acredita autenticidad ni sustituye hash.
+- Materialización exacta y opcional de los 400 originales en EVIDENCIAS, recibo final, aislamiento, no ejecución. Se conservan licencias y 12 entradas de vendor.
+- Pruebas locales y estado/limitaciones: ver TRACEABILITY.md. Candidato exacto pendiente del nuevo SHA.
+
 ## MCF-KCP-005 · 15/12/2026
 
 - **Admisión de un solo GGUF:** el loader fijado puede abrir shards automáticamente (split.count UINT16). El contrato de identidad MCF sólo cubre un archivo; se rechazan split.count/no/tensors.count y general.type explícitamente distinto de model antes de sustituir motor. Los estimadores comparten admisión seleccionada; catálogo muestra motivo. No inferir tipo embedding/rerank por nombre: la compatibilidad de arquitectura continúa bajo autoridad del runtime. Un archivo auténtico independiente sin general.type sigue admitiéndose si satisface contratos. Una política estricta rechaza incluso metadatos split de un único shard; soporte multifichero requiere identidad y capacidad de la familia completa.

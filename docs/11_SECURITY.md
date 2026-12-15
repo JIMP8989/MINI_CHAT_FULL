@@ -31,3 +31,8 @@ Activos: conversación y respaldos, identidad de modelos, integridad de ejecutab
 ## 3. Procedimientos SSDF y salida
 
 Preparar: roles, requisitos, reglas AGENTS.md, lock y plan. Proteger: inventario/referencia independiente, no secretos, commits no forzados. Producir: revisión, pruebas negativas, audit/SBOM, reproducibilidad, firma/atestación cuando aplique. Responder: aislar candidato sospechoso, preservar evidencia, corregir con commit y revalidar exacto SHA, comunicar al propietario. No ignorar advisory, no relajar licencias, no ejecutar candidatos con datos reales. Estado: auditoría CI exacta PASS; no certificación ISO, NIST, privacidad, accesibilidad ni GO comercial.
+
+
+### MCF-KCP-006 — límites defensivos
+
+Streaming exige identidad/forma/orden del servidor fijado antes de éxito IPC; no admite tool-calls ni texto después de finish; el uso auténtico debe concordar con tokenización. El handle GGUF read-share de Win32 se mantiene junto al motor (RAII), reduce la ventana normal de modificación de archivo; no sustituye verificación del proveedor ni garantiza TOCTOU frente a administradores o manipulación del directorio. SQLite trusted_schema OFF y clasificación de tablas limitan ejecución desde esquema; no implican sandbox del archivo ni cifrado. Los originales sólo se materializan si el hash externo y los 400 internos coinciden y se verifica cada copia; no se ejecutan ni se copian al runtime. No se registran conversaciones ni credenciales.
