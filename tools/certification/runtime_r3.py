@@ -197,7 +197,8 @@ def run(args, *, on_evidence=None):
     report = {"scope": "LOCAL_RUNTIME_R3_NOT_CERTIFICATION", "physical_certification": "NOT_RUN",
               "commercial": "NO_GO", "gates_accepted": 0, "phases": {}, "result": "INCOMPLETE",
               "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED",
-              "near_timeout_seconds": args.near_timeout_seconds, "cache_reuse": args.cache_reuse}
+              "near_timeout_seconds": args.near_timeout_seconds, "cache_reuse": args.cache_reuse,
+              "gpu_only": args.gpu_only}
     def save():
         tmp = out/"RESULTADOS.tmp"
         tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
@@ -242,7 +243,13 @@ def run(args, *, on_evidence=None):
                 fixtures[which] = fixture(models, which)
                 return fixtures[which][1]
             phase("fixture_"+which, load_fixture)
-        for profile in ("cpu", "gpu"):
+        # GPU-only is a new diagnostic scope, not reuse of a formal CPU receipt.
+        profiles = ("gpu",) if args.gpu_only else ("cpu", "gpu")
+        if args.gpu_only:
+            for name in ("runtime_cpu", "cpu_a"):
+                report["phases"][name] = {"status": "NOT_RUN", "reason": "explicit GPU-only diagnostic; historical CPU evidence unchanged"}
+            save()
+        for profile in profiles:
             def load_runtime(profile=profile):
                 runtimes[profile] = runtime(profile, getattr(args, profile+"_sha256"), out, args.reviewed_receipt)
                 return runtimes[profile][2]
@@ -257,6 +264,15 @@ def run(args, *, on_evidence=None):
             return {"path": str(path), "identity": identity, "gpu": row}
         nvidia = phase("nvidia", load_nvidia)
         smi = nvidia["path"] if nvidia is not None else None
+        # Do not enter the workload stages if a requested GPU-only/quick run
+        # cannot admit the exact GPU or its runtime.
+        if (args.gpu_only or args.quick) and (smi is None or "gpu" not in runtimes or "a" not in fixtures):
+            report["halt_reason"] = "GPU preflight incomplete; no inference started"
+            for name in ("resources", "gpu_sweep_1", "gpu_sweep_2", "gpu_repeat", "gpu_b", "gpu_a_return"):
+                skip(name, report["halt_reason"])
+            if not args.gpu_only:
+                skip("cpu_a", report["halt_reason"])
+            return 2
         def admit_memory():
             def record(row):
                 with (out/"memory-admission.jsonl").open("a", encoding="utf-8") as trace:
@@ -267,7 +283,8 @@ def run(args, *, on_evidence=None):
         if resources is None:
             report["halt_reason"] = "memory admission not met; no inference started"
             for name in ("cpu_a", "gpu_sweep_1", "gpu_sweep_2", "gpu_repeat", "gpu_b", "gpu_a_return"):
-                skip(name, report["halt_reason"])
+                if name != "cpu_a" or not args.gpu_only:
+                    skip(name, report["halt_reason"])
             return 2
         halt_reason = None
         def observe(name, profile, which, layers=0, kv="f16", tuning=Tuning(), short=0, near=1):
@@ -316,7 +333,7 @@ def run(args, *, on_evidence=None):
                     save()
             return result
         count = 1 if args.quick else 3
-        cpu = None if args.quick else observe("cpu_a", "cpu", "a", short=count, near=count)
+        cpu = None if args.quick or args.gpu_only else observe("cpu_a", "cpu", "a", short=count, near=count)
         stable = []
         if "a" in fixtures:
             for i, (layers, kv) in enumerate(gpu_trials(fixtures["a"][1]["blocks"])):
@@ -337,7 +354,7 @@ def run(args, *, on_evidence=None):
             if row is not None:
                 stable.append(row)
         if not stable or halt_reason:
-            if args.quick:
+            if args.quick and not args.gpu_only:
                 skip("cpu_a", halt_reason or "quick mode: GPU prerequisite not confirmed; no CPU repetition")
             skip("gpu_repeat", halt_reason or "no positively observed GPU profile")
             skip("gpu_b", "no positively observed GPU profile")
@@ -367,7 +384,7 @@ def run(args, *, on_evidence=None):
         returned = observe("gpu_a_return", "gpu", "a", layers, kv, chosen) if b else None
         if not b:
             skip("gpu_a_return", "A/B/A incomplete; A observation retained")
-        if args.quick:
+        if args.quick and not args.gpu_only:
             cpu = observe("cpu_a", "cpu", "a", short=count, near=count) if gpu else None
             if not gpu:
                 skip("cpu_a", "quick mode: selected GPU profile did not pass")
@@ -380,6 +397,10 @@ def run(args, *, on_evidence=None):
                 return 0
             report["result"] = "LOCAL_RUNTIME_A_OBSERVED_B_OR_RETURN_INCOMPLETE"
             return 3  # valuable A evidence, incomplete full local campaign
+        if gpu and args.gpu_only:
+            report["scope_result"] = "GPU_ONLY_A_B_A_OBSERVED" if b and returned else "GPU_ONLY_A_OBSERVED_SWITCH_INCOMPLETE"
+            report["result"] = "LOCAL_GPU_ONLY_OBSERVATIONS_COMPLETE" if b and returned else "LOCAL_GPU_OBSERVED_PARTIAL"
+            return 3  # combined CPU/GPU scope and formal certification remain incomplete
         if gpu:
             report["scope_result"] = "GPU_A_B_A_OBSERVED_CPU_INCOMPLETE" if b and returned else "GPU_A_OBSERVED_CPU_OR_SWITCH_INCOMPLETE"
             report["result"] = "LOCAL_GPU_OBSERVED_PARTIAL"
@@ -421,6 +442,7 @@ def main(argv=None, *, on_evidence=None):
     parser.add_argument("--memory-wait-seconds", type=int, default=0, help="bounded wait for original 4096 MiB RAM and commit reserves (0..300)")
     parser.add_argument("--near-timeout-seconds", type=int, default=180,
                         help="local observation only: near-limit SSE/HTTP deadline 180..900 seconds")
+    parser.add_argument("--gpu-only", action="store_true", help="diagnostic GPU observations only; do not execute CPU runtime or inference")
     parser.add_argument("--cache-reuse", action="store_true", help="optional warm repeat of identical GPU near-limit prompt; not part of cold score")
     parser.add_argument("--expected-head")
     parser.add_argument("--reviewed-receipt", type=pathlib.Path, help="verify every binary against original reviewed R3 receipts before execution")
@@ -434,7 +456,7 @@ def main(argv=None, *, on_evidence=None):
         parser.error("--memory-wait-seconds must be 0..300")
     if not args.execute:
         print(json.dumps({"campaign": "MCF-R3", "mode": "PLAN", "phases": PHASES,
-                          "tuning": args.tune, "quick": args.quick,
+                          "tuning": args.tune, "quick": args.quick, "gpu_only": args.gpu_only,
                           "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED",
                           "memory_wait_seconds": args.memory_wait_seconds,
                           "near_timeout_seconds": args.near_timeout_seconds, "cache_reuse": args.cache_reuse,
