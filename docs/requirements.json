@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "MCF-INT-001-current-evidence",
+  "revision": "MCF-R73-evidence-reconciliation",
   "requirements": [
     {
       "id": "R01",
@@ -183,9 +183,9 @@
       "status": "PARTIAL",
       "evidence": "PARTIAL_LAB",
       "weight": 2,
-      "technical_grade_percent": 50,
-      "observed_evidence": "CPU LAB auténtico 8192; GPU no certificada",
-      "remaining_acceptance": "build y GTX1050 4GB SM61 física",
+      "technical_grade_percent": 75,
+      "observed_evidence": "CPU LAB 8192; R6 GPU-only física A/B/A 25/25, SM61, contexto 8192 (revisión histórica en #4); R7.3 candidato dual ensamblado, GPU reconocida con DLL CUDA 12.9.2 nuevas, sin inferencia nueva acreditada.",
+      "remaining_acceptance": "Desktop GPU físico con las DLL R7.3, offload verificable, calibración y build/procedencia formal.",
       "gate_accepted": false
     },
     {
@@ -394,13 +394,13 @@
     "engineering_revision": "e1bce9b865488a8592f4a8b4e3a211ee6c1b1e6e1fd65d53593ed0feccd30285",
     "candidate_run": 49608052869,
     "quality_run": 49608052905,
-    "weighted_score": 2225,
+    "weighted_score": 2275,
     "weighted_maximum": 3100,
-    "maturity_percent": 71.77,
+    "maturity_percent": 73.39,
     "accepted_gates": 0,
     "total_gates": 8,
     "commercial_verdict": "NO_GO",
-    "scope": "Exact Windows CI at engineering_revision; new changes require separate CI and physical/owner acceptance",
+    "scope": "Exact Windows CI at engineering_revision plus historical R6 technical review recorded in issue #4 and R7.3 assembly evidence; no new CI or gate acceptance. R09 50→75 reconciles existing review, not a new inference result. R08 remains 50; exact formal candidate and owner acceptance remain pending.",
     "weight_rule": {
       "P0": 2,
       "P1": 1

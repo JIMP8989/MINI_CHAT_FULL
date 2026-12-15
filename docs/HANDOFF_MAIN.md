@@ -1,5 +1,10 @@
 # Handoff vigente — 15/12/2026
 
+## Continuidad prioritaria R8 — 15/12/2026
+
+Candidato dual R7.3 generado e instalado en staging, no activado: SHA-256 `aa7058386066d96853db627dcf8f80971f61ac6b40a4d305f665af0873d462a9`. Evidencias verificadas en [TRACEABILITY](TRACEABILITY.md) y [#4](https://github.com/JIMP8989/MINI_CHAT_FULL/issues/4). El próximo operador debe seguir [R8_DESKTOP_E2E.md](R8_DESKTOP_E2E.md), conservar el candidato y los recibos y usar datos sintéticos bajo cuenta LAB nueva. No correr Mega, LocalR3 ni el ensamblador por defecto; main todavía no incorpora el orquestador externo R7.3. Reutilizar código de producto y pruebas nativas cuando existan drivers compatibles verificados; manual primero si faltan, sin atribuirle certificación automática. Matriz 73.39% reconciliada, 0/8, NO-GO. Nunca declarar inferencia con las DLL nuevas hasta observarla. No descargar, compilar, relanzar CI ni modificar VERSION.json por esta fase.
+
+
 ## Revisión ejecutiva 15/12/2026
 Ver [TRACEABILITY](TRACEABILITY.md): la CI exacta sucesora del arranque aislado terminó SUCCESS (372 PASS). Corrección focal INT-003: confirmación por lectura exacta tras acuse perdido; no se guarda una copia adicional. Protección de la solicitud/recibos y candidato staged contra redirección de rutas. El incremento requiere su propia CI. La ruta crítica sigue AC09 (RFC019 durable o decisión expresa), AC05/10/11 físicos, AC07 humano, AC12a/02b/12b, AC13 y AC14. No congelar un ZIP anterior como nuevo SHA. 71.77%, 0/8, NO-GO.
 

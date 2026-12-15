@@ -1,5 +1,15 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## R7.3 — ensamblaje dual físico y transición a R8 (15/12/2026)
+
+- Evidencia original `01b0e08e81981c568f6e7f7110df9805e5a5fed465d592a0f0f5222453979818` (2,689 bytes, 5 entradas, CRC PASS). RESULTADOS.json reporta CPU_GPU_LOCAL_CANDIDATE, todas las fases del ensamblador PASS y STAGED_NEW_VERSION, activated=false. No se recibieron los binarios para recalcular sus hashes de manera independiente. No se publican rutas personales.
+- Fuente R7.3 `0f74dc63a27f06968fc164136aa87a333ea7c50a0402d83b7804da9f30919cf4`; EXE CI `dd07e752a52124d0206e73429cfeeed4cf007e4168a2613c1e850c8aff037b39`, SHA-256 `66379971a508febf5468e3edac5fe02d5fed6fb4dd07a3da5ea7d1a9330f2608`. Candidato `aa7058386066d96853db627dcf8f80971f61ac6b40a4d305f665af0873d462a9`, 585,779,512 bytes, 35 entradas según verificador local. Mantener separado el nuevo HEAD documental.
+- CUDA: manifiesto oficial [12.9.2](https://developer.download.nvidia.com/compute/cuda/redist/redistrib_12.9.2.json); cudart 12.9.79 SHA-256 179e9c43b0735ffe67207b3da556eb5a0c50f3047961882b7657d3b822d34ef8, 3,521,238 bytes; cuBLAS 12.9.2.10 SHA-256 62782c354e1536118caab8fe5fd295ac5fd9076e4814aba0bdaf032fe2b833ae, 549,731,131 bytes. Las tres DLL staged no coinciden con R7.2, reportan NotSigned; procedencia por paquete oficial, no firma publisher. Licencias extraídas y registradas. Captura PowerShell exit 0, stderr vacío.
+- GPU staged --list-devices: CUDA0 GTX 1050, 4095 MiB total/3361 MiB libre. Sólo arranque/reconocimiento; no generación GGUF con estas DLL. R6 histórico `ddab39dcb29cac94cee507cdbfe92abd1593af3742156209ac80a2c0a0891424` conserva inferencia GPU-only A/B/A, 25/25 capas, 8192 contexto; no transferir ese PASS al candidato nuevo.
+- Matriz reconciliada R09 50→75, R08 50, 2275/3100 = 73.39%; 0/8 gates, NO-GO. Es la recalificación histórica registrada en #4, no puntos nuevos por empaquetado. 422 PASS/3 exclusiones de la CI histórica `dd07e752a52124d0206e73429cfeeed4cf007e4168a2613c1e850c8aff037b39` no equivalen a CI del HEAD documental.
+- **Ruta crítica vigente:** R8: preparar LAB aislado, verificar candidato, ejecutar recorrido CPU/GPU y persistencia. Después corroboración GPU independiente, recuperación, offline observado y rollback, revisión UX y calidad formal/aceptación. [Runbook R8](R8_DESKTOP_E2E.md). PhysicalFull conserva sus requisitos exactos; no relanzar Mega ni reconstruir motores por rutina. R7.3 externo aún no está integrado como código canónico.
+
+
 ## R5.1 — Cierre operativo de recuperación GPU (15/12/2026)
 
 - La CI exacta del fix Git `e2c35e311bd58ca601950b2013faac9b95ef575215909b42e520d128ed8420c8` terminó SUCCESS en Candidate 49636014078 y Audit 49636013968: logs del job 152869754196, 222 Python + 104 JS + 78 Rust + 1 CTest = 405 PASS, 1 Python SKIP y 2 Rust ignored. No atribuir esa CI al sucesor.
