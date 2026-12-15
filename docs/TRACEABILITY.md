@@ -1,12 +1,33 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-DIR-PHYSICAL-CLOSE-001 — corte verificado MCF-UX-002 (15/12/2026)
+
+Última revisión con CI exacta observada al preparar esta actualización documental: `3b1e9f1eb85c842c4356ae523addcb004aa9775c503012263a6c180743d3f6b4`. [Candidate checks 49598249402](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249402), [job Windows 152734061246](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249402/job/152734061246) y [Dependency and license audit 49598249614](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249614) SUCCESS.
+
+| Suite | Resultado del SHA citado |
+|---|---:|
+| Python | 180 PASS |
+| JavaScript | 95 PASS |
+| Rust | 78 PASS, 2 ignored |
+| CTest | 1 PASS |
+| Total (sin duplicar E2E) | **354 PASS, 0 FAIL** |
+| WebView2 sin modelo / GGUF real / reinicio | 108 / 171 / 15 checks PASS (solapados) |
+| CPU GGUF | PASS, 8192 efectivo, 1 slot, frontera 8144 entrada |
+| Compilación Windows/C#, instalación controlada, auditoría y SBOM | PASS |
+| Madurez técnica documentada | **71.77% (2225/3100)** |
+| Gates aceptados / comercial | **0/8 · NO-GO** |
+
+[ZIP CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249402/artifacts/16908776533): ZIP interno 31,423,155 bytes, 61 archivos, SHA-256 `d50d9d83c8a3ad5c9be18b9505afa91d743c736dadc5a2a80f880e075f2903cc`, MATCH en CI, publisher_verified=false. El contenedor exterior de Actions tiene digest `740ced7c2ec73195eafe8a5256e7e210fdb2c829f9327482ab72b50a3aa6f752`; no son intercambiables. Artefactos temporales hasta 22/12/2026 según metadatos consultados: [build](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249402/artifacts/16908772561), [CPU GGUF](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249402/artifacts/16907514159), [desktop](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249402/artifacts/16909081564), [visual](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249402/artifacts/16907229624), [audit/SBOM](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49598249614/artifacts/16908608178).
+
+Este corte reconcilia los resultados publicados, no ejecuta pruebas físicas nuevas ni convierte la revisión documental posterior en un SHA certificado. El nuevo HEAD se consulta con Git y sus workflows deben confirmarse por separado; para el certificador se exige candidato/SBOM exactos y referencias independientes. RFC019 (pendientes volátiles) y la aceptación de UX humana siguen abiertos. No se modifican código de producto, dependencias, gates ni puntuación. Las rutas locales y separación de evidencias tienen su fuente canónica en [CERTIFICATION_PHYSICAL.md](CERTIFICATION_PHYSICAL.md#rutas-canónicas-del-operador-windows). La ruta crítica inmediata es diagnóstico pasivo, revisión del runtime existente, preparación de LAB y ejecución del protocolo MCF-CLOSE-003; no se presupone acceso a la laptop.
+
 ## MCF-UX-002 · Experiencia conversacional local — 15/12/2026
 
 Se conserva OBSIDIAN PREMIUM; se reorganizan Biblioteca/Archivos/Carga/Ajustes, conversación y acciones por mensaje, temas, escalado, foco y estado distinguible. Selección de GGUF por lista filtrable, admite pegar rutas Windows entre comillas y Unicode; no inicia carga por seleccionar. Progreso nativo sólo cuantitativo durante hash, indeterminado durante otras etapas; presupuesto y métricas se reinician al cambiar conversación/modelo/turno; sin números ficticios. Sin dependencias residentes, permisos IPC ni cambios al motor.
 
 **CI exacta de entrada MCF-KCP-006:** `b4c59a32193145e2c4edacd2592eb240912b18469bca78c2a7d9923c70764bef`, [Candidate 49593958302](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958302) (job 152718723185) y [Quality 49593958294](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958294) SUCCESS. 180 Python + 87 JS + 78 Rust + 1 CTest = **346 PASS**, 0 FAIL, 2 Rust ignored; WebView2 103/161/14 checks PASS (solapados), CPU GGUF 8192, instalación y reinicio PASS. [ZIP CPU](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958302/artifacts/16905454623) interno: 31,422,314 bytes, 61 archivos, SHA-256 `211d23ec6f1ccf1350ff13813f03523d3efed4f041fea02f3adf2b210b77cebb`. [Capturas nativas de esa revisión](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49593958302/artifacts/16906289540). No trasladar esta evidencia al nuevo SHA.
 
-**Regresión local del incremento:** 95 JS PASS, 177 Python PASS / 3 SKIP Windows (180 ejecutadas), 0 FAIL. Los fixtures de DOM no equivalen a WebView2 ni IA real. La suite WebDriver existente se amplía para navegar las secciones, comprobar foco, filtrado sin cambio de identidad, progreso/contexto y ausencia de métricas obsoletas; el recorrido físico CPU/GPU comparte verificaciones de catálogo y presupuesto. Su ejecución exacta queda pendiente del nuevo SHA. **71.77% (2225/3100), 0/8 gates, NO-GO.** Mantener el candidato previo únicamente como evidencia histórica. No publicar release hasta CI exacta y aceptación física/humana.
+**Regresión local del incremento:** 95 JS PASS, 177 Python PASS / 3 SKIP Windows (180 ejecutadas), 0 FAIL. Los fixtures de DOM no equivalen a WebView2 ni IA real. La suite WebDriver existente se amplía para navegar las secciones, comprobar foco, filtrado sin cambio de identidad, progreso/contexto y ausencia de métricas obsoletas; el recorrido físico CPU/GPU comparte verificaciones de catálogo y presupuesto. La CI exacta de MCF-UX-002 se verificó posteriormente: 354 PASS, E2E 108/171/15 y CPU 8192 en el SHA `3b1e9f1eb85c842c4356ae523addcb004aa9775c503012263a6c180743d3f6b4`; consultar la evidencia de trazabilidad. **71.77% (2225/3100), 0/8 gates, NO-GO.** Mantener candidatos previos como evidencia histórica; exigir CI exacta de cualquier revisión posterior y aceptación física/humana.
 
 ## MCF-KCP-006 · Auditoría y consolidación de integridad backend — 15/12/2026
 
@@ -106,6 +127,9 @@ T01/T09/T11/T14 reforzados. La evidencia física y aceptación permanecen sin ca
 | G7 | documentación disponible | aceptación expresa del propietario tras G0–G6 | Abierto |
 
 ## 3. Métricas reales de CI (no HP OMEN)
+
+Corte histórico del runner de la revisión 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661; no atribuir estos tiempos al HEAD posterior ni al HP OMEN.
+
 | Escenario | Contexto/uso | TTFT | Duración | Tasa E2E |
 |---|---|---:|---:|---:|
 | CPU contrato corto | 8192, 41 entrada / 3 salida | 0.328 s | 0.359 s | 8.36 tok/s |
@@ -123,7 +147,7 @@ No existen duraciones físicas observadas ni estimación validada de recursos; e
 
 | WBS | Dependencia | Estado acreditado | Acción / salida exigible |
 |---|---|---|---|
-| AC01 | — | LAB PASS 56148f60 | CI/audit exactos; repetir al congelar, sin regenerar locks |
+| AC01 | — | LAB PASS MCF-UX-002 (SHA citado arriba) | CI/audit exactos; repetir al congelar, sin regenerar locks |
 | AC02a | AC01 | LAB PASS | W3C y WebView2 real, ventanas/zoom de runner |
 | AC03 | AC01 | LAB PASS | 22 IPC, runtime CPU atestado, contrato y tokens auténticos |
 | AC04 | AC03 | LAB PASS | CPU 8192/1 slot, frontera, rechazo, retry; repetir físico |

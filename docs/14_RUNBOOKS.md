@@ -1,6 +1,40 @@
 # 14 · Runbooks y Playbooks operativos
 
-**Vigente 14/12/2026 · candidato no comercial.** No ejecutar con historial personal; preservar archivos originales y datos. No asumir acceso a HP OMEN desde CI. Toda intervención física debe estar autorizada.
+**Vigente 15/12/2026 · candidato no comercial.** No ejecutar con historial personal; preservar archivos originales y datos. No asumir acceso a HP OMEN desde CI. Toda intervención física debe estar autorizada.
+
+## Sincronización segura de main
+
+Las ubicaciones del operador y de cada clase de evidencia se fijan en [CERTIFICATION_PHYSICAL.md](CERTIFICATION_PHYSICAL.md#rutas-canónicas-del-operador-windows). La siguiente operación no es una campaña física: comprueba el remoto, rama, estado y sólo permite avance rápido con un árbol limpio. Ejecutar conectado, antes de aislar la cuenta LAB. Si hay modificaciones (incluidos archivos no rastreados no ignorados), conservarlas y revisar; no usar reset --hard, clean, stash automático ni pull con merge divergente. Las evidencias ignoradas se conservan; nunca sobrescribir un candidato activo.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$Repo = 'C:\Users\Javier Iván Moya\Desktop\MINI_CHAT_FULL'
+$Git = (Get-Command git.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+if (-not (Test-Path -LiteralPath $Repo -PathType Container)) { throw 'Carpeta canonica ausente' }
+$Origin = & $Git -C $Repo remote get-url origin
+if ($LASTEXITCODE -ne 0 -or $Origin -notmatch '^(https://github\.com/|git@github\.com:)JIMP8989/MINI_CHAT_FULL(\.git)?/?$') { throw 'Remoto no autorizado' }
+$Branch = & $Git -C $Repo branch --show-current
+if ($LASTEXITCODE -ne 0 -or $Branch -ne 'main') { throw 'Se requiere main' }
+$Changes = @(& $Git -C $Repo --no-optional-locks status --porcelain=v1)
+if ($LASTEXITCODE -ne 0 -or $Changes.Count -ne 0) { $Changes | Out-Host; throw 'Checkout no limpio; preservar y revisar' }
+$Remote = @(& $Git -C $Repo ls-remote --heads origin)
+if ($LASTEXITCODE -ne 0 -or $Remote.Count -ne 1 -or $Remote[0] -notmatch '^([0-9a-f]{40}|[0-9a-f]{64})\s+refs/heads/main$') { throw 'Remoto no verificable como rama unica main' }
+$Verified = ($Remote[0] -split '\s+')[0]
+& $Git -C $Repo fetch origin main
+if ($LASTEXITCODE -ne 0) { throw 'Fetch fallido' }
+$Fetched = & $Git -C $Repo rev-parse FETCH_HEAD
+if ($LASTEXITCODE -ne 0 -or $Fetched -ne $Verified) { throw 'Remoto cambio; revisar nuevo HEAD antes de integrar' }
+& $Git -C $Repo merge-base --is-ancestor HEAD $Fetched
+if ($LASTEXITCODE -ne 0) { throw 'HEAD local no es ancestro; no modificar' }
+& $Git -C $Repo merge --ff-only --no-overwrite-ignore $Fetched
+if ($LASTEXITCODE -ne 0) { throw 'No se permite integracion divergente' }
+$Head = & $Git -C $Repo rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $Head -ne $Verified) { throw 'HEAD no coincide; detener' }
+Write-Host "HEAD local reconciliado: $Head"
+& $Git -C $Repo --no-optional-locks status --short
+```
+
+Con ese HEAD, comprobar el job y artefactos exactos en GitHub antes de ejecutar pruebas; un diagnóstico que fije un SHA anterior debe actualizarse al nuevo SHA revisado. No iniciar PhysicalFull mientras falten insumos, cuenta LAB, autorización o directorio de recibos nuevo y externo.
 
 ## 1. Matriz de incidente y respuesta
 

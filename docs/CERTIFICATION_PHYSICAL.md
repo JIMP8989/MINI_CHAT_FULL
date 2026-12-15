@@ -1,7 +1,26 @@
 # MCF-CLOSE-003 — physical certification campaign
 Status: implementation and laboratory tests; **not physically certified**. No accepted gate is created by these files. Only the owner can accept G7; local JSON hashes are consistency checks, not signatures or independent attestations.
 
-**Evidence cut (2026-12-14):** engineering revision 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661, candidate 49373106206 and quality 49373105975 SUCCESS; lab CPU 8192 and desktop authentic GGUF passed. Neither CI nor this documentation certifies the owner's physical GTX 1050, offline isolation, rollback or UX. Start with the current revision and exact same-revision artifact/SBOM, not a historical candidate; see TRACEABILITY.md.
+**Historical evidence cut (2026-12-14):** engineering revision 56148f605a88aac99ef80658e3b266b584ff0523f20e9c98407b8f6e090c3661, candidate 49373106206 and quality 49373105975 SUCCESS; lab CPU 8192 and desktop authentic GGUF passed. Neither CI nor this documentation certifies the owner's physical GTX 1050, offline isolation, rollback or UX. Start with the current revision and exact same-revision artifact/SBOM, not a historical candidate; see TRACEABILITY.md.
+
+**Latest observed exact CI (2026-12-15):** MCF-UX-002 `3b1e9f1eb85c842c4356ae523addcb004aa9775c503012263a6c180743d3f6b4`, 354 PASS, 0 FAIL, 2 Rust ignored; 108/171/15 native checks (overlapping), authentic CPU 8192 and audit SUCCESS. See [TRACEABILITY.md](TRACEABILITY.md) for the precise artifact identities and limits. A documentation-only successor still requires evidence at its own SHA; no accepted gates are granted by this reconciliation.
+
+## Rutas canónicas del operador Windows
+
+Registro confirmado por el propietario (15/12/2026), para su perfil Windows de preparación; no implica observación física ni sincronización de los archivos. La ruta relativa del software no depende de un nombre de usuario fijo.
+
+| Propósito | Ubicación en el HP OMEN |
+|---|---|
+| Escritorio | `C:\Users\Javier Iván Moya\Desktop` |
+| Única copia de trabajo del operador | `C:\Users\Javier Iván Moya\Desktop\MINI_CHAT_FULL` |
+| Biblioteca GGUF existente | `C:\Users\Javier Iván Moya\Desktop\MODELOS IA LOCAL` |
+| Evidencias de ingeniería históricas R3 y entregas | `C:\Users\Javier Iván Moya\Desktop\MINI_CHAT_FULL\EVIDENCIAS` |
+| Diagnóstico pasivo inicial (no recibos) | Carpeta nueva `MCF_DIAGNOSTICO_<UTC>_<ID>` en el escritorio del operador |
+| Recibos formales MCF-CLOSE-003 | Directorio nuevo, externo al checkout, con padre existente y bajo control de la cuenta LAB; **no** usar la carpeta histórica EVIDENCIAS |
+
+`runtime_r3.py --models` utiliza por defecto `Path.home()/Desktop/MODELOS IA LOCAL`; en perfiles distintos pasar la ruta explícita revisada. Los fixtures A/B se verifican contra sus locks, no se descargan ni se consideran modelos predeterminados del producto. `.gitignore` excluye GGUF, bases SQLite, runtimes/builds locales y `EVIDENCIAS/`; no subir pesos, historial personal, telemetría, datos ni credenciales.
+
+La cuenta habitual sólo puede realizar diagnóstico pasivo y observaciones R3 sintéticas expresamente autorizadas; la campaña formal necesita una cuenta desechable MCF-LAB-... y sus propios insumos autorizados. Si no puede acceder a la fuente exacta o a los insumos, bloquear y revisar permisos con el propietario: no mover, duplicar una versión activa, cambiar ACL ni reutilizar datos personales automáticamente. No crear el directorio final de recibos anticipadamente; el certificador exige que no exista. No confundir `Plan` con ejecución física.
 
 ## Architecture and preparation
 Single portable Tauri/Rust application, real llama.cpp b13171 (SHA fixed by config/runtime.lock.json), SQLite and existing external WebDriver. Python 3.11 standard library, PowerShell; no new runtime dependencies or permanent runners. No downloading, installing prerequisites, changing Windows networking, touching real conversations or enabling elevated permissions in the campaign. Do not run under a normal account, even with a separate WebView2 folder.
