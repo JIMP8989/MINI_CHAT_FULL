@@ -235,6 +235,91 @@ def index_diagnostic(out):
     write_new(out / "SHA256.json", entries)
 
 
+def export_gpu_evidence(out, r3_directory=None):
+    """Package indexed diagnostic files only; never collect models or binaries.
+
+    Keep source folders untouched. Verify original index and bytes inside the
+    resulting ZIP. A missing/incomplete R3 report remains a blocked export,
+    never a successful observation or a fabricated receipt.
+    """
+    out = runtime_r3.local_plain(pathlib.Path(out).absolute())
+    members = {}
+    limit = 128 * 1024**2
+    total = 0
+
+    def add(root, relative, prefix, expected):
+        nonlocal total
+        if (not isinstance(relative, str) or not relative or "\\" in relative
+                or ":" in relative or any(part in ("", ".", "..") for part in relative.split("/"))
+                or not re.fullmatch(r"[0-9a-f]{64}", str(expected))):
+            raise ValueError("invalid evidence index entry")
+        file = runtime_r3.local_plain(root.joinpath(*relative.split("/")))
+        if not file.is_file() or file.suffix.casefold() not in {".json", ".jsonl", ".log", ".txt", ".csv"}:
+            raise ValueError("unexpected diagnostic file type")
+        total += file.stat().st_size
+        if total > limit or len(members) >= 1500:
+            raise ValueError("diagnostic export limit exceeded")
+        if digest(file) != expected:
+            raise ValueError("diagnostic hash mismatch: " + relative)
+        name = prefix + "/" + relative
+        if name.casefold() in members:
+            raise ValueError("ambiguous diagnostic archive member")
+        members[name.casefold()] = (name, file, expected)
+
+    diag_index = runtime_r3.local_plain(out / "SHA256.json")
+    rows = read_json(diag_index)
+    if not isinstance(rows, dict) or "READINESS.json" not in rows:
+        raise ValueError("readiness index missing")
+    for name, sha in sorted(rows.items()):
+        add(out, name, "diagnostic", sha)
+    add(out, "SHA256.json", "diagnostic", digest(diag_index))
+    if r3_directory is not None:
+        root = runtime_r3.local_plain(pathlib.Path(r3_directory).absolute())
+        evidence_root = runtime_r3.local_plain(ROOT / "EVIDENCIAS")
+        if root.parent != evidence_root or not root.name.startswith("MCF_MEGACAMPANA_R3_"):
+            raise ValueError("R3 evidence must be a direct canonical run directory")
+        report_path = runtime_r3.local_plain(root / "RESULTADOS.json")
+        report_sha = digest(report_path)
+        report = read_json(report_path)
+        index = report.get("artifact_sha256")
+        if (report.get("scope") != "LOCAL_RUNTIME_R3_NOT_CERTIFICATION"
+                or not isinstance(index, dict) or not index):
+            raise ValueError("R3 report/index incomplete")
+        for name, sha in sorted(index.items()):
+            add(root, name, "r3", sha)
+        add(root, "RESULTADOS.json", "r3", report_sha)
+
+    target = out.parent / ("MCF_GPU_ENVIAR_" + out.name.removeprefix("MCF_DIAGNOSTICO_") + ".zip")
+    # Use exclusive creation and never overwrite a previously collected export.
+    with zipfile.ZipFile(target, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+        for name, path, expected in members.values():
+            if digest(runtime_r3.local_plain(path)) != expected:
+                raise ValueError("diagnostic file changed before export")
+            archive.write(path, name)
+    with zipfile.ZipFile(target) as archive:
+        if archive.testzip() is not None or set(archive.namelist()) != {row[0] for row in members.values()}:
+            raise ValueError("diagnostic ZIP integrity mismatch")
+        for name, path, expected in members.values():
+            with archive.open(name) as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+                    raise ValueError("diagnostic ZIP member changed: " + name)
+            if digest(runtime_r3.local_plain(path)) != expected:
+                raise ValueError("diagnostic source changed during export: " + name)
+    return target
+
+
+def finalize_gpu_evidence(out, r3_directory=None):
+    """Export failures remain visible, without masking the actual run exit."""
+    try:
+        target = export_gpu_evidence(out, r3_directory)
+    except (OSError, ValueError, RuntimeError, TypeError, KeyError, zipfile.BadZipFile) as exc:
+        print("EVIDENCE EXPORT BLOCKED:", str(exc)[:500], flush=True)
+        print("ORIGINAL EVIDENCE:", out, r3_directory or "", flush=True)
+        return False
+    print("ENVIAR:", target, "SHA256:", digest(target), flush=True)
+    return True
+
+
 def native_windows():
     return os.name == "nt"
 
@@ -808,6 +893,8 @@ def run(args):
         return 0 if result["r3_eligible"] else 70
     if not result["r3_eligible"]:
         index_diagnostic(out)
+        if getattr(args, "gpu_only", False):
+            finalize_gpu_evidence(out)
         print("BLOCKED: see READINESS.json; no engine started", flush=True)
         return 70
     # Existing R3 checks again before executing binaries and before each profile.
@@ -830,6 +917,8 @@ def run(args):
                    "r3_evidence_directory": r3_directory,
                    "evidence_scope": "local runtime observations, not formal receipts"})
         index_diagnostic(out)
+        if getattr(args, "gpu_only", False):
+            finalize_gpu_evidence(out, r3_directory)
 
 
 def main(argv=None):
