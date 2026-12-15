@@ -1,2 +1,5 @@
 # Preserve the verified dependency lock byte for byte on Windows and Unix.
 /src-tauri/Cargo.lock -text
+
+# Preserve byte-for-byte hashes of reviewed certification vendor files.
+/tools/certification/vendor/** -text
