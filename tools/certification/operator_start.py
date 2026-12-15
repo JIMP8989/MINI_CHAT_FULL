@@ -790,7 +790,7 @@ def run(args):
             attempt(rows, "formal_request", lambda: inspect_request(args.request, args.expected_head))
         else:
             rows["formal_request"] = report_row("NOT_RUN", "explicit reviewed request required")
-        result["gpu_required"] = bool(getattr(args, "gpu_only", False) or args.quick or args.profile == "Mega")
+        result["gpu_required"] = bool(getattr(args, "gpu_only", False) or getattr(args, "quick", False) or args.profile == "Mega")
         result["r3_eligible"] = local_eligible(rows, require_gpu=result["gpu_required"])
         result["formal_certification"] = "NOT_RUN"
     except KeyboardInterrupt:
