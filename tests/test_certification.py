@@ -234,6 +234,46 @@ class RuntimeR3Tests(unittest.TestCase):
             runtime_r3.main(["--quick", "--tune"])
         self.assertEqual(err.exception.code, 2)
 
+    def test_gpu_only_plan_is_explicit_and_noncertifying(self):
+        with contextlib.redirect_stdout(__import__("io").StringIO()) as output:
+            self.assertEqual(runtime_r3.main(["--quick", "--gpu-only"]), 0)
+        plan = json.loads(output.getvalue())
+        self.assertTrue(plan["gpu_only"])
+        self.assertTrue(plan["quick"])
+        self.assertEqual(plan["physical_certification"], "NOT_RUN")
+
+    def test_gpu_only_blocks_before_any_inference_on_failed_admission(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            args = SimpleNamespace(models=str(root), expected_head="a"*64,
+                                   gpu_only=True, quick=True, tune=False, cache_reuse=False,
+                                   near_timeout_seconds=600, memory_wait_seconds=0,
+                                   gpu_sha256="b"*64, reviewed_receipt=None)
+            # The test uses synthetic responses, never changes global os.name
+            # and never loads llama.cpp or any GGUF.
+            with patch.object(runtime_r3, "os", SimpleNamespace(name="nt")), \
+                 patch.object(runtime_r3, "ROOT", root), \
+                 patch.object(runtime_r3, "check_source", return_value={"head": args.expected_head}), \
+                 patch.object(runtime_r3, "fixture", return_value=(root, {"blocks": 24})), \
+                 patch.object(runtime_r3, "runtime", return_value=(root, None, {"files": {}})) as runtime, \
+                 patch.object(runtime_r3, "smi_path", side_effect=RuntimeError("catalog denied")), \
+                 patch.object(runtime_r3, "observe_runtime") as observe, \
+                 patch.object(runtime_r3, "wait_memory") as resources, \
+                 patch("review_runtime.review", return_value={"lemonade_gpu_gate": {"status": "FAIL"}}), \
+                 contextlib.redirect_stdout(__import__("io").StringIO()):
+                self.assertEqual(runtime_r3.run(args), 2)
+            runtime.assert_called_once()
+            self.assertEqual(runtime.call_args.args[0], "gpu")
+            observe.assert_not_called()
+            resources.assert_not_called()
+            report = read_json(next((root/"EVIDENCIAS").glob("*/RESULTADOS.json")))
+            self.assertEqual(report["phases"]["runtime_cpu"]["status"], "NOT_RUN")
+            self.assertEqual(report["phases"]["cpu_a"]["status"], "NOT_RUN")
+            self.assertEqual(report["phases"]["nvidia"]["status"], "FAIL")
+            self.assertEqual(report["phases"]["gpu_b"]["status"], "BLOCKED")
+            self.assertEqual(report["gates_accepted"], 0)
+
     def test_local_near_timeout_plan_and_bounds(self):
         with contextlib.redirect_stdout(__import__("io").StringIO()) as output:
             self.assertEqual(runtime_r3.main(["--quick","--near-timeout-seconds","600"]),0)
