@@ -78,7 +78,8 @@ def validate_nvidia_signature(record):
     names = {"nvidia-smi", "nvidia-smi.exe"}
     if company not in {"nvidia corporation", "nvidia"}:
         raise RuntimeError("Signed utility does not identify NVIDIA as company: " + company[:100])
-    if (original and original not in names) or (original not in names and internal not in names):
+    if ((original and original not in names) or (internal and internal not in names)
+            or (original not in names and internal not in names)):
         raise RuntimeError("Signed utility executable identity not confirmed: " + repr((original, internal))[:160])
     return signer
 
