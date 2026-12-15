@@ -98,11 +98,23 @@ def driverstore_inf(system, published):
     return inf
 
 
-def catalog_name(raw, driver_version):
-    """Read only [Version] directives, selecting the x64 catalog when present."""
+def catalog_name(raw, driver_version, *, ansi_encoding=None):
+    """Read [Version] with Windows INF encoding rules; never replace invalid bytes.
+
+    Microsoft documents ANSI and UTF-16 LE INF files. On Windows use the
+    native ANSI code page (mbcs), not an assumed UTF-8 encoding. The optional
+    encoding is only a test seam; live callers always use the OS code page.
+    """
     if len(raw) > 4 * 1024 * 1024:
         raise RuntimeError("INF exceeds review limit")
-    text = raw.decode("utf-16") if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else raw.decode("utf-8-sig", errors="strict")
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        text = raw.decode("utf-16", errors="strict")
+    elif raw.startswith(b"\xef\xbb\xbf"):
+        text = raw.decode("utf-8-sig", errors="strict")
+    else:
+        text = raw.decode(ansi_encoding or ("mbcs" if os.name == "nt" else "ascii"), errors="strict")
+    if "\x00" in text:
+        raise RuntimeError("invalid NUL in INF")
     values = {}
     inside = False
     seen = False
