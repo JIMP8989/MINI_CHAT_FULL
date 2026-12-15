@@ -17,6 +17,7 @@ param(
     [ValidateRange(180,900)][int]$NearTimeoutSeconds=600,
     [ValidateRange(0,300)][int]$MemoryWaitSeconds=180,
     [switch]$Quick,
+    [switch]$GpuOnly,
     [switch]$Tune,
     [switch]$CacheReuse
 )
@@ -59,6 +60,7 @@ if ($Profile -in @('Readiness','LocalR3','Mega')) {
     if ($Receipt) { $argsList+=@('--receipt',$Receipt) }
     if ($DiagnosticParent) { $argsList+=@('--diagnostic-parent',$DiagnosticParent) }
     if ($Quick) { $argsList+=@('--quick') }
+    if ($GpuOnly) { $argsList+=@('--gpu-only') }
     if ($Tune) { $argsList+=@('--tune') }
     if ($CacheReuse) { $argsList+=@('--cache-reuse') }
 } else {
@@ -70,7 +72,7 @@ if ($Profile -in @('Readiness','LocalR3','Mega')) {
             if ($LASTEXITCODE -ne 0 -or $actual -ne $ExpectedHead) { throw 'Physical HEAD mismatch' }
         }
     }
-    if ($Models -or $Receipt -or $DiagnosticParent -or $Quick -or $Tune -or $CacheReuse -or $DesktopZip -or $DesktopSha256 -or $AcquireArtifacts -or $AcquireFixtures -or $BuildDesktopIfNeeded) {
+    if ($Models -or $Receipt -or $DiagnosticParent -or $Quick -or $GpuOnly -or $Tune -or $CacheReuse -or $DesktopZip -or $DesktopSha256 -or $AcquireArtifacts -or $AcquireFixtures -or $BuildDesktopIfNeeded) {
         throw 'Local R3 options only apply to Readiness/LocalR3'
     }
     $argsList=@((Join-Path $root 'tools/certification/campaign.py'),'--profile',$Profile)
