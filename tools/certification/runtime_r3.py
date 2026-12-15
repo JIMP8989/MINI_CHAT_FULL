@@ -185,7 +185,7 @@ def run(args):
     report = {"scope": "LOCAL_RUNTIME_R3_NOT_CERTIFICATION", "physical_certification": "NOT_RUN",
               "commercial": "NO_GO", "gates_accepted": 0, "phases": {}, "result": "INCOMPLETE",
               "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED",
-              "near_timeout_seconds": args.near_timeout_seconds}
+              "near_timeout_seconds": args.near_timeout_seconds, "cache_reuse": args.cache_reuse}
     def save():
         tmp = out/"RESULTADOS.tmp"
         tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
@@ -237,9 +237,12 @@ def run(args):
             phase("runtime_"+profile, load_runtime)
         def load_nvidia():
             path = smi_path(log=out/"nvidia-signature.log")
-            row = gpu_sample(path)
+            identity = read_json(out/"nvidia-identity.json")
+            if digest(path) != identity["sha256"]:
+                raise ValueError("NVIDIA utility changed after admission")
+            row = gpu_sample(path, log=out/"nvidia-query.log")
             write_new(out/"nvidia-baseline.json", row)
-            return {"path": str(path), "gpu": row}
+            return {"path": str(path), "identity": identity, "gpu": row}
         nvidia = phase("nvidia", load_nvidia)
         smi = nvidia["path"] if nvidia is not None else None
         def admit_memory():
@@ -269,6 +272,8 @@ def run(args):
                 # Recheck exact inputs before each profile, preserve every phase.
                 if inventory(directory) != inv["files"] or digest(model) != meta["sha256"]:
                     raise ValueError("runtime/model changed since preflight")
+                if smi and digest(pathlib.Path(smi)) != nvidia["identity"]["sha256"]:
+                    raise ValueError("NVIDIA utility changed since preflight")
                 folder = out/name
                 folder.mkdir()
                 row = observe_runtime(directory, model, layers, kv, near, folder/"server.log",
@@ -276,6 +281,7 @@ def run(args):
                                       inventory=inv, tuning=tuning, short_samples=short, cuda_bin=cuda,
                                       diagnostic_dir=folder, thermal_guard=True,
                                       near_timeout_seconds=args.near_timeout_seconds,
+                                      warm_cache=args.cache_reuse and name.startswith("gpu_sweep_"),
                                       progress=lambda s: print(f"[MEASURE] {name}: {s}", flush=True))
                 if profile == "gpu":
                     validate_gpu_observation(row)
@@ -395,6 +401,7 @@ def main(argv=None):
     parser.add_argument("--memory-wait-seconds", type=int, default=0, help="bounded wait for original 4096 MiB RAM and commit reserves (0..300)")
     parser.add_argument("--near-timeout-seconds", type=int, default=180,
                         help="local observation only: near-limit SSE/HTTP deadline 180..900 seconds")
+    parser.add_argument("--cache-reuse", action="store_true", help="optional warm repeat of identical GPU near-limit prompt; not part of cold score")
     parser.add_argument("--expected-head")
     parser.add_argument("--cpu-sha256")
     parser.add_argument("--gpu-sha256")
@@ -409,7 +416,7 @@ def main(argv=None):
                           "tuning": args.tune, "quick": args.quick,
                           "sample_policy": "QUICK_GPU_FIRST_SINGLE_SAMPLE" if args.quick else "STANDARD_REPEATED",
                           "memory_wait_seconds": args.memory_wait_seconds,
-                          "near_timeout_seconds": args.near_timeout_seconds,
+                          "near_timeout_seconds": args.near_timeout_seconds, "cache_reuse": args.cache_reuse,
                           "physical_certification": "NOT_RUN",
                           "commercial": "NO_GO"}, indent=2))
         return 0

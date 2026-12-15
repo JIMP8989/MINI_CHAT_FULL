@@ -194,6 +194,13 @@ class RuntimeR3Tests(unittest.TestCase):
             path.write_bytes(old+new.replace(b"0.25",b"9.99"))
             self.assertIsNone(latest_prompt_progress(path,len(old)))
 
+    def test_cache_reuse_opt_in_plan(self):
+        with contextlib.redirect_stdout(__import__("io").StringIO()) as output:
+            self.assertEqual(runtime_r3.main(["--quick","--cache-reuse"]),0)
+        plan=json.loads(output.getvalue())
+        self.assertTrue(plan["cache_reuse"])
+        self.assertEqual(plan["physical_certification"],"NOT_RUN")
+
     def test_explicit_sha_required(self):
         self.assertEqual(runtime_r3.exact_hash("A"*64), "a"*64)
         for value in ("x"*64, "", None, "abc"):

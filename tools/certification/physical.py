@@ -18,7 +18,7 @@ from dataclasses import dataclass, asdict
 
 from evidence import digest, validate_probe, write_new
 from windows_observation import (AdmissionBlocked, checked_capture, check_memory,
-                                 owns_loopback, windows_ps_command, windows_ps_environment)
+                                 owns_loopback, windows_ps_command, windows_ps_environment, validate_nvidia_signature)
 from probe_contract import NoRedirect, probe
 from stage_runtime import load_reference
 from verify_runtime import verify
@@ -47,29 +47,45 @@ def smi_path(log: pathlib.Path | None = None) -> pathlib.Path:
             if path.is_symlink() or getattr(path.lstat(), "st_file_attributes", 0) & 0x400:
                 raise RuntimeError("redirected NVIDIA utility not admitted")
             # Verify this exact fixed path, not another PATH candidate.
+            before = digest(path)
             quoted = str(path).replace("'", "''")
             result = json.loads(windows_ps_command(
                 "Import-Module Microsoft.PowerShell.Security -ErrorAction Stop;"
                 f"$s=Get-AuthenticodeSignature -LiteralPath '{quoted}';"
-                "[ordered]@{status=[string]$s.Status;subject=[string]$s.SignerCertificate.Subject}|ConvertTo-Json -Compress",
+                f"$v=(Get-Item -LiteralPath '{quoted}' -ErrorAction Stop).VersionInfo;"
+                "[ordered]@{status=[string]$s.Status;subject=[string]$s.SignerCertificate.Subject;"
+                "signature_type=[string]$s.SignatureType;thumbprint=[string]$s.SignerCertificate.Thumbprint;"
+                "company=[string]$v.CompanyName;original_filename=[string]$v.OriginalFilename;"
+                "internal_name=[string]$v.InternalName;file_version=[string]$v.FileVersion}|ConvertTo-Json -Compress",
                 log=log))
-            if result.get("status") != "Valid" or "NVIDIA" not in result.get("subject", "").upper():
-                raise RuntimeError(f"NVIDIA utility signature not verified: {result.get('status')}")
+            signer = validate_nvidia_signature(result)
+            if digest(path) != before:
+                raise RuntimeError("NVIDIA utility changed during signature verification")
+            if log is not None:
+                write_new(log.with_name("nvidia-identity.json"),
+                          {"path": str(path), "sha256": before, "publisher_policy": signer, **result})
             return path
     raise RuntimeError("NVIDIA utility unavailable at fixed driver locations")
 
 
-def gpu_sample(smi: pathlib.Path) -> dict:
-    row = subprocess.run([str(smi),
+def gpu_sample(smi: pathlib.Path, *, log: pathlib.Path | None = None) -> dict:
+    system = pathlib.Path(os.environ["SystemRoot"])
+    env = {k.upper(): v for k, v in os.environ.items()}
+    env["PATH"] = os.pathsep.join(map(str, (smi.parent, system/"System32", system)))
+    stdout, _ = checked_capture([smi,
                           "--query-gpu=name,compute_cap,memory.total,memory.used,memory.free,utilization.gpu,temperature.gpu,driver_version",
-                          "--format=csv,noheader,nounits"], capture_output=True, text=True,
-                         check=True, timeout=8).stdout.strip().splitlines()
+                          "--format=csv,noheader,nounits"],
+                          cwd=smi.parent, env=env, timeout=8, log=log)
+    row = stdout.strip().splitlines()
     if len(row) != 1:
         raise RuntimeError("exactly one NVIDIA GPU required for this physical campaign")
     name, cap, total, used, free, util, temperature, driver = [v.strip() for v in row[0].split(",")]
     nums = [int(x) for x in (total, used, free, util, temperature)]
     if not re.fullmatch(r"NVIDIA GeForce GTX 1050", name) or cap != "6.1" or not 3500 <= nums[0] <= 4400:
         raise RuntimeError("not the target GTX 1050 SM61 4 GiB")
+    total, used, free, util, temperature = nums
+    if not (0 <= used <= total and 0 <= free <= total and 0 <= util <= 100 and 0 <= temperature <= 120):
+        raise RuntimeError("invalid NVIDIA device telemetry")
     return dict(zip(("name", "compute_cap", "total_mib", "used_mib", "free_mib",
                      "util_percent", "temperature_c", "driver"),
                     (name, cap, *nums, driver)))
@@ -211,10 +227,13 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                     profile: str, inventory: dict, tuning: Tuning = Tuning(),
                     short_samples: int = 0, cuda_bin: pathlib.Path | None = None,
                     diagnostic_dir: pathlib.Path | None = None, progress=None,
-                    thermal_guard: bool = False, near_timeout_seconds: int = 180) -> dict:
+                    thermal_guard: bool = False, near_timeout_seconds: int = 180,
+                    warm_cache: bool = False) -> dict:
     """Common measurement core. Caller verifies runtime; only run_profile makes candidate evidence."""
     if type(near_timeout_seconds) is not int or not 180 <= near_timeout_seconds <= 900:
         raise ValueError("near-limit timeout must be 180..900 seconds")
+    if type(warm_cache) is not bool or (warm_cache and profile != "gpu"):
+        raise ValueError("cache experiment requires a GPU profile")
     tuning_flags = tuning.flags()
     if (profile not in {"cpu", "gpu"} or (cuda_bin is not None and profile != "gpu")
             or type(short_samples) is not int or not 0 <= short_samples <= 3):
@@ -336,19 +355,24 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                 raise RuntimeError("local listener ownership mismatch")
             loaded = time.monotonic()-started
             stage[0] = "generation"
-            records, short_records = [], []
-            for near, count, destination in ((False, short_samples, short_records), (True, samples, records)):
+            records, short_records, warm_records = [], [], []
+            cache_error = None
+            workloads = [(False, short_samples, short_records, True, "short"),
+                         (True, samples, records, True, "near")]
+            if warm_cache:
+                workloads.append((True, 1, warm_records, False, "warm"))
+            for near, count, destination, uncached, label in workloads:
                 for i in range(count):
                     if stop.is_set() or child.poll() is not None:
                         raise RuntimeError(f"owned engine stopped: {issues or child.returncode}")
-                    label = "near" if near else "short"
                     deadline = near_timeout_seconds if near else 180
                     request_state[0] = (f"{label} {i+1}/{count}", time.monotonic(), log.stat().st_size, deadline+120)
                     if progress is not None:
                         progress(f"{label} {i+1}/{count} started; SSE deadline={deadline}s")
                     try:
-                        row = probe(port, key, 8192, near_limit=near, uncached=True,
+                        row = probe(port, key, 8192, near_limit=near, uncached=uncached,
                                     deadline_seconds=deadline, progress=progress)
+                        validate_probe(row, near_limit=near)
                     except Exception as exc:
                         timed_out = isinstance(exc, TimeoutError) or any(
                             "owned request wall budget exceeded" in issue for issue in issues)
@@ -359,12 +383,16 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
                                        "stream_deadline_seconds": deadline,
                                        "last_prompt_progress": latest_prompt_progress(log, request_state[0][2]),
                                        "error": str(exc)[:300], "monitor_issues": list(issues)})
+                        if label == "warm" and not issues and child.poll() is None:
+                            cache_error = str(exc)[:300]
+                            if progress is not None:
+                                progress("optional warm-cache observation incomplete; cold records retained")
+                            break
                         if timed_out and not isinstance(exc, TimeoutError):
                             raise TimeoutError("owned request wall budget exceeded") from exc
                         raise
                     finally:
                         request_state[0] = ("between requests", time.monotonic(), log.stat().st_size, None)
-                    validate_probe(row, near_limit=near)
                     destination.append(row)
                     if diagnostic_dir is not None:
                         write_new(diagnostic_dir / f"{label}-{i+1}.json", row)
@@ -411,7 +439,21 @@ def observe_runtime(directory: pathlib.Path, model: pathlib.Path, layers: int, k
             shared_after = wddm_shared()
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             pass
-    return {"wddm_all_adapters_shared_before_mib": shared_start,
+    warm_observation = {"status": "NOT_REQUESTED"}
+    if warm_cache:
+        warm_observation = {"status": "INCOMPLETE", "error": cache_error}
+        if warm_records:
+            cold, warm = records[-1], warm_records[0]
+            comparable = (cold["prompt_tokens"], cold["output_limit"]) == (warm["prompt_tokens"], warm["output_limit"])
+            count = warm.get("cached_prompt_tokens")
+            confirmed = comparable and type(count) is int and count > 0
+            warm_observation = {"status": "CACHE_REUSE_OBSERVED" if confirmed else "CACHE_REUSE_NOT_CONFIRMED",
+                "cold": cold, "warm": warm,
+                "ttft_ratio_cold_over_warm": cold["ttft_seconds"]/warm["ttft_seconds"]
+                    if confirmed and warm["ttft_seconds"] > 0 else None,
+                "scope": "one identical synthetic prompt in same in-memory slot; not a product benchmark"}
+    return {"cache_reuse_experiment": warm_observation,
+            "wddm_all_adapters_shared_before_mib": shared_start,
             "wddm_all_adapters_shared_after_mib": shared_after,
             "profile": profile, "layers_requested": layers, "kv": kv, "tuning": asdict(tuning),
             "cuda0_model_buffers_mib": buffers,

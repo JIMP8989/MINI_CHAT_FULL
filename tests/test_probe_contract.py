@@ -92,6 +92,20 @@ class TestContractStream(unittest.TestCase):
             with self.assertRaises(ValueError):
                 stream_evidence(io.BytesIO(TEXT+FINISH+DONE),deadline_seconds=invalid)
 
+    def test_cached_tokens_independent_from_total_usage(self):
+        data=lambda n: b"data: "+json.dumps({"choices":[], "usage":{"prompt_tokens":8100,
+            "completion_tokens":1, "prompt_tokens_details":{"cached_tokens":n}}}).encode()+b"\n\n"
+        for n in (0, 8000, 8100):
+            row=stream_evidence(io.BytesIO(TEXT+FINISH+data(n)+DONE))
+            self.assertEqual(row["cached_prompt_tokens"],n)
+            self.assertEqual(row["usage"],{"prompt_tokens":8100,"completion_tokens":1})
+        self.assertIsNone(stream_evidence(io.BytesIO(TEXT+FINISH+USAGE+DONE))["cached_prompt_tokens"])
+        for n in (-1, 8101, True, 2.5):
+            with self.assertRaises(ValueError):
+                stream_evidence(io.BytesIO(TEXT+FINISH+data(n)+DONE))
+        with self.assertRaises(ValueError):
+            stream_evidence(io.BytesIO(TEXT+FINISH+data(0)+data(1)+DONE))
+
     def test_conflicting_usage(self):
         with self.assertRaises(ValueError):
             stream_evidence(io.BytesIO(TEXT+FINISH+USAGE+USAGE.replace(b"8100",b"8101")+DONE))

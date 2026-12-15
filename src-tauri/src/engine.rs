@@ -168,6 +168,7 @@ impl Engine{
         let key=uuid::Uuid::new_v4().simple().to_string();
         let mut args:Vec<String>=["--host","127.0.0.1","--port",&port.to_string(),"-m",&model.path,"-c",&p.context.to_string(),"-np","1","-t","4","-b","256","-ub","128","--fit","off","--no-context-shift","--no-ui","--no-agent","--no-slots","--cache-ram","0","-ngl",&p.layers.to_string()].into_iter().map(str::to_owned).collect();
         if !p.gpu {args.extend(["--device","none","--no-kv-offload"].into_iter().map(str::to_owned));}
+        else {args.extend(["--device","CUDA0"].into_iter().map(str::to_owned));}
         if p.quant_kv{args.extend(["--flash-attn","on","-ctk","q8_0","-ctv","q8_0"].into_iter().map(str::to_owned));}else{args.extend(["--flash-attn","auto","-ctk","f16","-ctv","f16"].into_iter().map(str::to_owned));}
         let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(2)).timeout(Duration::from_secs(900)).build().map_err(err)?;
         let child=ManagedChild::spawn(&bin,&dir,&args,&key)?;
@@ -218,7 +219,7 @@ impl Engine{
         let mut first_text:Option<u64>=None;
         let mut completion_tokens:Option<u64>=None;
         let mut decode_tokens_per_second:Option<f64>=None;
-        let mut body=json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true,"stream_options":{"include_usage":true}});
+        let mut body=json!({"messages":m,"max_tokens":max,"temperature":temp,"stream":true,"cache_prompt":true,"stream_options":{"include_usage":true}});
         sampling.merge(&mut body)?;
         let request=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&body);
         let wait_cancel=async{while !cancel.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await;}};

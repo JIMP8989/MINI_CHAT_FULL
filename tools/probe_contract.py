@@ -30,7 +30,7 @@ def stream_evidence(stream,started=None,maximum=4096,clock=None,*,deadline_secon
     if type(deadline_seconds) is not int or not 1 <= deadline_seconds <= 900:
         raise ValueError("invalid SSE deadline")
     clock=time.monotonic if clock is None else clock
-    size=0;pending=[];finish=None;content=False;usage=None;started=clock() if started is None else started;first=None;decode=None
+    size=0;pending=[];finish=None;content=False;usage=None;started=clock() if started is None else started;first=None;decode=None;cached=None
     while True:
         if clock()-started>=deadline_seconds:
             raise TimeoutError(f"SSE contract deadline exceeded ({deadline_seconds}s)")
@@ -50,7 +50,7 @@ def stream_evidence(stream,started=None,maximum=4096,clock=None,*,deadline_secon
                 return {"finish_reason":finish,"usage":usage,"ttft_seconds":first-started,
                         "elapsed_seconds":elapsed,
                         "end_to_end_tokens_per_second":usage["completion_tokens"]/elapsed if usage and elapsed>0 else None,
-                        "server_decode_tokens_per_second":decode}
+                        "server_decode_tokens_per_second":decode, "cached_prompt_tokens":cached}
             event=json.loads(raw)
             if not isinstance(event,dict) or "error" in event:raise ValueError("inference error")
             rate=server_decode_rate(event,maximum)
@@ -65,6 +65,15 @@ def stream_evidence(stream,started=None,maximum=4096,clock=None,*,deadline_secon
                 if total is not None and (type(total) is not int or total!=sum(counts.values())):
                     raise ValueError("inconsistent total usage")
                 if usage is not None and usage!=counts:raise ValueError("inconsistent usage")
+                details=reported.get("prompt_tokens_details")
+                if details is not None:
+                    if not isinstance(details,dict):raise ValueError("invalid prompt token details")
+                    n_cached=details.get("cached_tokens")
+                    if n_cached is not None:
+                        if type(n_cached) is not int or not 0<=n_cached<=counts["prompt_tokens"]:
+                            raise ValueError("invalid cached token count")
+                        if cached is not None and cached!=n_cached:raise ValueError("inconsistent cached token count")
+                        cached=n_cached
                 usage=counts
             choices=event.get("choices")
             if not isinstance(choices,list) or len(choices)>1:raise ValueError("invalid choices")
@@ -153,7 +162,7 @@ def probe(port,key,ctx,near_limit=False,uncached=False,max_tokens=None,*,deadlin
         progress(f"dispatch: prompt={n} tokens; output_limit={maximum}; SSE deadline={deadline_seconds}s")
     started=time.monotonic()
     body={"messages":messages,"stream":True,"max_tokens":maximum,"temperature":0,"stream_options":{"include_usage":True}}
-    if uncached:body["cache_prompt"]=False
+    body["cache_prompt"]=not uncached
     try:
         with call("/v1/chat/completions",body,timeout=deadline_seconds) as stream:
             evidence=stream_evidence(stream,started,maximum,deadline_seconds=deadline_seconds)
@@ -164,7 +173,7 @@ def probe(port,key,ctx,near_limit=False,uncached=False,max_tokens=None,*,deadlin
     if usage is None or usage["prompt_tokens"]!=n or not 0<usage["completion_tokens"]<=maximum:
         raise ValueError("real prompt/usage mismatch or missing usage")
     return {"context":ctx,"slots":1,"prompt_tokens":n,"output_limit":maximum,"contract":"PASS",
-            "stream_deadline_seconds":deadline_seconds,**evidence,
+            "stream_deadline_seconds":deadline_seconds,"cache_prompt":not uncached,**evidence,
             "scope":"near-limit synthetic real inference; no physical GPU certification" if near_limit else "short synthetic prompt only; no capacity or GPU certification"}
 
 

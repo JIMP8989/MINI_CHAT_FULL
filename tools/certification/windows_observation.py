@@ -53,6 +53,36 @@ def windows_ps_command(code, *, timeout=20, log=None):
     return stdout.strip()
 
 
+def validate_nvidia_signature(record):
+    """Windows catalog trust is legitimate; bind it to signed NVIDIA file metadata."""
+    if not isinstance(record, dict):
+        raise ValueError("invalid NVIDIA signature record")
+    if record.get("status") != "Valid":
+        raise RuntimeError("NVIDIA utility Authenticode status: " + str(record.get("status")))
+    subject = str(record.get("subject", ""))
+    # Known publisher distinguished names; never match an arbitrary substring.
+    fields = [part.strip().casefold() for part in subject.split(",")]
+    cn = [v[3:] for v in fields if v.startswith("cn=")]
+    org = [v[2:] for v in fields if v.startswith("o=")]
+    if cn == ["nvidia corporation"] and org == ["nvidia corporation"]:
+        signer = "NVIDIA_AUTHENTICODE"
+    elif cn == ["microsoft windows hardware compatibility publisher"] and org == ["microsoft corporation"]:
+        signer = "MICROSOFT_HARDWARE_COMPATIBILITY"
+    else:
+        raise RuntimeError("Valid signature but unapproved NVIDIA utility publisher: " + subject[:200])
+    company = str(record.get("company", "")).strip().casefold()
+    original = str(record.get("original_filename", "")).strip().casefold()
+    internal = str(record.get("internal_name", "")).strip().casefold()
+    # Version resources belong to the exact authenticated PE file. Require vendor
+    # and executable identity, not merely a Microsoft signature or a filename.
+    names = {"nvidia-smi", "nvidia-smi.exe"}
+    if company not in {"nvidia corporation", "nvidia"}:
+        raise RuntimeError("Signed utility does not identify NVIDIA as company: " + company[:100])
+    if (original and original not in names) or (original not in names and internal not in names):
+        raise RuntimeError("Signed utility executable identity not confirmed: " + repr((original, internal))[:160])
+    return signer
+
+
 def native_cuda_inventory(cuda_bin, directory, env, out, expected_server, backend_sha):
     """Inspect the exact CUDA 12 toolkit and DLL directly, without PowerShell."""
     from evidence import digest

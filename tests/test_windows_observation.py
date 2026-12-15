@@ -37,6 +37,30 @@ class WindowsObservationTests(unittest.TestCase):
         self.assertEqual(env["SYSTEMROOT"], os.environ["SYSTEMROOT"])
         self.assertEqual(obs.windows_ps_command("'MCF_PS_ENV_OK'"), "MCF_PS_ENV_OK")
 
+    def test_nvidia_whcp_catalog_identity(self):
+        # Reproduces the operator's actual Valid WHCP subject.
+        record = {"status":"Valid",
+            "subject":"CN=Microsoft Windows Hardware Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+            "company":"NVIDIA Corporation", "original_filename":"nvidia-smi.exe", "signature_type":"Catalog"}
+        self.assertEqual(obs.validate_nvidia_signature(record), "MICROSOFT_HARDWARE_COMPATIBILITY")
+        self.assertEqual(obs.validate_nvidia_signature({**record,
+            "subject":"CN=NVIDIA Corporation, O=NVIDIA Corporation, C=US"}), "NVIDIA_AUTHENTICODE")
+        self.assertEqual(obs.validate_nvidia_signature({**record, "original_filename":"",
+            "internal_name":"nvidia-smi"}), "MICROSOFT_HARDWARE_COMPATIBILITY")
+
+    def test_nvidia_signature_rejects_untrusted_or_wrong_file(self):
+        good = {"status":"Valid", "subject":"CN=Microsoft Windows Hardware Compatibility Publisher, O=Microsoft Corporation",
+                "company":"NVIDIA Corporation", "original_filename":"nvidia-smi.exe"}
+        for change in ({"status":"NotSigned"}, {"status":"HashMismatch"}, {"status":"UnknownError"},
+                       {"subject":"CN=Microsoft Corporation, O=Microsoft Corporation"},
+                       {"subject":"CN=Fake NVIDIA Corporation, O=NVIDIA Corporation"},
+                       {"subject":"CN=Microsoft Windows Hardware Compatibility Publisher, O=Other"},
+                       {"company":"Microsoft Corporation"}, {"company":""},
+                       {"original_filename":"other.exe", "internal_name":"nvidia-smi"},
+                       {"original_filename":""}):
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                obs.validate_nvidia_signature({**good, **change})
+
     def test_capture_retains_failed_stderr(self):
         from subprocess import CompletedProcess
         with tempfile.TemporaryDirectory() as folder:
