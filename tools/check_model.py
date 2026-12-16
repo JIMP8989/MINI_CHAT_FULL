@@ -51,7 +51,7 @@ class DirectoryReader:
         elif t in WIDTH:self.skip(WIDTH[t])
         else:raise ValueError("unknown metadata type")
 
-def inspect_layout(path):
+def inspect_layout(path, *, include_metadata=False):
     p=pathlib.Path(path)
     if p.suffix.lower()!=".gguf" or not p.is_file() or p.is_symlink():raise ValueError("regular GGUF required")
     with p.open("rb") as f:
@@ -61,7 +61,7 @@ def inspect_layout(path):
         if r.read(4)!=b"GGUF" or r.uint(4) not in (2,3):raise ValueError("unsupported GGUF")
         tensors=r.uint(8);keys=r.uint(8)
         if not 1<=tensors<=65536 or keys>65536:raise ValueError("directory count outside bounds")
-        alignment=32;seen=set()
+        alignment=32;seen=set();metadata={}
         for _ in range(keys):
             key=r.string(True);kind=r.uint(4)
             if key in seen:raise ValueError("duplicate metadata key")
@@ -75,6 +75,12 @@ def inspect_layout(path):
             elif key=="general.type":
                 if kind!=8 or r.string(True)!="model":
                     raise ValueError("GGUF is not an independent inference model")
+            elif include_metadata and key=="general.architecture":
+                if kind!=8:raise ValueError("invalid architecture type")
+                metadata[key]=r.string(True)
+            elif include_metadata and (key in ("general.file_type","tokenizer.ggml.token_type_count") or key.endswith((".context_length",".embedding_length",".block_count",".attention.head_count",".pooling_type"))):
+                if kind not in (4,10):raise ValueError("invalid numeric encoder metadata: "+key)
+                metadata[key]=r.uint(WIDTH[kind])
             else:r.value(kind)
         seen=set();ranges=[];kinds=set();block_weights={};other_weights=0;payload_bytes=0
         for _ in range(tensors):
@@ -107,16 +113,37 @@ def inspect_layout(path):
         for start,stop in sorted(ranges):
             if start<end or data_start+stop>size:raise ValueError("overlapping or truncated tensor")
             end=stop
-        return {"status":"SUPPORTED_TENSOR_LAYOUT_PASS","tensor_count":tensors,"alignment":alignment,
+        result={"status":"SUPPORTED_TENSOR_LAYOUT_PASS","tensor_count":tensors,"alignment":alignment,
                 "data_offset":data_start,"tensor_types":sorted(kinds),
                 "stored_tensor_bytes":payload_bytes,
                 "stored_block_tensor_bytes":{str(k):block_weights[k] for k in sorted(block_weights)},
                 "stored_nonblock_tensor_bytes":other_weights,
                 "scope":"structural stored tensor ranges only; not VRAM placement, model authenticity, decoded values, or inference"}
+        if include_metadata:result["metadata"]=metadata
+        return result
+
+def inspect_encoder(path, lock):
+    """Attest the exact disposable fixture, not an arbitrary encoder or runtime PASS."""
+    result=inspect(path)
+    if result["sha256"]!=lock["sha256"] or result["bytes"]!=lock["bytes"]:
+        raise ValueError("encoder fixture identity mismatch")
+    layout=inspect_layout(path,include_metadata=True)
+    metadata=layout["metadata"]
+    arch=metadata.get("general.architecture")
+    if arch not in ("bert","xlm-roberta","nomic-bert") or arch!=lock["architecture"]:
+        raise ValueError("encoder architecture not admitted")
+    if result["bytes"]>512*1024*1024 or metadata.get(arch+".embedding_length")!=384 or lock["dimension"]!=384:
+        raise ValueError("encoder size or dimension not admitted")
+    context=metadata.get(arch+".context_length")
+    if context is None or context<512:
+        raise ValueError(f"encoder native context {context} below 512")
+    if context!=lock["native_context"] or metadata.get(arch+".block_count")!=lock["block_count"] or metadata.get(arch+".attention.head_count")!=lock["attention_heads"] or metadata.get(arch+".pooling_type")!=lock["pooling_type"] or metadata.get("tokenizer.ggml.token_type_count")!=lock["token_type_count"]:
+        raise ValueError("encoder fixture geometry mismatch")
+    return {**result,"layout":layout,"scope":"exact fixture identity and structural metadata; not runtime or ranking quality"}
 
 if __name__=="__main__":
-    parser=argparse.ArgumentParser();parser.add_argument("path");parser.add_argument("--expected-sha256");parser.add_argument("--tensor-layout",action="store_true")
-    a=parser.parse_args();r=inspect(a.path)
+    parser=argparse.ArgumentParser();parser.add_argument("path");parser.add_argument("--expected-sha256");parser.add_argument("--tensor-layout",action="store_true");parser.add_argument("--encoder-lock",type=pathlib.Path)
+    a=parser.parse_args();r=inspect_encoder(a.path,json.loads(a.encoder_lock.read_text(encoding="utf-8"))) if a.encoder_lock else inspect(a.path)
     if a.expected_sha256 and r["sha256"]!=a.expected_sha256.lower(): raise SystemExit("SHA256 mismatch")
     if a.tensor_layout:r["layout"]=inspect_layout(a.path)
     print(json.dumps(r,indent=2))

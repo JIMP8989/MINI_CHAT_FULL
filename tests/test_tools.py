@@ -1,6 +1,6 @@
 import unittest,tempfile,pathlib,struct,sys
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"tools"))
-from check_model import inspect,inspect_layout
+from check_model import inspect,inspect_layout,inspect_encoder
 class TestHeader(unittest.TestCase):
     def test_valid(self):
         with tempfile.TemporaryDirectory() as d:
@@ -58,6 +58,35 @@ class TestTensorLayout(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"block"):self.audit(self.fixture([("a",255,12,0)],512))
     def test_unsupported_quant(self):
         with self.assertRaisesRegex(ValueError,"unsupported tensor type"):self.audit(self.fixture([("a",32,999,0)]))
+
+class TestEncoderFixture(unittest.TestCase):
+    def fixture(self,context=512,token_types=2):
+        def string(s):
+            b=s.encode();return struct.pack("<Q",len(b))+b
+        fields={"general.architecture":"bert","bert.context_length":context,"bert.embedding_length":384,
+                "bert.block_count":12,"bert.attention.head_count":12,"bert.pooling_type":1,
+                "tokenizer.ggml.token_type_count":token_types}
+        data=b"GGUF"+struct.pack("<IQQ",3,1,len(fields))
+        for k,v in fields.items():
+            data+=string(k)+(struct.pack("<I",8)+string(v) if isinstance(v,str) else struct.pack("<II",4,v))
+        data+=string("blk.0.weight")+struct.pack("<IQIQ",1,8,0,0)
+        return data+b"\0"*((-len(data))%32)+b"\0"*32
+    def audit(self,context=512,token_types=2,wrong_hash=False):
+        import hashlib
+        raw=self.fixture(context,token_types)
+        with tempfile.TemporaryDirectory() as d:
+            path=pathlib.Path(d)/"fixture.gguf";path.write_bytes(raw)
+            lock={"sha256":"0"*64 if wrong_hash else hashlib.sha256(raw).hexdigest(),"bytes":len(raw),
+                  "architecture":"bert","dimension":384,"native_context":512,"block_count":12,
+                  "attention_heads":12,"pooling_type":1,"token_type_count":2}
+            return inspect_encoder(path,lock)
+    def test_valid_fixture(self):
+        self.assertEqual(self.audit()["layout"]["metadata"]["bert.context_length"],512)
+    def test_context_511_rejected(self):
+        with self.assertRaisesRegex(ValueError,"511 below 512"):self.audit(context=511)
+    def test_identity_and_geometry_rejected(self):
+        with self.assertRaisesRegex(ValueError,"identity"):self.audit(wrong_hash=True)
+        with self.assertRaisesRegex(ValueError,"geometry"):self.audit(token_types=1)
 
 class UpstreamGgufAdversarialTests(unittest.TestCase):
     # Exact upstream fixture writer and vectors, stdlib-only.

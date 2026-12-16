@@ -16,13 +16,25 @@ async fn bounded(response:reqwest::Response)->R<Value>{
  while let Some(chunk)=stream.next().await{let b=chunk.map_err(err)?;if data.len()+b.len()>2*1024*1024{return Err("Respuesta de embeddings excesiva".into())}data.extend_from_slice(&b)}
  serde_json::from_slice(&data).map_err(err)
 }
+/// Metadata admission is independent of the 200-query quality gate.
+fn admit_encoder(bytes:u64,dimension:Option<u64>,context:Option<u64>,architecture:Option<&str>)->R<()> {
+ if bytes>512*1024*1024{return Err(format!("Encoder GGUF demasiado grande: {bytes} bytes; máximo 512 MiB"))}
+ if dimension!=Some(DIM as u64){return Err(format!("Dimensión del encoder no admitida: {dimension:?}; se exige 384"))}
+ match context {
+  Some(n) if n>=512=>{},
+  Some(n)=>return Err(format!("Contexto nativo del encoder {n} menor que 512; no se extrapola")),
+  None=>return Err("Contexto nativo del encoder no verificado; se exige 512".into()),
+ }
+ if !matches!(architecture,Some("bert"|"xlm-roberta"|"nomic-bert")){return Err(format!("Arquitectura del encoder no admitida: {architecture:?}"))}
+ Ok(())
+}
 impl Embedder{
  pub async fn start(path:String,flag:&AtomicBool)->R<Self>{
   let reading=crate::resources::capture()?;
   if reading.physical_available_bytes<2*1024*1024*1024||reading.commit_available_bytes<2*1024*1024*1024{return Err("Se requieren 2 GiB libres de RAM y commit para habilitar embeddings CPU".into())}
   let folder=Path::new(&path).parent().and_then(Path::to_str).ok_or("Ruta de GGUF de embeddings inválida")?;
   let (model,lease)=engine::selected_locked(folder,&path)?;
-  if model.bytes>512*1024*1024||model.embedding_length!=Some(DIM as u64)||model.native_context.is_none_or(|n|n<512)||!matches!(model.architecture.as_deref(),Some("bert"|"xlm-roberta"|"nomic-bert")){return Err("Se requiere un GGUF E5 multilingüe de 384 dimensiones, encoder compatible, contexto 512 y máximo 512 MiB".into())}
+  admit_encoder(model.bytes,model.embedding_length,model.native_context,model.architecture.as_deref())?;
   let sha=engine::fingerprint(Path::new(&model.path),model.bytes,flag,|_|{})?;
   let dir=engine::Engine::prepare_runtime(&Profile{context:8192,gpu:false,layers:0,quant_kv:false},flag).await?;
   let listener=TcpListener::bind(("127.0.0.1",0)).map_err(err)?;let port=listener.local_addr().map_err(err)?.port();drop(listener);
@@ -101,6 +113,14 @@ pub fn fuse(lex:&[String],dense:&[String])->Vec<String>{
 #[cfg(test)]
 mod tests{
  use super::*;
+ #[test]fn encoder_admission_keeps_native_context_and_dimension_strict(){
+  assert!(admit_encoder(132_439_008,Some(384),Some(511),Some("bert")).unwrap_err().contains("511 menor que 512"));
+  assert!(admit_encoder(131_624_960,Some(384),Some(512),Some("bert")).is_ok());
+  assert!(admit_encoder(1,Some(384),None,Some("bert")).is_err());
+  assert!(admit_encoder(1,Some(768),Some(512),Some("bert")).is_err());
+  assert!(admit_encoder(1,Some(384),Some(512),Some("llama")).is_err());
+  assert!(admit_encoder(512*1024*1024+1,Some(384),Some(512),Some("bert")).is_err());
+ }
  #[test]fn dense_rejection_fusion_and_serialization(){
   let mut a=vec![0.;DIM];a[0]=1.;let mut b=vec![0.;DIM];b[1]=1.;
   assert_eq!(from_bytes(&bytes(&a).unwrap()).unwrap(),a);

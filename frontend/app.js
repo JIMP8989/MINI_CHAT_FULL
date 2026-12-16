@@ -148,7 +148,13 @@ $("memorySemanticStart").onclick=async()=>{
  if($("memorySemanticStart").disabled)return;const path=$("memoryEmbeddingPath").value.trim().replace(/^"|"$/g,"");
  busy=true;phase="processing";operationId=crypto.randomUUID();controls();$("memorySemanticStatus").textContent="Evaluando recuperación e indexando. Puedes detener el análisis.";
  try{const r=await api.invoke("memory_semantic_start",{path,operationId});$("memorySemanticStatus").textContent="Activo: "+r.model+" · MRR@10 FTS5 "+r.baseline.positive.mrr10.toFixed(3)+" → híbrido "+r.hybrid.positive.mrr10.toFixed(3)+" · "+r.indexed+" notas indexadas";}
- catch(e){$("memorySemanticStatus").textContent="FTS5 sigue disponible. "+String(e);}
+ catch(e){
+  const message=String(e),prefix="Encoder no supera aceptación de recuperación; FTS5 sigue activo. ";
+  // Ranking diagnostics are for QA, not raw JSON in the user's memory workspace.
+  $("memorySemanticStatus").textContent=message.startsWith(prefix)
+    ?"El encoder no alcanzó la calidad requerida. La búsqueda local sigue disponible; tus recuerdos se conservan."
+    :"FTS5 sigue disponible. "+message;
+ }
  finally{busy=false;phase="idle";operationId=null;cancelPendingId=null;controls();}
 };
 $("memorySemanticStop").onclick=async()=>{

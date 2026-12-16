@@ -11,10 +11,38 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "e2e"))
 from desktop_smoke import (MAX_RESPONSE, decode_response, log_tail, request,
                            session_payload, validate_profile, validate_session,
-                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture, lab_model_pair, chat_digest, restart_fixture, validate_restart_fixture, matching_model_options, webdriver_window_rect)
+                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture, lab_model_pair, chat_digest, restart_fixture, validate_restart_fixture, matching_model_options, webdriver_window_rect, restart_from_receipt, semantic_quality_report)
 
 
 class TestWebDriverResponses(unittest.TestCase):
+    def test_encoder_admission_error_not_quality_rejection(self):
+        self.assertEqual(semantic_quality_report({"failure":"Contexto nativo del encoder 511 menor que 512; no se extrapola","active":None}),("FAIL",None))
+        self.assertEqual(semantic_quality_report({"failure":"Encoder no supera aceptación de recuperación; FTS5 sigue activo. {}","active":None}),("FAIL",None))
+
+    def test_encoder_full_quality_report_classification(self):
+        import json
+        def family(mrr,recall,rejected=0):
+            return {"n":40,"mrr10":mrr,"recall5":recall,"recall10":recall,"rejected":rejected}
+        baseline={"positive":{"n":160,"mrr10":.35,"recall10":.37},"by_family":{"exact":family(1,1),"paraphrase":family(.06,.075),"synonym":family(.2,.2),"crosslang":family(.15,.2),"no_hit":family(0,0,28)}}
+        hybrid={"positive":{"n":160,"mrr10":.75,"recall10":.79},"by_family":{"exact":family(1,1),"paraphrase":family(.74,.825),"synonym":family(.475,.5),"crosslang":family(.81,.825),"no_hit":family(0,0,33)}}
+        report={"baseline":baseline,"hybrid":hybrid}
+        self.assertEqual(semantic_quality_report({"receipt":report})[0],"PASS")
+        hybrid["by_family"]["synonym"]["mrr10"]=.44
+        self.assertEqual(semantic_quality_report({"receipt":report})[0],"FAIL")
+        prefix="Encoder no supera aceptación de recuperación; FTS5 sigue activo. "
+        self.assertEqual(semantic_quality_report({"failure":prefix+json.dumps(report),"active":None})[0],"NOT_ACCEPTED")
+        self.assertEqual(semantic_quality_report({"failure":prefix+json.dumps(report),"active":"unexpected"})[0],"FAIL")
+        hybrid["by_family"]["no_hit"]["n"]=39
+        self.assertEqual(semantic_quality_report({"failure":prefix+json.dumps(report),"active":None})[0],"FAIL")
+
+    def test_restart_after_quality_failure_still_requires_full_functional_receipt(self):
+        rows=[{"id":str(uuid.uuid4()),"title":"LAB","messages":[{"role":"user","content":"test"}]} for _ in range(4)]
+        fixture=restart_fixture(rows,["a"*64,"b"*64])
+        receipt={"status":"FAIL","functional_status":"PASS","deferred_quality":["native_gguf_extraction_model_quality"],"restart_fixture":fixture}
+        self.assertEqual(restart_from_receipt(receipt),fixture)
+        for change in ({"functional_status":"FAIL"},{"deferred_quality":[]},{"deferred_quality":["arbitrary_failure"]}):
+            with self.assertRaises(ValueError):restart_from_receipt({**receipt,**change})
+
     def test_w3c_session_payload(self):
         caps = session_payload("mini-chat-full.exe")["capabilities"]
         self.assertEqual(caps["firstMatch"], [{}])

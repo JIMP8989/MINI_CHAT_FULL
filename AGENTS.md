@@ -1,5 +1,9 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+## Continuación vigente — MCF-MEM-005 (16/12/2026)
+E5 anterior confirmado 511 tokens, rechazado correctamente. Nuevo fixture janusz-bit revisado con SHA exacto, contexto nativo 512, ejecución Linux real b13171; no relajar admisión o ranking. Extracción literal compacta e IPC sin cambios de persistencia, holdout y clasificación de calidad separados del flujo funcional. Consultar TRACEABILITY y CI de HEAD; Rust/Windows exactos pendientes. 0/8 gates, NO-GO. Conservar FTS5 y restricciones. Los cortes anteriores son históricos.
+
+
 ## Orden operativa vigente — MCF-DIR-CLOSE-005 (16/12/2026)
 
 Leer docs/DIRECTOR_MASTER_PROMPT.md como mandato canónico, docs/HANDOFF_MAIN.md y docs/TRACEABILITY.md como estado y evidencia; los cortes inferiores son históricos. CI MEM-004 2cc850f8c25f FAIL en admisión E5; extracción GGUF 0 aceptados y fallback explícito no es éxito del modelo. Resolver focalmente, conservar seguridad, privacidad, esquema v4, test y umbrales. Cerrar el chatbot, no abrir otro laboratorio. Única main. No usar datos personales, no descargar/recompilar por defecto, no exigir cuenta especial para perfil funcional; PhysicalFull se mantiene. 0/8 gates, NO-GO.
