@@ -193,27 +193,37 @@ async fn memory_suggestion_allowed(state:State<'_,App>,text:String)->Result<bool
 #[derive(serde::Serialize)]
 struct SemanticRanks{baseline:Vec<Vec<String>>,hybrid:Vec<Vec<String>>,lexical_candidates:Vec<Vec<String>>,dense_candidates:Vec<Vec<String>>}
 #[derive(serde::Serialize)]
-struct SemanticQuality{baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,qualified:bool,rankings:SemanticRanks}
-async fn score_encoder(enc:&memory_semantic::Embedder,corpus:&memory_eval::Corpus,flag:&std::sync::atomic::AtomicBool)->Result<SemanticQuality,String>{
+struct SemanticQuality{baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,qualified:bool,rankings:SemanticRanks,gate:memory_eval::GateMetrics,#[serde(skip_serializing_if="Option::is_none")] diagnostics:Option<SemanticDiagnostics>}
+#[derive(serde::Serialize)]
+struct SemanticDiagnostics{raw_scores:Vec<Vec<(String,f64)>>,no_floor:memory_eval::Report,adaptive_rrf:memory_eval::Report,no_floor_gate:memory_eval::GateMetrics,adaptive_gate:memory_eval::GateMetrics,no_floor_top10:Vec<Vec<String>>,adaptive_top10:Vec<Vec<String>>}
+async fn score_encoder(enc:&memory_semantic::Embedder,corpus:&memory_eval::Corpus,flag:&std::sync::atomic::AtomicBool,diagnostic:bool)->Result<SemanticQuality,String>{
     let lex=long_memory::benchmark_lex(corpus)?;
     let mut baseline_iter=lex.iter();let baseline=memory_eval::evaluate(&corpus.cases,|_|Ok(baseline_iter.next().ok_or("Fixture inválido")?.clone()))?;
     let mut dense_rows=vec![];
     for chunk in corpus.memories.chunks(8){let texts=chunk.iter().map(|m|m.text.clone()).collect::<Vec<_>>();let vs=enc.embed(&texts,false,flag).await?;dense_rows.extend(chunk.iter().map(|m|m.id.clone()).zip(vs));}
     let texts:std::collections::HashMap<String,String>=corpus.memories.iter().map(|m|(m.id.clone(),m.text.clone())).collect();
-    let mut fused=vec![];let mut dense_candidates=vec![];
+    let mut fused=vec![];let mut dense_candidates=vec![];let mut raw_scores=vec![];let mut no_floor=vec![];let mut adaptive=vec![];
     for (i,chunk) in corpus.cases.chunks(8).enumerate(){
         let queries=chunk.iter().map(|c|c.query.clone()).collect::<Vec<_>>();
-        for (j,q) in enc.embed(&queries,true,flag).await?.iter().enumerate(){let rank=memory_semantic::rank_verified(&chunk[j].query,q,&lex[i*8+j],&dense_rows,&texts)?;fused.push(rank.hits);dense_candidates.push(rank.dense_candidates);}
+        for (j,q) in enc.embed(&queries,true,flag).await?.iter().enumerate(){let rank=if diagnostic{let d=memory_semantic::rank_diagnostic(&chunk[j].query,q,&lex[i*8+j],&dense_rows,&texts)?;
+            raw_scores.push(d.raw_scores);no_floor.push(d.no_floor);adaptive.push(d.adaptive);d.production
+        }else{memory_semantic::rank_verified(&chunk[j].query,q,&lex[i*8+j],&dense_rows,&texts)?};
+        fused.push(rank.hits);dense_candidates.push(rank.dense_candidates);}
     }
     let paired=memory_eval::paired(&corpus.cases,&lex,&fused)?;
     let mut i=fused.iter();let hybrid=memory_eval::evaluate(&corpus.cases,|_|i.next().cloned().ok_or("Fixture inválido".into()))?;
     let top10=|rows:&[Vec<String>]|rows.iter().map(|v|v.iter().take(10).cloned().collect()).collect();
     let rankings=SemanticRanks{baseline:top10(&lex),hybrid:top10(&fused),lexical_candidates:lex.clone(),dense_candidates};
     let qualified=memory_eval::improves(&baseline,&hybrid);
-    Ok(SemanticQuality{baseline,hybrid,paired,qualified,rankings})
+    let gate=memory_eval::gate_metrics(&corpus.cases,&fused)?;
+    let diagnostics=if diagnostic{
+        let report=|rows:&[Vec<String>]|{let mut it=rows.iter();memory_eval::evaluate(&corpus.cases,|_|it.next().cloned().ok_or("Fixture inválido".into()))};
+        Some(SemanticDiagnostics{raw_scores,no_floor:report(&no_floor)?,adaptive_rrf:report(&adaptive)?,no_floor_gate:memory_eval::gate_metrics(&corpus.cases,&no_floor)?,adaptive_gate:memory_eval::gate_metrics(&corpus.cases,&adaptive)?,no_floor_top10:top10(&no_floor),adaptive_top10:top10(&adaptive)})
+    }else{None};
+    Ok(SemanticQuality{baseline,hybrid,paired,qualified,rankings,gate,diagnostics})
 }
 #[derive(serde::Serialize)]
-struct SemanticReceipt{model:String,sha256:String,activation_scope:&'static str,baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,indexed:usize,#[serde(skip_serializing_if="Option::is_none")] rankings:Option<SemanticRanks>,#[serde(skip_serializing_if="Option::is_none")] holdout:Option<SemanticQuality>,#[serde(skip_serializing_if="Option::is_none")] prospective:Option<SemanticQuality>}
+struct SemanticReceipt{model:String,sha256:String,activation_scope:&'static str,baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,indexed:usize,#[serde(skip_serializing_if="Option::is_none")] rankings:Option<SemanticRanks>,#[serde(skip_serializing_if="Option::is_none")] holdout:Option<SemanticQuality>,#[serde(skip_serializing_if="Option::is_none")] prospective:Option<SemanticQuality>,#[serde(skip_serializing_if="Option::is_none")] prospective_v3:Option<SemanticQuality>,gate:memory_eval::GateMetrics,#[serde(skip_serializing_if="Option::is_none")] diagnostics:Option<SemanticDiagnostics>,#[serde(skip_serializing_if="Option::is_none")] prefix_contract:Option<serde_json::Value>}
 #[tauri::command]
 async fn memory_semantic_start(state:State<'_,App>,path:String,operation_id:String,diagnostic_holdout:Option<bool>)->Result<SemanticReceipt,String>{
     // Only the existing isolated CI fixture may activate a canonical-pass
@@ -235,35 +245,46 @@ async fn memory_semantic_start(state:State<'_,App>,path:String,operation_id:Stri
         let lock:serde_json::Value=serde_json::from_str(include_str!("../../config/lab_embedding.lock.json")).map_err(|_|"Lock CI del encoder inválido")?;
         if lock["sha256"].as_str()!=Some(enc.sha.as_str()){enc.stop().await?;return Err("El encoder no coincide con el fixture CI fijado".into())}
     }
+    let prefix_contract=if diagnostic{
+        let sample=["La bicicleta está en el garaje.".to_owned()];
+        let q=enc.embed(&sample,true,&operation.flag).await?;
+        let p=enc.embed(&sample,false,&operation.flag).await?;
+        let cosine=q[0].iter().zip(&p[0]).map(|(a,b)|*a as f64*(*b as f64)).sum::<f64>();
+        let norm=|v:&[f32]|v.iter().map(|x|(*x as f64).powi(2)).sum::<f64>().sqrt();
+        if !cosine.is_finite()||cosine>=0.999|| (norm(&q[0])-1.0).abs()>1e-5||(norm(&p[0])-1.0).abs()>1e-5{enc.stop().await?;return Err("Contrato de prefijos/pooling E5 fijado no verificado".into())}
+        Some(serde_json::json!({"dimension":q[0].len(),"cosine":cosine,"query_norm":norm(&q[0]),"passage_norm":norm(&p[0])}))
+    }else{None};
     let corpus=memory_eval::corpus()?;
-    let SemanticQuality{baseline,hybrid,paired,qualified,rankings}=score_encoder(&enc,&corpus,&operation.flag).await?;
+    let SemanticQuality{baseline,hybrid,paired,qualified,rankings,gate,diagnostics}=score_encoder(&enc,&corpus,&operation.flag,diagnostic).await?;
     if !qualified{
         enc.stop().await?;
         return Err(format!("Encoder no supera aceptación de recuperación; FTS5 sigue activo. {}",serde_json::to_string(&serde_json::json!({"baseline":baseline,"hybrid":hybrid,"paired":paired})).unwrap_or_default()))
     }
     // Independent frozen quality must also pass before any normal activation.
-    // Evaluate both, with the exact same ranking and unchanged thresholds.
-    let independent=score_encoder(&enc,&memory_eval::holdout()?,&operation.flag).await?;
-    let prospect=score_encoder(&enc,&memory_eval::holdout_v2()?,&operation.flag).await?;
-    let generalizes=independent.qualified&&prospect.qualified;
+    // Evaluate all three holdouts with identical ranking and unchanged thresholds.
+    let independent=score_encoder(&enc,&memory_eval::holdout()?,&operation.flag,diagnostic).await?;
+    let prospect=score_encoder(&enc,&memory_eval::holdout_v2()?,&operation.flag,diagnostic).await?;
+    let prospect_v3=score_encoder(&enc,&memory_eval::holdout_v3()?,&operation.flag,diagnostic).await?;
+    let generalizes=independent.qualified&&prospect.qualified&&prospect_v3.qualified;
     if !generalizes&&!diagnostic{
         enc.stop().await?;
         return Err(format!("Encoder no supera aceptación de recuperación; FTS5 sigue activo. {}",serde_json::to_string(&serde_json::json!({
             "baseline":baseline,"hybrid":hybrid,"paired":paired,
             "independent_qualified":independent.qualified,"prospective_qualified":prospect.qualified,
-            "independent":independent.hybrid,"prospective":prospect.hybrid
+            "independent":independent.hybrid,"prospective":prospect.hybrid,"prospective_v3_qualified":prospect_v3.qualified,"prospective_v3":prospect_v3.hybrid
         })).unwrap_or_default()))
     }
     let activation_scope=if generalizes{"QUALIFIED"}else{"LAB_DIAGNOSTIC_ONLY"};
     let holdout=diagnostic.then_some(independent);
     let prospective=diagnostic.then_some(prospect);
+    let prospective_v3=diagnostic.then_some(prospect_v3);
     let mut indexed=0;
     loop{if operation.flag.load(Ordering::SeqCst){return Err("Indexación cancelada; FTS5 sigue activo".into())}
         let pending=long_memory::vector_pending(&db,&enc.sha,8)?;if pending.is_empty(){break}
         let texts=pending.iter().map(|n|n.text.clone()).collect::<Vec<_>>();
         let vs=enc.embed(&texts,false,&operation.flag).await?;long_memory::vector_save(&db,&enc.sha,&pending,&vs)?;indexed+=pending.len();
     }
-    let receipt=SemanticReceipt{model:enc.name.clone(),sha256:enc.sha.clone(),activation_scope,baseline,hybrid,paired,indexed,rankings:diagnostic.then_some(rankings),holdout,prospective};*slot=Some(enc);Ok(receipt)
+    let receipt=SemanticReceipt{model:enc.name.clone(),sha256:enc.sha.clone(),activation_scope,baseline,hybrid,paired,indexed,rankings:diagnostic.then_some(rankings),holdout,prospective,prospective_v3,gate,diagnostics,prefix_contract};*slot=Some(enc);Ok(receipt)
 }
 #[tauri::command]
 async fn memory_semantic_status(state:State<'_,App>)->Result<Option<String>,String>{
@@ -318,7 +339,7 @@ async fn memory_extract(state:State<'_,App>,user_text:String,operation_id:String
     stats.accepted=proposals.len();stats.rejected=stats.model_facts.saturating_sub(stats.accepted);
     // Fallback is allowed only for a single full assertion, never used to
     // fill missing model facts in a multifactual turn.
-    if proposals.is_empty()&&sources.len()==1{if let Some(p)=memory_intelligence::explicit_fallback(&user_text){proposals.push(p);stats.fallback=true;}}
+    if proposals.is_empty()&&sources.len()==1&&sources[0]==user_text.trim(){if let Some(p)=memory_intelligence::explicit_fallback(&user_text){proposals.push(p);stats.fallback=true;}}
     if operation.flag.load(Ordering::SeqCst){return Err("Análisis cancelado; no se guardaron propuestas".into())}
     let origin=if stats.fallback{"explicit"}else{"gguf"};
     // No active memory is written by inference. The engine guard serializes staging with forget/pause.
@@ -355,7 +376,9 @@ async fn memory_review(state:State<'_,App>,id:String,expected:String,proposed:St
         if let Some(mut failed)=guard.take(){failed.stop().await?;}
     }
     if operation.flag.load(Ordering::SeqCst){return Err("Revisión cancelada; recarga el modelo".into())}
-    Ok(memory_intelligence::ReviewReceipt{review:memory_intelligence::combine_review(review,second.map_err(|e|e.message()).and_then(|raw|memory_intelligence::parse_verification(&raw))),origin:"gguf_verified"})
+    let review=memory_intelligence::combine_review(review,second.map_err(|e|e.message()).and_then(|raw|memory_intelligence::parse_verification(&raw)));
+    let review=if model_only{review}else{memory_intelligence::conservative_advisory(review,&previous.text,&proposed)};
+    Ok(memory_intelligence::ReviewReceipt{review,origin:"gguf_verified"})
 }
 #[tauri::command]
 async fn memory_candidate_dismiss(state:State<'_,App>,id:String)->Result<long_memory::Snapshot,String>{

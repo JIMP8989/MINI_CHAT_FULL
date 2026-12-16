@@ -10,8 +10,10 @@ class MemoryQuality(unittest.TestCase):
         self.assertEqual(verify_frozen_fixtures(), {
             "memory_eval_holdout_v1.json": "eff871286d3ffa83fcabe7697841abef6d2bd01c00f1bf6e731c174781846c4b",
             "memory_eval_holdout_v2.json": "225513b2151ab779fa01f534278cf9270901676eb844f2d47e735b5265e1423a",
+            "memory_eval_holdout_v3.json": "21481251fbc94805ccdc300bdb7750768fc97804508432e24fd022b527967a62",
             "memory_extraction_holdout_v1.json": "d591256c0afbcdaf2e03c6c6d72110d3695ab23f9fa8c705cae9715b14d4d886",
             "memory_extraction_holdout_v2.json": "42b291007c2a4eebf1847563229a407f1cbcc01d57648fa7354b3afc6e72e841",
+            "memory_extraction_holdout_v3.json": "e940512e5743babd624147bc4246ca27566be2b39e3fdfd16f1bc0c4efaff7a3",
         })
 
     def test_manifest_fails_closed_for_missing_and_changed_bytes(self):
@@ -44,7 +46,9 @@ class MemoryQuality(unittest.TestCase):
         from collections import Counter
         self.assertEqual(Counter(e["category"] for r in rows for e in r["expected"]),
                          {"perfil":30,"preferencia":30,"proyecto":30,"decision":30})
-        with self.assertRaises(ValueError):load_holdout(3)
+        rows,digest=load_holdout(3)
+        self.assertEqual((len(rows),sum(bool(c["expected"]) for c in rows),sum(len(c["expected"]) for c in rows)),(210,110,114))
+        with self.assertRaises(ValueError):load_holdout(4)
     def test_metric_counts_exact_grounded_positive_and_false_negative(self):
         cases=[{"id":"p","user":"I do not like noise.","expected":[{"evidence":"I do not like noise.","category":"preferencia"}]},
                {"id":"n","user":"Hello!","expected":[],"family":"greeting"}]

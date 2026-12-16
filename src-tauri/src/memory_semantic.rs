@@ -9,6 +9,7 @@ type R<T>=Result<T,String>;
 pub const DIM:usize=384;
 pub const CANDIDATE_WINDOW:usize=100;
 const MIN_COS:f64=0.82;
+fn e5_input(text:&str,query:bool)->String{format!("{}: {text}",if query{"query"}else{"passage"})}
 pub struct Embedder{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub sha:String,pub name:String,_lease:fs::File}
 async fn cancellation(flag:&AtomicBool){while !flag.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await}}
 fn err(e:impl std::fmt::Display)->String{e.to_string()}
@@ -63,7 +64,7 @@ impl Embedder{
  pub async fn embed(&self,texts:&[String],query:bool,flag:&AtomicBool)->R<Vec<Vec<f32>>>{
   if texts.is_empty()||texts.len()>8||texts.iter().any(|s|s.is_empty()||s.len()>2048){return Err("Lote de embeddings inválido".into())}
   if !self.child.owns_listener(self.port)?{return Err("Listener del encoder no confirmado".into())}
-  let input:Vec<_>=texts.iter().map(|s|format!("{}: {s}",if query{"query"}else{"passage"})).collect();
+  let input:Vec<_>=texts.iter().map(|s|e5_input(s,query)).collect();
   let req=self.http.post(format!("{}/v1/embeddings",self.base)).bearer_auth(&self.key).json(&json!({"input":input,"encoding_format":"float"}));
   let response=tokio::select!{_ = cancellation(flag)=>return Err("Embeddings cancelados".into()),r=req.send()=>r.map_err(err)?.error_for_status().map_err(err)?};
   let value=tokio::select!{_ = cancellation(flag)=>return Err("Embeddings cancelados".into()),r=bounded(response)=>r?};
@@ -92,18 +93,19 @@ fn normalize(v:Vec<f32>)->R<Vec<f32>>{
 }
 pub fn bytes(v:&[f32])->R<Vec<u8>>{Ok(normalize(v.to_vec())?.iter().flat_map(|x|x.to_le_bytes()).collect())}
 pub fn from_bytes(b:&[u8])->R<Vec<f32>>{if b.len()!=DIM*4{return Err("Vector persistido inválido".into())}normalize(b.chunks_exact(4).map(|c|f32::from_le_bytes(c.try_into().unwrap())).collect())}
-pub fn dense(query:&[f32],rows:&[(String,Vec<f32>)])->R<Vec<String>>{
+/// Exact normalized cosine scores before admission. Only synthetic benchmark
+/// calls export these scores; production never persists scores or note text.
+pub fn raw_dense(query:&[f32],rows:&[(String,Vec<f32>)])->R<Vec<(String,f64)>>{
  let q=normalize(query.to_vec())?;
- let mut out=vec![];
- for (id,v) in rows{let v=normalize(v.clone())?;let cos=q.iter().zip(v).map(|(a,b)|*a as f64*b as f64).sum::<f64>();if cos>=MIN_COS{out.push((id.clone(),cos));}}
- out.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.cmp(&b.0)));out.truncate(CANDIDATE_WINDOW);Ok(out.into_iter().map(|(id,_)|id).collect())
+ let mut out=Vec::with_capacity(rows.len());
+ for (id,v) in rows{let v=normalize(v.clone())?;let cos=q.iter().zip(v).map(|(a,b)|*a as f64*b as f64).sum::<f64>();out.push((id.clone(),cos));}
+ out.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.cmp(&b.0)));Ok(out)
 }
-/// When a note has a current embedding, insist on the semantic relevance floor.
-/// Missing vectors retain lexical fallback (partial/failed indexing cannot hide notes).
-pub fn fuse_verified(lex:&[String],dense:&[String],indexed:&[(String,Vec<f32>)])->Vec<String>{
- let lex=lex.iter().filter(|id|!indexed.iter().any(|(key,_)|key==*id)||dense.contains(*id)).cloned().collect::<Vec<_>>();
- fuse(&lex,dense)
+fn floor_candidates(raw:&[(String,f64)])->Vec<String>{
+ raw.iter().filter(|(_,cos)|*cos>=MIN_COS).take(CANDIDATE_WINDOW).map(|(id,_)|id.clone()).collect()
 }
+#[cfg(test)]
+pub fn dense(query:&[f32],rows:&[(String,Vec<f32>)])->R<Vec<String>>{Ok(floor_candidates(&raw_dense(query,rows)?))}
 /// Guard explicitly mentioned identifiers and negative predicates before
 /// fusion. Cosine is a similarity signal, not an entailment test. Do not
 /// require lexical overlap for ordinary paraphrases or cross-language queries.
@@ -143,24 +145,55 @@ impl EvidenceGate{
 /// Apply evidence vetoes to both arms (including an unindexed FTS result).
 /// Keep the original cosine floor and RRF unchanged.
 pub struct VerifiedRanking{pub hits:Vec<String>,pub dense_candidates:Vec<String>}
-pub fn rank_verified(query:&str,vector:&[f32],lex:&[String],indexed:&[(String,Vec<f32>)],texts:&HashMap<String,String>)->R<VerifiedRanking>{
+fn rank_from_raw(query:&str,raw:&[(String,f64)],lex:&[String],texts:&HashMap<String,String>,floor:bool,k:f64)->VerifiedRanking{
  let gate=EvidenceGate::from_query(query);
  let permitted=|id:&String|texts.get(id).is_some_and(|text|gate.permits(text));
  let lex=lex.iter().filter(|id|permitted(id)).cloned().collect::<Vec<_>>();
- let dense_candidates=dense(vector,indexed)?;
+ let dense_candidates=if floor{floor_candidates(raw)}else{raw.iter().take(CANDIDATE_WINDOW).map(|(id,_)|id.clone()).collect()};
  let accepted=dense_candidates.iter().filter(|id|permitted(id)).cloned().collect::<Vec<_>>();
- Ok(VerifiedRanking{hits:fuse_verified(&lex,&accepted,indexed),dense_candidates})
+ // Indexed notes absent from the accepted dense arm must not bypass admission
+ // through FTS5. Unindexed notes keep the existing lexical fallback.
+ let lex=lex.into_iter().filter(|id|!raw.iter().any(|(key,_)|key==id)||accepted.contains(id)).collect::<Vec<_>>();
+ VerifiedRanking{hits:fuse_with_k(&lex,&accepted,k),dense_candidates}
+}
+pub fn rank_verified(query:&str,vector:&[f32],lex:&[String],indexed:&[(String,Vec<f32>)],texts:&HashMap<String,String>)->R<VerifiedRanking>{
+ Ok(rank_from_raw(query,&raw_dense(vector,indexed)?,lex,texts,true,60.0))
+}
+/// Counterfactual ablations using the same scores and evidence veto. No raw
+/// rankings can enter the conversational prompt or influence qualification.
+pub struct RankDiagnostic{pub production:VerifiedRanking,pub raw_scores:Vec<(String,f64)>,pub no_floor:Vec<String>,pub adaptive:Vec<String>}
+pub fn rank_diagnostic(query:&str,vector:&[f32],lex:&[String],indexed:&[(String,Vec<f32>)],texts:&HashMap<String,String>)->R<RankDiagnostic>{
+ let raw=raw_dense(vector,indexed)?;
+ let k=if raw.len()>=1000{60.0}else{(raw.len() as f64/10.0).max(1.0)};
+ let production=rank_from_raw(query,&raw,lex,texts,true,60.0);
+ let no_floor=rank_from_raw(query,&raw,lex,texts,false,60.0).hits;
+ let adaptive=rank_from_raw(query,&raw,lex,texts,true,k).hits;
+ Ok(RankDiagnostic{production,raw_scores:raw,no_floor,adaptive})
 }
 /// RRF ranks only accepted candidates; rank alone cannot establish relevance.
-pub fn fuse(lex:&[String],dense:&[String])->Vec<String>{
+#[cfg(test)]
+pub fn fuse(lex:&[String],dense:&[String])->Vec<String>{fuse_with_k(lex,dense,60.0)}
+fn fuse_with_k(lex:&[String],dense:&[String],k:f64)->Vec<String>{
  let mut scores:HashMap<String,f64>=HashMap::new();
- for (i,id) in lex.iter().enumerate(){*scores.entry(id.clone()).or_default()+=0.4/(60.0+i as f64+1.0)}
- for (i,id) in dense.iter().enumerate(){*scores.entry(id.clone()).or_default()+=0.6/(60.0+i as f64+1.0)}
+ for (i,id) in lex.iter().enumerate(){*scores.entry(id.clone()).or_default()+=0.4/(k+i as f64+1.0)}
+ for (i,id) in dense.iter().enumerate(){*scores.entry(id.clone()).or_default()+=0.6/(k+i as f64+1.0)}
  let mut rows:Vec<_>=scores.into_iter().collect();rows.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.cmp(&b.0)));rows.into_iter().map(|(id,_)|id).collect()
 }
 #[cfg(test)]
 mod tests{
  use super::*;
+ #[test]fn prefix_wire_contract_and_raw_counterfactual_never_admit_below_floor(){
+  assert_eq!(e5_input("texto",true),"query: texto");
+  assert_eq!(e5_input("texto",false),"passage: texto");
+  let mut q=vec![0.;DIM];q[0]=1.;
+  let mut v=vec![0.;DIM];v[0]=0.8;v[1]=0.6;
+  let rows=vec![("note".into(),v)];
+  let texts=HashMap::from([("note".into(),"Una nota literal.".into())]);
+  let r=rank_diagnostic("nota",&q,&["note".into()],&rows,&texts).unwrap();
+  assert!(r.production.hits.is_empty());assert!(r.adaptive.is_empty());
+  assert_eq!(r.no_floor,vec!["note"]);assert_eq!(r.raw_scores.len(),1);
+  assert!(r.raw_scores[0].1<MIN_COS);
+ }
  #[test]fn encoder_admission_keeps_native_context_and_dimension_strict(){
   assert!(admit_encoder(132_439_008,Some(384),Some(511),Some("bert")).unwrap_err().contains("511 menor que 512"));
   assert!(admit_encoder(131_624_960,Some(384),Some(512),Some("bert")).is_ok());

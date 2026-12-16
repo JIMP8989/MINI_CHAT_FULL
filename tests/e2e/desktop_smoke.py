@@ -2,7 +2,7 @@
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
 import argparse,base64,hashlib,json,os,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
-from memory_quality import load_holdout, score as score_extraction, verify_rank_report, candidate_coverage
+from memory_quality import load_holdout, score as score_extraction, verify_rank_report, candidate_coverage,verify_gate_diagnostics
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -343,7 +343,7 @@ def restart_from_receipt(previous):
     if not isinstance(previous,dict):raise ValueError("invalid previous LAB receipt")
     if previous.get("status")!="PASS":
         deferred=previous.get("deferred_quality")
-        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_atomic_extraction_quality","native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_gguf_extraction_frozen_quality","native_gguf_extraction_prospective_quality","native_gguf_review_frozen_quality","native_encoder_independent_quality","native_encoder_prospective_quality","native_real_encoder_quality_gate") for x in deferred):
+        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_atomic_extraction_quality","native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_gguf_extraction_frozen_quality","native_gguf_extraction_prospective_quality","native_gguf_review_frozen_quality","native_encoder_independent_quality","native_encoder_prospective_quality","native_encoder_v3_quality","native_gguf_extraction_v3_quality","native_real_encoder_quality_gate") for x in deferred):
             raise ValueError("completed functional LAB receipt required")
     return validate_restart_fixture(previous["restart_fixture"])
 
@@ -1098,7 +1098,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             # fast functional profile used on the owner's laptop.
             if os.environ.get("MCF_CI_EMBEDDING_MODEL"):
                 stage="native independent extraction benchmark"
-                for version in (1, 2):
+                for version in (1, 2, 3):
                     cases,fixture_digest=load_holdout(version)
                     call("POST","/execute/sync",{"script":"""
                       const cases=arguments[0],invoke=window.__TAURI__.core.invoke;
@@ -1126,8 +1126,8 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     frozen=frozen_extraction()
                     check(f"native_frozen_extraction_v{version}_completed",frozen.get("unchanged") is True and len(frozen.get("rows",[]))==len(cases))
                     metrics=score_extraction(cases,frozen["rows"])
-                    measurements.append({"stage":"native_frozen_extraction_quality","fixture_sha256":fixture_digest,"prompt_version":"MEM-008-v1","fixture_version":version,"metrics":metrics,"scope":f"{len(cases)} frozen bilingual synthetic messages, native IPC, final hybrid categories and separate raw GGUF categories"})
-                    key="native_gguf_extraction_frozen_quality" if version==1 else "native_gguf_extraction_prospective_quality"
+                    measurements.append({"stage":"native_frozen_extraction_quality","fixture_sha256":fixture_digest,"prompt_version":"MEM-009-segmentation-v2","fixture_version":version,"metrics":metrics,"scope":f"{len(cases)} frozen bilingual synthetic messages, native IPC, final hybrid categories and separate raw GGUF categories"})
+                    key={1:"native_gguf_extraction_frozen_quality",2:"native_gguf_extraction_prospective_quality",3:"native_gguf_extraction_v3_quality"}[version]
                     if metrics["strict_pass"]:check(key,True)
                     else:deferred_quality.append(key)
                 stage="native multifactual literal extraction"
@@ -1265,7 +1265,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                       const reproposal=await invoke('memory_extract',{userText:text,operationId:crypto.randomUUID()});
                       await invoke('memory_set_intelligent',{enabled:false});
                       const stopped=await invoke('memory_semantic_stop');
-                      const generalizes=receipt.holdout.qualified&&receipt.prospective.qualified;
+                      const generalizes=receipt.holdout.qualified&&receipt.prospective.qualified&&receipt.prospective_v3.qualified;
                       let reindexed,normalRejected=false,normalFailure=null;
                       try{reindexed=await invoke('memory_semantic_start',{path,operationId:crypto.randomUUID()});}
                       catch(e){
@@ -1273,7 +1273,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                         const prefix='Encoder no supera aceptación de recuperación; FTS5 sigue activo. ';
                         if(!normalFailure.startsWith(prefix))throw e;
                         const failure=JSON.parse(normalFailure.slice(prefix.length));
-                        normalRejected=await invoke('memory_semantic_status')===null&&failure.independent_qualified===receipt.holdout.qualified&&failure.prospective_qualified===receipt.prospective.qualified;
+                        normalRejected=await invoke('memory_semantic_status')===null&&failure.independent_qualified===receipt.holdout.qualified&&failure.prospective_qualified===receipt.prospective.qualified&&failure.prospective_v3_qualified===receipt.prospective_v3.qualified;
                         if(generalizes||!normalRejected)throw Error('Unexpected normal encoder rejection');
                         reindexed=await invoke('memory_semantic_start',{path,operationId:crypto.randomUUID(),diagnosticHoldout:true});
                       }
@@ -1319,7 +1319,16 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                                          "prospective":candidate_coverage(prospective,"memory_eval_holdout_v2.json")})
                     if prospective.get("qualified") is True:check("native_encoder_prospective_quality",True)
                     else:deferred_quality.append("native_encoder_prospective_quality")
-                    generalizes=independent.get("qualified") is True and prospective.get("qualified") is True
+                    v3=report.get("prospective_v3")
+                    check("native_encoder_v3_evaluation_completed",isinstance(v3,dict) and all(v3[r]["positive"]["n"]==100 and v3[r]["by_family"]["no_hit"]["n"]==75 for r in ("baseline","hybrid")))
+                    check("native_v3_rank_metric_parity",verify_rank_report(v3,"memory_eval_holdout_v3.json"))
+                    for receipt_,name in ((report,"memory_eval.json"),(independent,"memory_eval_holdout_v1.json"),(prospective,"memory_eval_holdout_v2.json"),(v3,"memory_eval_holdout_v3.json")):
+                        check("native_raw_gate_parity_"+name,verify_gate_diagnostics(receipt_,name))
+                    prefix=report["prefix_contract"]
+                    check("native_e5_prefix_pooling_contract",prefix["dimension"]==384 and prefix["cosine"]<.999 and abs(prefix["query_norm"]-1)<1e-5 and abs(prefix["passage_norm"]-1)<1e-5)
+                    if v3.get("qualified") is True:check("native_encoder_v3_quality",True)
+                    else:deferred_quality.append("native_encoder_v3_quality")
+                    generalizes=independent.get("qualified") is True and prospective.get("qualified") is True and v3.get("qualified") is True
                     check("native_normal_encoder_admission_matches_all_gates",
                           report.get("activation_scope")==("QUALIFIED" if generalizes else "LAB_DIAGNOSTIC_ONLY")
                           and semantic.get("normalRejected") is (not generalizes)
@@ -1516,11 +1525,33 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     print("Driver diagnostics (bounded tail):\n" + tail, file=sys.stderr)
             finally:
                 diagnostics.close()
+def separate_raw_scores(result, evidence_path):
+    """Keep the restart receipt within its existing 2 MiB bound; upload
+    the complete raw synthetic score matrix in a separate hashed QA artifact.
+    No scores from real user conversations are collected."""
+    matrices={}
+    for measurement in result.get("measurements",[]):
+        if measurement.get("stage")!="native_real_embedding_eval":continue
+        receipt=measurement.get("receipt") or {}
+        for name,section in (("canonical",receipt),("v1",receipt.get("holdout")),("v2",receipt.get("prospective")),("v3",receipt.get("prospective_v3"))):
+            if not isinstance(section,dict):continue
+            d=section.get("diagnostics")
+            if isinstance(d,dict) and isinstance(d.get("raw_scores"),list):
+                raw=d.pop("raw_scores");matrices[name]=raw
+                d["raw_scores_evidence"]={"queries":len(raw),"values":sum(len(v) for v in raw),"sha256":hashlib.sha256(json.dumps(raw,separators=(",",":")).encode()).hexdigest()}
+    if matrices:
+        target=evidence_path.with_name(evidence_path.stem+"-raw-scores.json")
+        payload=json.dumps(matrices,separators=(",",":"),ensure_ascii=False).encode("utf-8")
+        with target.open("xb") as f:f.write(payload)
+        result["raw_score_artifact"]={"name":target.name,"sha256":hashlib.sha256(payload).hexdigest(),"bytes":len(payload)}
+
+
 if __name__=="__main__":
     ap=argparse.ArgumentParser();ap.add_argument("--exe",required=True);ap.add_argument("--driver",required=True);ap.add_argument("--native-driver",required=True);ap.add_argument("--isolated-lab",action="store_true",required=True)
     ap.add_argument("--model",help="Explicit local GGUF; only in disposable LAB");ap.add_argument("--model-b",help="Second distinct explicit GGUF in same LAB folder");ap.add_argument("--restart-from",type=pathlib.Path,help="Previous disposable A/B/A PASS JSON receipt; no model load");ap.add_argument("--profile",choices=("cpu","gpu"),default="cpu");ap.add_argument("--layers",type=int,default=0);ap.add_argument("--quant-kv",action="store_true");ap.add_argument("--evidence",type=pathlib.Path)
     a=ap.parse_args()
     result=run(a.exe,a.driver,a.native_driver,a.model,a.profile,a.layers,a.quant_kv,a.evidence,a.model_b,a.restart_from)
+    if a.evidence is not None:separate_raw_scores(result,a.evidence)
     output=json.dumps(result,ensure_ascii=False,indent=2)
     if a.evidence is not None:
         with a.evidence.open("x",encoding="utf-8") as file:file.write(output+"\n")

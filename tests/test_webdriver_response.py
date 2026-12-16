@@ -44,6 +44,21 @@ class TestWebDriverResponses(unittest.TestCase):
         hybrid["by_family"]["no_hit"]["n"]=39
         self.assertEqual(semantic_quality_report({"failure":prefix+json.dumps(report),"active":None})[0],"FAIL")
 
+    def test_raw_synthetic_scores_are_separate_from_restart_receipt(self):
+        import hashlib
+        import json
+        import tempfile
+        from pathlib import Path
+        from desktop_smoke import separate_raw_scores
+        with tempfile.TemporaryDirectory() as directory:
+            p=Path(directory)/"desktop-gguf.json"
+            report={"measurements":[{"stage":"native_real_embedding_eval","receipt":{"diagnostics":{"raw_scores":[[["a",.83],["b",.82]]]}}}]}
+            separate_raw_scores(report,p)
+            artifact=report["raw_score_artifact"]
+            raw=p.with_name(artifact["name"]).read_bytes()
+            self.assertEqual(artifact["sha256"],hashlib.sha256(raw).hexdigest())
+            self.assertEqual(json.loads(raw)["canonical"][0][0],["a",.83])
+            self.assertNotIn("raw_scores",report["measurements"][0]["receipt"]["diagnostics"])
     def test_restart_after_quality_failure_still_requires_full_functional_receipt(self):
         rows=[{"id":str(uuid.uuid4()),"title":"LAB","messages":[{"role":"user","content":"test"}]} for _ in range(4)]
         fixture=restart_fixture(rows,["a"*64,"b"*64])

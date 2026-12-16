@@ -23,17 +23,17 @@ def fixture_bytes(fixture):
 
 
 def verify_frozen_fixtures():
-    """Preflight all four fixtures before the expensive native tests."""
+    """Preflight all six frozen acceptance fixtures before the expensive native tests."""
     return {name: fixture_bytes(FIXTURE.with_name(name))[1]
-            for name in ("memory_eval_holdout_v1.json", "memory_eval_holdout_v2.json",
-                         "memory_extraction_holdout_v1.json", "memory_extraction_holdout_v2.json")}
+            for name in ("memory_eval_holdout_v1.json", "memory_eval_holdout_v2.json", "memory_eval_holdout_v3.json",
+                         "memory_extraction_holdout_v1.json", "memory_extraction_holdout_v2.json", "memory_extraction_holdout_v3.json")}
 
 
 def load_holdout(version=1):
-    if version not in (1, 2):
+    if version not in (1, 2, 3):
         raise ValueError("unknown holdout version")
-    fixture = FIXTURE if version == 1 else FIXTURE.with_name("memory_extraction_holdout_v2.json")
-    positive, total = (40, 80) if version == 1 else (120, 220)
+    fixture = FIXTURE.with_name(f"memory_extraction_holdout_v{version}.json")
+    positive, total = {1:(40,80),2:(120,220),3:(110,210)}[version]
     raw, digest = fixture_bytes(fixture)
     data = json.loads(raw)
     cases = data["cases"]
@@ -132,7 +132,7 @@ def score(cases, rows):
                 integration_errors=integration_errors,intervals=intervals,point_pass=point,strict_pass=strict,errors=errors,
                 confusion_matrix=confusion,category_totals=category_totals,negative_families=negatives_by_family)
 
-def reference_rank(query, lexical, dense, texts):
+def reference_rank(query, lexical, dense, texts, k=60.0):
     """Independent implementation of the explicit evidence veto + weighted RRF.
     The native receipt supplies pre-veto lexical and cosine-ranked candidates;
     every synthetic note is indexed in the benchmark.
@@ -164,7 +164,7 @@ def reference_rank(query, lexical, dense, texts):
     scores={}
     for weight, arm in ((.4,lexical),(.6,dense)):
         for rank,ident in enumerate(arm,1):
-            scores[ident]=scores.get(ident,0)+weight/(60.0+rank)
+            scores[ident]=scores.get(ident,0)+weight/(k+rank)
     return sorted(scores,key=lambda i:(-scores[i],i))[:10]
 
 
@@ -173,7 +173,7 @@ def verify_rank_report(receipt, fixture_name):
     This verifies ranking and scoring parity from the same native candidates, not equal embeddings across runtimes.
     """
     fixture = FIXTURE.with_name(fixture_name)
-    raw = (fixture_bytes(fixture)[0] if fixture_name.endswith(("_v1.json", "_v2.json"))
+    raw = (fixture_bytes(fixture)[0] if fixture_name.endswith(("_v1.json", "_v2.json", "_v3.json"))
            else fixture.read_bytes())
     data = json.loads(raw)
     cases = data["cases"]
@@ -217,10 +217,41 @@ def verify_rank_report(receipt, fixture_name):
                 raise ValueError(f"native ranking metric mismatch: {arm}/{family}")
     return True
 
+def verify_gate_diagnostics(receipt, fixture_name):
+    """Validate raw IDs/scores and both counterfactuals independently.
+    They are measured for synthetic fixtures only and never feed activation."""
+    data=json.loads(fixture_bytes(FIXTURE.with_name(fixture_name))[0] if fixture_name.endswith(("_v1.json","_v2.json","_v3.json")) else FIXTURE.with_name(fixture_name).read_bytes())
+    ids={m["id"] for m in data["memories"]}
+    texts={m["id"]:m["text"] for m in data["memories"]}
+    cases=data["cases"]
+    d=receipt["diagnostics"]
+    ranks=receipt["rankings"]
+    if len(d["raw_scores"])!=len(cases):raise ValueError("raw scores length")
+    for i,(case,raw) in enumerate(zip(cases,d["raw_scores"])):
+        if len(raw)!=len(ids) or {v[0] for v in raw}!=ids or any(not math.isfinite(v[1]) or abs(v[1])>1.00001 for v in raw):
+            raise ValueError("raw score contract")
+        if raw!=sorted(raw,key=lambda v:(-v[1],v[0])):raise ValueError("raw score order")
+        accepted=[ident for ident,cos in raw if cos>=.82][:CANDIDATE_WINDOW]
+        if accepted!=ranks["dense_candidates"][i]:raise ValueError("floor candidate inconsistency")
+        lex=ranks["lexical_candidates"][i]
+        if d["no_floor_top10"][i]!=reference_rank(case["query"],lex,[ident for ident,_ in raw[:CANDIDATE_WINDOW]],texts):
+            raise ValueError("no-floor parity")
+        k=60.0 if len(raw)>=1000 else max(1.0,len(raw)/10)
+        if d["adaptive_top10"][i]!=reference_rank(case["query"],lex,accepted,texts,k):
+            raise ValueError("adaptive RRF parity")
+    for key,rows in (("gate",ranks["hybrid"]),("no_floor_gate",d["no_floor_top10"]),("adaptive_gate",d["adaptive_top10"])):
+        g=receipt[key] if key=="gate" else d[key]
+        positives=[h for c,h in zip(cases,rows) if c["expected"] is not None]
+        negatives=[h for c,h in zip(cases,rows) if c["expected"] is None]
+        expected={"positive_total":len(positives),"positive_rejected":sum(not h for h in positives),"negative_total":len(negatives),"negative_accepted":sum(bool(h) for h in negatives),"false_abstention_rate":sum(not h for h in positives)/len(positives),"false_acceptance_rate":sum(bool(h) for h in negatives)/len(negatives)}
+        if any(not math.isclose(g[k],v,abs_tol=1e-9) for k,v in expected.items()):raise ValueError("gate metric parity")
+    return True
+
+
 def candidate_coverage(receipt, fixture_name):
     """Attribute misses using genuine pre-veto candidate IDs, not a tuning rule."""
     fixture = FIXTURE.with_name(fixture_name)
-    data = json.loads(fixture_bytes(fixture)[0] if fixture_name.endswith(("_v1.json", "_v2.json")) else fixture.read_bytes())
+    data = json.loads(fixture_bytes(fixture)[0] if fixture_name.endswith(("_v1.json", "_v2.json", "_v3.json")) else fixture.read_bytes())
     ranks = receipt["rankings"]
     out = {"positive": 0, "retrieved": 0, "missing_dense": 0,
            "missing_dense_and_lexical": 0, "dense_present_but_not_retrieved": 0}

@@ -1,0 +1,1202 @@
+{
+  "scope": "MEM009 prospective: mutually disjoint synthetic notes; four positives and two near-misses per note, distant negatives; extra unqueried distractors; frozen before scoring",
+  "memories": [
+    {
+      "id": "prospective-001",
+      "text": "Mi abuela conserva fotografías en álbumes con fundas de poliéster."
+    },
+    {
+      "id": "prospective-002",
+      "text": "Para grabar podcasts uso un micrófono dinámico con conexión XLR."
+    },
+    {
+      "id": "prospective-003",
+      "text": "Reparo libros con hilo de lino y plegadera de hueso."
+    },
+    {
+      "id": "prospective-004",
+      "text": "Mi acuario de agua dulce tiene un filtro exterior de esponja."
+    },
+    {
+      "id": "prospective-005",
+      "text": "En las excursiones llevo una brújula magnética de placa transparente."
+    },
+    {
+      "id": "prospective-006",
+      "text": "Lavo los paños de cocina con jabón neutro sin perfume."
+    },
+    {
+      "id": "prospective-007",
+      "text": "Mi escritorio de dibujo tiene una superficie inclinable."
+    },
+    {
+      "id": "prospective-008",
+      "text": "Aprendo a tocar el violonchelo usando un metrónomo de péndulo."
+    },
+    {
+      "id": "prospective-009",
+      "text": "La aplicación Coral genera facturas de prueba en PDF localmente."
+    },
+    {
+      "id": "prospective-010",
+      "text": "Mis botas para lluvia están hechas de caucho natural."
+    },
+    {
+      "id": "prospective-011",
+      "text": "Mi gata Nube come pienso seco en un plato de cerámica."
+    },
+    {
+      "id": "prospective-012",
+      "text": "Para registrar gastos de viaje utilizo una hoja de cálculo offline."
+    },
+    {
+      "id": "prospective-013",
+      "text": "Cultivo setas comestibles sobre troncos de roble."
+    },
+    {
+      "id": "prospective-014",
+      "text": "Mi termo de montaña tiene doble pared de acero inoxidable."
+    },
+    {
+      "id": "prospective-015",
+      "text": "Organizo los cables del taller con etiquetas numeradas reutilizables."
+    },
+    {
+      "id": "prospective-016",
+      "text": "Elijo una agenda de papel con planificación semanal para mis tareas."
+    },
+    {
+      "id": "prospective-017",
+      "text": "Para practicar caligrafía utilizo una pluma de punta flexible."
+    },
+    {
+      "id": "prospective-018",
+      "text": "Mi horno pequeño tiene una bandeja esmaltada extraíble."
+    },
+    {
+      "id": "prospective-019",
+      "text": "Guardo las semillas para el próximo año en sobres de papel kraft."
+    },
+    {
+      "id": "prospective-020",
+      "text": "Prefiero camisetas de algodón orgánico sin estampados."
+    },
+    {
+      "id": "prospective-021",
+      "text": "Corto las piezas de mosaico con una tenaza de carburo."
+    },
+    {
+      "id": "prospective-022",
+      "text": "La bolsa de mi aspiradora está hecha de microfibra lavable."
+    },
+    {
+      "id": "prospective-023",
+      "text": "Mi mesa de trabajo tiene un tornillo de banco con mordazas blandas."
+    },
+    {
+      "id": "prospective-024",
+      "text": "Leo novelas de misterio en formato de libro electrónico."
+    },
+    {
+      "id": "prospective-025",
+      "text": "Para limpiar las lentes uso una tela de microfibra sin líquido."
+    },
+    {
+      "id": "prospective-d000",
+      "text": "Mi hermano dirige un club de ajedrez los jueves."
+    },
+    {
+      "id": "prospective-d001",
+      "text": "El reloj de la cocina se sincroniza manualmente cada mes."
+    },
+    {
+      "id": "prospective-d002",
+      "text": "Prefiero ventanas con cortinas opacas en el dormitorio."
+    },
+    {
+      "id": "prospective-d003",
+      "text": "En el trabajo usamos un sistema de tickets con prioridades."
+    },
+    {
+      "id": "prospective-d004",
+      "text": "Los sábados visito un mercado de artesanía."
+    },
+    {
+      "id": "prospective-d005",
+      "text": "Mi casco de esquí incluye una visera polarizada."
+    },
+    {
+      "id": "prospective-d006",
+      "text": "En el salón tengo una alfombra tejida de lana."
+    },
+    {
+      "id": "prospective-d007",
+      "text": "Mi primo diseña muebles de bambú."
+    },
+    {
+      "id": "prospective-d008",
+      "text": "Para organizar reuniones uso un calendario compartido."
+    },
+    {
+      "id": "prospective-d009",
+      "text": "Los fines de semana practico natación en piscina cubierta."
+    },
+    {
+      "id": "prospective-d010",
+      "text": "En mi taller hay una sierra manual de dientes finos."
+    },
+    {
+      "id": "prospective-d011",
+      "text": "Uso un teclado mecánico con interruptores táctiles."
+    },
+    {
+      "id": "prospective-d012",
+      "text": "El proyecto Aurora gestiona turnos con una interfaz de calendario."
+    },
+    {
+      "id": "prospective-d013",
+      "text": "Prefiero los desayunos salados con pan integral."
+    },
+    {
+      "id": "prospective-d014",
+      "text": "Mi hermano colecciona monedas de cobre de distintos países."
+    },
+    {
+      "id": "prospective-d015",
+      "text": "Las recetas familiares se transmiten en un cuaderno manuscrito."
+    },
+    {
+      "id": "prospective-d016",
+      "text": "En casa uso un router conectado por cable de fibra."
+    },
+    {
+      "id": "prospective-d017",
+      "text": "La entrada del garaje se abre con un mando portátil."
+    },
+    {
+      "id": "prospective-d018",
+      "text": "El paraguas que uso tiene varillas de fibra de vidrio."
+    },
+    {
+      "id": "prospective-d019",
+      "text": "He instalado estantes flotantes en el pasillo."
+    },
+    {
+      "id": "prospective-d020",
+      "text": "Mi actividad de los domingos consiste en visitar el museo."
+    },
+    {
+      "id": "prospective-d021",
+      "text": "Para hacer conservas utilizo tarros con tapa hermética."
+    },
+    {
+      "id": "prospective-d022",
+      "text": "En mi habitación tengo un ventilador silencioso."
+    },
+    {
+      "id": "prospective-d023",
+      "text": "La ventana del estudio tiene un mosquitero corredizo."
+    },
+    {
+      "id": "prospective-d024",
+      "text": "Mi mochila del trabajo incluye un compartimento acolchado."
+    },
+    {
+      "id": "prospective-d025",
+      "text": "Me gusta preparar batidos de plátano por la mañana."
+    },
+    {
+      "id": "prospective-d026",
+      "text": "En la oficina usamos sillas con respaldo ajustable."
+    },
+    {
+      "id": "prospective-d027",
+      "text": "Tengo una colección de imanes de ciudades costeras."
+    },
+    {
+      "id": "prospective-d028",
+      "text": "En la entrada hay un banco de madera de pino."
+    },
+    {
+      "id": "prospective-d029",
+      "text": "Mi lámpara de lectura tiene un regulador de intensidad."
+    },
+    {
+      "id": "prospective-d030",
+      "text": "Mi hermana estudia diseño de patrones textiles."
+    },
+    {
+      "id": "prospective-d031",
+      "text": "El instrumento de medición del taller emplea una escala milimétrica."
+    },
+    {
+      "id": "prospective-d032",
+      "text": "Organizo el material de papelería en cajones de plástico."
+    },
+    {
+      "id": "prospective-d033",
+      "text": "Mi programa de edición exporta imágenes en formato PNG."
+    },
+    {
+      "id": "prospective-d034",
+      "text": "El grupo de música se reúne los lunes por la tarde."
+    },
+    {
+      "id": "prospective-d035",
+      "text": "Mi caja de primeros auxilios se revisa cada trimestre."
+    },
+    {
+      "id": "prospective-d036",
+      "text": "El teléfono del trabajo tiene una funda antideslizante."
+    },
+    {
+      "id": "prospective-d037",
+      "text": "La casa tiene un alero que protege la puerta principal."
+    },
+    {
+      "id": "prospective-d038",
+      "text": "Mi mochila de deporte tiene una bolsa para ropa húmeda."
+    },
+    {
+      "id": "prospective-d039",
+      "text": "Para hacer figuras uso arcilla de secado al aire."
+    },
+    {
+      "id": "prospective-d040",
+      "text": "Me interesa la arquitectura tradicional de adobe."
+    },
+    {
+      "id": "prospective-d041",
+      "text": "Conservo las entradas de espectáculos en una caja de madera."
+    },
+    {
+      "id": "prospective-d042",
+      "text": "En mi aula uso un proyector con mando a distancia."
+    },
+    {
+      "id": "prospective-d043",
+      "text": "Mi bicicleta de paseo tiene un timbre de latón."
+    },
+    {
+      "id": "prospective-d044",
+      "text": "Me gusta la música instrumental mientras leo."
+    },
+    {
+      "id": "prospective-d045",
+      "text": "El paquete de mensajería se recoge en un casillero."
+    },
+    {
+      "id": "prospective-d046",
+      "text": "Nuestro grupo de vecinos organiza una feria anual."
+    },
+    {
+      "id": "prospective-d047",
+      "text": "En el taller tenemos un interruptor de emergencia de color rojo."
+    },
+    {
+      "id": "prospective-d048",
+      "text": "Los certificados de cursos se archivan por fecha de emisión."
+    },
+    {
+      "id": "prospective-d049",
+      "text": "En mi sala de estar uso un humidificador de evaporación."
+    },
+    {
+      "id": "prospective-d050",
+      "text": "Para estudiar historia consulto atlas impresos."
+    },
+    {
+      "id": "prospective-d051",
+      "text": "El monitor del trabajo tiene un soporte regulable en altura."
+    },
+    {
+      "id": "prospective-d052",
+      "text": "He elegido una mesa plegable para las reuniones del equipo."
+    },
+    {
+      "id": "prospective-d053",
+      "text": "Mi horno de cerámica usa un controlador digital."
+    },
+    {
+      "id": "prospective-d054",
+      "text": "Mi amigo cultiva orquídeas en un invernadero."
+    }
+  ],
+  "cases": [
+    {
+      "family": "exact",
+      "query": "¿En qué fundas guarda las fotografías mi abuela?",
+      "expected": "prospective-001"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo protege las imágenes familiares mi abuela?",
+      "expected": "prospective-001"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué material tienen los protectores de sus fotos?",
+      "expected": "prospective-001"
+    },
+    {
+      "family": "crosslang",
+      "query": "How does my grandmother preserve her photographs?",
+      "expected": "prospective-001"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿En qué año tomó la foto más antigua mi abuela?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos álbumes tiene mi abuela?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué micrófono uso para grabar podcasts?",
+      "expected": "prospective-002"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo capto la voz cuando registro episodios de audio?",
+      "expected": "prospective-002"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué clase de transductor sonoro empleo en grabaciones habladas?",
+      "expected": "prospective-002"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which microphone do I use for podcasts?",
+      "expected": "prospective-002"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca es mi micrófono de podcast?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos episodios tiene mi podcast?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Con qué reparo libros?",
+      "expected": "prospective-003"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué materiales empleo al restaurar encuadernaciones?",
+      "expected": "prospective-003"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué utensilios utilizo para componer volúmenes dañados?",
+      "expected": "prospective-003"
+    },
+    {
+      "family": "crosslang",
+      "query": "What tools and material do I use to repair books?",
+      "expected": "prospective-003"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué editorial publicó los libros que reparo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cobro por encuadernar un libro?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué filtro tiene mi acuario de agua dulce?",
+      "expected": "prospective-004"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo limpio el agua del tanque de peces?",
+      "expected": "prospective-004"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué sistema de filtración uso en mi pecera?",
+      "expected": "prospective-004"
+    },
+    {
+      "family": "crosslang",
+      "query": "What filtering system does my freshwater aquarium have?",
+      "expected": "prospective-004"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos litros contiene mi acuario?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué especies de peces tengo?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué brújula llevo en las excursiones?",
+      "expected": "prospective-005"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué me oriento al caminar por el monte?",
+      "expected": "prospective-005"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué instrumento de navegación uso en las rutas a pie?",
+      "expected": "prospective-005"
+    },
+    {
+      "family": "crosslang",
+      "query": "What navigation tool do I bring on hikes?",
+      "expected": "prospective-005"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es mi ruta de senderismo favorita?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué declinación magnética tiene mi brújula?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Con qué jabón lavo los paños de cocina?",
+      "expected": "prospective-006"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué producto utilizo para limpiar los trapos del fogón?",
+      "expected": "prospective-006"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo lavo los textiles que empleo al cocinar?",
+      "expected": "prospective-006"
+    },
+    {
+      "family": "crosslang",
+      "query": "What do I use to wash kitchen cloths?",
+      "expected": "prospective-006"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto jabón uso por lavado?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué tejido son los paños de cocina?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo es la superficie de mi escritorio de dibujo?",
+      "expected": "prospective-007"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué ajuste tiene la mesa donde ilustro?",
+      "expected": "prospective-007"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué característica posee mi tablero de bocetos?",
+      "expected": "prospective-007"
+    },
+    {
+      "family": "crosslang",
+      "query": "What feature does my drawing desk have?",
+      "expected": "prospective-007"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca es mi escritorio de dibujo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto mide el tablero de dibujo?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué metrónomo uso al tocar el violonchelo?",
+      "expected": "prospective-008"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo mantengo el ritmo durante mis prácticas de cuerda?",
+      "expected": "prospective-008"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué dispositivo marca el compás de mis ensayos?",
+      "expected": "prospective-008"
+    },
+    {
+      "family": "crosslang",
+      "query": "What do I use to keep time when learning cello?",
+      "expected": "prospective-008"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué compositor practico con el violonchelo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué tempo alcancé en el metrónomo?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué genera la aplicación Coral?",
+      "expected": "prospective-009"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué formato tienen los comprobantes simulados de Coral?",
+      "expected": "prospective-009"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué tipo de documento emite recibos de ensayo mi programa Coral?",
+      "expected": "prospective-009"
+    },
+    {
+      "family": "crosslang",
+      "query": "What does application Coral generate locally?",
+      "expected": "prospective-009"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué base de datos utiliza la aplicación Coral?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué formato genera la aplicación Coralia?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿De qué material son mis botas de lluvia?",
+      "expected": "prospective-010"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿De qué están fabricadas las botas impermeables que uso?",
+      "expected": "prospective-010"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué compuesto lleva mi calzado para días lluviosos?",
+      "expected": "prospective-010"
+    },
+    {
+      "family": "crosslang",
+      "query": "What material are my rain boots made from?",
+      "expected": "prospective-010"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué talla son mis botas para lluvia?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca fabrica mis botas?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿En qué plato come mi gata Nube?",
+      "expected": "prospective-011"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué recipiente usa mi felina para alimentarse?",
+      "expected": "prospective-011"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Dónde pongo el alimento sólido de mi mascota?",
+      "expected": "prospective-011"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of bowl does my cat Nube eat from?",
+      "expected": "prospective-011"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué raza es mi gata Nube?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cómo se alimenta mi gata Lluvia?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué utilizo para registrar gastos de viaje?",
+      "expected": "prospective-012"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo anoto los desembolsos de mis desplazamientos?",
+      "expected": "prospective-012"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué herramienta uso para llevar las cuentas cuando viajo?",
+      "expected": "prospective-012"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I track my travel expenses?",
+      "expected": "prospective-012"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto gasté en mi último viaje?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es el destino de mi próximo viaje?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Sobre qué troncos cultivo setas comestibles?",
+      "expected": "prospective-013"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué sustrato uso para producir hongos para comer?",
+      "expected": "prospective-013"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué madera hago crecer mis hongos culinarios?",
+      "expected": "prospective-013"
+    },
+    {
+      "family": "crosslang",
+      "query": "What substrate do I grow edible mushrooms on?",
+      "expected": "prospective-013"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué especie de seta cultivo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos kilos produzco por cosecha?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿De qué material es el termo de montaña?",
+      "expected": "prospective-014"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué aislamiento tiene mi recipiente de bebidas para el monte?",
+      "expected": "prospective-014"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo está construido el frasco térmico que llevo a la montaña?",
+      "expected": "prospective-014"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my hiking thermos made of?",
+      "expected": "prospective-014"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué capacidad tiene mi termo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántas horas mantiene el calor mi termo?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo organizo los cables del taller?",
+      "expected": "prospective-015"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo distingo los conductores en mi espacio de trabajo?",
+      "expected": "prospective-015"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué sistema uso para identificar los cordones eléctricos?",
+      "expected": "prospective-015"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I label the workshop cables?",
+      "expected": "prospective-015"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos cables tengo en el taller?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué calibre tienen los cables?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué agenda elijo para mis tareas?",
+      "expected": "prospective-016"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo planifico mis actividades de cada semana?",
+      "expected": "prospective-016"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué organizador físico utilizo para gestionar pendientes?",
+      "expected": "prospective-016"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of planner do I use for tasks?",
+      "expected": "prospective-016"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué día tengo más tareas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca es mi agenda?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué pluma uso para la caligrafía?",
+      "expected": "prospective-017"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué instrumento escribo letras ornamentales?",
+      "expected": "prospective-017"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de plumín empleo para ensayar escritura artística?",
+      "expected": "prospective-017"
+    },
+    {
+      "family": "crosslang",
+      "query": "What writing instrument do I use for calligraphy?",
+      "expected": "prospective-017"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué tinta uso para la caligrafía?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué estilo de letra estudio?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué bandeja tiene mi horno pequeño?",
+      "expected": "prospective-018"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo es la placa para cocinar dentro de mi horno?",
+      "expected": "prospective-018"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué accesorio desmontable trae el horno?",
+      "expected": "prospective-018"
+    },
+    {
+      "family": "crosslang",
+      "query": "What type of tray does my small oven have?",
+      "expected": "prospective-018"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué potencia tiene mi horno?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué alimentos preparo en el horno?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Dónde guardo las semillas para el próximo año?",
+      "expected": "prospective-019"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo conservo el material para sembrar la próxima temporada?",
+      "expected": "prospective-019"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué envoltorio uso para almacenar simientes?",
+      "expected": "prospective-019"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I store next year's seeds?",
+      "expected": "prospective-019"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué variedades de semillas guardo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿A qué temperatura las almaceno?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué camisetas prefiero?",
+      "expected": "prospective-020"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo me gusta vestir prendas superiores informales?",
+      "expected": "prospective-020"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tejido y acabado busco en mis playeras?",
+      "expected": "prospective-020"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of T-shirts do I prefer?",
+      "expected": "prospective-020"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué talla de camiseta llevo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué color de camiseta prefiero?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Con qué corto las piezas de mosaico?",
+      "expected": "prospective-021"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué herramienta uso para trocear teselas?",
+      "expected": "prospective-021"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué utensilio de corte preparo mis azulejos pequeños?",
+      "expected": "prospective-021"
+    },
+    {
+      "family": "crosslang",
+      "query": "What tool do I cut mosaic pieces with?",
+      "expected": "prospective-021"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué tamaño tienen las teselas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué dibujo representa mi mosaico?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿De qué material es la bolsa de mi aspiradora?",
+      "expected": "prospective-022"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo es el depósito textil del equipo de limpieza por succión?",
+      "expected": "prospective-022"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de saco usa mi aspirador?",
+      "expected": "prospective-022"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of bag does my vacuum cleaner use?",
+      "expected": "prospective-022"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué potencia tiene mi aspiradora?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué marca es mi aspiradora?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué tornillo de banco tiene mi mesa de trabajo?",
+      "expected": "prospective-023"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo sujeto las piezas delicadas en el banco?",
+      "expected": "prospective-023"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué clase de prensa de taller utilizo?",
+      "expected": "prospective-023"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of vise does my workbench have?",
+      "expected": "prospective-023"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto abre el tornillo de banco?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca es el tornillo de banco?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿En qué formato leo novelas de misterio?",
+      "expected": "prospective-024"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo consumo historias de intriga literaria?",
+      "expected": "prospective-024"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué soporte disfruto relatos detectivescos?",
+      "expected": "prospective-024"
+    },
+    {
+      "family": "crosslang",
+      "query": "In what format do I read mystery novels?",
+      "expected": "prospective-024"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Quién es mi autor favorito de misterio?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál fue la última novela que leí?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿Con qué limpio las lentes?",
+      "expected": "prospective-025"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo retiro la suciedad de las superficies ópticas?",
+      "expected": "prospective-025"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué paño empleo para asear mis cristales?",
+      "expected": "prospective-025"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I clean optical lenses?",
+      "expected": "prospective-025"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué graduación tienen mis lentes?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca son mis gafas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué club de baloncesto apoyo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué tipo de seguro de vivienda contraté?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cuál es mi marca de motocicleta?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿A qué país emigró mi abuelo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué idioma extranjero enseño?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué programa de radio escucho?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cuántas habitaciones tiene el hotel que reservé?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué fecha cumple años mi socio?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué tipo de queso me gusta?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué serie policial veo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué novela histórica escribí?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Dónde hice mi servicio militar?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué banco financia mi hipoteca?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué flor le regalé a mi vecino?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué destino visité en mi viaje de graduación?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Quién es mi director de cine preferido?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué juego de mesa ganó mi sobrino?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué museo visité en Roma?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cuándo empieza el curso de fotografía aérea?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cuál es mi número de habitación del hotel?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué instrumento de viento estoy aprendiendo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué revista de moda leo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué producto de repostería vendo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué montaña escalé en Nepal?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué veterano del fútbol entrevisté?",
+      "expected": null
+    }
+  ]
+}

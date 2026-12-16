@@ -42,6 +42,26 @@ pub fn holdout_v2()->Result<Corpus,String>{
  if c.memories.len()!=25||c.cases.len()!=200||c.cases.iter().filter(|q|q.family=="no_hit_near"&&q.expected.is_none()).count()!=75||c.cases.iter().filter(|q|q.family=="no_hit_distant"&&q.expected.is_none()).count()!=25||c.cases.iter().filter(|q|q.expected.is_some()).count()!=100{return Err("Segundo fixture independiente inválido".into())}
  Ok(c)
 }
+/// Fresh MEM-009 holdout, frozen before exploratory gate scoring. Distinct
+/// topics plus 55 unqueried distractors. Original gates are unchanged.
+pub fn holdout_v3()->Result<Corpus,String>{
+ let raw=include_str!("../../tests/fixtures/memory_eval_holdout_v3.json");
+ use sha2::{Digest,Sha256};
+ if format!("{:x}",Sha256::digest(raw.as_bytes()))!="21481251fbc94805ccdc300bdb7750768fc97804508432e24fd022b527967a62"{return Err("Hash del tercer fixture independiente inválido".into())}
+ let c:Corpus=serde_json::from_str(raw).map_err(|e|e.to_string())?;
+ if c.memories.len()!=80||c.cases.len()!=175||c.cases.iter().filter(|q|q.expected.is_some()).count()!=100||c.cases.iter().filter(|q|q.family=="no_hit_near"&&q.expected.is_none()).count()!=50||c.cases.iter().filter(|q|q.family=="no_hit_distant"&&q.expected.is_none()).count()!=25{return Err("Tercer fixture independiente inválido".into())}
+ Ok(c)
+}
+/// Separately count positives wholly rejected and negatives wrongly admitted.
+#[derive(Serialize)]
+pub struct GateMetrics{pub positive_total:usize,pub positive_rejected:usize,pub negative_total:usize,pub negative_accepted:usize,pub false_abstention_rate:f64,pub false_acceptance_rate:f64}
+pub fn gate_metrics(cases:&[Case],ranks:&[Vec<String>])->Result<GateMetrics,String>{
+ if cases.len()!=ranks.len(){return Err("Evaluación de abstención desalineada".into())}
+ let mut pt=0;let mut pr=0;let mut nt=0;let mut na=0;
+ for (c,h) in cases.iter().zip(ranks){if c.expected.is_some(){pt+=1;if h.is_empty(){pr+=1}}else{nt+=1;if !h.is_empty(){na+=1}}}
+ if pt==0||nt==0{return Err("Evaluación de abstención sin positivos o negativos".into())}
+ Ok(GateMetrics{positive_total:pt,positive_rejected:pr,negative_total:nt,negative_accepted:na,false_abstention_rate:pr as f64/pt as f64,false_acceptance_rate:na as f64/nt as f64})
+}
 pub fn evaluate(cases:&[Case],mut search:impl FnMut(&str)->Result<Vec<String>,String>)->Result<Report,String>{
  let mut positive=Metrics::default();let mut by_family:BTreeMap<String,Metrics>=BTreeMap::new();
  for c in cases{
@@ -104,6 +124,13 @@ mod tests{
   assert_eq!(report.positive.n,100);assert_eq!(report.by_family["no_hit"].n,100);
   assert_eq!(report.by_family["no_hit_near"].rejected,75);assert_eq!(report.by_family["no_hit_distant"].rejected,25);
   assert!(!qualifies(&report));
+ }
+ #[test]fn gate_reports_false_abstention_and_false_acceptance_separately(){
+  let corpus=holdout_v3().unwrap();let ranks=corpus.cases.iter().map(|c|if c.expected.is_none(){vec!["wrong".into()]}else{vec![]}).collect::<Vec<_>>();
+  let m=gate_metrics(&corpus.cases,&ranks).unwrap();
+  assert_eq!((m.positive_total,m.positive_rejected,m.negative_total,m.negative_accepted),(100,100,75,75));
+  assert_eq!(m.false_abstention_rate,1.0);assert_eq!(m.false_acceptance_rate,1.0);
+  assert!(gate_metrics(&corpus.cases,&ranks[..1]).is_err());
  }
  #[test]fn ranks_and_rejection_are_correct(){
   let cases=vec![Case{family:"paraphrase".into(),query:"q".into(),expected:Some("b".into())},Case{family:"no_hit".into(),query:"none".into(),expected:None}];

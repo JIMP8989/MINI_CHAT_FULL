@@ -1,5 +1,10 @@
 # 10 · Especificación API/IPC y contratos de datos
 
+### MEM-009: contrato de memoria
+- `memory_semantic_start` acredita canónico + v1/v2/v3 para activación ordinaria. `gate`: totales positivos/negativos, falsos rechazos y falsos admitidos. Sólo LAB fijado obtiene `rankings`, `diagnostics`, `prefix_contract` y `prospective_v3`; contrafactuales sin floor y k adaptativo nunca entran al prompt. Los scores son de fixtures sintéticos, no del historial del propietario. Fallo de calidad mantiene FTS5.
+- `memory_extract` analiza declaraciones independientes delimitadas, aun junto a pregunta/saludo/estado efímero inequívocos. Límite tres hechos, privacidad del turno completo, sin reescribir evidencia ni fallback si se extrajo sólo un segmento. No inserta recuerdos aprobados.
+- `memory_review` conserva diagnóstico crudo; en producto las clasificaciones de duplicado no idéntico sostenidas únicamente por GGUF se degradan a `uncertain`. No aplica cambios.
+
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
 Snapshot añade candidates opcional; memory_extract devuelve candidates y stats (model_facts, accepted, rejected, fallback). Las nuevas operaciones IPC se documentan en la tabla vigente. No confundir borradores persistentes con recuerdos activos. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
