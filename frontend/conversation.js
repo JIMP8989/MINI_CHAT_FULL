@@ -59,6 +59,17 @@ function fileSizeLabel(bytes){
  if(!Number.isSafeInteger(bytes)||bytes<0)return "No observado";
  return bytes>=1073741824?(bytes/1073741824).toFixed(2)+" GiB":(bytes/1048576).toFixed(1)+" MiB";
 }
-const api={branch,sameSnapshot,lastUser,profileIssue,folderPath,hasDraft,enginePresentation,completionStatus,canSuggest,showPagination,fileTypeLabel,fileSizeLabel};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
+// Explicit sampler profiles; these are starting points, not model-specific guarantees.
+const samplerPresets=Object.freeze({
+ precision:Object.freeze({temp:"0.2",topP:"0.9",topK:"40",minP:"0.05",repeatPenalty:"1.05"}),
+ balanced:Object.freeze({temp:"0.7",topP:"0.9",topK:"40",minP:"0.05",repeatPenalty:"1.1"}),
+ creative:Object.freeze({temp:"0.9",topP:"0.95",topK:"60",minP:"0.05",repeatPenalty:"1.1"})
+});
+function samplerPreset(key){
+ if(!Object.prototype.hasOwnProperty.call(samplerPresets,key))throw Error("Perfil de generación desconocido.");
+ return {...samplerPresets[key]};
+}
+const api={samplerPreset,branch,sameSnapshot,lastUser,profileIssue,folderPath,hasDraft,enginePresentation,completionStatus,canSuggest,showPagination,fileTypeLabel,fileSizeLabel};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
 })(globalThis);
+
 

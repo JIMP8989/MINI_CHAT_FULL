@@ -443,3 +443,6 @@ Revaloración: 17 requisitos mantienen 75 y R08/R09 mantienen 50; **2225/3100 = 
 
 ## MCF-KCP-001 — ingeniería transferida, sin incremento de madurez
 P0 por orden del propietario. R09/R11/R14/R19 conservan niveles vigentes: código y fixtures sintéticos no cierran G3 ni G4. Se añaden recomendación F16 con reserva, aplicación voluntaria y registro exacto de offload reportado. Próxima evidencia: candidato Windows exacto; 8192 auténtico CPU/GPU en hardware, comparación del perfil en tres repeticiones, recuperación y offline/rollback. G0–G7 siguen abiertos, 71.77%, NO-GO.
+
+## MCF-REF-001 — ampliación de producto
+Se incorporan recuperación léxica de fuentes con vista previa y perfiles aplicados explícitamente. [Registro individual de referencias](REFERENCE_CAMPAIGN.md). Sin cambio en las pruebas históricas ni en los gates; CI exacta, WebView2 y SM61 físicos pendientes. El nuevo frontend requiere nuevo build del escritorio; R7.3 y MCF_INICIAR.py fijado al SHA anterior son históricos, no contienen estas funciones.

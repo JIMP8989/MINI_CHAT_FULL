@@ -1,5 +1,9 @@
 # MINI CHAT FULL
 
+## MCF-REF-001 — Referencias aplicadas (15/12/2026)
+
+Nuevo panel de fuentes locales: busca texto UTF-8 elegido explícitamente, revisa extractos por archivo/líneas e insértalos en el borrador. No envía ni ejecuta documentos automáticamente. Perfiles de generación Precisión, Equilibrado y Creativo en opciones avanzadas. Mantiene Tauri, SQLite, llama.cpp, contexto mínimo 8192 y operación offline. **No incluye OCR, recuperación vectorial o GraphRAG, navegación, agentes autónomos ni sandbox.** [Revisión individual de referencias y decisiones](docs/REFERENCE_CAMPAIGN.md), [registro de fuentes](config/reference_campaign.lock.json). Los nuevos cambios requieren acreditación Windows/física exacta; no alteran la matriz 73.39% ni los 0/8 gates.
+
 ## Estado vigente — R7.3 / R8 (15/12/2026)
 
 **Candidato dual CPU/GPU obtenido físicamente. NO-GO comercial; 0/8 gates aceptados.** Matriz técnica reconciliada: **73.39% (2275/3100)**, incorpora la recalificación histórica R09 50→75 de R6; no representa un incremento causado por el empaquetado R7.3. R08 permanece 50. Las cifras anteriores son cortes históricos.

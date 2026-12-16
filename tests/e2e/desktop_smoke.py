@@ -570,6 +570,30 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 if predicate():return
                 time.sleep(.25)
             raise AssertionError(label+": "+text("#status"))
+        # Explicit local file selection through the native WebDriver input, no model or network.
+        stage="native local-source retrieval"
+        with tempfile.TemporaryDirectory(prefix="mcf-local-source-") as temp:
+            source=pathlib.Path(temp)/"fixture.md"
+            source.write_text("Synthetic source with identifier ZX42 and safe text.",encoding="utf-8")
+            click("#researchPanel > summary")
+            call("POST",element("#researchFiles")+"/value",{"text":str(source)})
+            wait_for(lambda:"1 archivo" in text("#researchCount"),"source selected",15)
+            fill("#researchQuery","ZX42")
+            click("#researchSearch")
+            check("local_sources_preview",visible("#researchPreview") and "fixture.md" in text("#researchPreview") and "ZX42" in text("#researchPreview"))
+            check("source_insert_requires_draft",not enabled("#researchInsert"))
+            fill("#prompt","Explica ZX42")
+            click("#researchInsert")
+            draft=call("GET",element("#prompt")+"/property/value")
+            check("local_sources_explicit_draft",draft.startswith("Explica ZX42") and "fixture.md" in draft and "ZX42" in draft)
+            check("local_sources_do_not_activate_engine",not enabled("#send"))
+            # Restore empty LAB composer before existing native assertions.
+            call("POST",element("#prompt")+"/value",{"text":"\ue009a\ue000\ue003"})
+            wait_for(lambda:call("GET",element("#prompt")+"/property/value")=="","local draft cleared",10)
+            click("#researchPanel > summary")
+            click("#researchClear")
+            check("local_sources_cleared",not visible("#researchPreview") and not enabled("#researchSearch"))
+            click("#researchPanel > summary")
         # Zoom is the real product setting (native WebView2 controller), not CSS zoom
         # nor device emulation. Compare measured CSS viewport against baseline.
         stage="native accessibility zoom and reflow"

@@ -22,6 +22,60 @@ async function applyZoom(value,announce=true){
 $("zoom").addEventListener("change",()=>applyZoom($("zoom").value));
 let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, pendingSaveKind=null, operationId=null, cancelPendingId=null, historyEpoch=0, historyOffset=0, historyTimer=null, scannedFolder=null, recentCatalog=[], recentPending=false;
 let estimateSnapshot=null,suggestedLayers=null;
+let researchIndex=[],researchAddition="",researchEpoch=0,researchReading=false,researchFiles=0;
+function researchControls(){
+ const locked=busy||pendingSave||researchReading;
+ setDisabled(["researchFiles","researchQuery"],locked);
+ setDisabled(["researchSearch"],locked||!researchIndex.length||!$("researchQuery").value.trim());
+ setDisabled(["researchClear"],busy||pendingSave||(!researchFiles&&!researchReading));
+ setDisabled(["researchInsert"],locked||!researchAddition||!MiniConversation.hasDraft($("prompt").value));
+}
+function clearResearch(){
+ researchEpoch++;researchReading=false;researchIndex=[];researchAddition="";researchFiles=0;
+ $("researchFiles").value="";$("researchQuery").value="";$("researchPreview").textContent="";$("researchPreview").hidden=true;
+ $("researchCount").textContent="";$("researchNotice").textContent="Sin archivos seleccionados.";
+ researchControls();
+}
+function resetResearchPreview(){
+ researchAddition="";$("researchPreview").textContent="";$("researchPreview").hidden=true;
+}
+$("researchFiles").addEventListener("change",async()=>{
+ if(busy||pendingSave||researchReading)return;
+ const files=Array.from($("researchFiles").files||[]);if(!files.length)return;
+ const epoch=++researchEpoch;researchReading=true;resetResearchPreview();researchControls();
+ $("researchNotice").textContent="Leyendo archivos locales…";
+ try{
+  const docs=await MiniResearch.readSelection(files);
+  if(epoch!==researchEpoch)return;
+  const index=MiniResearch.build(docs);
+  researchIndex=index;researchFiles=docs.length;
+  $("researchCount").textContent=docs.length+" archivo(s)";
+  $("researchNotice").textContent=index.length+" fragmentos disponibles. Escribe términos para buscar.";
+ }catch(e){if(epoch===researchEpoch)$("researchNotice").textContent=String(e)+(researchFiles?" Se conserva la selección anterior.":"");}
+ finally{if(epoch===researchEpoch){researchReading=false;$("researchFiles").value="";researchControls();}}
+});
+$("researchQuery").addEventListener("input",()=>{resetResearchPreview();$("researchNotice").textContent=researchFiles?"Pulsa Buscar para actualizar los extractos.":"Sin archivos seleccionados.";researchControls();});
+$("researchSearch").onclick=()=>{
+ if(busy||pendingSave||researchReading||!researchIndex.length)return;
+ resetResearchPreview();
+ try{
+  const hits=MiniResearch.search(researchIndex,$("researchQuery").value);
+  researchAddition=MiniResearch.context(hits);$("researchPreview").textContent=researchAddition;$("researchPreview").hidden=!researchAddition;
+  $("researchNotice").textContent=researchAddition?"Vista previa exacta; revisa antes de insertar.":"Sin coincidencias léxicas.";
+ }catch(e){$("researchNotice").textContent=String(e);}
+ researchControls();
+};
+$("researchClear").onclick=()=>{if(!busy&&!pendingSave)clearResearch();};
+$("researchInsert").onclick=()=>{
+ if(busy||pendingSave||researchReading||!researchAddition)return;
+ try{
+  $("prompt").value=MiniResearch.appendDraft($("prompt").value,researchAddition);
+  resetResearchPreview();$("researchPanel").open=false;
+  $("researchNotice").textContent="Extractos insertados en el borrador. Puedes revisarlos o quitarlos antes de enviar.";
+  $("prompt").focus();updateComposer();
+ }catch(e){$("researchNotice").textContent=String(e);}
+ researchControls();
+};
 function estimateKey(){return JSON.stringify(["folder","models","context","gpu","layers","kv"].map(id=>$(id).value))}
 function invalidateEstimate(){
  if(estimateSnapshot!==null&&estimateSnapshot!==estimateKey()){
@@ -50,7 +104,7 @@ let settingsReturnFocus="toggle";
 function setSettings(open,focus=false,source="toggle"){
  const wasOpen=!$("settings").hidden;
  $("settings").hidden=!open;$("timeline").hidden=open;
- $("form").hidden=open;$("metricDetails").closest(".foot").hidden=open;
+  $("researchPanel").hidden=open;$("form").hidden=open;$("metricDetails").closest(".foot").hidden=open;
  $("main").classList.toggle("settings-open",open);
  $("toggle").setAttribute("aria-expanded",String(open));
  $("toggle").textContent=open?"Volver al chat":"Modelos";
@@ -94,6 +148,7 @@ function setDisabled(ids,value){
 }
 function updateComposer(){
  setDisabled(["send"],busy||pendingSave||!ready||current?.messages.at(-1)?.role==="user"||!MiniConversation.hasDraft($("prompt").value));
+ researchControls();
 }
 function selectedModelIssue(){
  const option=$("models").selectedOptions[0];
@@ -105,7 +160,7 @@ function controls(){
  const unavailable=busy||!api, locked=busy||pendingSave, generating=phase==="generating"||phase==="processing", loading=phase==="loading";
  const lastRole=current?.messages.at(-1)?.role, hasMessages=Boolean(current?.messages.length), canBranch=MiniConversation.lastUser(current)>=0;
  updateEngineState();$("timeline").setAttribute("aria-busy",String(generating));$("status").dataset.pending=String(pendingSave);
- setDisabled(["folder","models","modelSearch","context","gpu","max","temp","topP","topK","minP","repeatPenalty","seed","backup","refreshGpu","refreshMemory"],unavailable);
+ setDisabled(["folder","models","modelSearch","context","gpu","max","temp","topP","topK","minP","repeatPenalty","seed","samplerPreset","applySamplerPreset","backup","refreshGpu","refreshMemory"],unavailable);
  setDisabled(["layers","kv"],unavailable||$("gpu").value!=="gpu");
  const selected=Boolean($("models").value)&&!$("models").selectedOptions[0]?.disabled&&scannedFolder===folderPath();
  const issue=selected?selectedModelIssue():"";
@@ -217,7 +272,7 @@ function confirmDraftChange(targetId){
  return current?.id===targetId||!MiniConversation.hasDraft($("prompt").value)||confirm("Hay un mensaje sin enviar. ¿Cambiar de conversación y descartar ese borrador?");
 }
 function openChat(chat){
- if(current?.id!==chat?.id){$("prompt").value="";resetTurnEvidence();}
+ if(current?.id!==chat?.id){$("prompt").value="";clearResearch();$("researchPanel").open=false;resetTurnEvidence();}
  current=chat;setSettings(false);render();if(narrow.matches)setSidebar(false);controls();status(ready?"Conversación lista.":"Selecciona un modelo local para enviar.");$("prompt").focus();
 }
 function newChat(focus=true){
@@ -277,6 +332,14 @@ async function branchTurn(edit,index=MiniConversation.lastUser(current),generate
 }
 $("regenerateChat").onclick=()=>branchTurn(false);
 $("editTurn").onclick=()=>branchTurn(true);
+$("applySamplerPreset").onclick=()=>{
+ if(busy||!api)return;
+ try{
+  for(const [id,value] of Object.entries(MiniConversation.samplerPreset($("samplerPreset").value)))$(id).value=value;
+  status("Perfil de generación aplicado. Conserva contexto, modelo, capas, semilla y salida máxima.");
+ }catch(e){status(String(e));}
+ controls();
+};
 const profileFields=["folder","context","gpu","layers","kv","max","temp","topP","topK","minP","repeatPenalty","seed"];
 $("saveProfile").onclick=()=>{try{const values=Object.fromEntries(profileFields.map(id=>[id,$(id).value]));localStorage.setItem("mcf-profile-v1",JSON.stringify(values));status("Preferencias locales guardadas; no se carga ningún modelo automáticamente");}catch(e){status(String(e))}};
 $("restoreProfile").onclick=()=>{try{const raw=localStorage.getItem("mcf-profile-v1");if(!raw){status("Sin preferencias guardadas");return;}const values=JSON.parse(raw);for(const id of profileFields){if(typeof values[id]==="string"&&values[id].length<=4096)$(id).value=values[id];}invalidateCatalog();controls();status("Preferencias recuperadas. Explora y selecciona el modelo manualmente.");}catch(e){status(String(e))}};
@@ -569,8 +632,9 @@ async function generateTurn(){
  }finally{batch.close();session?.close();operationId=null;cancelPendingId=null;busy=false;phase="idle";controls();}
 }
 $("retry").onclick=generateTurn;
-$("form").onsubmit=e=>{e.preventDefault();if(busy||pendingSave||!ready)return;const text=$("prompt").value.trim();if(!text||!validGeneration())return;setSettings(false);if(!current)current={id:crypto.randomUUID(),title:"Nueva conversación",messages:[]};if(current.messages.at(-1)?.role==="user")return status("Turno anterior incompleto: pulsa Reintentar turno.");current.messages.push({role:"user",content:text});if(current.messages.length===1)current.title=text.slice(0,70);$("prompt").value="";$("prompt").focus();generateTurn();};
+$("form").onsubmit=e=>{e.preventDefault();if(busy||pendingSave||!ready)return;const text=$("prompt").value.trim();if(!text||!validGeneration())return;setSettings(false);if(!current)current={id:crypto.randomUUID(),title:"Nueva conversación",messages:[]};if(current.messages.at(-1)?.role==="user")return status("Turno anterior incompleto: pulsa Reintentar turno.");current.messages.push({role:"user",content:text});if(current.messages.length===1)current.title=text.slice(0,70);$("prompt").value="";clearResearch();$("researchPanel").open=false;$("prompt").focus();generateTurn();};
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!$("send").disabled){e.preventDefault();$("form").requestSubmit();}});
 if(api){newChat(false);status("Selecciona un modelo local para enviar.");history().catch(e=>status(String(e)));refreshMemory();try{const saved=Number(localStorage.getItem("mcf-zoom"));if(zoomLevels.includes(saved)&&saved!==1)applyZoom(saved,false);}catch(_){}}else{render();renderHistory();status("Vista estática: abre la aplicación Tauri para usar el motor.");}controls();
+
 
 

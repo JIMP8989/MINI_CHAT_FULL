@@ -72,8 +72,8 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}=
  case 'export_chat_json':return JSON.stringify(db.get(args.id));case 'import_chat_json':{const d=JSON.parse(args.raw);d.id=randomUUID();db.set(d.id,d);return structuredClone(d)};
  case 'backup_history':return 'fixture-backup.json';case 'list_backups':return ['fixture-backup.json'];case 'import_backup':return 1;default:throw Error('unexpected '+command)
  }}};
- const mq={matches:narrow,addEventListener(){}};const globals={console,document:doc,matchMedia:()=>mq,window:{matchMedia:()=>mq,__TAURI__:{core:backend,webview:{getCurrentWebview:()=>({setZoom:async v=>{zoom=v}})}}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},crypto:{randomUUID},structuredClone,TextEncoder,confirm:()=>confirms.length?confirms.shift():true,prompt:()=>promptText,navigator:{clipboard:{writeText:async t=>clipboard=t}},setTimeout,clearTimeout,requestAnimationFrame:fn=>{const id=++fid;frames.set(id,fn);return id},cancelAnimationFrame:id=>frames.delete(id)};
- vm.createContext(globals);for(const file of ['conversation.js','renderer.js','stream.js','app.js'])vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),globals,{filename:file});
+ const mq={matches:narrow,addEventListener(){}};const globals={console,document:doc,matchMedia:()=>mq,window:{matchMedia:()=>mq,__TAURI__:{core:backend,webview:{getCurrentWebview:()=>({setZoom:async v=>{zoom=v}})}}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},crypto:{randomUUID},structuredClone,TextEncoder,TextDecoder,confirm:()=>confirms.length?confirms.shift():true,prompt:()=>promptText,navigator:{clipboard:{writeText:async t=>clipboard=t}},setTimeout,clearTimeout,requestAnimationFrame:fn=>{const id=++fid;frames.set(id,fn);return id},cancelAnimationFrame:id=>frames.delete(id)};
+ vm.createContext(globals);for(const file of ['conversation.js','renderer.js','stream.js','research.js','app.js'])vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),globals,{filename:file});
  const tick=()=>new Promise(r=>setTimeout(r,0));const wait=async(f)=>{for(let i=0;i<100;i++){if(f())return;await tick()}throw Error('state timeout: '+$('status').textContent)};
  const click=async(id)=>{const e=typeof id==='string'?$(id):id;if(e.disabled||e.hidden)throw Error('disabled/hidden '+e.id);await e.dispatch('click');await tick()};const change=async(id,v,event='change')=>{$(id).value=v;await $(id).dispatch(event);await tick()};
  const env={$,root,doc,db,calls,tick,wait,click,change,response,get clipboard(){return clipboard},get zoom(){return zoom},setScan:v=>nextScan=v,setLoad:v=>nextLoad=v,setChat:v=>nextChat=v,setUnload:v=>nextUnload=v,failHistory:n=>failHistoryAt=historyCount+n,holdSave:n=>holdSaveAt=saveCount+n,releaseChat:()=>{pending();pending=null},releaseCancel:()=>{cancelAck(true);cancelAck=null},releaseSave:()=>{persistWait();persistWait=null},failSave:n=>failSaveAt=saveCount+n,clearFailure:()=>failSaveAt=null,loseSaveAck:(n,mode=null)=>{lostAckAt=saveCount+n;readbackMode=mode},confirm:v=>confirms.push(v),setPrompt:v=>promptText=v,runFrames:()=>{for(const [id,fn] of frames){frames.delete(id);fn()}},get state(){return vm.runInContext('({current,ready,busy,phase,pendingSave})',globals)},get saved(){return [...db.values()]}};
@@ -251,4 +251,36 @@ test('Enter cannot submit while no model or no valid draft; draft survives',asyn
  const e=environment();await e.tick();await e.change('prompt','Borrador','input');
  let prevented=false;await e.$('prompt').dispatch('keydown',{key:'Enter',preventDefault(){prevented=true}});
  assert.equal(prevented,false);assert.equal(e.$('prompt').value,'Borrador');assert.equal(e.calls.filter(c=>c==='chat').length,0);
+});
+
+test('sources: explicit local selection, preview, insertion, normal persistence and clearing',async()=>{
+ const e=await setup(),f=e.$('researchFiles'),raw=new TextEncoder().encode('documento experimental con un identificador raro ZX42');
+ f.files=[{name:'prueba.md',size:raw.length,arrayBuffer:async()=>raw.buffer}];
+ await f.dispatch('change');
+ assert.ok(e.$('researchCount').textContent.includes('1 archivo'));
+ await e.change('researchQuery','ZX42','input');await e.click('researchSearch');
+ assert.ok(e.$('researchPreview').textContent.includes('ZX42'));assert.ok(e.$('researchInsert').disabled);
+ await e.change('prompt','Explica ZX42','input');
+ assert.equal(e.$('researchInsert').disabled,false);await e.click('researchInsert');
+ const draft=e.$('prompt').value;
+ assert.ok(draft.startsWith('Explica ZX42'));assert.ok(draft.includes('prueba.md'));assert.equal(e.saved.length,0);
+ await e.$('form').dispatch('submit');await e.wait(()=>!e.state.busy);
+ assert.equal(e.saved[0].messages[0].content,draft.trim());assert.equal(e.$('researchCount').textContent,'');
+ assert.equal(e.$('researchPreview').hidden,true);
+});
+test('sources: no cross-conversation data or stale async completion',async()=>{
+ const e=await setup();await e.send('Primera');
+ const f=e.$('researchFiles');let finish;const raw=new TextEncoder().encode('secreto de fixture');
+ f.files=[{name:'x.txt',size:raw.length,arrayBuffer:()=>new Promise(resolve=>finish=resolve)}];
+ const waiting=f.dispatch('change');await e.wait(()=>!!finish);
+ await e.click('new');finish(raw.buffer);await waiting;
+ assert.equal(e.$('researchCount').textContent,'');assert.ok(e.$('researchSearch').disabled);
+});
+test('sampler profile is opt-in and preserves model/context/seed/output',async()=>{
+ const e=await setup();await e.click('toggle');await e.change('seed','123');await e.change('max','256');
+ await e.change('samplerPreset','precision');assert.notEqual(e.$('temp').value,'0.2');
+ const before=e.calls.length;await e.click('applySamplerPreset');
+ assert.equal(e.$('temp').value,'0.2');assert.equal(e.$('topP').value,'0.9');
+ assert.equal(e.$('seed').value,'123');assert.equal(e.$('max').value,'256');assert.equal(e.$('context').value,'8192');
+ assert.equal(e.calls.length,before);
 });

@@ -1,0 +1,2229 @@
+{
+  "schema": 1,
+  "scope": "Metadata and first at most 160 README lines; selected source excerpts only, not complete source/license audit; no vendored code.",
+  "counts": {
+    "verified": 110,
+    "not_verified": 14,
+    "organization_only": 1
+  },
+  "readmes": 110,
+  "repositories": [
+    {
+      "repo": "ggml-org/llama.cpp",
+      "canonical": "ggml-org/llama.cpp",
+      "branch": "master",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "226854cd2cd0aeed389ad71a0acea5083362e0ab",
+        "url": "https://github.com/ggml-org/llama.cpp/blob/master/README.md",
+        "readLines": 103,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Motor fijado: SSE, props, un slot, tokenización completa."
+    },
+    {
+      "repo": "LostRuins/koboldcpp",
+      "canonical": "LostRuins/koboldcpp",
+      "branch": "concedo",
+      "license": "AGPL-3.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "6f767466d53cca8c16d777414f1184126aa3a3ff",
+        "url": "https://github.com/LostRuins/koboldcpp/blob/concedo/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Admisión y portabilidad KCP ya aplicadas; no copiar AGPL."
+    },
+    {
+      "repo": "ollama/ollama",
+      "canonical": "ollama/ollama",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "2a7dd787dc04fad1536797c7a64f9c3d85fa0782",
+        "url": "https://github.com/ollama/ollama/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Modelfile → perfiles de muestreo explícitos; no daemon Ollama."
+    },
+    {
+      "repo": "mudler/LocalAI",
+      "canonical": "mudler/LocalAI",
+      "branch": "master",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "e51dbaaaecc6e16d73f22b971c47cbe5f89885c9",
+        "url": "https://github.com/mudler/LocalAI/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Contrato OpenAI-compatible; no servidor Go."
+    },
+    {
+      "repo": "Mozilla-Ocho/llamafile",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "MCF",
+      "decision": "Alias histórico llamafile; resolver mozilla-ai."
+    },
+    {
+      "repo": "mozilla-ai/llamafile",
+      "canonical": "mozilla-ai/llamafile",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "a7a9bff989e1b4384bd266fe09ab61bb8c5e6f30",
+        "url": "https://github.com/mozilla-ai/llamafile/blob/main/README.md",
+        "readLines": 94,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Empaquetado offline; no nuevo motor monolítico."
+    },
+    {
+      "repo": "oobabooga/textgen",
+      "canonical": "oobabooga/textgen",
+      "branch": "main",
+      "license": "AGPL-3.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "98864f0c64c9aaa0461e932f7b2dde7200adb911",
+        "url": "https://github.com/oobabooga/textgen/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Presets editables sin Gradio/AGPL."
+    },
+    {
+      "repo": "vllm-project/vllm",
+      "canonical": "vllm-project/vllm",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "d01261427d0535d9e8f2494f1fc6704e6488bbf4",
+        "url": "https://github.com/vllm-project/vllm/blob/main/README.md",
+        "readLines": 111,
+        "verified": true
+      },
+      "target": "FUERA",
+      "decision": "Batching de servidor, no apropiado para 4 GiB."
+    },
+    {
+      "repo": "open-webui/open-webui",
+      "canonical": "open-webui/open-webui",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "f2262f90c1de38190e3399919f162d53527a576a",
+        "url": "https://github.com/open-webui/open-webui/blob/main/README.md",
+        "readLines": 134,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Historial y fuentes: conservar SQLite; no Svelte/FastAPI/licencia especial."
+    },
+    {
+      "repo": "janhq/jan",
+      "canonical": "janhq/jan",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "3df69d83a5c522ac6ff3b3ecedabca8186d12e4a",
+        "url": "https://github.com/janhq/jan/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Separación UI/motor y catálogo; conservar IPC Tauri."
+    },
+    {
+      "repo": "LibreChat-AI/LibreChat",
+      "canonical": "LibreChat-AI/LibreChat",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "a3a13963d8044a77ce81c4a55aa57420b691aff9",
+        "url": "https://github.com/LibreChat-AI/LibreChat/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Acciones de conversación y adaptador; no sumar proveedores."
+    },
+    {
+      "repo": "Mintplex-Labs/anything-llm",
+      "canonical": "Mintplex-Labs/anything-llm",
+      "branch": "master",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "34c7f36de9d6656660050aeb4b43735aaf952e3e",
+        "url": "https://github.com/Mintplex-Labs/anything-llm/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Documentos→fragmentos: panel de fuentes implementado sin LanceDB."
+    },
+    {
+      "repo": "nomic-ai/gpt4all",
+      "canonical": "nomic-ai/gpt4all",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "4450198c235f997b59038dd6f9de29a9f0981367",
+        "url": "https://github.com/nomic-ai/gpt4all/blob/main/README.md",
+        "readLines": 136,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Perfil CPU y selección simple; no motor alternativo."
+    },
+    {
+      "repo": "fmaclen/hollama",
+      "canonical": "fmaclen/hollama",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "f7207faf444612da16c6023ac67762f4d55e2c71",
+        "url": "https://github.com/fmaclen/hollama/blob/main/README.md",
+        "readLines": 35,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Minimalismo; sin Ollama."
+    },
+    {
+      "repo": "SillyTavern/SillyTavern",
+      "canonical": "SillyTavern/SillyTavern",
+      "branch": "release",
+      "license": "AGPL-3.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "3f9f974f1a969cc574b5765dd6d84c63713e40c9",
+        "url": "https://github.com/SillyTavern/SillyTavern/blob/release/README.md",
+        "readLines": 14,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Presets; no roleplay ni código AGPL."
+    },
+    {
+      "repo": "kwaroran/RisuAI",
+      "canonical": "kwaroran/Risuai",
+      "branch": "main",
+      "license": "GPL-3.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "d43851ff75b81b483e1e6a85f4a8d9d34e9b368a",
+        "url": "https://github.com/kwaroran/Risuai/blob/main/README.md",
+        "readLines": 65,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Memoria narrativa sólo con cambio de alcance; GPL."
+    },
+    {
+      "repo": "agnaistic/agnai",
+      "canonical": "agnaistic/agnai",
+      "branch": "dev",
+      "license": "AGPL-3.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "7e5bce7be6aa311ecc32e7f349bbb978ecdab206",
+        "url": "https://github.com/agnaistic/agnai/blob/dev/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Grupos y personajes fuera de ruta crítica; AGPL."
+    },
+    {
+      "repo": "shadcn/ui",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "MCF",
+      "decision": "Alias movido; shadcn-ui/ui es referencia."
+    },
+    {
+      "repo": "assistant-ui/assistant-ui",
+      "canonical": "assistant-ui/assistant-ui",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "c848768b5341323e4c574125127fb4301e1e6a17",
+        "url": "https://github.com/assistant-ui/assistant-ui/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Composer accesible y ramas; controles nativos existentes."
+    },
+    {
+      "repo": "vercel/ai-elements",
+      "canonical": "vercel/ai-elements",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "4b6d09791acab4d45ac7cddf1f595622b14f2ee9",
+        "url": "https://github.com/vercel/ai-elements/blob/main/README.md",
+        "readLines": 153,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Mensajes y fuentes; panel propio sin React."
+    },
+    {
+      "repo": "vercel/ai-chatbot",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "MCF",
+      "decision": "Alias movido; vercel/chatbot."
+    },
+    {
+      "repo": "NYC/prompt-kit",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "MCF",
+      "decision": "Ruta incorrecta; ibelick/prompt-kit."
+    },
+    {
+      "repo": "ibelick/prompt-kit",
+      "canonical": "ibelick/prompt-kit",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "672dd985b762e13ff0c7308ea2e2540f701b28da",
+        "url": "https://github.com/ibelick/prompt-kit/blob/main/README.md",
+        "readLines": 29,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Entrada compacta con acciones progresivas; panel de fuentes."
+    },
+    {
+      "repo": "kokonut-labs/kokonutui",
+      "canonical": "kokonut-labs/kokonutui",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "901eca1aa06aa01f57971a6a43830424611bdd38",
+        "url": "https://github.com/kokonut-labs/kokonutui/blob/main/README.md",
+        "readLines": 102,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Aprobación de herramientas sólo con ejecutor real."
+    },
+    {
+      "repo": "CopilotKit/CopilotKit",
+      "canonical": "CopilotKit/CopilotKit",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "6522c06beebc3d52bab6dc321f800ce7b5883980",
+        "url": "https://github.com/CopilotKit/CopilotKit/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "UI de resultados tipados; no ejecutar HTML generado."
+    },
+    {
+      "repo": "tailwindlabs/tailwindcss",
+      "canonical": "tailwindlabs/tailwindcss",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "5f532607d00a72faf633c2c1d613c9369fe27c35",
+        "url": "https://github.com/tailwindlabs/tailwindcss/blob/main/README.md",
+        "readLines": 36,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Tokens CSS existentes, no pipeline nuevo."
+    },
+    {
+      "repo": "radix-ui/primitives",
+      "canonical": "radix-ui/primitives",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "1c9ac6cbfea839808d9bd0390389b09ffafb82d2",
+        "url": "https://github.com/radix-ui/primitives/blob/main/README.md",
+        "readLines": 54,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Semántica y teclado con controles nativos."
+    },
+    {
+      "repo": "lucide-icons/lucide",
+      "canonical": "lucide-icons/lucide",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "cdc0173794bf02a0d2c8561525d66a320fc9042a",
+        "url": "https://github.com/lucide-icons/lucide/blob/main/README.md",
+        "readLines": 120,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Iconos: revisar licencia dual antes de copiar."
+    },
+    {
+      "repo": "motiondivision/motion",
+      "canonical": "motiondivision/motion",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "1c19548c80ea401121f5b1a462f8fd4b4fc350b3",
+        "url": "https://github.com/motiondivision/motion/blob/main/README.md",
+        "readLines": 159,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Movimiento reducido, sin librería residente."
+    },
+    {
+      "repo": "firecrawl/firecrawl",
+      "canonical": "firecrawl/firecrawl",
+      "branch": "main",
+      "license": "AGPL-3.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "fbf0dbe521fa0fb14fe36277224f146efd33f5b6",
+        "url": "https://github.com/firecrawl/firecrawl/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Web a Markdown con procedencia; sin Docker/cloud AGPL."
+    },
+    {
+      "repo": "browser-use/browser-use",
+      "canonical": "browser-use/browser-use",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "1249d334774f17a6d3be233b8341a0f683b0d4a0",
+        "url": "https://github.com/browser-use/browser-use/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Snapshot y acciones autorizadas; no logins/compras automáticos."
+    },
+    {
+      "repo": "unclecode/crawl4ai",
+      "canonical": "unclecode/crawl4ai",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "9916f5b87c61864b027bf0c10debdea9ba1056ac",
+        "url": "https://github.com/unclecode/crawl4ai/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Extracción a Markdown y URL/hash, validar Windows."
+    },
+    {
+      "repo": "microsoft/playwright",
+      "canonical": "microsoft/playwright",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "db5e7ac20e9566f378e469d9dfb71392ad5564b9",
+        "url": "https://github.com/microsoft/playwright/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "E2E por DOM; usar WebDriver nativo existente."
+    },
+    {
+      "repo": "microsoft/playwright-mcp",
+      "canonical": "microsoft/playwright-mcp",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "e578e651fd7382997e4a0697007cb03b850988e5",
+        "url": "https://github.com/microsoft/playwright-mcp/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Snapshot de accesibilidad acotado, MCP opcional."
+    },
+    {
+      "repo": "ChromeDevTools/chrome-devtools-mcp",
+      "canonical": "ChromeDevTools/chrome-devtools-mcp",
+      "branch": "main",
+      "license": "BSD-3-Clause",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "5860e9ae5dc6c25549e64b470ef70d6e34f28f79",
+        "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "CDP con sesión aislada; no adjuntar navegador personal."
+    },
+    {
+      "repo": "browserbase/stagehand",
+      "canonical": "browserbase/stagehand",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "3d22440a7537cc5a8bdea6a82e13a9134e6e3e4f",
+        "url": "https://github.com/browserbase/stagehand/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Observar antes de actuar; no cloud obligatorio."
+    },
+    {
+      "repo": "Skyvern-AI/skyvern",
+      "canonical": "Skyvern-AI/skyvern",
+      "branch": "main",
+      "license": "AGPL-3.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "e03edb1d7b2d98b8281933ccefb2e93a4ba20498",
+        "url": "https://github.com/Skyvern-AI/skyvern/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Workflows visuales, peso y AGPL limitan adopción."
+    },
+    {
+      "repo": "searxng/searxng",
+      "canonical": "searxng/searxng",
+      "branch": "master",
+      "license": "AGPL-3.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.rst",
+        "sha": "9c2319105ed83fa26397e523b7425447f2302717",
+        "url": "https://github.com/searxng/searxng/blob/master/README.rst",
+        "readLines": 62,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Metabúsqueda consentida; no servicio Docker."
+    },
+    {
+      "repo": "ScrapeGraphAI/Scrapegraph-ai",
+      "canonical": "ScrapeGraphAI/Scrapegraph-ai",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "386c41b106fd030bfaf5bead79e25cd9cd1a21b1",
+        "url": "https://github.com/ScrapeGraphAI/Scrapegraph-ai/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "JSON estructurado con validación y procedencia."
+    },
+    {
+      "repo": "langchain-ai/langgraph",
+      "canonical": "langchain-ai/langgraph",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "97c31e9cb4d8fe56be8d768ce3eb5e22400e897e",
+        "url": "https://github.com/langchain-ai/langgraph/blob/main/README.md",
+        "readLines": 82,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Grafo/checkpoint sobre SQLite, no framework chat."
+    },
+    {
+      "repo": "crewAIInc/crewAI",
+      "canonical": "crewAIInc/crewAI",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "7c049f36e74f8af344ff4c06b6450bc10c7934b2",
+        "url": "https://github.com/crewAIInc/crewAI/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Roles secuenciales con presupuesto de recursos."
+    },
+    {
+      "repo": "microsoft/agent-framework",
+      "canonical": "microsoft/agent-framework",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "937539b95ce86f9e636c96ed22bbfe38546261a1",
+        "url": "https://github.com/microsoft/agent-framework/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Director y handoff, sólo un trabajador de inferencia."
+    },
+    {
+      "repo": "microsoft/autogen",
+      "canonical": "microsoft/autogen",
+      "branch": "main",
+      "license": "CC-BY-4.0",
+      "archived": true,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "042b9df197a220ec7072a116d694cd497ec332ad",
+        "url": "https://github.com/microsoft/autogen/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Archivado; group chat histórico, evitar API obsoleta."
+    },
+    {
+      "repo": "FoundationAgents/MetaGPT",
+      "canonical": "FoundationAgents/MetaGPT",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "080c02cd99015ca01f5db2c1063473fc22939bec",
+        "url": "https://github.com/FoundationAgents/MetaGPT/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "PRD/diseño/código/QA por etapas auditables."
+    },
+    {
+      "repo": "bytedance/deer-flow",
+      "canonical": "bytedance/deer-flow",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "d50e7e0fbf52bfd21257540de12c032f49c983b1",
+        "url": "https://github.com/bytedance/deer-flow/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Investigación larga con artefactos citados."
+    },
+    {
+      "repo": "langgenius/dify",
+      "canonical": "langgenius/dify",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "1f2414728c9837eb0248680e1d1443c7b94a304d",
+        "url": "https://github.com/langgenius/dify/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Editor de flujos; licencia y servicios por revisar."
+    },
+    {
+      "repo": "agno-agi/agno",
+      "canonical": "agno-agi/agno",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "5d0d4b7a149df35a1cbbe6c3cb6db51022f04405",
+        "url": "https://github.com/agno-agi/agno/blob/main/README.md",
+        "readLines": 98,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Registro de agentes/herramientas, medir runtime."
+    },
+    {
+      "repo": "openai/openai-agents-python",
+      "canonical": "openai/openai-agents-python",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "40f490c110cd584f7034bd221c6da37379fc41ff",
+        "url": "https://github.com/openai/openai-agents-python/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Handoffs, tools y tracing; sin proveedor pago obligatorio."
+    },
+    {
+      "repo": "openai/swarm",
+      "canonical": "openai/swarm",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "bcc1e195f17f6442fba96318fd2288a8c08653ac",
+        "url": "https://github.com/openai/swarm/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Patrón histórico, no SDK duplicado."
+    },
+    {
+      "repo": "ag2ai/ag2",
+      "canonical": "ag2ai/ag2",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "75c325639e6aae2f261fb57e7d29e75c23e9e968",
+        "url": "https://github.com/ag2ai/ag2/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Group chat con terminación, verificar API propia."
+    },
+    {
+      "repo": "langchain-ai/langgraph-swarm-py",
+      "canonical": "langchain-ai/langgraph-swarm-py",
+      "branch": "main",
+      "license": "MIT",
+      "archived": true,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "6c526dd1ae3e77ca27602492c1f87fe86faf8c83",
+        "url": "https://github.com/langchain-ai/langgraph-swarm-py/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Archivado; handoff/checkpoint como referencia."
+    },
+    {
+      "repo": "google/adk-python",
+      "canonical": "google/adk-python",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "6007cb6c1dd98718742f47ea1d1fe8b97342e59e",
+        "url": "https://github.com/google/adk-python/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Secuencia/paralelo/loop limitado, no duplicar frameworks."
+    },
+    {
+      "repo": "google/A2A",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "NEXUSAGENT",
+      "decision": "Alias movido a a2aproject/A2A."
+    },
+    {
+      "repo": "temporalio/temporal",
+      "canonical": "temporalio/temporal",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "d89e30ebb9863ea82c9203e1e696170ea9484af9",
+        "url": "https://github.com/temporalio/temporal/blob/main/README.md",
+        "readLines": 80,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Idempotencia y reintento local; no clúster."
+    },
+    {
+      "repo": "inngest/inngest",
+      "canonical": "inngest/inngest",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "4f93d5239a3f2c6d146035ef6b4327b8c32643dd",
+        "url": "https://github.com/inngest/inngest/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Eventos durables, no plataforma serverless."
+    },
+    {
+      "repo": "anomalyco/opencode",
+      "canonical": "anomalyco/opencode",
+      "branch": "dev",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "0184babab2f1daa14beeb0f15af1ca3c8534933e",
+        "url": "https://github.com/anomalyco/opencode/blob/dev/README.md",
+        "readLines": 116,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Permisos allow/ask/deny, edición por diff."
+    },
+    {
+      "repo": "cline/cline",
+      "canonical": "cline/cline",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "1b870599c7e12943b5a71b69c975744d61cbc25a",
+        "url": "https://github.com/cline/cline/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Plan/Act y checkpoints, no marketplace autoejecutable."
+    },
+    {
+      "repo": "All-Hands-AI/OpenHands",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "THUNDERSTORM",
+      "decision": "Alias movido a OpenHands/OpenHands."
+    },
+    {
+      "repo": "SWE-agent/SWE-agent",
+      "canonical": "SWE-agent/SWE-agent",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "e241ede47c338b69eb13cbc5423047e1edf1d50f",
+        "url": "https://github.com/SWE-agent/SWE-agent/blob/main/README.md",
+        "readLines": 145,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Issue→diff→test con límite; sin ejecución host."
+    },
+    {
+      "repo": "SWE-agent/mini-SWE-agent",
+      "canonical": "SWE-agent/mini-swe-agent",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "7db1d82dfa92eaa00adeb10c8681677a9e6ec639",
+        "url": "https://github.com/SWE-agent/mini-swe-agent/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Loop pequeño, no ejecutar sin aislamiento."
+    },
+    {
+      "repo": "Aider-AI/aider",
+      "canonical": "Aider-AI/aider",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "816c876cb67021fa9f8d37267c8e57923eabdb07",
+        "url": "https://github.com/Aider-AI/aider/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Mapa del repo y disciplina Git con rutas autorizadas."
+    },
+    {
+      "repo": "Kilo-Org/kilocode",
+      "canonical": "Kilo-Org/kilocode",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "07d63194a144e14e2d21c0138fdae607d5bf39b8",
+        "url": "https://github.com/Kilo-Org/kilocode/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Modos y permisos por herramienta."
+    },
+    {
+      "repo": "aaif-goose/goose",
+      "canonical": "aaif-goose/goose",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "da9dbe3c1e021abdad0cdec9674e280b2ab851fe",
+        "url": "https://github.com/aaif-goose/goose/blob/main/README.md",
+        "readLines": 91,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "MCP con manifiesto y denegación por defecto."
+    },
+    {
+      "repo": "earendil-works/pi",
+      "canonical": "earendil-works/pi",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "54775a545d36a74e390d47b82904cac83835ad70",
+        "url": "https://github.com/earendil-works/pi/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Sesiones/compaction; preservar checkpoints."
+    },
+    {
+      "repo": "anthropics/claude-code",
+      "canonical": "anthropics/claude-code",
+      "branch": "main",
+      "license": null,
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "70754c523454ad5fd94e5ef910cc347cf69e6f6b",
+        "url": "https://github.com/anthropics/claude-code/blob/main/README.md",
+        "readLines": 72,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Permisos/plan, licencia no acreditada para copiar."
+    },
+    {
+      "repo": "openai/codex",
+      "canonical": "openai/codex",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "06b02fced7db972084bf0188cb03f60375b51c1c",
+        "url": "https://github.com/openai/codex/blob/main/README.md",
+        "readLines": 81,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Sandbox y aprobación; no emular aislamiento inexistente."
+    },
+    {
+      "repo": "google-gemini/gemini-cli",
+      "canonical": "google-gemini/gemini-cli",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "22cd5a1311378355b533140665d25fed89496d00",
+        "url": "https://github.com/google-gemini/gemini-cli/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "Plan/herramientas, no proveedor obligatorio."
+    },
+    {
+      "repo": "HKUDS/nanobot",
+      "canonical": "HKUDS/nanobot",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "2a53569048ee47db2aaa5340105e1de23481016d",
+        "url": "https://github.com/HKUDS/nanobot/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Proceso pequeño, sin conectar mensajería personal."
+    },
+    {
+      "repo": "anthropics/skills",
+      "canonical": "anthropics/skills",
+      "branch": "main",
+      "license": null,
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "4171c2c9eba15bf2bdefb496d941ba559368438b",
+        "url": "https://github.com/anthropics/skills/blob/main/README.md",
+        "readLines": 96,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Skills bajo demanda, auditar licencia por skill."
+    },
+    {
+      "repo": "doobidoo/mcp-memory-service",
+      "canonical": "doobidoo/mcp-memory-service",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "a0bf6ee508a0c63cf48a8dcc2ed0cb7d9365529b",
+        "url": "https://github.com/doobidoo/mcp-memory-service/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Memoria con espacios y borrado; no servicio en MCF."
+    },
+    {
+      "repo": "humanlayer/humanlayer",
+      "canonical": "humanlayer/humanlayer",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "21d8a2be07867eb1f49b61b005dabb6ac0c933aa",
+        "url": "https://github.com/humanlayer/humanlayer/blob/main/README.md",
+        "readLines": 52,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Aprobación humana fuera del control del modelo."
+    },
+    {
+      "repo": "run-llama/llama_index",
+      "canonical": "run-llama/llama_index",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "572527a8f5293bcf001366da01e51549280ff2e0",
+        "url": "https://github.com/run-llama/llama_index/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "QueryFusionRetriever: RRF léxico propio en research.js."
+    },
+    {
+      "repo": "langchain-ai/langchain",
+      "canonical": "langchain-ai/langchain",
+      "branch": "master",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "aeea8c38765f4a33c777e8755ac2f439132ffbb0",
+        "url": "https://github.com/langchain-ai/langchain/blob/master/README.md",
+        "readLines": 80,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Separar retriever, fusión y prompt; sin framework."
+    },
+    {
+      "repo": "SciPhi-AI/R2R",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "NEBULA",
+      "decision": "Ingest/search/RAG; API no resuelta; README web confirma proyecto."
+    },
+    {
+      "repo": "qdrant/qdrant",
+      "canonical": "qdrant/qdrant",
+      "branch": "master",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "cf4c1c5213148ed9d6388654f9d3e75b06504bc9",
+        "url": "https://github.com/qdrant/qdrant/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Vectorial filtrado; evaluar standalone, no residente."
+    },
+    {
+      "repo": "chroma-core/chroma",
+      "canonical": "chroma-core/chroma",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "305e502cb004ab943add38050c272debfaf5e1bb",
+        "url": "https://github.com/chroma-core/chroma/blob/main/README.md",
+        "readLines": 78,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Vector local; medir dependencia y RAM."
+    },
+    {
+      "repo": "lancedb/lancedb",
+      "canonical": "lancedb/lancedb",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "70858fdd610ba77ad8a491101d76ded1b9af373a",
+        "url": "https://github.com/lancedb/lancedb/blob/main/README.md",
+        "readLines": 153,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Índice embebido; comparar con BM25."
+    },
+    {
+      "repo": "pgvector/pgvector",
+      "canonical": "pgvector/pgvector",
+      "branch": "master",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "b15ab2200a6c7a31e8de168b103eda3d3854904f",
+        "url": "https://github.com/pgvector/pgvector/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "FUERA",
+      "decision": "PostgreSQL prohibido."
+    },
+    {
+      "repo": "FlagOpen/FlagEmbedding",
+      "canonical": "FlagOpen/FlagEmbedding",
+      "branch": "master",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "50ef1616329d45cec15b9ff06c0890ea14e60497",
+        "url": "https://github.com/FlagOpen/FlagEmbedding/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Embeddings/rerank CPU; licencia pesos y benchmark español."
+    },
+    {
+      "repo": "embeddings-benchmark/mteb",
+      "canonical": "embeddings-benchmark/mteb",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "17febeaf9ab3c984cb965109a5a5fb6e8657f6d9",
+        "url": "https://github.com/embeddings-benchmark/mteb/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Benchmark embeddings, no cifras sin medición."
+    },
+    {
+      "repo": "parthsarthi03/raptor",
+      "canonical": "parthsarthi03/raptor",
+      "branch": "master",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "7dcf92dcaf1d4333f9153008e6e085485c5ebe23",
+        "url": "https://github.com/parthsarthi03/raptor/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Árbol de resúmenes; coste antes de adoptar."
+    },
+    {
+      "repo": "opendatalab/MinerU",
+      "canonical": "opendatalab/MinerU",
+      "branch": "master",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "393b2d03eeddd28827429046a6e1477e56cf10fc",
+        "url": "https://github.com/opendatalab/MinerU/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "PDF complejo; validar pesos/licencia y memoria."
+    },
+    {
+      "repo": "docling-project/docling",
+      "canonical": "docling-project/docling",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "9eb5780e933f3ff23319b542d00e0fe46f8b7a45",
+        "url": "https://github.com/docling-project/docling/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Ingesta documental con página y coordenadas."
+    },
+    {
+      "repo": "datalab-to/marker",
+      "canonical": "datalab-to/marker",
+      "branch": "master",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "5b11bffa22e68c58d5fc937f84a4d6f069ebd511",
+        "url": "https://github.com/datalab-to/marker/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "PDF→Markdown; revisar pesos y CPU."
+    },
+    {
+      "repo": "datalab-to/surya",
+      "canonical": "datalab-to/surya",
+      "branch": "master",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "5543dc07e294c5537a9f46ef7ca4bdb7f16d45e8",
+        "url": "https://github.com/datalab-to/surya/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "OCR/layout; no asumir GPU Pascal."
+    },
+    {
+      "repo": "PaddlePaddle/PaddleOCR",
+      "canonical": "PaddlePaddle/PaddleOCR",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "ed5d2ec7b791a45ef8bc1abc874b1e0868f06a5d",
+        "url": "https://github.com/PaddlePaddle/PaddleOCR/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "OCR multilingüe; medir CPU español."
+    },
+    {
+      "repo": "tesseract-ocr/tesseract",
+      "canonical": "tesseract-ocr/tesseract",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "c9520b260d23e941a91ad3f023bd81c634f8fd8e",
+        "url": "https://github.com/tesseract-ocr/tesseract/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "OCR CPU candidato; verificar idiomas/binarios."
+    },
+    {
+      "repo": "JaidedAI/EasyOCR",
+      "canonical": "JaidedAI/EasyOCR",
+      "branch": "master",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "87b9a6d132d95fa9fabd4dc38577c9eee7dc780f",
+        "url": "https://github.com/JaidedAI/EasyOCR/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "OCR Torch CPU opcional."
+    },
+    {
+      "repo": "mindee/doctr",
+      "canonical": "mindee/doctr",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "cb16fdd0fe5f7211fd908d1c79a29b777f3c8ba7",
+        "url": "https://github.com/mindee/doctr/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "OCR estructurado; consumo no medido."
+    },
+    {
+      "repo": "Unstructured-IO/unstructured",
+      "canonical": "Unstructured-IO/unstructured",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "128ede71a6030e52d9739ac12f8b1b862dc1cf4e",
+        "url": "https://github.com/Unstructured-IO/unstructured/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Normalización y chunking con límites."
+    },
+    {
+      "repo": "microsoft/markitdown",
+      "canonical": "microsoft/markitdown",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "8395168cb81caaf198c7c78a63b46447168287d2",
+        "url": "https://github.com/microsoft/markitdown/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Conversión documental; MCF sólo texto UTF-8, sin conversor."
+    },
+    {
+      "repo": "allenai/olmocr",
+      "canonical": "allenai/olmocr",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "40d2354d5c4f3827a8f95d717ed4015a47f54b0b",
+        "url": "https://github.com/allenai/olmocr/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "VLM pesado, 4 GiB insuficientes sin evidencia."
+    },
+    {
+      "repo": "microsoft/graphrag",
+      "canonical": "microsoft/graphrag",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "eb7d564ece1b898600feec8261a96e7d9e1d1d88",
+        "url": "https://github.com/microsoft/graphrag/blob/main/README.md",
+        "readLines": 79,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Grafo de entidades y comunidades; no servicio externo."
+    },
+    {
+      "repo": "HKUDS/LightRAG",
+      "canonical": "HKUDS/LightRAG",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "a9d16b235ea7ae221bd17d41d3082b3961630717",
+        "url": "https://github.com/HKUDS/LightRAG/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Señales combinadas; MCF sólo léxico, grafo pendiente."
+    },
+    {
+      "repo": "gusye1234/nano-graphrag",
+      "canonical": "gusye1234/nano-graphrag",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "readme.md",
+        "sha": "65f7cff19043199487e0a731a61935b47223029a",
+        "url": "https://github.com/gusye1234/nano-graphrag/blob/main/readme.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Pipeline pequeño de entidades, no grafo simulado."
+    },
+    {
+      "repo": "OSU-NLP-Group/HippoRAG",
+      "canonical": "OSU-NLP-Group/HippoRAG",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "8e59f8bdb22d150834a20464c8a02da9b91e2e40",
+        "url": "https://github.com/OSU-NLP-Group/HippoRAG/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "PPR multihop, validar corpus y memoria."
+    },
+    {
+      "repo": "getzep/graphiti",
+      "canonical": "getzep/graphiti",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "ca6a1753367aba2386d585155c69781c0af1a5cf",
+        "url": "https://github.com/getzep/graphiti/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Memoria temporal, no Neo4j obligatorio."
+    },
+    {
+      "repo": "topoteretes/cognee",
+      "canonical": "topoteretes/cognee",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "7f29a092eaeab614210ff98372219ac09fdb42f8",
+        "url": "https://github.com/topoteretes/cognee/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Memoria con procedencia y espacios."
+    },
+    {
+      "repo": "neo4j/neo4j-graphrag-python",
+      "canonical": "neo4j/neo4j-graphrag-python",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "d384ae4f1266c849ec94b72de30b4e831fd800f9",
+        "url": "https://github.com/neo4j/neo4j-graphrag-python/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "FUERA",
+      "decision": "Neo4j externo no requerido."
+    },
+    {
+      "repo": "OpenSPG/KAG",
+      "canonical": "OpenSPG/KAG",
+      "branch": "master",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "189179325180dcc7de0341ae6b8c64a6a97b2daa",
+        "url": "https://github.com/OpenSPG/KAG/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Razonamiento lógico con fuentes; no simular grafo."
+    },
+    {
+      "repo": "awslabs/unified-kg-rag-on-aws",
+      "canonical": "awslabs/unified-kg-rag-on-aws",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "e5a3b920f38876ccfe2396987b99f50cda48a6fd",
+        "url": "https://github.com/awslabs/unified-kg-rag-on-aws/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Benchmark híbrido/RRF, sin AWS obligatorio."
+    },
+    {
+      "repo": "assafelovic/gpt-researcher",
+      "canonical": "assafelovic/gpt-researcher",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "0cc378a5929848d917b4b1a3f0389743098797d3",
+        "url": "https://github.com/assafelovic/gpt-researcher/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Consulta, recolección, síntesis y publicación; MCF sólo fuentes locales."
+    },
+    {
+      "repo": "LearningCircuit/local-deep-research",
+      "canonical": "LearningCircuit/local-deep-research",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "05322c5f3048b260f908b8337e289da7f9318ac2",
+        "url": "https://github.com/LearningCircuit/local-deep-research/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Investigación con control egress; sin Ollama/Docker."
+    },
+    {
+      "repo": "stanford-oval/storm",
+      "canonical": "stanford-oval/storm",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "e0dba464b54fc82a16119dbee1d073f2404dfaae",
+        "url": "https://github.com/stanford-oval/storm/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Perspectivas/esquema y evidencias antes de síntesis."
+    },
+    {
+      "repo": "ItzCrazyKns/Vane",
+      "canonical": "ItzCrazyKns/Vane",
+      "branch": "master",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "96f6f01df936ce0bf5921922896609ebc13055f6",
+        "url": "https://github.com/ItzCrazyKns/Vane/blob/master/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Respuesta citada; web sólo con consentimiento."
+    },
+    {
+      "repo": "miurla/morphic",
+      "canonical": "miurla/morphic",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "dba813bbdb2e7f47a403838ac334cd2bc17a4d95",
+        "url": "https://github.com/miurla/morphic/blob/main/README.md",
+        "readLines": 123,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "Resultados estructurados, tipos admitidos, no HTML de modelo."
+    },
+    {
+      "repo": "e2b-dev/e2b",
+      "canonical": "e2b-dev/E2B",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "a7a85ff0a2d9e70c5e5223b074772bc2e4d15044",
+        "url": "https://github.com/e2b-dev/E2B/blob/main/README.md",
+        "readLines": 112,
+        "verified": true
+      },
+      "target": "BLOQUEADO",
+      "decision": "Cloud/microVM, no compatible sin autorización."
+    },
+    {
+      "repo": "e2b-dev/infra",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "BLOQUEADO",
+      "decision": "Infra no resuelta, no afirmar sandbox operativo."
+    },
+    {
+      "repo": "daytonaio/daytona",
+      "canonical": "daytonaio/daytona",
+      "branch": "main",
+      "license": null,
+      "archived": true,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "b1f7aec5eb644b2735ac0106e6a43a0933656f49",
+        "url": "https://github.com/daytonaio/daytona/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "BLOQUEADO",
+      "decision": "Archivado, sin incorporar SDK remoto antiguo."
+    },
+    {
+      "repo": "opencoredev/sandbox-sdk",
+      "canonical": "opencoredev/sandbox-sdk",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "31c7e29f26c067d770c81e3136bc255a5427c253",
+        "url": "https://github.com/opencoredev/sandbox-sdk/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "BLOQUEADO",
+      "decision": "Abstracción de proveedores no es aislamiento."
+    },
+    {
+      "repo": "opensandbox",
+      "license": null,
+      "archived": null,
+      "status": "organization_only",
+      "target": "BLOQUEADO",
+      "decision": "Organización sin ruta de repo inequívoca."
+    },
+    {
+      "repo": "docker/sandbox",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "BLOQUEADO",
+      "decision": "Ruta no resuelta y Docker prohibido."
+    },
+    {
+      "repo": "vercel/sandbox",
+      "canonical": "vercel/sandbox",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "b9275546041b86c7c61a0ddc954de0a048ea2a4e",
+        "url": "https://github.com/vercel/sandbox/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "BLOQUEADO",
+      "decision": "Sandbox remoto exige servicio."
+    },
+    {
+      "repo": "modal-labs/modal",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "BLOQUEADO",
+      "decision": "Ruta incorrecta; modal-client confirmado."
+    },
+    {
+      "repo": "shadcn-ui/ui",
+      "canonical": "shadcn-ui/ui",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "35657b37e0ef00aa7b477896d51a8fd0d5af8f49",
+        "url": "https://github.com/shadcn-ui/ui/blob/main/README.md",
+        "readLines": 17,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "shadcn canonical: foco, estados, variantes sin React."
+    },
+    {
+      "repo": "vercel/chatbot",
+      "canonical": "vercel/chatbot",
+      "branch": "main",
+      "license": "NOASSERTION",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "b4070187c5dd19414472227dcb59a69abd24792b",
+        "url": "https://github.com/vercel/chatbot/blob/main/README.md",
+        "readLines": 71,
+        "verified": true
+      },
+      "target": "MCF",
+      "decision": "Vercel Chatbot canonical: streaming/acciones, no Next/Postgres/Blob."
+    },
+    {
+      "repo": "a2aproject/A2A",
+      "canonical": "a2aproject/A2A",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "d7c621c669e2c2961b9ecff27c79a466680e3084",
+        "url": "https://github.com/a2aproject/A2A/blob/main/README.md",
+        "readLines": 131,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "A2A canonical: contratos interproceso, ejecución segura primero."
+    },
+    {
+      "repo": "OpenHands/OpenHands",
+      "canonical": "OpenHands/OpenHands",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "bae2ad91476706138bb927f3207d627cda42864c",
+        "url": "https://github.com/OpenHands/OpenHands/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "THUNDERSTORM",
+      "decision": "OpenHands canonical: aislamiento necesario; sin Docker."
+    },
+    {
+      "repo": "SciPhi-AI/R2R",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "NEBULA",
+      "decision": "R2R API no resuelta, fuente web visible."
+    },
+    {
+      "repo": "OpenSandbox/OpenSandbox",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "BLOQUEADO",
+      "decision": "OpenSandbox candidato no resuelto."
+    },
+    {
+      "repo": "alibaba/OpenSandbox",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "BLOQUEADO",
+      "decision": "Alibaba/OpenSandbox no resuelto."
+    },
+    {
+      "repo": "modal-labs/modal-client",
+      "canonical": "modal-labs/modal-client",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "49738d261bd379643b23d8b4ad00242034f434f2",
+        "url": "https://github.com/modal-labs/modal-client/blob/main/README.md",
+        "readLines": 59,
+        "verified": true
+      },
+      "target": "BLOQUEADO",
+      "decision": "SDK Modal confirmado, ejecución remota no admitida."
+    },
+    {
+      "repo": "microsoft/semantic-kernel",
+      "canonical": "microsoft/semantic-kernel",
+      "branch": "main",
+      "license": "MIT",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "c21cc820507cf5a674d89bcc5481b40d4184ff85",
+        "url": "https://github.com/microsoft/semantic-kernel/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEXUSAGENT",
+      "decision": "Semantic Kernel adicional, no duplicar frameworks."
+    },
+    {
+      "repo": "RapidAI/RapidOCR",
+      "canonical": "RapidAI/RapidOCR",
+      "branch": "main",
+      "license": "Apache-2.0",
+      "archived": false,
+      "status": "verified",
+      "readme": {
+        "path": "README.md",
+        "sha": "eab119e32cae7379a954b0f2b919e1e42a75acae",
+        "url": "https://github.com/RapidAI/RapidOCR/blob/main/README.md",
+        "readLines": 160,
+        "verified": true
+      },
+      "target": "NEBULA",
+      "decision": "RapidOCR candidato CPU, modelos/ONNX/licencia."
+    },
+    {
+      "repo": "pymupdf/RAG",
+      "license": null,
+      "archived": null,
+      "status": "not_verified",
+      "target": "NEBULA",
+      "decision": "PyMuPDF candidato no resuelto, licencia por verificar."
+    }
+  ],
+  "selected_source_excerpts": [
+    {
+      "repo": "assafelovic/gpt-researcher",
+      "path": "gpt_researcher/agent.py",
+      "status": "read",
+      "blob": "444a1796dc9336dfc4498cb9e4875afa59a58fac",
+      "lines": 180,
+      "url": "https://github.com/assafelovic/gpt-researcher/blob/main/gpt_researcher/agent.py"
+    },
+    {
+      "repo": "assistant-ui/assistant-ui",
+      "path": "packages/react/src/legacy-runtime/runtime-cores/local/LocalRuntimeCore.ts",
+      "status": "not_read"
+    },
+    {
+      "repo": "browser-use/browser-use",
+      "path": "browser_use/agent/service.py",
+      "status": "read",
+      "blob": "751fac2342c84087ac7428a34d08fe1abcc72687",
+      "lines": 180,
+      "url": "https://github.com/browser-use/browser-use/blob/main/browser_use/agent/service.py"
+    },
+    {
+      "repo": "e2b-dev/E2B",
+      "path": "packages/js-sdk/src/sandbox/sandbox.ts",
+      "status": "not_read"
+    },
+    {
+      "repo": "ggml-org/llama.cpp",
+      "path": "tools/server/README.md",
+      "status": "read",
+      "blob": "6bc5328a4631969bd28837acb9b9a5aca55f2750",
+      "lines": 180,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md"
+    },
+    {
+      "repo": "ggml-org/llama.cpp",
+      "path": "tools/server/server-context.cpp",
+      "status": "read",
+      "blob": "5fddbbf48eae3efc10135ff545a0d01578a783d7",
+      "lines": 180,
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/server-context.cpp"
+    },
+    {
+      "repo": "HKUDS/LightRAG",
+      "path": "lightrag/operate.py",
+      "status": "read",
+      "blob": "08fcbb053edca7fea9259c329b1c7b5dc351d9bc",
+      "lines": 180,
+      "url": "https://github.com/HKUDS/LightRAG/blob/main/lightrag/operate.py"
+    },
+    {
+      "repo": "ibelick/prompt-kit",
+      "path": "components/prompt-kit/prompt-input.tsx",
+      "status": "read",
+      "blob": "121e19ac76b322943452ae55d4dee2429aeb5610",
+      "lines": 180,
+      "url": "https://github.com/ibelick/prompt-kit/blob/main/components/prompt-kit/prompt-input.tsx"
+    },
+    {
+      "repo": "janhq/jan",
+      "path": "web-app/src/hooks/useChat.ts",
+      "status": "not_read"
+    },
+    {
+      "repo": "janhq/jan",
+      "path": "web-app/src/lib/completion.ts",
+      "status": "read",
+      "blob": "75db7eaf533243e3d2e00d8c0fa9e7fb37cb96dc",
+      "lines": 167,
+      "url": "https://github.com/janhq/jan/blob/main/web-app/src/lib/completion.ts"
+    },
+    {
+      "repo": "langchain-ai/langchain",
+      "path": "libs/langchain/langchain/retrievers/ensemble.py",
+      "status": "not_read"
+    },
+    {
+      "repo": "langchain-ai/langgraph",
+      "path": "libs/langgraph/langgraph/graph/state.py",
+      "status": "read",
+      "blob": "9e90b5bc07fc7103bbb697d815b0406466f723f5",
+      "lines": 180,
+      "url": "https://github.com/langchain-ai/langgraph/blob/main/libs/langgraph/langgraph/graph/state.py"
+    },
+    {
+      "repo": "LostRuins/koboldcpp",
+      "path": "koboldcpp.py",
+      "status": "read",
+      "blob": "fffabb7c4520aaf5b759f70ceae110b20f724d92",
+      "lines": 180,
+      "url": "https://github.com/LostRuins/koboldcpp/blob/concedo/koboldcpp.py"
+    },
+    {
+      "repo": "microsoft/graphrag",
+      "path": "packages/graphrag/graphrag/query/structured_search/local_search/search.py",
+      "status": "read",
+      "blob": "728bbcc24688155bae7b06fd90623ed0bc31a8c4",
+      "lines": 180,
+      "url": "https://github.com/microsoft/graphrag/blob/main/packages/graphrag/graphrag/query/structured_search/local_search/search.py"
+    },
+    {
+      "repo": "microsoft/markitdown",
+      "path": "packages/markitdown/src/markitdown/_markitdown.py",
+      "status": "read",
+      "blob": "2fecd95c33d26ba6f4e04f1934f9d55be633cb73",
+      "lines": 180,
+      "url": "https://github.com/microsoft/markitdown/blob/main/packages/markitdown/src/markitdown/_markitdown.py"
+    },
+    {
+      "repo": "microsoft/playwright",
+      "path": "packages/playwright-core/src/server/page.ts",
+      "status": "read",
+      "blob": "b88e14dd49ef397fdb66984fb765775c58e05fd3",
+      "lines": 180,
+      "url": "https://github.com/microsoft/playwright/blob/main/packages/playwright-core/src/server/page.ts"
+    },
+    {
+      "repo": "Mintplex-Labs/anything-llm",
+      "path": "server/utils/chats/index.js",
+      "status": "read",
+      "blob": "f205eb00b3f3432debd784541467b52e82286744",
+      "lines": 180,
+      "url": "https://github.com/Mintplex-Labs/anything-llm/blob/master/server/utils/chats/index.js"
+    },
+    {
+      "repo": "mudler/LocalAI",
+      "path": "core/http/routes.go",
+      "status": "not_read"
+    },
+    {
+      "repo": "ollama/ollama",
+      "path": "docs/modelfile.mdx",
+      "status": "read",
+      "blob": "72c8cb434895c52f40bf1e74cd20d37efb462760",
+      "lines": 180,
+      "url": "https://github.com/ollama/ollama/blob/main/docs/modelfile.mdx"
+    },
+    {
+      "repo": "open-webui/open-webui",
+      "path": "backend/open_webui/routers/chats.py",
+      "status": "read",
+      "blob": "c9a51addec183efbe2e862f75f71d7791a4389cd",
+      "lines": 180,
+      "url": "https://github.com/open-webui/open-webui/blob/main/backend/open_webui/routers/chats.py"
+    },
+    {
+      "repo": "open-webui/open-webui",
+      "path": "src/lib/components/chat/Chat.svelte",
+      "status": "read",
+      "blob": "fbf4551c2046e7f5b5ef893db9bf527b63073704",
+      "lines": 180,
+      "url": "https://github.com/open-webui/open-webui/blob/main/src/lib/components/chat/Chat.svelte"
+    },
+    {
+      "repo": "openai/codex",
+      "path": "codex-rs/core/src/tools/sandboxing.rs",
+      "status": "read",
+      "blob": "916f6392242f771f6b32b22a86af8573495a7a07",
+      "lines": 180,
+      "url": "https://github.com/openai/codex/blob/main/codex-rs/core/src/tools/sandboxing.rs"
+    },
+    {
+      "repo": "parthsarthi03/raptor",
+      "path": "raptor/tree_retriever.py",
+      "status": "read",
+      "blob": "d7501cfe15ba8d24a4010cd9fd4230c652b48f59",
+      "lines": 180,
+      "url": "https://github.com/parthsarthi03/raptor/blob/master/raptor/tree_retriever.py"
+    },
+    {
+      "repo": "run-llama/llama_index",
+      "path": "llama-index-core/llama_index/core/retrievers/fusion_retriever.py",
+      "status": "read",
+      "blob": "071918cdd1e59b2ee86a0ca124f854e3e236d472",
+      "lines": 180,
+      "url": "https://github.com/run-llama/llama_index/blob/main/llama-index-core/llama_index/core/retrievers/fusion_retriever.py"
+    },
+    {
+      "repo": "shadcn-ui/ui",
+      "path": "apps/v4/registry/new-york-v4/ui/button.tsx",
+      "status": "read",
+      "blob": "e3345d985d14c33e3cb9d8c45cf973807326c944",
+      "lines": 63,
+      "url": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/button.tsx"
+    },
+    {
+      "repo": "shadcn-ui/ui",
+      "path": "apps/v4/registry/new-york-v4/ui/dialog.tsx",
+      "status": "read",
+      "blob": "ccadf4a85bf6398d52314b112600f796fc97db97",
+      "lines": 158,
+      "url": "https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx"
+    },
+    {
+      "repo": "SWE-agent/mini-swe-agent",
+      "path": "src/minisweagent/agents/default.py",
+      "status": "read",
+      "blob": "ca310e37d7c61888c576f73f5e1790ac769407b1",
+      "lines": 180,
+      "url": "https://github.com/SWE-agent/mini-swe-agent/blob/main/src/minisweagent/agents/default.py"
+    },
+    {
+      "repo": "unclecode/crawl4ai",
+      "path": "crawl4ai/async_webcrawler.py",
+      "status": "read",
+      "blob": "3a95110c9290634ea402078c21ad855b72238599",
+      "lines": 180,
+      "url": "https://github.com/unclecode/crawl4ai/blob/main/crawl4ai/async_webcrawler.py"
+    },
+    {
+      "repo": "vercel/ai-elements",
+      "path": "packages/elements/src/message.tsx",
+      "status": "read",
+      "blob": "c04a39935d0ce55b78fef14bbb03be7231d9092f",
+      "lines": 180,
+      "url": "https://github.com/vercel/ai-elements/blob/main/packages/elements/src/message.tsx"
+    },
+    {
+      "repo": "vercel/chatbot",
+      "path": "app/(chat)/api/chat/route.ts",
+      "status": "read",
+      "blob": "1c49301c8ac0ae4b11792d7b826e037baa2c0b3a",
+      "lines": 180,
+      "url": "https://github.com/vercel/chatbot/blob/main/app/(chat)/api/chat/route.ts"
+    }
+  ]
+}
