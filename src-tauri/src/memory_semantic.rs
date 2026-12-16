@@ -1,0 +1,106 @@
+//! Optional CPU-only E5 GGUF using the installed, attested llama.cpp runtime.
+//! No network, ONNX binaries, model downloads, or untrusted SQLite extension loading.
+use crate::{engine::{self,Profile},process::ManagedChild};
+use std::{fs,net::TcpListener,path::Path,sync::atomic::{AtomicBool,Ordering},time::Duration,collections::HashMap};
+use serde_json::{json,Value};
+use tokio::time::{sleep,Instant};
+use futures_util::StreamExt;
+type R<T>=Result<T,String>;
+pub const DIM:usize=384;
+const MIN_COS:f64=0.82;
+pub struct Embedder{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub sha:String,pub name:String,_lease:fs::File}
+async fn cancellation(flag:&AtomicBool){while !flag.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await}}
+fn err(e:impl std::fmt::Display)->String{e.to_string()}
+async fn bounded(response:reqwest::Response)->R<Value>{
+ let mut data=vec![];let mut stream=response.bytes_stream();
+ while let Some(chunk)=stream.next().await{let b=chunk.map_err(err)?;if data.len()+b.len()>2*1024*1024{return Err("Respuesta de embeddings excesiva".into())}data.extend_from_slice(&b)}
+ serde_json::from_slice(&data).map_err(err)
+}
+impl Embedder{
+ pub async fn start(path:String,flag:&AtomicBool)->R<Self>{
+  let reading=crate::resources::capture()?;
+  if reading.physical_available_bytes<2*1024*1024*1024||reading.commit_available_bytes<2*1024*1024*1024{return Err("Se requieren 2 GiB libres de RAM y commit para habilitar embeddings CPU".into())}
+  let folder=Path::new(&path).parent().and_then(Path::to_str).ok_or("Ruta de GGUF de embeddings inválida")?;
+  let (model,lease)=engine::selected_locked(folder,&path)?;
+  if model.bytes>512*1024*1024||model.embedding_length!=Some(DIM as u64)||model.native_context.is_none_or(|n|n<512)||!matches!(model.architecture.as_deref(),Some("bert"|"xlm-roberta"|"nomic-bert")){return Err("Se requiere un GGUF E5 multilingüe de 384 dimensiones, encoder compatible, contexto 512 y máximo 512 MiB".into())}
+  let sha=engine::fingerprint(Path::new(&model.path),model.bytes,flag,|_|{})?;
+  let dir=engine::Engine::prepare_runtime(&Profile{context:8192,gpu:false,layers:0,quant_kv:false},flag).await?;
+  let listener=TcpListener::bind(("127.0.0.1",0)).map_err(err)?;let port=listener.local_addr().map_err(err)?.port();drop(listener);
+  let key=uuid::Uuid::new_v4().simple().to_string();
+  let args=["--host","127.0.0.1","--port",&port.to_string(),"-m",&model.path,"-c","512","-np","1","-t","2","-b","512","-ub","512","--fit","off","--no-context-shift","--no-ui","--no-agent","--no-slots","--cache-ram","0","-ngl","0","--device","none","--no-kv-offload","--embedding","--pooling","mean"].into_iter().map(str::to_owned).collect::<Vec<_>>();
+  let child=ManagedChild::spawn(&dir.join("llama-server.exe"),&dir,&args,&key)?;
+  let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(2)).timeout(Duration::from_secs(30)).build().map_err(err)?;
+  let s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,port,sha,name:model.name,_lease:lease};
+  let deadline=Instant::now()+Duration::from_secs(90);
+  loop{
+   if flag.load(Ordering::SeqCst){return Err("Carga semántica cancelada".into())}
+   if s.child.exited()?||Instant::now()>=deadline{return Err("El encoder no inició".into())}
+   if s.child.owns_listener(port)?{
+    if let Ok(r)=s.http.get(format!("{}/health",s.base)).timeout(Duration::from_secs(2)).send().await{if r.status().is_success(){
+     let denied=s.http.get(format!("{}/props",s.base)).timeout(Duration::from_secs(2)).send().await.map_err(err)?;
+     if !matches!(denied.status().as_u16(),401|403){return Err("Encoder sin autenticación confirmada".into())}
+     s.embed(&["prueba de codificación".into()],true,flag).await?;return Ok(s)
+    }}
+   }
+   sleep(Duration::from_millis(250)).await;
+  }
+ }
+ pub fn live(&self)->bool{self.child.owns_listener(self.port).unwrap_or(false)}
+ pub async fn stop(&self)->R<()>{self.child.stop().await}
+ pub async fn embed(&self,texts:&[String],query:bool,flag:&AtomicBool)->R<Vec<Vec<f32>>>{
+  if texts.is_empty()||texts.len()>8||texts.iter().any(|s|s.is_empty()||s.len()>2048){return Err("Lote de embeddings inválido".into())}
+  if !self.child.owns_listener(self.port)?{return Err("Listener del encoder no confirmado".into())}
+  let input:Vec<_>=texts.iter().map(|s|format!("{}: {s}",if query{"query"}else{"passage"})).collect();
+  let req=self.http.post(format!("{}/v1/embeddings",self.base)).bearer_auth(&self.key).json(&json!({"input":input,"encoding_format":"float"}));
+  let response=tokio::select!{_ = cancellation(flag)=>return Err("Embeddings cancelados".into()),r=req.send()=>r.map_err(err)?.error_for_status().map_err(err)?};
+  let value=tokio::select!{_ = cancellation(flag)=>return Err("Embeddings cancelados".into()),r=bounded(response)=>r?};
+  parse_vectors(&value,texts.len())
+ }
+}
+fn parse_vectors(v:&Value,n:usize)->R<Vec<Vec<f32>>>{
+ let data=v["data"].as_array().ok_or("Respuesta de embeddings inválida")?;
+ if data.len()!=n{return Err("Cantidad de embeddings inesperada".into())}
+ let mut out=vec![None;n];
+ for item in data{
+  let i=item["index"].as_u64().filter(|x|*x<n as u64).ok_or("Índice inválido")? as usize;
+  if out[i].is_some(){return Err("Índice de embedding repetido".into())}
+  let arr=item["embedding"].as_array().ok_or("Vector inválido")?;
+  if arr.len()!=DIM{return Err("Dimensión de embedding inválida".into())}
+  let vector=arr.iter().map(|x|x.as_f64().filter(|v|v.is_finite()).map(|v|v as f32).ok_or("Componente inválido")).collect::<Result<Vec<_>,_>>()?;
+  out[i]=Some(normalize(vector)?);
+ }
+ out.into_iter().map(|x|x.ok_or("Embedding ausente".into())).collect()
+}
+fn normalize(v:Vec<f32>)->R<Vec<f32>>{
+ if v.len()!=DIM||v.iter().any(|x|!x.is_finite()){return Err("Vector inválido".into())}
+ let n=v.iter().map(|x|(*x as f64).powi(2)).sum::<f64>().sqrt();
+ if !n.is_finite()||n<1e-9{return Err("Vector nulo".into())}
+ Ok(v.into_iter().map(|x|(x as f64/n) as f32).collect())
+}
+pub fn bytes(v:&[f32])->R<Vec<u8>>{Ok(normalize(v.to_vec())?.iter().flat_map(|x|x.to_le_bytes()).collect())}
+pub fn from_bytes(b:&[u8])->R<Vec<f32>>{if b.len()!=DIM*4{return Err("Vector persistido inválido".into())}normalize(b.chunks_exact(4).map(|c|f32::from_le_bytes(c.try_into().unwrap())).collect())}
+pub fn dense(query:&[f32],rows:&[(String,Vec<f32>)])->R<Vec<String>>{
+ let q=normalize(query.to_vec())?;
+ let mut out=vec![];
+ for (id,v) in rows{let v=normalize(v.clone())?;let cos=q.iter().zip(v).map(|(a,b)|*a as f64*b as f64).sum::<f64>();if cos>=MIN_COS{out.push((id.clone(),cos));}}
+ out.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.cmp(&b.0)));out.truncate(30);Ok(out.into_iter().map(|(id,_)|id).collect())
+}
+/// RRF ranks only accepted candidates; rank alone cannot establish relevance.
+pub fn fuse(lex:&[String],dense:&[String])->Vec<String>{
+ let mut scores:HashMap<String,f64>=HashMap::new();
+ for (i,id) in lex.iter().enumerate(){*scores.entry(id.clone()).or_default()+=0.4/(60.0+i as f64+1.0)}
+ for (i,id) in dense.iter().enumerate(){*scores.entry(id.clone()).or_default()+=0.6/(60.0+i as f64+1.0)}
+ let mut rows:Vec<_>=scores.into_iter().collect();rows.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.cmp(&b.0)));rows.into_iter().map(|(id,_)|id).collect()
+}
+#[cfg(test)]
+mod tests{
+ use super::*;
+ #[test]fn dense_rejection_fusion_and_serialization(){
+  let mut a=vec![0.;DIM];a[0]=1.;let mut b=vec![0.;DIM];b[1]=1.;
+  assert_eq!(from_bytes(&bytes(&a).unwrap()).unwrap(),a);
+  assert_eq!(dense(&a,&[("a".into(),a.clone()),("b".into(),b.clone())]).unwrap(),vec!["a"]);
+  assert!(dense(&a,&[("b".into(),b)]).unwrap().is_empty());
+  assert_eq!(fuse(&["a".into(),"b".into()],&["b".into()])[0],"b");
+  assert!(bytes(&vec![f32::NAN;DIM]).is_err());assert!(parse_vectors(&json!({"data":[]}),1).is_err());
+ }
+}

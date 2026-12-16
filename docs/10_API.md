@@ -39,6 +39,16 @@
 | memory_similar | text,excludeId | candidatos similares (sin guardar) |
 | memory_merge | keepId,removeId,text | MemorySnapshot confirmado, transacción |
 | memory_recent_usage | ninguna | Recibos de usos recientes sin duplicar texto |
+| memory_set_intelligent | enabled | Preferencia opt-in persistente |
+| memory_extract | userText,operationId | Hasta 3 propuestas, JSON validado y evidencia literal; no escribe |
+| memory_review | id,expected,proposed,operationId | Recomendación no vinculante, no escribe |
+| memory_revise | id,expected,text,category,importance,relevantOnly | Revisión explícita atómica con texto anterior fuera del índice |
+| memory_revisions | id | Versiones anteriores del recuerdo |
+| memory_delete_revision | id | Elimina una versión anterior |
+| memory_semantic_start | path,operationId | Evalúa GGUF local E5 y crea índice sólo si supera el gate |
+| memory_semantic_stop | ninguna | Descarga encoder y elimina vectores, conserva notas |
+| memory_semantic_status | ninguna | Nombre observado del encoder activo o null |
+| memory_consolidation_candidates | ninguna | Grupos léxicos no destructivos para revisión |
 Ejemplo portable: {"version":1,"id":"00000000-0000-4000-8000-000000000001","title":"Ejemplo","messages":[{"role":"user","content":"Hola"}]}. JSON v1 con UUID nuevo al importar; máximo 2 MiB entrada, 1 MiB cuerpo persistido y 256 mensajes. Roles alternos user/assistant, system inicial opcional; último user antes de generar.
 
 ## Tipos y autoridad
@@ -133,3 +143,10 @@ save_chat conserva el título existente en extensiones y reintentos; rename_chat
 Esquema v2 en archivo separado: migración de v1 dentro de transacción, preserva todas las notas incluso duplicados, UUID/alcance/estado; FTS5 content externo, rowid estable, triggers de sincronización, secure-delete de FTS y SQLite, trusted_schema OFF, foreign_keys ON y journal DELETE. No es borrado forense; no se eliminan datos ya guardados en chats/copias. La versión anterior de app rechaza v2. El borrado elimina referencias de uso y pausa/desactiva sugerencias; al editar el texto se invalidan los recibos previos de esa nota para no atribuir el contenido posterior a la respuesta antigua.
 
 `chat` acepta chatId/turnIndex opcionales y devuelve null o advertencia de auditoría. `Budget` incluye memory_notes, memory_tokens (delta real entre plantillas tokenizadas), memory_candidates y memory_ids. Máximo 32 candidatas y 600 tokens de diferencia, siempre sujeto a contexto real, salida íntegra y margen 32. Se descarta sólo memoria de menor prioridad, con conteo de candidatas omitidas; no compacta historial. `memory_recent_usage` registra únicamente IDs/rank/fecha/operación y chat/turno opcionales tras generación completa, consulta hasta 128 registros recientes (retención 256 operaciones). No copia texto histórico. Fallo de registro se comunica sin perder una respuesta completada. No se afirma que el modelo obedeció o comprendió la memoria.
+## MCF-MEM-003 — Memoria inteligente con revisión (16/12/2026)
+
+Línea base comprobada: [9fa06c5a365b](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82), [Windows Candidate CI SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251878), [Dependency Audit SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251853). CI previa: Python 249 PASS/6 SKIP, JavaScript 125 PASS, Rust 89 PASS/2 ignored; inferencia real CPU, 8192, WebView2 y A/B/A. No confundir con el incremento siguiente.
+
+Incremento IMPLEMENTED, validación CI/Windows y equipo físico pendientes. Persistencia SQLite schema 3, migración 1→2→3 y 2→3 transaccional; el ejecutable v2 debe rechazar schema 3, no abrir datos migrados con binarios antiguos. El usuario puede revisar, editar, rechazar y borrar. No se activa por defecto extracción GGUF ni recuperación densa. No hay descargas automáticas ni nuevas dependencias. 
+
+Ver tabla IPC vigente. Snapshot añade intelligent? (omitido si falso). Propuestas: text/evidence/category/importance/confidence; no se guardan. Revisar usa ID y texto anterior exacto como condición optimista. El encoder E5 devuelve SHA256 y métricas baseline/híbrido sólo al superar el gate.

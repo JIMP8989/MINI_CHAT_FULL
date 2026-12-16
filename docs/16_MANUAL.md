@@ -1,5 +1,13 @@
 # 16 · Manual de usuario y administrador — desde cero
 
+## MCF-MEM-003 — Memoria inteligente con revisión (16/12/2026)
+
+Línea base comprobada: [9fa06c5a365b](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82), [Windows Candidate CI SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251878), [Dependency Audit SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251853). CI previa: Python 249 PASS/6 SKIP, JavaScript 125 PASS, Rust 89 PASS/2 ignored; inferencia real CPU, 8192, WebView2 y A/B/A. No confundir con el incremento siguiente.
+
+Incremento IMPLEMENTED, validación CI/Windows y equipo físico pendientes. Persistencia SQLite schema 3, migración 1→2→3 y 2→3 transaccional; el ejecutable v2 debe rechazar schema 3, no abrir datos migrados con binarios antiguos. El usuario puede revisar, editar, rechazar y borrar. No se activa por defecto extracción GGUF ni recuperación densa. No hay descargas automáticas ni nuevas dependencias. 
+En Memoria, activa opcionalmente 'Análisis con el modelo local'. Después de guardar una respuesta, revisa propuesta y evidencia; guarda sólo si correcta. Comparar con GGUF no aplica cambios. 'Guardar como revisión' conserva anterior fuera de recuperación; puedes borrarla. Eliminar la nota borra todas sus versiones y vectores. Para encoder opcional, selecciona un archivo E5 GGUF 384d local; si no supera evaluación sigue FTS5. Desactivar borra índice sin borrar notas. Al cambiar modelo de chat el encoder se descarga; requiere reactivación explícita. Ninguna descarga automática.
+
+
 **14/12/2026.** MINI CHAT FULL 0.1.0 es candidato portable de ingeniería. No usar conversaciones reales ni publicar hasta aceptación. Requiere Windows x64/WebView2 y runtime validado. Modelos GGUF se obtienen de forma separada y explícita; no incluye pesos en Git ni los descarga automáticamente.
 
 ## 1. Preparar e iniciar (administrador LAB)

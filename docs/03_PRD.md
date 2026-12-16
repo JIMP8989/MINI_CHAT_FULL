@@ -1,5 +1,13 @@
 # 03 · PRD — Requisitos de producto
 
+## MCF-MEM-003 — Memoria inteligente con revisión (16/12/2026)
+
+Línea base comprobada: [9fa06c5a365b](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82), [Windows Candidate CI SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251878), [Dependency Audit SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251853). CI previa: Python 249 PASS/6 SKIP, JavaScript 125 PASS, Rust 89 PASS/2 ignored; inferencia real CPU, 8192, WebView2 y A/B/A. No confundir con el incremento siguiente.
+
+Incremento IMPLEMENTED, validación CI/Windows y equipo físico pendientes. Persistencia SQLite schema 3, migración 1→2→3 y 2→3 transaccional; el ejecutable v2 debe rechazar schema 3, no abrir datos migrados con binarios antiguos. El usuario puede revisar, editar, rechazar y borrar. No se activa por defecto extracción GGUF ni recuperación densa. No hay descargas automáticas ni nuevas dependencias. 
+Criterios: sólo hechos con evidencia del usuario, consentimiento explícito; revisión antigua inaccesible para recuperación, borrable; propuesta de consolidación no aplica sola; rechazo vectorial por similitud y gate MRR≥0.55, Recall≥0.75, MRR por familias ≥0.45, mínimo 8/10 rechazos negativos; mejora sobre FTS5. No certificación universal.
+
+
 **MCF-MEM-002 (R05/R07/R10/R13): memoria SQLite normalizada y FTS5, 2000 notas/512 KiB, prioridad, categorías, dedup conservador, fusión explícita, sugerencias revisables, trazabilidad de usos y presupuesto real de hasta 600 tokens. No extracción LLM automática ni semántica vectorial hasta aprobación/evaluación.**
 
 

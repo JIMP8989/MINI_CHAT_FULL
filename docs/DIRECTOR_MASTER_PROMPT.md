@@ -1,5 +1,13 @@
 # PROMPT MAESTRO — DIRECCIÓN GENERAL Y FULLSTACK DE MINI CHAT FULL
 
+## MCF-MEM-003 — Memoria inteligente con revisión (16/12/2026)
+
+Línea base comprobada: [9fa06c5a365b](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82), [Windows Candidate CI SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251878), [Dependency Audit SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251853). CI previa: Python 249 PASS/6 SKIP, JavaScript 125 PASS, Rust 89 PASS/2 ignored; inferencia real CPU, 8192, WebView2 y A/B/A. No confundir con el incremento siguiente.
+
+Incremento IMPLEMENTED, validación CI/Windows y equipo físico pendientes. Persistencia SQLite schema 3, migración 1→2→3 y 2→3 transaccional; el ejecutable v2 debe rechazar schema 3, no abrir datos migrados con binarios antiguos. El usuario puede revisar, editar, rechazar y borrar. No se activa por defecto extracción GGUF ni recuperación densa. No hay descargas automáticas ni nuevas dependencias. 
+Priorizar cierre de CI, modelo real de embeddings y certificación física; no ampliar a otros productos. Validar latencia real, no prometer 8 segundos. No aprobar contradicciones por recencia o confianza del modelo.
+
+
 **MCF-MEM-002 es prioridad exclusiva de memoria: validar CI exacta antes de declarar cierre o usar datos normales. No introducir embeddings/servicios sin evaluación y autorización; extracción automática significa sugerencia aprobada por usuario, no escritura autónoma.**
 
 

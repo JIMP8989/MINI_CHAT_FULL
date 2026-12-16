@@ -686,6 +686,21 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("memory_v2_merge_atomic",len(v2.get("merged",{}).get("notes",[]))==1 and v2["merged"]["notes"][0].get("category")=="proyecto" and v2["merged"]["notes"][0].get("importance")==5)
         check("memory_v2_clear",v2.get("cleared")=={"enabled":False,"notes":[]})
 
+        v3=call("POST","/execute/async",{"script":"""
+          const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+          (async()=>{
+            const id=crypto.randomUUID();
+            await invoke('memory_save',{id,text:'Prefiero café.',relevantOnly:true});
+            await invoke('memory_revise',{id,expected:'Prefiero café.',text:'Prefiero té.',category:'preferencia',importance:4,relevantOnly:true});
+            const versions=await invoke('memory_revisions',{id}),oldHits=await invoke('memory_search',{query:'café'}),currentHits=await invoke('memory_search',{query:'té'});
+            let stale=false;try{await invoke('memory_revise',{id,expected:'Prefiero café.',text:'Prefiero agua.',category:'preferencia',importance:3,relevantOnly:true});}catch(e){stale=true;}
+            const removed=await invoke('memory_delete',{id});const after=await invoke('memory_revisions',{id});
+            done({id,versions,oldHits,currentHits,stale,removed,after});
+          })().catch(e=>done({error:String(e)}));
+        ""","args":[]})
+        check("memory_v3_revision_not_retrieved",len(v3.get("versions",[]))==1 and v3["versions"][0]["text"]=="Prefiero café." and v3.get("oldHits")==[] and len(v3.get("currentHits",[]))==1 and v3.get("stale") is True)
+        check("memory_v3_delete_cascades_revision",v3.get("removed")=={"enabled":True,"notes":[]} and v3.get("after")==[])
+
         click("#memoryRefresh")
         wait_for(lambda:"Todavía no hay notas" in text("#memoryList"),"memory deletion visible",15)
         click("#memoryBack")
@@ -951,6 +966,28 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             call("POST","/execute/sync",{"script":"const e=document.querySelector('#models');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}));","args":[matches[0]]})
             check("selected_model_after_rescan",enabled("#load"))
             click("#toggle")
+            stage="native structured GGUF memory extraction"
+            call("POST","/execute/sync",{"script":"""
+              window.__mcfMemoryExtraction=null;
+              const invoke=window.__TAURI__.core.invoke;
+              (async()=>{
+                const before=await invoke('memory_get');
+                await invoke('memory_set_intelligent',{enabled:true});
+                const source='Prefiero respuestas breves en español.';
+                const started=performance.now();
+                const proposals=await invoke('memory_extract',{userText:source,operationId:crypto.randomUUID()});
+                const after=await invoke('memory_get');
+                await invoke('memory_set_intelligent',{enabled:false});
+                window.__mcfMemoryExtraction={proposals,source,elapsed_ms:Math.round(performance.now()-started),unchanged:JSON.stringify(before.notes)===JSON.stringify(after.notes)};
+              })().catch(async e=>{try{await invoke('memory_set_intelligent',{enabled:false});}catch(_){}window.__mcfMemoryExtraction={error:String(e)};});
+              return true;
+            ""","args":[]})
+            def extracted():return call("POST","/execute/sync",{"script":"return window.__mcfMemoryExtraction;","args":[]})
+            wait_for(lambda:extracted() is not None,"real GGUF structured extraction completed",110)
+            extraction=extracted()
+            check("native_gguf_extraction_grounded_no_commit",extraction.get("unchanged") is True and bool(extraction.get("proposals")) and all(p.get("evidence") in extraction.get("source","") and p.get("category")=="preferencia" for p in extraction["proposals"]))
+            # A real extraction result is separate from a human-approved write.
+            stage="native desktop GGUF conversation"
             # Native retrieval: one optional note must be absent for the first turn
             # and present for the second. Clean up before existing A/B/A assertions.
             selective_id = str(uuid.uuid4())

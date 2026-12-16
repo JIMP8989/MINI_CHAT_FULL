@@ -1,5 +1,13 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+## MCF-MEM-003 — Memoria inteligente con revisión (16/12/2026)
+
+Línea base comprobada: [9fa06c5a365b](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82), [Windows Candidate CI SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251878), [Dependency Audit SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251853). CI previa: Python 249 PASS/6 SKIP, JavaScript 125 PASS, Rust 89 PASS/2 ignored; inferencia real CPU, 8192, WebView2 y A/B/A. No confundir con el incremento siguiente.
+
+Incremento IMPLEMENTED, validación CI/Windows y equipo físico pendientes. Persistencia SQLite schema 3, migración 1→2→3 y 2→3 transaccional; el ejecutable v2 debe rechazar schema 3, no abrir datos migrados con binarios antiguos. El usuario puede revisar, editar, rechazar y borrar. No se activa por defecto extracción GGUF ni recuperación densa. No hay descargas automáticas ni nuevas dependencias. 
+No automatizar cambios de recuerdos ni conservar versiones eliminadas. La ruta semántica es opt-in; sólo activa tras superar la evaluación fija. No asumir que la GTX 1050 o un encoder están disponibles.
+
+
 **MCF-MEM-002: mantener migración v1→v2 atómica; jamás descartar recuerdos heredados por dedup ni grabar sugerencias sin aceptación. No ampliar presupuesto de memoria por aproximación bytes/tokens; validar plantilla/tokenizador real. No añadir embeddings sin modelo y benchmark aprobados.**
 
 

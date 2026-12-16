@@ -1,5 +1,13 @@
 # Handoff vigente — 15/12/2026
 
+## MCF-MEM-003 — Memoria inteligente con revisión (16/12/2026)
+
+Línea base comprobada: [9fa06c5a365b](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82), [Windows Candidate CI SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251878), [Dependency Audit SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251853). CI previa: Python 249 PASS/6 SKIP, JavaScript 125 PASS, Rust 89 PASS/2 ignored; inferencia real CPU, 8192, WebView2 y A/B/A. No confundir con el incremento siguiente.
+
+Incremento IMPLEMENTED, validación CI/Windows y equipo físico pendientes. Persistencia SQLite schema 3, migración 1→2→3 y 2→3 transaccional; el ejecutable v2 debe rechazar schema 3, no abrir datos migrados con binarios antiguos. El usuario puede revisar, editar, rechazar y borrar. No se activa por defecto extracción GGUF ni recuperación densa. No hay descargas automáticas ni nuevas dependencias. 
+Rutas: memory_intelligence.rs (schema y evidencia), memory_semantic.rs (encoder CPU, coseno y RRF), memory_eval.rs (métricas), memory_v3.sql (revisiones/vectores). E2E amplía revisión y extracción real. No ejecutar sobre datos normales hasta tener candidato nuevo verificado.
+
+
 ## MCF-MEM-002 — Memoria inteligente local v2 (15/12/2026)
 
 Base exacta `5d241308480b708eef1192f64f5570cc44ad9db6bef4e19e25f640097ed123a5`: [Candidate 49730013901](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49730013901) y [Audit 49730013912](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49730013912) SUCCESS (CPU, WebView2, memoria y LAB aislado); [CPU histórico](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49730013901/artifacts/16968591582). No transferir PASS al incremento.

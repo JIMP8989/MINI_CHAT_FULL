@@ -50,6 +50,15 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  case 'memory_clear':personal.notes=[];personal.enabled=false;delete personal.suggestions;return structuredClone(personal);
  case 'memory_set_enabled':personal.enabled=args.enabled;return structuredClone(personal);
  case 'memory_set_suggestions':personal.suggestions=args.enabled;return structuredClone(personal);
+ case 'memory_set_intelligent':personal.intelligent=args.enabled;return structuredClone(personal);
+ case 'memory_extract':return [{text:args.userText,evidence:args.userText,category:"preferencia",importance:4,confidence:5}];
+ case 'memory_review':return {action:"contradict",reason:"Revisar preferencia"};
+ case 'memory_revise':{const n=personal.notes.find(n=>n.id===args.id);if(n.text!==args.expected)throw Error("stale");n.text=args.text;return structuredClone(personal);}
+ case 'memory_revisions':return [];
+ case 'memory_delete_revision':return structuredClone(personal);
+ case 'memory_semantic_status':return null;
+ case 'memory_semantic_start':throw Error("Encoder no supera aceptación");
+ case 'memory_semantic_stop':return structuredClone(personal);
  case 'memory_search':return structuredClone(personal.notes.filter(n=>n.text.toLowerCase().includes(args.query.toLowerCase())&&(!args.category||(n.category||'general')===args.category)));
  case 'memory_similar':return personal.notes.filter(n=>n.id!==args.excludeId&&n.text.includes('Rust')).map(note=>({note,similarity:0.8}));
  case 'memory_merge':{const keep=personal.notes.find(n=>n.id===args.keepId);keep.text=args.text;personal.notes=personal.notes.filter(n=>n.id!==args.removeId);return structuredClone(personal);}
@@ -360,4 +369,23 @@ test('FTS ranked search and manual consolidation use actual selected IDs',async(
  await e.click(e.$('memoryList').querySelectorAll('button')[0]);await e.change('memoryText','Rust programación local avanzada','input');await e.click('memorySimilar');
  assert.ok(e.$('memorySimilarResults').textContent.includes(b.text));await e.click(e.$('memorySimilarResults').querySelector('button'));
  assert.equal(personal.notes.length,1);assert.equal(personal.notes[0].id,a.id);assert.equal(personal.notes[0].text,'Rust programación local avanzada');
+});
+
+test('intelligent extraction presents evidence after persisted answer without writing memory',async()=>{
+ const personal={enabled:true,notes:[]},e=environment({personal});await e.prepare();await e.click('memoryOpen');await e.click('memoryIntelligentToggle');await e.click('memoryBack');
+ await e.send('Prefiero usar Rust para programar.');assert.equal(personal.notes.length,0);assert.equal(e.saved[0].messages.length,2);
+ assert.ok(e.calls.includes('memory_extract'));assert.equal(e.$('memorySuggestion').hidden,false);
+ await e.click('memorySuggestionReview');assert.ok(e.$('memoryDraftEvidence').textContent.includes('Prefiero usar Rust'));assert.equal(personal.notes.length,0);
+ await e.click('memorySave');assert.equal(personal.notes.length,1);
+});
+test('review is a recommendation and explicit revision changes the stored note',async()=>{
+ const personal={enabled:true,notes:[{id:'x',text:'Prefiero café',category:'preferencia'}]},e=environment({personal});await e.prepare();await e.click('memoryOpen');
+ await e.click(e.$('memoryList').querySelectorAll('button')[0]);await e.change('memoryText','Prefiero té','input');await e.click('memoryReview');
+ assert.equal(personal.notes[0].text,'Prefiero café');assert.ok(e.$('memoryReviewResult').textContent.includes('contradict'));
+ await e.click('memoryRevise');assert.equal(personal.notes[0].text,'Prefiero té');
+});
+test('semantic gate failure leaves lexical memory and model intact',async()=>{
+ const personal={enabled:true,notes:[{id:'x',text:'Prefiero café'}]},e=environment({personal});await e.prepare();await e.click('memoryOpen');
+ await e.change('memoryEmbeddingPath','C:/GGUF/e5.gguf','input');await e.click('memorySemanticStart');
+ assert.ok(e.$('memorySemanticStatus').textContent.includes('FTS5 sigue disponible'));assert.equal(personal.notes.length,1);assert.ok(e.state.ready);
 });

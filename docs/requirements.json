@@ -426,7 +426,7 @@
     }
   },
   "memory_v2": {
-    "status": "IMPLEMENTED_PENDING_CI",
+    "status": "PASS_CI",
     "baseline": "5d241308480b708eef1192f64f5570cc44ad9db6bef4e19e25f640097ed123a5",
     "baseline_candidate_run": 49730013901,
     "baseline_quality_run": 49730013912,
@@ -441,6 +441,26 @@
     "max_note_bytes": 1024,
     "memory_token_budget": 600,
     "semantic_embeddings": "NOT_IMPLEMENTED_OPTIONAL",
+    "physical_certification": "NOT_RUN",
+    "candidate_run": 49736251878,
+    "quality_run": 49736251853,
+    "head": "9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82"
+  },
+  "memory_v3": {
+    "status": "IMPLEMENTED_PENDING_CI",
+    "baseline": "9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82",
+    "requirements": [
+      "R05",
+      "R07",
+      "R10",
+      "R13"
+    ],
+    "schema": 3,
+    "extraction": "GGUF_APPROVAL_ONLY_OPT_IN",
+    "revision": "USER_APPROVED_PURGEABLE",
+    "semantic": "OPTIONAL_E5_GGUF_CPU_EVAL_GATE",
+    "vector_storage": "SQLITE_BLOB_EXACT_COSINE_384",
+    "fixture_cases": 50,
     "physical_certification": "NOT_RUN"
   }
 }

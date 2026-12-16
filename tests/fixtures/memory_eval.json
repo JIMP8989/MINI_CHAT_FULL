@@ -1,0 +1,297 @@
+{
+  "scope": "synthetic Spanish personal-memory retrieval, fixed fixture; not PAWS-X or production observations",
+  "memories": [
+    {
+      "id": "lang",
+      "text": "Prefiero que las respuestas sean en español y concisas."
+    },
+    {
+      "id": "backend",
+      "text": "El servidor del proyecto usa Rust y SQLite."
+    },
+    {
+      "id": "pets",
+      "text": "Tengo una gata llamada Luna."
+    },
+    {
+      "id": "exercise",
+      "text": "Camino diariamente por el parque al amanecer."
+    },
+    {
+      "id": "coffee",
+      "text": "Bebo café descafeinado por las tardes."
+    },
+    {
+      "id": "food",
+      "text": "Mi comida favorita es la pizza de champiñones."
+    },
+    {
+      "id": "editor",
+      "text": "Uso Visual Studio Code como editor principal."
+    },
+    {
+      "id": "travel",
+      "text": "Viajo a Guadalajara en tren durante las vacaciones."
+    },
+    {
+      "id": "hardware",
+      "text": "Mi portátil tiene 16 GB de RAM y una GTX 1050."
+    },
+    {
+      "id": "music",
+      "text": "Escucho jazz instrumental cuando trabajo."
+    }
+  ],
+  "cases": [
+    {
+      "family": "exact",
+      "query": "¿En qué idioma y formato prefiero las respuestas?",
+      "expected": "lang"
+    },
+    {
+      "family": "paraphrase",
+      "query": "Quiero contestaciones breves en castellano.",
+      "expected": "lang"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué lengua y extensión de respuesta me gustan?",
+      "expected": "lang"
+    },
+    {
+      "family": "crosslang",
+      "query": "I prefer short answers in Spanish.",
+      "expected": "lang"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué usa el servidor del proyecto?",
+      "expected": "backend"
+    },
+    {
+      "family": "paraphrase",
+      "query": "La aplicación tiene un backend escrito en Rust.",
+      "expected": "backend"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué lenguaje se construye la parte servidor?",
+      "expected": "backend"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which programming language powers the backend?",
+      "expected": "backend"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo se llama mi gata?",
+      "expected": "pets"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cuál es el nombre de mi felina?",
+      "expected": "pets"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Mi mascota es algún animal doméstico?",
+      "expected": "pets"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my cat's name?",
+      "expected": "pets"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cuándo camino por el parque?",
+      "expected": "exercise"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿A qué hora hago mi paseo matutino?",
+      "expected": "exercise"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Dónde hago mi caminata cada día?",
+      "expected": "exercise"
+    },
+    {
+      "family": "crosslang",
+      "query": "When and where do I go for a walk?",
+      "expected": "exercise"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué café bebo por las tardes?",
+      "expected": "coffee"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué bebida sin cafeína tomo después de comer?",
+      "expected": "coffee"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi infusión vespertina?",
+      "expected": "coffee"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of coffee do I drink in the afternoon?",
+      "expected": "coffee"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cuál es mi comida favorita?",
+      "expected": "food"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué platillo prefiero con hongos?",
+      "expected": "food"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de pizza me entusiasma?",
+      "expected": "food"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my favorite meal?",
+      "expected": "food"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué editor principal uso?",
+      "expected": "editor"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué herramienta suelo escribir código?",
+      "expected": "editor"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi entorno de edición habitual?",
+      "expected": "editor"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which code editor do I use?",
+      "expected": "editor"
+    },
+    {
+      "family": "exact",
+      "query": "¿A dónde viajo en vacaciones?",
+      "expected": "travel"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cuál es mi destino vacacional y transporte ferroviario?",
+      "expected": "travel"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué ciudad paso mis días libres?",
+      "expected": "travel"
+    },
+    {
+      "family": "crosslang",
+      "query": "Where do I travel on holiday?",
+      "expected": "travel"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cuánta RAM tiene mi portátil?",
+      "expected": "hardware"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cuál es la capacidad de memoria de mi computadora?",
+      "expected": "hardware"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tarjeta gráfica tengo instalada?",
+      "expected": "hardware"
+    },
+    {
+      "family": "crosslang",
+      "query": "How much memory and which graphics card does my laptop have?",
+      "expected": "hardware"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué música escucho cuando trabajo?",
+      "expected": "music"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué género musical pongo mientras laboro?",
+      "expected": "music"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué oigo al concentrarme?",
+      "expected": "music"
+    },
+    {
+      "family": "crosslang",
+      "query": "What music do I listen to while working?",
+      "expected": "music"
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Dónde está Saturno?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué es una ecuación diferencial?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cómo se fabrica vidrio?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuáles son las capitales africanas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué significa fotosíntesis?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "Who won the football championship?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "How do volcanoes erupt?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "Explica el ADN.",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuánto vale el oro?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "Dime una receta de bizcocho.",
+      "expected": null
+    }
+  ]
+}

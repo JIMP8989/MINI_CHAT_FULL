@@ -12,6 +12,7 @@ pub const MAX_TOTAL_BYTES: usize = 512*1024;
 pub const TOKEN_BUDGET: usize = 600;
 pub const MAX_HITS: usize = 32;
 const SCHEMA: &str = include_str!("memory_v2.sql");
+const REVISION_SCHEMA: &str = include_str!("memory_v3.sql");
 fn err(e: rusqlite::Error) -> String { format!("Memoria local: {e}") }
 fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64 }
 pub fn path(history: &Path) -> PathBuf { history.with_file_name("personal-memory.sqlite3") }
@@ -34,8 +35,9 @@ pub struct Note {
 pub struct Snapshot {
     pub enabled: bool, pub notes: Vec<Note>,
     #[serde(default,skip_serializing_if="is_false")] pub suggestions: bool,
+    #[serde(default,skip_serializing_if="is_false")] pub intelligent: bool,
 }
-impl Default for Snapshot { fn default()->Self { Self{enabled:true,notes:Vec::new(),suggestions:false} } }
+impl Default for Snapshot { fn default()->Self { Self{enabled:true,notes:Vec::new(),suggestions:false,intelligent:false} } }
 fn id_valid(id:&str)->bool { uuid::Uuid::parse_str(id).is_ok_and(|v|v.to_string()==id) }
 fn category_valid(s:&str)->bool { matches!(s,"general"|"preferencia"|"perfil"|"proyecto"|"hecho"|"instruccion"|"decision") }
 fn validate_note(n:&Note)->R<()> {
@@ -84,7 +86,7 @@ fn insert_note(c:&Connection,n:&Note)->R<()> {
     Ok(())
 }
 fn verify_schema(c:&Connection)->R<()> {
-    for (name,kind) in [("memory_meta","table"),("memories","table"),("memories_fts","virtual"),("memory_usage","table")] {
+    for (name,kind) in [("memory_meta","table"),("memories","table"),("memories_fts","virtual"),("memory_usage","table"),("memory_revisions","table"),("memory_vectors","table")] {
         let actual:String=c.query_row("SELECT type FROM pragma_table_list WHERE schema='main' AND name=?1",[name],|r|r.get(0)).map_err(err)?;
         if actual!=kind{return Err("Esquema de memoria incompatible; se conserva el archivo".into())}
     }
@@ -101,7 +103,7 @@ fn connect(p:&Path)->R<Connection> {
     for (k,v) in [("trusted_schema","OFF"),("secure_delete","ON"),("synchronous","FULL"),("foreign_keys","ON")] {c.pragma_update(None,k,v).map_err(err)?;}
     // Refuse unknown versions before changing journal mode or schema.
     let v:i64=c.pragma_query_value(None,"user_version",|r|r.get(0)).map_err(err)?;
-    if !(0..=2).contains(&v){return Err("Memoria: versión desconocida; se conserva el archivo".into())}
+    if !(0..=3).contains(&v){return Err("Memoria: versión desconocida; se conserva el archivo".into())}
     let mode:String=c.query_row("PRAGMA journal_mode=DELETE",[],|r|r.get(0)).map_err(err)?;
     if !mode.eq_ignore_ascii_case("delete"){return Err("Memoria: no se confirmó el diario DELETE".into())}
     let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
@@ -125,9 +127,10 @@ fn connect(p:&Path)->R<Connection> {
           tx.execute("DROP TABLE personal_memory",[]).map_err(err)?;
           tx.pragma_update(None,"user_version",2).map_err(err)?;
        }
-       2=>{},
+       2|3=>{},
        _=>return Err("Memoria: versión desconocida; se conserva el archivo".into())
     }
+    if version<3 {tx.execute_batch(REVISION_SCHEMA).map_err(err)?;tx.pragma_update(None,"user_version",3).map_err(err)?;}
     verify_schema(&tx)?;
     tx.commit().map_err(err)?;Ok(c)
 }
@@ -141,7 +144,7 @@ fn read(c:&Connection)->R<Snapshot> {
     if count>MAX_NOTES as i64||bytes>MAX_TOTAL_BYTES as i64{return Err("Memoria llena: máximo 2000 notas / 524288 bytes UTF-8".into())}
     let mut st=c.prepare(&format!("SELECT {COLS} FROM memories ORDER BY rowid")).map_err(err)?;
     let notes=st.query_map([],row_note).map_err(err)?.collect::<Result<Vec<_>,_>>().map_err(err)?;
-    let s=Snapshot{enabled:meta(c,"enabled")?,suggestions:meta(c,"suggestions")?,notes};
+    let s=Snapshot{enabled:meta(c,"enabled")?,suggestions:meta(c,"suggestions")?,intelligent:meta(c,"intelligent")?,notes};
     validate(&s)?;Ok(s)
 }
 pub fn get(p:&Path)->R<Snapshot>{read(&connect(p)?)}
@@ -161,7 +164,7 @@ fn save_note(c:&Connection,n:&Note,old:Option<&Note>)->R<()> {
     if old.is_some(){
         c.execute("UPDATE memories SET text=?2,category=?3,importance=?4,relevant_only=?5,norm_hash=?6,source=?7,updated_at=?8 WHERE id=?1",params![n.id,n.text,n.category,n.importance,n.relevant_only,norm_hash(&n.text),n.source,now()]).map_err(err)?;
         // Historical receipts refer to the former contents; don't misattribute edited text.
-        if old.is_some_and(|x|x.text!=n.text){c.execute("DELETE FROM memory_usage WHERE memory_id=?1",[&n.id]).map_err(err)?;}
+        if old.is_some_and(|x|x.text!=n.text){c.execute("DELETE FROM memory_usage WHERE memory_id=?1",[&n.id]).map_err(err)?;c.execute("DELETE FROM memory_vectors WHERE memory_id=?1",[&n.id]).map_err(err)?;}
         Ok(())
     }else{insert_note(c,n)}
 }
@@ -182,6 +185,36 @@ pub fn clear(p:&Path)->R<Snapshot>{
 }
 pub fn enabled(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='enabled'",[value]).map_err(err)?;Ok(())})}
 pub fn suggestions(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='suggestions'",[value]).map_err(err)?;Ok(())})}
+pub fn intelligent(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='intelligent'",[value]).map_err(err)?;Ok(())})}
+pub fn extraction_enabled(p:&Path)->R<bool>{let c=connect(p)?;Ok(meta(&c,"enabled")?&&meta(&c,"intelligent")?)}
+#[derive(Serialize)]
+pub struct Revision{pub revision_id:String,pub memory_id:String,pub text:String,pub category:String,pub importance:u8,pub relevant_only:bool,pub revised_at:i64}
+pub fn revisions(p:&Path,id:&str)->R<Vec<Revision>>{
+    if !id_valid(id){return Err("Identidad de nota inválida".into())}
+    let c=connect(p)?;let mut st=c.prepare("SELECT revision_id,memory_id,text,category,importance,relevant_only,revised_at FROM memory_revisions WHERE memory_id=?1 ORDER BY revised_at DESC,rowid DESC").map_err(err)?;
+    let rows=st.query_map([id],|r|Ok(Revision{revision_id:r.get(0)?,memory_id:r.get(1)?,text:r.get(2)?,category:r.get(3)?,importance:r.get(4)?,relevant_only:r.get(5)?,revised_at:r.get(6)?})).map_err(err)?;
+    rows.collect::<Result<Vec<_>,_>>().map_err(err)
+}
+pub fn delete_revision(p:&Path,id:&str)->R<Snapshot>{
+    if !id_valid(id){return Err("Identidad de revisión inválida".into())}
+    change(p,|c|{c.execute("DELETE FROM memory_revisions WHERE revision_id=?1",[id]).map_err(err)?;Ok(())})
+}
+/// Explicit user-approved revision. Preserve prior text outside FTS; never resurrect it.
+pub fn revise(p:&Path,id:&str,expected:&str,text:&str,category:String,importance:u8,relevant_only:bool)->R<Snapshot>{
+    if !id_valid(id)||text.len()>MAX_NOTE_BYTES{return Err("Revisión inválida".into())}
+    change(p,|c|{
+        let old=note_by_id(c,id)?.ok_or("Recuerdo ausente")?;
+        if old.text!=expected{return Err("El recuerdo cambió; vuelve a revisar".into())}
+        let mut n=old.clone();n.text=text.trim().into();n.category=category;n.importance=importance;n.relevant_only=relevant_only;
+        validate_note(&n)?;
+        if old.text==n.text{return Err("No hay cambio de texto que revisar".into())}
+        let (count,bytes):(i64,i64)=c.query_row("SELECT count(*),coalesce(sum(length(CAST(text AS BLOB))),0) FROM memory_revisions",[],|r|Ok((r.get(0)?,r.get(1)?))).map_err(err)?;
+        if count>=MAX_NOTES as i64||bytes+old.text.len() as i64>MAX_TOTAL_BYTES as i64{return Err("Historial de revisiones lleno; elimina revisiones antes de continuar".into())}
+        c.execute("INSERT INTO memory_revisions(revision_id,memory_id,text,category,importance,relevant_only,revised_at) VALUES(?1,?2,?3,?4,?5,?6,?7)",params![uuid::Uuid::new_v4().to_string(),old.id,old.text,old.category,old.importance,old.relevant_only,now()]).map_err(err)?;
+        save_note(c,&n,Some(&old))
+    })
+}
+pub fn current_note(p:&Path,id:&str)->R<Note>{if !id_valid(id){return Err("Identidad de nota inválida".into())}note_by_id(&connect(p)?,id)?.ok_or("Recuerdo ausente".into())}
 pub fn merge(p:&Path,keep:&str,remove:&str,text:&str)->R<Snapshot>{
     if keep==remove||!id_valid(keep)||!id_valid(remove)||text.len()>MAX_NOTE_BYTES{return Err("Fusión inválida".into())}
     change(p,|c|{
@@ -189,6 +222,7 @@ pub fn merge(p:&Path,keep:&str,remove:&str,text:&str)->R<Snapshot>{
         let other=note_by_id(c,remove)?.ok_or("Nota secundaria ausente")?;
         let mut n=old.clone();n.text=text.trim().into();validate_note(&n)?;
         // The user supplies the final text; both rows are preserved on any error.
+        c.execute("UPDATE memory_revisions SET memory_id=?1 WHERE memory_id=?2",params![old.id,other.id]).map_err(err)?;
         c.execute("DELETE FROM memories WHERE id=?1",[&other.id]).map_err(err)?;
         save_note(c,&n,Some(&old))
     })
@@ -215,6 +249,50 @@ pub fn retrieve(p:&Path,query:&str)->R<Vec<Note>>{
     for (n,_) in ranked(&c,query,true,None)?{if out.len()>=MAX_HITS{break}out.push(n);}
     for n in &out{validate_note(n)?;} Ok(out)
 }
+pub fn vector_pending(p:&Path,sha:&str,limit:usize)->R<Vec<Note>>{
+    let c=connect(p)?;if !meta(&c,"enabled")?{return Ok(vec![])}
+    let mut st=c.prepare("SELECT m.id,m.text,m.category,m.importance,m.relevant_only,m.source FROM memories m LEFT JOIN memory_vectors v ON v.memory_id=m.id WHERE v.memory_id IS NULL OR v.model_sha<>?1 OR v.note_hash<>m.norm_hash ORDER BY m.rowid LIMIT ?2").map_err(err)?;
+    let rows=st.query_map(params![sha,limit as i64],row_note).map_err(err)?;
+    rows.collect::<Result<Vec<_>,_>>().map_err(err)
+}
+pub fn vector_save(p:&Path,sha:&str,notes:&[Note],vectors:&[Vec<f32>])->R<()>{
+    if sha.len()!=64||notes.len()!=vectors.len(){return Err("Lote vectorial inválido".into())}
+    let mut c=connect(p)?;let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+    if !meta(&tx,"enabled")?{return Err("Memoria pausada".into())}
+    tx.execute("DELETE FROM memory_vectors WHERE model_sha<>?1",[sha]).map_err(err)?;
+    for (note,v) in notes.iter().zip(vectors){
+        let hash=norm_hash(&note.text);let blob=crate::memory_semantic::bytes(v)?;
+        let n=tx.execute("INSERT OR REPLACE INTO memory_vectors(memory_id,model_sha,note_hash,vector) SELECT id,?2,?3,?4 FROM memories WHERE id=?1 AND text=?5",params![note.id,sha,hash,blob,note.text]).map_err(err)?;
+        if n!=1{return Err("Recuerdo cambiado durante la indexación".into())}
+    }
+    tx.commit().map_err(err)?;Ok(())
+}
+pub fn retrieve_hybrid(p:&Path,query:&str,sha:&str,vector:&[f32])->R<Vec<Note>>{
+    let c=connect(p)?;if !meta(&c,"enabled")?{return Ok(vec![])}
+    let mut st=c.prepare(&format!("SELECT {COLS} FROM memories WHERE relevant_only=0 ORDER BY importance DESC,updated_at DESC,rowid LIMIT {MAX_HITS}")).map_err(err)?;
+    let mut out=st.query_map([],row_note).map_err(err)?.collect::<Result<Vec<_>,_>>().map_err(err)?;
+    let lex:Vec<_>=ranked(&c,query,true,None)?.into_iter().take(30).map(|(n,_)|n.id).collect();
+    let mut vectors=c.prepare("SELECT m.id,v.vector FROM memory_vectors v JOIN memories m ON m.id=v.memory_id WHERE v.model_sha=?1 AND v.note_hash=m.norm_hash AND m.relevant_only=1 LIMIT 2000").map_err(err)?;
+    let mut rows=vec![];for row in vectors.query_map([sha],|r|Ok((r.get::<_,String>(0)?,r.get::<_,Vec<u8>>(1)?))).map_err(err)?{let (id,b)=row.map_err(err)?;rows.push((id,crate::memory_semantic::from_bytes(&b)?));}
+    let dense=crate::memory_semantic::dense(vector,&rows)?;
+    for id in crate::memory_semantic::fuse(&lex,&dense){if out.len()>=MAX_HITS{break}if let Some(n)=note_by_id(&c,&id)?{validate_note(&n)?;out.push(n)}}
+    Ok(out)
+}
+pub fn vector_clear(p:&Path)->R<Snapshot>{change(p,|c|{c.execute("DELETE FROM memory_vectors",[]).map_err(err)?;Ok(())})}
+pub fn benchmark_lex(corpus:&crate::memory_eval::Corpus)->R<Vec<Vec<String>>>{
+    let c=Connection::open_in_memory().map_err(err)?;c.execute_batch(SCHEMA).map_err(err)?;
+    for item in &corpus.memories{
+        // Fixture IDs need not be UUIDs in the temporary benchmark; ranked() does validate.
+        let id=uuid::Uuid::new_v4().to_string();
+        insert_note(&c,&Note{id,text:item.text.clone(),category:"general".into(),importance:3,relevant_only:true,source:"user".into()})?;
+    }
+    let mut map=std::collections::HashMap::new();
+    let mut stmt=c.prepare("SELECT id,text FROM memories").map_err(err)?;
+    for row in stmt.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).map_err(err)?{
+        let (id,text)=row.map_err(err)?;let item=corpus.memories.iter().find(|m|m.text==text).ok_or("Fixture inválido")?;map.insert(id,item.id.clone());
+    }
+    corpus.cases.iter().map(|case|Ok(ranked(&c,&case.query,true,None)?.into_iter().take(30).map(|(n,_)|map[&n.id].clone()).collect())).collect()
+}
 pub fn search(p:&Path,query:&str,category:Option<&str>)->R<Vec<Note>>{
     if query.len()>4096||category.is_some_and(|s|!category_valid(s)){return Err("Consulta de memoria inválida".into())}
     let c=connect(p)?;
@@ -232,6 +310,24 @@ pub fn similar(p:&Path,text:&str,exclude:Option<&str>)->R<Vec<Similar>>{
         if sim>=0.6{result.push(Similar{note:n,similarity:sim});}
     }
     result.sort_by(|a,b|b.similarity.total_cmp(&a.similarity));result.truncate(5);Ok(result)
+}
+/// Offline, non-destructive maintenance. Returns candidate pairs only; neither
+/// lexical overlap nor model advice can authorize a merge/revision.
+pub fn consolidation_candidates(p:&Path)->R<Vec<Vec<Note>>>{
+    let c=connect(p)?;let snapshot=read(&c)?;let mut already=HashSet::new();let mut groups=vec![];
+    for note in &snapshot.notes{
+        if already.contains(&note.id){continue}
+        let a:HashSet<_>=terms(&note.text).into_iter().collect();if a.is_empty(){continue}
+        let mut group=vec![note.clone()];
+        for (other,_) in ranked(&c,&note.text,false,Some(&note.category))?{
+            if other.id==note.id||already.contains(&other.id){continue}
+            let b:HashSet<_>=terms(&other.text).into_iter().collect();let u=a.union(&b).count();
+            if u>0&&(a.intersection(&b).count() as f64/u as f64)>=0.6{group.push(other)}
+            if group.len()>=5{break}
+        }
+        if group.len()>1{for n in &group{already.insert(n.id.clone());}groups.push(group);if groups.len()>=30{break}}
+    }
+    Ok(groups)
 }
 /// Build an ephemeral injection. Budget is measured against the full rendered template by Engine.
 pub fn with_notes(messages:&[Message],notes:&[Note])->R<Vec<Message>>{
@@ -320,4 +416,51 @@ mod tests {
         let f=Fixture::new();let p=f.db();let c=Connection::open(&p).unwrap();c.pragma_update(None,"user_version",99).unwrap();assert!(get(&p).is_err());assert_eq!(c.pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),99);
         c.execute_batch("CREATE TABLE personal_memory(id INTEGER PRIMARY KEY,body TEXT NOT NULL);INSERT INTO personal_memory VALUES(1,'invalid');PRAGMA user_version=1;").unwrap();assert!(get(&p).is_err());assert_eq!(c.pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),1);
     }
+    #[test]fn revision_is_explicit_transactional_and_purgeable(){
+        let f=Fixture::new();let p=f.db();let id=uid();
+        add(&p,id.clone(),"Prefiero café",true).unwrap();let prior=get(&p).unwrap();
+        assert!(revise(&p,&id,"stale","Prefiero té","preferencia".into(),4,true).is_err());
+        assert_eq!(get(&p).unwrap(),prior);
+        revise(&p,&id,"Prefiero café","Prefiero té","preferencia".into(),4,true).unwrap();
+        assert!(retrieve(&p,"café").unwrap().is_empty());
+        assert_eq!(retrieve(&p,"té").unwrap()[0].id,id);
+        let versions=revisions(&p,&id).unwrap();assert_eq!(versions[0].text,"Prefiero café");
+        delete_revision(&p,&versions[0].revision_id).unwrap();assert!(revisions(&p,&id).unwrap().is_empty());
+        revise(&p,&id,"Prefiero té","Prefiero agua","preferencia".into(),4,true).unwrap();
+        delete(&p,&id).unwrap();assert!(revisions(&p,&id).unwrap().is_empty());integrity(&p);
+    }
+    #[test]fn v2_upgrade_preserves_existing_and_intelligence_defaults_off(){
+        let f=Fixture::new();let p=f.db();let id=uid();
+        let c=Connection::open(&p).unwrap();c.execute_batch(SCHEMA).unwrap();c.pragma_update(None,"user_version",2).unwrap();
+        insert_note(&c,&Note{id:id.clone(),text:"Nota existente".into(),category:"general".into(),importance:3,relevant_only:true,source:"user".into()}).unwrap();drop(c);
+        let s=get(&p).unwrap();assert_eq!(s.notes[0].id,id);assert!(!s.intelligent);
+        intelligent(&p,true).unwrap();assert!(extraction_enabled(&p).unwrap());
+        enabled(&p,false).unwrap();assert!(!extraction_enabled(&p).unwrap());
+        clear(&p).unwrap();assert!(!get(&p).unwrap().intelligent);
+    }
+
+    #[test]fn fixed_corpus_bm25_report(){
+        let f=Fixture::new();let p=f.db();let corpus=crate::memory_eval::corpus().unwrap();
+        let mut ids=std::collections::HashMap::new();
+        for item in &corpus.memories{let id=uid();add(&p,id.clone(),&item.text,true).unwrap();ids.insert(id,item.id.clone());}
+        let report=crate::memory_eval::evaluate(&corpus.cases,|q|Ok(search(&p,q,None)?.into_iter().map(|n|ids[&n.id].clone()).collect())).unwrap();
+        assert_eq!(report.positive.n,40);assert_eq!(report.by_family["no_hit"].n,10);
+        println!("MCF_MEMORY_BM25_EVAL {}",serde_json::to_string(&report).unwrap());
+        assert!(report.positive.mrr10.is_finite()&&report.positive.recall10.is_finite());
+    }
+
+    #[test]fn vector_deletion_and_exact_cosine_no_wrong_space(){
+        let f=Fixture::new();let p=f.db();let id=uid();add(&p,id.clone(),"Prefiero respuestas en español",true).unwrap();
+        let sha="a".repeat(64);let notes=vector_pending(&p,&sha,8).unwrap();let mut v=vec![0.;crate::memory_semantic::DIM];v[0]=1.;
+        vector_save(&p,&sha,&notes,&[v.clone()]).unwrap();
+        assert!(vector_pending(&p,&sha,8).unwrap().is_empty());
+        assert_eq!(retrieve_hybrid(&p,"castellano",&sha,&v).unwrap()[0].id,id);
+        assert!(retrieve_hybrid(&p,"castellano",&"b".repeat(64),&v).unwrap().is_empty());
+        save(&p,id.clone(),"Prefiero respuestas largas".into(),None,None,None,None).unwrap();
+        assert_eq!(vector_pending(&p,&sha,8).unwrap().len(),1);
+        assert!(retrieve_hybrid(&p,"castellano",&sha,&v).unwrap().is_empty());
+        assert!(vector_save(&p,&sha,&notes,&[v]).is_err());
+        delete(&p,&id).unwrap();assert!(vector_pending(&p,&sha,8).unwrap().is_empty());
+    }
+
 }

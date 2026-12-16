@@ -215,6 +215,24 @@ impl Engine{
         if tokens.is_empty() || tokens.iter().any(|v|v.as_u64().is_none_or(|id|id>i32::MAX as u64)){return Err("Respuesta de tokenización inválida".into())}
         Ok(tokens.len())
     }
+    /// A bounded auxiliary request on the SAME authenticated, owned engine.
+    /// Caller serializes it with chat/load and discards it on failure.
+    pub async fn structured(&self,system:&str,user:&str,schema:Value,max:u32,cancel:&AtomicBool)->Result<String,GenerationFailure>{
+        if !self.child.owns_listener(self.port)?{return Err("Listener del motor no confirmado".into())}
+        let messages=vec![Message{role:"system".into(),content:system.into()},Message{role:"user".into(),content:user.into()}];
+        validate_messages(&messages).map_err(GenerationFailure::Rejected)?;
+        let n=self.prompt_tokens(&messages,cancel).await?;
+        crate::context::budget(n,max,self.ready.context).map_err(GenerationFailure::Rejected)?;
+        let body=json!({"messages":messages,"response_format":{"type":"json_schema","json_schema":{"name":"memory_proposal","schema":schema,"strict":true}},"temperature":0.0,"max_tokens":max,"stream":false,"cache_prompt":false});
+        let response=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Análisis cancelado".into()),
+            r=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&body).timeout(Duration::from_secs(90)).send()=>r.map_err(err)?.error_for_status().map_err(err)?};
+        let value=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Análisis cancelado".into()), r=bounded_json(response)=>r?};
+        let choice=&value["choices"][0];
+        if choice["finish_reason"].as_str()!=Some("stop"){return Err(GenerationFailure::Rejected("El modelo no finalizó el JSON de memoria".into()))}
+        let raw=choice["message"]["content"].as_str().ok_or_else(||GenerationFailure::Rejected("Respuesta de memoria sin contenido".into()))?;
+        if raw.len()>8192{return Err(GenerationFailure::Rejected("Respuesta de memoria demasiado larga".into()))}
+        Ok(raw.into())
+    }
     pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,candidates:Vec<crate::long_memory::Note>,cancel:&AtomicBool,ch:Channel<ChatEvent>)->Result<Vec<crate::long_memory::Note>,GenerationFailure>{
         validate_messages(&m).map_err(GenerationFailure::Rejected)?;
         if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err(GenerationFailure::Rejected("Parámetros inválidos".into()))}

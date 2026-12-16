@@ -15,11 +15,14 @@ mod sampling;
 mod gpu_probe;
 mod lab_profile;
 mod long_memory;
+mod memory_intelligence;
+mod memory_eval;
+mod memory_semantic;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
 use std::{path::PathBuf, sync::atomic::Ordering};
 use tauri::{Manager, State, ipc::Channel};
 use tokio::sync::Mutex;
-struct App { engine: Mutex<Option<Engine>>, operations: operations::Operations, db: PathBuf, _instance: std::fs::File }
+struct App { engine: Mutex<Option<Engine>>, embedder: Mutex<Option<memory_semantic::Embedder>>, operations: operations::Operations, db: PathBuf, _instance: std::fs::File }
 #[tauri::command]
 fn physical_memory()->Result<resources::MemoryReading,String>{resources::capture()}
 #[tauri::command]
@@ -61,6 +64,7 @@ async fn load_model(state: State<'_, App>, folder: String, path: String, profile
     let dir=Engine::prepare_runtime(&profile,&operation.flag).await?;
     if operation.flag.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
     load_progress(&on_progress,&operation_id,"switching_model",None);
+    if let Some(old)=state.embedder.lock().await.take(){old.stop().await?;}
     if let Some(mut old) = guard.take() { old.stop().await?; }
     load_progress(&on_progress,&operation_id,"starting_engine",None);
     let result = Engine::start(model.clone(), profile.clone(), sha256.clone(), dir, model_lease, &operation.flag).await;
@@ -95,6 +99,7 @@ async fn current_model(state: State<'_, App>) -> Result<Option<Ready>,String> {
 #[tauri::command]
 async fn unload(state: State<'_, App>) -> Result<(),String> {
     let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
+    if let Some(old)=state.embedder.lock().await.take(){old.stop().await?;}
     if let Some(mut engine) = guard.take() { engine.stop().await?; }
     Ok(())
 }
@@ -109,8 +114,26 @@ async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, te
     if chat_id.is_some()!=turn_index.is_some()||chat_id.as_ref().is_some_and(|id|uuid::Uuid::parse_str(id).is_err())||turn_index.is_some_and(|i|i!=messages.len()-1){return Err("Referencia de turno inválida".into())}
     let query=messages.last().ok_or("Falta mensaje")?.content.clone();
     let db=long_memory::path(&state.db);
-    let lookup=db.clone();
-    let candidates=tokio::task::spawn_blocking(move||long_memory::retrieve(&lookup,&query)).await.map_err(|e|e.to_string())??;
+    let lookup=db.clone();let query_copy=query.clone();
+    let mut candidates=tokio::task::spawn_blocking(move||long_memory::retrieve(&lookup,&query_copy)).await.map_err(|e|e.to_string())??;
+    let mut semantic_warning=None;
+    {
+        let mut slot=state.embedder.lock().await;
+        if let Some(enc)=slot.as_ref(){
+            let enabled=long_memory::get(&db)?.enabled;
+            if enabled{
+                let attempt=async{
+                    let pending=long_memory::vector_pending(&db,&enc.sha,8)?;
+                    if !pending.is_empty(){let texts=pending.iter().map(|n|n.text.clone()).collect::<Vec<_>>();let vs=enc.embed(&texts,false,&operation.flag).await?;long_memory::vector_save(&db,&enc.sha,&pending,&vs)?;}
+                    let q=enc.embed(&[query.clone()],true,&operation.flag).await?;
+                    long_memory::retrieve_hybrid(&db,&query,&enc.sha,&q[0])
+                }.await;
+                match attempt{Ok(v)=>candidates=v,Err(_)=>{semantic_warning=Some("Recuperación semántica no disponible; se usó FTS5.".to_owned());if let Some(old)=slot.take(){let _=old.stop().await;}}}
+            }
+        }
+    }
+    if operation.flag.load(Ordering::SeqCst){return Err("Operación cancelada antes de inferencia".into())}
+
     let result = engine.generate(messages, max_tokens, temperature, sampling.unwrap_or_default(), candidates, &operation.flag, on_event).await;
     if operation.flag.load(Ordering::SeqCst) || result.as_ref().is_err_and(|e| !e.recoverable()) {
         if let Some(mut failed) = guard.take() { failed.stop().await?; }
@@ -120,8 +143,8 @@ async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, te
     // Record IDs only, after terminal success. An audit-write error must not discard a completed answer.
     let turn=uuid::Uuid::parse_str(&operation_id).map_err(|_|"ID inválido")?.to_string();
     match tokio::task::spawn_blocking(move||long_memory::log_usage(&db,&turn,&selected,chat_id.as_deref(),turn_index)).await{
-        Ok(Ok(()))=>Ok(None),
-        _=>Ok(Some("Respuesta completada; no se confirmó el registro de recuerdos usados.".into()))
+        Ok(Ok(()))=>Ok(semantic_warning),
+        _=>Ok(Some(format!("{}Respuesta completada; no se confirmó el registro de recuerdos usados.",semantic_warning.map(|s|format!("{s} ")).unwrap_or_default())))
     }
 }
 // Mutations cannot race an active inference. A returned snapshot is committed SQLite state.
@@ -145,12 +168,14 @@ async fn memory_delete(state:State<'_,App>,id:String)->Result<long_memory::Snaps
 #[tauri::command]
 async fn memory_clear(state:State<'_,App>)->Result<long_memory::Snapshot,String>{
     let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    if let Some(old)=state.embedder.lock().await.take(){old.stop().await?;}
     let db=long_memory::path(&state.db);
     tokio::task::spawn_blocking(move||long_memory::clear(&db)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
 async fn memory_set_enabled(state:State<'_,App>,enabled:bool)->Result<long_memory::Snapshot,String>{
     let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    if !enabled{if let Some(old)=state.embedder.lock().await.take(){old.stop().await?;}}
     let db=long_memory::path(&state.db);
     tokio::task::spawn_blocking(move||long_memory::enabled(&db,enabled)).await.map_err(|e|e.to_string())?
 }
@@ -160,10 +185,115 @@ async fn memory_set_suggestions(state:State<'_,App>,enabled:bool)->Result<long_m
     let db=long_memory::path(&state.db);
     tokio::task::spawn_blocking(move||long_memory::suggestions(&db,enabled)).await.map_err(|e|e.to_string())?
 }
+#[derive(serde::Serialize)]
+struct SemanticReceipt{model:String,sha256:String,baseline:memory_eval::Report,hybrid:memory_eval::Report,indexed:usize}
+#[tauri::command]
+async fn memory_semantic_start(state:State<'_,App>,path:String,operation_id:String)->Result<SemanticReceipt,String>{
+    let guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    if guard.is_none(){return Err("Carga primero el GGUF conversacional; el encoder es opcional".into())}
+    let mut slot=state.embedder.lock().await;
+    if let Some(old)=slot.take(){old.stop().await?;}
+    let operation=state.operations.begin(&operation_id)?;
+    let db=long_memory::path(&state.db);if !long_memory::get(&db)?.enabled{return Err("Activa primero la memoria".into())}
+    let enc=memory_semantic::Embedder::start(path,&operation.flag).await?;
+    let corpus=memory_eval::corpus()?;let lex=long_memory::benchmark_lex(&corpus)?;
+    let mut baseline_iter=lex.iter();let baseline=memory_eval::evaluate(&corpus.cases,|_|Ok(baseline_iter.next().ok_or("Fixture inválido")?.clone()))?;
+    let mut dense_rows=vec![];
+    for chunk in corpus.memories.chunks(8){let texts=chunk.iter().map(|m|m.text.clone()).collect::<Vec<_>>();let vs=enc.embed(&texts,false,&operation.flag).await?;dense_rows.extend(chunk.iter().map(|m|m.id.clone()).zip(vs));}
+    let mut fused=vec![];
+    for (i,chunk) in corpus.cases.chunks(8).enumerate(){
+        let queries=chunk.iter().map(|c|c.query.clone()).collect::<Vec<_>>();
+        for (j,q) in enc.embed(&queries,true,&operation.flag).await?.iter().enumerate(){fused.push(memory_semantic::fuse(&lex[i*8+j],&memory_semantic::dense(q,&dense_rows)?));}
+    }
+    let mut i=fused.into_iter();let hybrid=memory_eval::evaluate(&corpus.cases,|_|i.next().ok_or("Fixture inválido".into()))?;
+    if !memory_eval::qualifies(&hybrid)||hybrid.positive.mrr10<=baseline.positive.mrr10{
+        return Err(format!("Encoder no supera aceptación de recuperación; FTS5 sigue activo. {}",serde_json::to_string(&hybrid).unwrap_or_default()))
+    }
+    let mut indexed=0;
+    loop{if operation.flag.load(Ordering::SeqCst){return Err("Indexación cancelada; FTS5 sigue activo".into())}
+        let pending=long_memory::vector_pending(&db,&enc.sha,8)?;if pending.is_empty(){break}
+        let texts=pending.iter().map(|n|n.text.clone()).collect::<Vec<_>>();
+        let vs=enc.embed(&texts,false,&operation.flag).await?;long_memory::vector_save(&db,&enc.sha,&pending,&vs)?;indexed+=pending.len();
+    }
+    let receipt=SemanticReceipt{model:enc.name.clone(),sha256:enc.sha.clone(),baseline,hybrid,indexed};*slot=Some(enc);Ok(receipt)
+}
+#[tauri::command]
+async fn memory_semantic_status(state:State<'_,App>)->Result<Option<String>,String>{
+    let slot=state.embedder.try_lock().map_err(|_|"Encoder ocupado".to_string())?;
+    Ok(slot.as_ref().filter(|e|e.live()).map(|e|e.name.clone()))
+}
+#[tauri::command]
+async fn memory_semantic_stop(state:State<'_,App>)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    if let Some(old)=state.embedder.lock().await.take(){old.stop().await?;}
+    let db=long_memory::path(&state.db);long_memory::vector_clear(&db)
+}
+#[tauri::command]
+async fn memory_set_intelligent(state:State<'_,App>,enabled:bool)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::intelligent(&db,enabled)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_extract(state:State<'_,App>,user_text:String,operation_id:String)->Result<Vec<memory_intelligence::Proposal>,String>{
+    if !memory_intelligence::eligible(&user_text){return Ok(vec![])}
+    let mut guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let operation=state.operations.begin(&operation_id)?;
+    let db=long_memory::path(&state.db);
+    if !tokio::task::spawn_blocking(move||long_memory::extraction_enabled(&db)).await.map_err(|e|e.to_string())??{return Ok(vec![])}
+    let engine=guard.as_ref().ok_or("Carga primero un modelo")?;
+    let data=serde_json::json!({"user_message":user_text}).to_string();
+    let result=engine.structured(memory_intelligence::EXTRACT_SYSTEM,&data,memory_intelligence::extraction_schema(),memory_intelligence::EXTRACTION_TOKENS,&operation.flag).await;
+    if operation.flag.load(Ordering::SeqCst)||result.as_ref().is_err_and(|e|!e.recoverable()){
+        if let Some(mut failed)=guard.take(){failed.stop().await?;}
+    }
+    if operation.flag.load(Ordering::SeqCst){return Err("Análisis cancelado; recarga el modelo".into())}
+    let raw=result.map_err(|e|e.message())?;
+    memory_intelligence::parse_extraction(&user_text,&raw)
+}
+#[tauri::command]
+async fn memory_review(state:State<'_,App>,id:String,expected:String,proposed:String,operation_id:String)->Result<memory_intelligence::Review,String>{
+    if proposed.trim().is_empty()||proposed.len()>long_memory::MAX_NOTE_BYTES||proposed.contains('\0'){return Err("Propuesta inválida".into())}
+    let mut guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let operation=state.operations.begin(&operation_id)?;
+    let db=long_memory::path(&state.db);
+    let previous=tokio::task::spawn_blocking(move||long_memory::current_note(&db,&id)).await.map_err(|e|e.to_string())??;
+    if previous.text!=expected{return Err("El recuerdo cambió; vuelve a consultar".into())}
+    let engine=guard.as_ref().ok_or("Carga primero un modelo")?;
+    let data=serde_json::json!({"previous":previous.text,"proposed":proposed}).to_string();
+    let result=engine.structured(memory_intelligence::REVIEW_SYSTEM,&data,memory_intelligence::review_schema(),memory_intelligence::REVIEW_TOKENS,&operation.flag).await;
+    if operation.flag.load(Ordering::SeqCst)||result.as_ref().is_err_and(|e|!e.recoverable()){
+        if let Some(mut failed)=guard.take(){failed.stop().await?;}
+    }
+    if operation.flag.load(Ordering::SeqCst){return Err("Revisión cancelada; recarga el modelo".into())}
+    memory_intelligence::parse_review(&result.map_err(|e|e.message())?)
+}
+#[tauri::command]
+async fn memory_revise(state:State<'_,App>,id:String,expected:String,text:String,category:String,importance:u8,relevant_only:bool)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::revise(&db,&id,&expected,&text,category,importance,relevant_only)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_revisions(state:State<'_,App>,id:String)->Result<Vec<long_memory::Revision>,String>{
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::revisions(&db,&id)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_delete_revision(state:State<'_,App>,id:String)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::delete_revision(&db,&id)).await.map_err(|e|e.to_string())?
+}
 #[tauri::command]
 async fn memory_search(state:State<'_,App>,query:String,category:Option<String>)->Result<Vec<long_memory::Note>,String>{
     let db=long_memory::path(&state.db);
     tokio::task::spawn_blocking(move||long_memory::search(&db,&query,category.as_deref())).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_consolidation_candidates(state:State<'_,App>)->Result<Vec<Vec<long_memory::Note>>,String>{
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::consolidation_candidates(&db)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
 async fn memory_similar(state:State<'_,App>,text:String,exclude_id:Option<String>)->Result<Vec<long_memory::Similar>,String>{
@@ -266,8 +396,8 @@ fn main() {
         let instance=instance::acquire(&dir).map_err(std::io::Error::other)?;
         let db = dir.join("history.sqlite3");
         storage::init(&db).map_err(std::io::Error::other)?;
-        app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
+        app.manage(App {engine: Mutex::new(None), embedder:Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json,memory_get,memory_save,memory_delete,memory_clear,memory_set_enabled,memory_set_suggestions,memory_search,memory_similar,memory_merge,memory_recent_usage])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json,memory_get,memory_save,memory_delete,memory_clear,memory_set_enabled,memory_set_suggestions,memory_search,memory_similar,memory_merge,memory_recent_usage,memory_set_intelligent,memory_extract,memory_review,memory_revise,memory_revisions,memory_delete_revision,memory_semantic_start,memory_semantic_stop,memory_semantic_status,memory_consolidation_candidates])
     .run(context).expect("No se pudo iniciar MINI CHAT FULL");
 }
