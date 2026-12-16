@@ -235,7 +235,7 @@ jobs:
       - name: Desktop real GGUF multi-turn smoke
         id: desktop_gguf
         if: github.ref == 'refs/heads/main' && steps.desktop_smoke.conclusion == 'success' && steps.cpu_contract.conclusion == 'success' && steps.install_candidate.conclusion == 'success'
-        timeout-minutes: 18
+        timeout-minutes: 24
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -249,6 +249,17 @@ jobs:
           & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 1 --retry-max-time 180 --max-time 180 --max-filesize $second.bytes --output $modelB $url
           if ($LASTEXITCODE -ne 0) { throw 'Reviewed second LAB model download failed' }
           if ((Get-Item -LiteralPath $modelB).Length -ne $second.bytes -or (Get-FileHash -LiteralPath $modelB -Algorithm SHA256).Hash.ToLowerInvariant() -ne $second.sha256) { throw 'Second LAB model identity mismatch' }
+          # Synthetic encoder fixture only; never part of the package or downloaded by the app.
+          $embedding = Get-Content -LiteralPath config/lab_embedding.lock.json -Raw | ConvertFrom-Json
+          if ($embedding.repository -ne 'TwinSunsLLC/multilingual-e5-small-gguf' -or $embedding.revision -ne 'b6cac9615d4ecce28d7f22539b7322d695fc2886' -or $embedding.file -ne 'multilingual-e5-small-q8_0.gguf' -or $embedding.sha256 -ne 'e011debc1208e31bf7b6aebee2d9fc8bd2ca11694a77ed66ac9d0c9d0a877c93' -or $embedding.bytes -ne 132439008 -or $embedding.dimension -ne 384 -or $embedding.license -ne 'MIT') { throw 'Embedding fixture lock invalid' }
+          $embeddingFolder = Join-Path $env:RUNNER_TEMP 'mcf-reviewed-embedding-fixture'
+          New-Item -ItemType Directory -Path $embeddingFolder -ErrorAction Stop | Out-Null
+          $embeddingModel = Join-Path $embeddingFolder $embedding.file
+          $embeddingUrl = "https://huggingface.co/$($embedding.repository)/resolve/$($embedding.revision)/$($embedding.file)"
+          & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 1 --retry-max-time 180 --max-time 180 --max-filesize $embedding.bytes --output $embeddingModel $embeddingUrl
+          if ($LASTEXITCODE -ne 0) { throw 'Embedding LAB fixture download failed' }
+          if ((Get-Item -LiteralPath $embeddingModel).Length -ne $embedding.bytes -or (Get-FileHash -LiteralPath $embeddingModel -Algorithm SHA256).Hash.ToLowerInvariant() -ne $embedding.sha256) { throw 'Embedding LAB fixture identity mismatch' }
+          $env:MCF_CI_EMBEDDING_MODEL = $embeddingModel
           $exe = $env:MCF_FUNCTIONAL_EXE
           $driver=(Get-Command tauri-driver.exe -CommandType Application -ErrorAction Stop).Source
           $native=$env:MCF_NATIVE_DRIVER

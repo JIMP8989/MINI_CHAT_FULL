@@ -1,7 +1,7 @@
 """Desktop smoke against the project's own Tauri executable on a disposable Windows LAB.
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
-import argparse,base64,hashlib,json,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
+import argparse,base64,hashlib,json,os,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -1006,6 +1006,51 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             review=reviewed()
             measurements.append({"stage":"native_gguf_review","elapsed_ms":review.get("elapsed_ms"),"action":review.get("review",{}).get("action"),"error":review.get("error")})
             check("native_gguf_review_advisory_only",review.get("unchanged") is True and review.get("review",{}).get("action") in ("contradict","revise","uncertain"))
+            # CI-only pinned encoder fixture; physical runs do not download or require it.
+            embedding_path=os.environ.get("MCF_CI_EMBEDDING_MODEL")
+            if embedding_path:
+                stage="native real GGUF embedding evaluation"
+                fixture=pathlib.Path(embedding_path)
+                lock=json.loads((pathlib.Path(__file__).resolve().parents[2]/"config/lab_embedding.lock.json").read_text(encoding="utf-8"))
+                with fixture.open("rb") as stream:fixture_sha=hashlib.file_digest(stream,"sha256").hexdigest()
+                check("native_embedding_fixture_sha",fixture.stat().st_size==lock["bytes"] and fixture_sha==lock["sha256"])
+                call("POST","/execute/sync",{"script":"""
+                  const path=arguments[0],invoke=window.__TAURI__.core.invoke;
+                  window.__mcfSemanticReceipt=null;
+                  (async()=>{
+                    const id=crypto.randomUUID(),text='Prefiero que las respuestas sean en español y concisas.',started=performance.now();
+                    await invoke('memory_save',{id,text,relevantOnly:true});
+                    let result;
+                    try{
+                      const receipt=await invoke('memory_semantic_start',{path,operationId:crypto.randomUUID()});
+                      const channel=new window.__TAURI__.core.Channel();let budget=null;
+                      channel.onmessage=e=>{if(e.kind==='budget')budget=e.data;};
+                      await invoke('chat',{messages:[{role:'user',content:'Contéstame brevemente en castellano.'}],maxTokens:8,temperature:0,operationId:crypto.randomUUID(),onEvent:channel});
+                      for(let i=0;i<20&&!budget;i++)await new Promise(resolve=>setTimeout(resolve,25));
+                      result={receipt,budget,active:await invoke('memory_semantic_status'),id,elapsed_ms:Math.round(performance.now()-started)};
+                    }catch(e){
+                      result={error:String(e),active:await invoke('memory_semantic_status'),elapsed_ms:Math.round(performance.now()-started)};
+                    }finally{
+                      const stopped=await invoke('memory_semantic_stop');
+                      result.stopped=stopped.notes.some(n=>n.id===id&&n.text===text);
+                      await invoke('memory_delete',{id});
+                    }
+                    window.__mcfSemanticReceipt=result;
+                  })().catch(e=>window.__mcfSemanticReceipt={error:String(e)});
+                  return true;
+                ""","args":[str(fixture)]})
+                def semantic_receipt():return call("POST","/execute/sync",{"script":"return window.__mcfSemanticReceipt;","args":[]})
+                wait_for(lambda:semantic_receipt() is not None,"real encoder evaluation completed",240)
+                semantic=semantic_receipt()
+                measurements.append({"stage":"native_real_embedding_eval","model_sha256":lock["sha256"],"elapsed_ms":semantic.get("elapsed_ms"),"receipt":semantic.get("receipt"),"error":semantic.get("error"),"quality_status":"PASS" if semantic.get("receipt") else "NOT_ACCEPTED"})
+                # A correctly rejected encoder is not a semantic-quality PASS. A protocol/process error fails.
+                if semantic.get("receipt"):
+                    r=semantic["receipt"]
+                    check("native_real_encoder_quality_gate",r["sha256"]==lock["sha256"] and r["hybrid"]["positive"]["mrr10"]>=0.55 and r["hybrid"]["positive"]["recall10"]>=0.75 and r["hybrid"]["positive"]["mrr10"]>r["baseline"]["positive"]["mrr10"])
+                    check("native_real_encoder_paraphrase_budget",semantic.get("id") in (semantic.get("budget") or {}).get("memory_ids",[]) and 0<(semantic.get("budget") or {}).get("memory_tokens",0)<=600)
+                else:
+                    check("native_encoder_rejects_failed_quality_without_activation","Encoder no supera aceptación" in semantic.get("error","") and semantic.get("active") is None)
+                check("native_encoder_stop_preserves_notes",semantic.get("stopped") is True)
             # A real extraction result is separate from a human-approved write.
             stage="native desktop GGUF conversation"
             # Native retrieval: one optional note must be absent for the first turn

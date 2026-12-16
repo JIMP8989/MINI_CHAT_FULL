@@ -7,7 +7,7 @@ Línea base comprobada: [9fa06c5a365b](https://github.com/JIMP8989/MINI_CHAT_FUL
 Incremento IMPLEMENTED, validación CI/Windows y equipo físico pendientes. Persistencia SQLite schema 3, migración 1→2→3 y 2→3 transaccional; el ejecutable v2 debe rechazar schema 3, no abrir datos migrados con binarios antiguos. El usuario puede revisar, editar, rechazar y borrar. No se activa por defecto extracción GGUF ni recuperación densa. No hay descargas automáticas ni nuevas dependencias. 
 - Análisis GGUF en el mismo proceso de inferencia, después de guardar el turno; máximo 3 propuestas con evidencia literal; se serializa para no competir por el motor, cancelable.
 - Comparación GGUF no vinculante y revisión explícita con copia anterior fuera de FTS, borrable. Consolidación no destructiva por grupos léxicos.
-- Encoder E5 GGUF multilingüe opcional 384d, CPU, 512 MiB de archivo máximo, 2 GiB de RAM/commit libres mínimos. Se evalúa 50 consultas antes de activar RRF; cosine scan exacto SQLite BLOB, sin sqlite-vec/ONNX ni descarga. Fallback FTS5. No representa certificación de un encoder real.
+- Encoder E5 GGUF multilingüe opcional 384d, CPU, 512 MiB de archivo máximo, 2 GiB de RAM/commit libres mínimos. Se evalúa 50 consultas antes de activar RRF; cosine scan exacto SQLite BLOB, sin sqlite-vec/ONNX ni descarga. Fallback FTS5. CI usa un fixture de encoder fijado por SHA-256 exclusivamente en laboratorio temporal; pendiente resultado real. No se incluye en el paquete ni se descarga en el equipo del propietario.
 
 
 ## MCF-MEM-002 — Memoria inteligente local v2 (15/12/2026)

@@ -461,6 +461,8 @@
     "semantic": "OPTIONAL_E5_GGUF_CPU_EVAL_GATE",
     "vector_storage": "SQLITE_BLOB_EXACT_COSINE_384",
     "fixture_cases": 50,
-    "physical_certification": "NOT_RUN"
+    "physical_certification": "NOT_RUN",
+    "encoder_lab_fixture": "config/lab_embedding.lock.json",
+    "encoder_real_validation": "CI_PENDING"
   }
 }
