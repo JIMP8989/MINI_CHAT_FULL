@@ -932,16 +932,31 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             call("POST","/execute/sync",{"script":"const e=document.querySelector('#models');e.value=arguments[0];e.dispatchEvent(new Event('change',{bubbles:true}));","args":[matches[0]]})
             check("selected_model_after_rescan",enabled("#load"))
             click("#toggle")
+            # Native retrieval: one optional note must be absent for the first turn
+            # and present for the second. Clean up before existing A/B/A assertions.
+            selective_id = str(uuid.uuid4())
+            scope_receipt=call("POST","/execute/async",{"script":"""
+                const id=arguments[0],done=arguments[arguments.length-1];
+                window.__TAURI__.core.invoke('memory_save',{id,text:'Explica con claridad.',relevantOnly:true}).then(done,error=>done({error:String(error)}));
+            ""","args":[selective_id]})
+            check("native_selective_note_persisted",scope_receipt=={"enabled":True,"notes":[{"id":selective_id,"text":"Explica con claridad.","relevant_only":True}]})
             fill("#prompt","Responde brevemente: ¿cuánto es 2 + 2?");check("typed_message_enabled",enabled("#send"));click("#send")
             wait_for(lambda:text("#status").startswith("Respuesta guardada"),"first turn completed",180)
             reply=call("POST","/execute/sync",{"script":"return document.querySelector('.msg.assistant')?.dataset.raw || '';","args":[]})
             check("nonempty_final_response",bool(reply.strip()))
             check("real_token_budget","entrada / 8192" in text("#budget") and visible("#contextMeter"))
+            check("native_unmatched_memory_excluded","0 nota(s) de memoria" in text("#budget"))
             metric("first_turn");screenshot("real-response")
             click("#theme");screenshot("real-response-light");click("#theme")
             fill("#prompt","Explica tu respuesta en una frase.");click("#send")
             wait_for(lambda:text("#status").startswith("Respuesta guardada"),"second turn completed",180)
             check("two_assistant_turns",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==2)
+            check("native_matching_memory_included","1 nota(s) de memoria" in text("#budget"))
+            removed=call("POST","/execute/async",{"script":"""
+                const id=arguments[0],done=arguments[arguments.length-1];
+                window.__TAURI__.core.invoke('memory_delete',{id}).then(done,error=>done({error:String(error)}));
+            ""","args":[selective_id]})
+            check("native_selective_note_deleted",removed=={"enabled":True,"notes":[]})
             metric("second_turn");snapshot("after_second_turn")
             stage="native desktop contextual response variant"
             def selected_conversation():

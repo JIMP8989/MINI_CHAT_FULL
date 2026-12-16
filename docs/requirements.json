@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "MCF-R73-evidence-reconciliation",
+  "revision": "MCF-DIR-RECOVERY-FINAL-001",
   "requirements": [
     {
       "id": "R01",
@@ -400,10 +400,29 @@
     "accepted_gates": 0,
     "total_gates": 8,
     "commercial_verdict": "NO_GO",
-    "scope": "Exact Windows CI at engineering_revision plus historical R6 technical review recorded in issue #4 and R7.3 assembly evidence; no new CI or gate acceptance. R09 50→75 reconciles existing review, not a new inference result. R08 remains 50; exact formal candidate and owner acceptance remain pending.",
+    "scope": "HISTORICAL ONLY: Exact Windows CI at engineering_revision plus historical R6 technical review recorded in issue #4 and R7.3 assembly evidence; no new CI or gate acceptance. R09 50→75 reconciles existing review, not a new inference result. R08 remains 50; exact formal candidate and owner acceptance remain pending.",
     "weight_rule": {
       "P0": 2,
       "P1": 1
+    }
+  },
+  "current_evidence": {
+    "baseline_revision": "252162fea9e3ac80bb4b43dda60fe4d1bcd2578c2298e11907073a93b8ddce55",
+    "candidate_run": 49702684900,
+    "quality_run": 49702684902,
+    "baseline_status": "PASS_CI",
+    "python_pass": 245,
+    "python_skipped": 1,
+    "javascript_pass": 117,
+    "rust_pass": 85,
+    "rust_ignored": 2,
+    "physical_certification": "NOT_RUN",
+    "accepted_gates": 0,
+    "commercial_verdict": "NO_GO",
+    "increment": {
+      "status": "IMPLEMENTED_PENDING_CI",
+      "memory_scope": "R05/R07/R10/R13",
+      "functional_lab": "R12/R15/R17"
     }
   }
 }

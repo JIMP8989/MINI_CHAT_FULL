@@ -1,5 +1,9 @@
 # MCF-CLOSE-003 — physical certification campaign
 
+## Diferencia operativa vigente — LAB funcional vs certificación
+
+Para uso funcional en la cuenta Windows normal, usar [perfil funcional R8](R8_FUNCTIONAL_PROFILE.md) con candidato exacto y datos LAB; no exige MCF-LAB-R8. No crea recibos G0–G7 ni presume GPU. PhysicalFull sigue separado y exige los controles de su campaña (incluido LAB de cuenta desechable), inferencia física, red/offline, recuperación y aceptación. La prueba funcional no reemplaza esos controles ni obliga a recompilar antes de probar un candidato CPU existente.
+
 ## R5 — Entrada GPU-only (15/12/2026)
 
 Después de CI exacta aprobada y con HEAD revisado, el maestro admite `-Profile LocalR3 -GpuOnly -Quick` con los parámetros existentes de revisión, modelos y recibo. No crea certificación ni ejecuta CPU. Readiness con `-GpuOnly` exige GPU y permite comprobar la admisión sin iniciar inferencia. La campaña verifica nuevamente el runtime y la firma antes del uso; conserva evidencia por directorio nuevo. La salida 3 con GPU-only A/B/A positivo es diagnóstica parcial, no un error de GPU ni un PASS global. No repetir CPU R3 por rutina ni transferir recibos entre revisiones.

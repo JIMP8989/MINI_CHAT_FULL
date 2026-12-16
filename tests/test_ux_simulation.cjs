@@ -45,7 +45,7 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  const response='## Respuesta de prueba\n\n**Texto**\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```js\nconst foo = 1;\n```';
  const backend={Channel:class{},invoke:async(command,args={})=>{calls.push(command);switch(command){
  case 'memory_get':return structuredClone(personal);
- case 'memory_save':{const note={id:args.id,text:args.text};const i=personal.notes.findIndex(n=>n.id===args.id);if(i>=0)personal.notes[i]=note;else personal.notes.push(note);return structuredClone(personal);}
+ case 'memory_save':{const note={id:args.id,text:args.text,...(args.relevantOnly?{relevant_only:true}:{})};const i=personal.notes.findIndex(n=>n.id===args.id);if(i>=0)personal.notes[i]=note;else personal.notes.push(note);return structuredClone(personal);}
  case 'memory_delete':personal.notes=personal.notes.filter(n=>n.id!==args.id);return structuredClone(personal);
  case 'memory_clear':personal.notes=[];personal.enabled=false;return structuredClone(personal);
  case 'memory_set_enabled':personal.enabled=args.enabled;return structuredClone(personal);
@@ -315,4 +315,29 @@ test('personal memory rejects UTF-8 exceeding note cap before IPC',async()=>{
  const e=environment();await e.tick();await e.click('memoryOpen');
  await e.change('memoryText','é'.repeat(513),'input');assert.ok(e.$('memorySave').disabled);
  assert.equal(e.calls.filter(c=>c==='memory_save').length,0);
+});
+
+test('personal memory searches without mutating notes, preserves edit and prevents aggregate overflow',async()=>{
+ const personal={enabled:true,notes:[{id:randomUUID(),text:'A'.repeat(1024)},{id:randomUUID(),text:'B'.repeat(1024)},{id:randomUUID(),text:'C'.repeat(1024)},{id:randomUUID(),text:'Preferencia SQL '+ 'D'.repeat(1000)}]};
+ const e=environment({personal});await e.tick();await e.click('memoryOpen');
+ await e.change('memorySearch','sql','input');assert.equal(e.$('memoryList').querySelectorAll('article').length,1);
+ await e.change('memoryText','1234567890','input');assert.ok(e.$('memorySave').disabled);assert.ok(e.$('memoryNoteHint').textContent.includes('4096'));
+ await e.change('memoryText','','input');await e.click(e.$('memoryList').querySelectorAll('button')[0]);
+ assert.equal(e.$('memorySave').disabled,false);assert.equal(personal.notes.length,4);
+ await e.change('memoryText','SQL local','input');await e.click('memorySave');assert.equal(personal.notes[3].text,'SQL local');
+ await e.change('memorySearch','inexistente','input');assert.ok(e.$('memoryList').textContent.includes('Sin coincidencias'));assert.equal(personal.notes.length,4);
+});
+test('remembering a chat message opens editable memory, never auto-saves or alters history',async()=>{
+ const personal={enabled:true,notes:[]},e=environment({personal});await e.prepare();await e.send('Prefiero Python en español');
+ const before=structuredClone(e.saved);const button=e.$('timeline').querySelector('button[data-memory-action]');assert.ok(button);await e.click(button);
+ assert.equal(e.$('memoryView').hidden,false);assert.equal(e.$('memoryText').value,'Prefiero Python en español');assert.equal(personal.notes.length,0);
+ await e.change('memoryScope','relevant');await e.click('memorySave');assert.equal(personal.notes.length,1);assert.equal(personal.notes[0].relevant_only,true);assert.deepEqual(e.saved,before);
+});
+
+test('reset generation restores engine defaults without changing model configuration',async()=>{
+ const e=environment();await e.tick();await e.click('toggle');
+ await e.change('context','16384');await e.change('folder','C:/GGUF','input');
+ await e.change('temp','1.3');await e.change('max','256');await e.change('topK','60');await e.change('seed','99');
+ await e.click('resetSampler');assert.equal(e.$('context').value,'16384');assert.equal(e.$('folder').value,'C:/GGUF');
+ assert.equal(e.$('temp').value,'0.7');assert.equal(e.$('max').value,'1024');assert.equal(e.$('topK').value,'');assert.equal(e.$('seed').value,'');
 });

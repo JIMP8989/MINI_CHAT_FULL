@@ -60,7 +60,7 @@
       <section class="settings-card settings-extra" aria-labelledby="advancedHeading"><h2 id="advancedHeading" tabindex="-1">Ajustes y diagnóstico</h2>
       <div class="preference-row"><div><label for="zoom">Tamaño de la interfaz</label><p class="model-description" id="zoomHelp">Atajos: Ctrl +, Ctrl − y Ctrl 0 para restaurar.</p></div><select id="zoom" aria-describedby="zoomHelp"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div>
       <details id="advancedSettings" class="settings-group"><summary>Rendimiento y generación avanzada</summary>
-        <div class="row wrap sampler-row"><label for="samplerPreset">Perfil de generación<select id="samplerPreset"><option value="precision">Precisión</option><option value="balanced" selected>Equilibrado</option><option value="creative">Creativo</option></select></label><button type="button" id="applySamplerPreset">Aplicar perfil</button></div>
+        <div class="row wrap sampler-row"><label for="samplerPreset">Perfil de generación<select id="samplerPreset"><option value="precision">Precisión</option><option value="balanced" selected>Equilibrado</option><option value="creative">Creativo</option></select></label><button type="button" id="applySamplerPreset">Aplicar perfil</button><button type="button" id="resetSampler">Restablecer generación</button></div>
         <div class="grid"><label>Capas GPU<input id="layers" type="number" min="0" max="128" value="0"></label><label>KV cuantizada<select id="kv"><option value="no">F16</option><option value="yes">Q8_0 experimental</option></select></label><label>Salida máxima<input id="max" type="number" min="1" max="4096" value="1024"></label><label>Temperatura<input id="temp" type="number" min="0" max="2" step=".1" value=".7"></label><label>Top P<input id="topP" type="number" min="0.01" max="1" step=".01"></label><label>Top K<input id="topK" type="number" min="0" max="1000"></label><label>Min P<input id="minP" type="number" min="0" max="1" step=".01"></label><label>Repeat penalty<input id="repeatPenalty" type="number" min=".5" max="2" step=".01"></label><label>Semilla<input id="seed" type="number" min="0" max="4294967295"></label></div><small>La temperatura controla variación; Top P, Top K y Min P filtran candidatos; Repeat penalty reduce repeticiones; Semilla ayuda a reproducir una solicitud. Valores vacíos: predeterminados del motor.</small>
       </details>
       <details class="settings-group" id="diagnostics"><summary>Memoria y diagnóstico</summary><div class="diagnostic-list"><div><span id="physical" role="status">Memoria física pendiente</span><button id="refreshMemory" type="button">Actualizar memoria</button></div><div><span id="estimateResult" role="status">Estimación no calculada</span><button id="estimateMemory" type="button">Estimar memoria</button><button id="applyGpuSuggestion" type="button" hidden disabled>Usar capas sugeridas</button></div><div><span id="gpuReading" role="status">VRAM no observada</span><button id="refreshGpu" type="button">Medir VRAM NVIDIA</button></div></div><p id="modelIdentity" class="model-description">Sin identidad de modelo cargado.</p></details>
@@ -75,7 +75,7 @@
         <p id="memoryStatus" class="memory-notice" role="status" aria-live="polite"></p>
         <section class="memory-card" aria-labelledby="memoryStateHeading">
           <div class="memory-state"><div><h2 id="memoryStateHeading">Uso de la memoria</h2><p id="memoryState">Consultando memoria local…</p></div><button id="memoryToggle" type="button" aria-pressed="false" disabled>Activar</button></div>
-          <p class="model-description">Sólo se recuerda aquello que guardas aquí. Al activarla, las notas se incluyen en cada solicitud y usan parte del contexto del modelo.</p>
+          <p class="model-description">Sólo se recuerda aquello que guardas aquí. Elige por nota si se incluye siempre o sólo cuando coinciden palabras de la solicitud. Las notas usadas consumen contexto.</p>
           <progress id="memoryCapacity" max="4096" value="0" aria-label="Capacidad usada de memoria personal en bytes UTF-8"></progress>
           <p id="memoryUsage" class="model-description">0 / 4096 bytes UTF-8</p>
         </section>
@@ -83,12 +83,13 @@
           <h2 id="memoryEditHeading">Nueva nota</h2>
           <label for="memoryText">Información que quieres recordar</label>
           <textarea id="memoryText" rows="4" maxlength="1024" placeholder="Ej. Prefiero respuestas en español y ejemplos en Python." aria-describedby="memoryNoteHint"></textarea>
-          <p id="memoryNoteHint" class="model-description">Hasta 1024 bytes por nota. Evita guardar contraseñas o secretos.</p>
+          <p id="memoryNoteHint" class="model-description" role="status">Hasta 1024 bytes por nota. Evita guardar contraseñas o secretos.</p>
+          <label for="memoryScope">Cuándo usar esta nota</label><select id="memoryScope" aria-describedby="memoryScopeHint"><option value="always">Siempre</option><option value="relevant">Si coincide con mi mensaje</option></select><p id="memoryScopeHint" class="model-description">Coincidencia local de palabras, no búsqueda semántica.</p>
           <div class="row wrap"><button id="memorySave" class="primary" type="button" disabled>Guardar nota</button><button id="memoryCancelEdit" type="button" hidden>Cancelar edición</button></div>
         </section>
         <section class="memory-card" aria-labelledby="memoryListHeading">
           <div class="memory-state"><h2 id="memoryListHeading">Notas guardadas</h2><button id="memoryRefresh" type="button">Actualizar</button></div>
-          <div id="memoryList"></div>
+          <label class="sr-only" for="memorySearch">Buscar notas guardadas</label><input id="memorySearch" type="search" placeholder="Buscar notas…" autocomplete="off"><div id="memoryList"></div>
           <div class="memory-danger"><p>Eliminar notas impide que se vuelvan a insertar automáticamente. Las conversaciones y respaldos que ya contengan esa información no se borran.</p><button id="memoryClear" type="button" disabled>Borrar toda la memoria</button></div>
         </section>
       </div>

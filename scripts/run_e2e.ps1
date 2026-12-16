@@ -9,8 +9,14 @@ $root=Split-Path -Parent $PSScriptRoot
 $appPath=(Resolve-Path -LiteralPath $Exe).Path
 if([System.IO.Path]::GetFileName($appPath) -ne 'mini-chat-full.exe'){throw 'Unexpected application name'}
 # Separate an application startup failure from a driver session failure. The caller
-# must use a disposable account; app-local SQLite data is never redirected or erased.
+# must use a disposable account or an exact marked functional LAB; no user history is erased.
 $profilePath=Join-Path ([System.IO.Path]::GetTempPath()) ('mcf-e2e-profile-'+[guid]::NewGuid().ToString('N'))
+if ($env:MCF_TEST_SESSION) {
+    if ($env:MCF_TEST_SESSION -notmatch '^[0-9a-f]{32}$' -or $env:MCF_TEST_SESSION -eq '00000000000000000000000000000000') { throw 'Invalid explicit LAB session' }
+    $candidateDirectory = Split-Path -Parent $appPath
+    if (-not (Test-Path -LiteralPath (Join-Path $candidateDirectory 'LAB_ONLY.txt') -PathType Leaf)) { throw 'Marked functional candidate required' }
+    $profilePath=Join-Path $candidateDirectory ("LAB_DATA/"+$env:MCF_TEST_SESSION+"/webview")
+}
 $oldProfile=$env:WEBVIEW2_USER_DATA_FOLDER
 $process=$null
 try {

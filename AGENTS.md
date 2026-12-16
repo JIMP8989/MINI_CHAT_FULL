@@ -1,4 +1,9 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
+
+## Prioridad vigente
+
+Aplicar mandato MCF-DIR-RECOVERY-FINAL-001 como continuación exclusiva del chatbot. Revisar primero el corte vigente en docs/HANDOFF_MAIN.md y docs/TRACEABILITY.md. Diferenciar perfil funcional aislado de PhysicalFull: el primero no exige nombre de cuenta, conserva datos reales y no emite gates; el segundo mantiene condiciones formales. No reetiquetar ZIP ni repetir builds si existe candidato exacto verificado.
+
 Lee docs/DIRECTOR_MASTER_PROMPT.md, docs/HANDOFF_MAIN.md, docs/requirements.json y docs/12_QA.md antes de cambiar código. main es baseline de desarrollo, no distribución certificada. Respeta alcance Windows/llama.cpp/GGUF/8K y operación offline. No uses secretos, historiales reales, descargas o instalaciones en equipo del propietario sin autorización. Cambios pequeños con pruebas y commits, sin reset/force push ni eliminación de historial.
 ## Comprobaciones
 - Python: python -m unittest discover -s tests -v; python tools/check_sdlc.py.

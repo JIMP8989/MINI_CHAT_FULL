@@ -30,7 +30,7 @@
 | export_chat_json | id | string JSON v1 |
 | import_chat_json | raw | Chat UUID nuevo |
 | memory_get | ninguna | MemorySnapshot |
-| memory_save | id,text | MemorySnapshot confirmado |
+| memory_save | id,text,relevantOnly | MemorySnapshot confirmado |
 | memory_delete | id | MemorySnapshot confirmado |
 | memory_clear | ninguna | MemorySnapshot vacío, pausado |
 | memory_set_enabled | enabled | MemorySnapshot confirmado |
@@ -123,6 +123,8 @@ save_chat conserva el título existente en extensiones y reintentos; rename_chat
 
 
 ## Memoria personal local
-`MemorySnapshot = {enabled: boolean, notes: {id: UUID, text: string}[]}`. Máximo 32 notas; 1024 bytes UTF-8 por nota y 4096 bytes de texto total. Escrituras transaccionales idempotentes por UUID, separadas de `history.sqlite3` en `personal-memory.sqlite3`. Se habilita inicialmente sin notas y sólo se añaden mediante acción explícita del usuario. Las mutaciones adquieren la exclusión del motor; durante una generación no se modifica la instantánea. La pausa preserva registros; borrar todo elimina notas y pausa. No se incluye en exportaciones, importaciones ni respaldos del historial. SQLite usa secure_delete=ON, synchronous=FULL y journal_mode=DELETE; no implica borrado forense de copias del sistema, SSD o diarios residuales.
+`MemorySnapshot = {enabled: boolean, notes: {id: UUID, text: string, relevant_only?: boolean}[]}`. Máximo 32 notas; 1024 bytes UTF-8 por nota y 4096 bytes de texto total. Escrituras transaccionales idempotentes por UUID, separadas de `history.sqlite3` en `personal-memory.sqlite3`. Se habilita inicialmente sin notas y sólo se añaden mediante acción explícita del usuario. Las mutaciones adquieren la exclusión del motor; durante una generación no se modifica la instantánea. La pausa preserva registros; borrar todo elimina notas y pausa. No se incluye en exportaciones, importaciones ni respaldos del historial. SQLite usa secure_delete=ON, synchronous=FULL y journal_mode=DELETE; no implica borrado forense de copias del sistema, SSD o diarios residuales.
 
-`chat` conserva su firma. Lee la memoria desde disco antes de generar, agrega un bloque JSON de datos sólo al último mensaje de usuario de la copia de inferencia (sin exigir soporte de rol system), y cuenta la plantilla completa con el tokenizer real del GGUF; el margen y la salida se validan como antes. Las notas no se escriben automáticamente en el historial. Un error de lectura impide generar con memoria incierta; exceso de contexto es rechazo recuperable. Los mensajes/respaldos anteriores que citen datos guardados no se modifican. No hay extracción automática ni garantía de que todo modelo respete las notas.
+`memory_save.relevantOnly` es opcional; al omitirse, conserva el alcance existente o usa Siempre en una nota nueva. Las notas antiguas se leen sin migración destructiva. La selección Por coincidencia compara palabras alfanuméricas de ≥3 caracteres, ignora palabras comunes y normaliza mayúsculas y vocales acentuadas; no es recuperación semántica.
+
+`chat` conserva su firma. Lee la memoria desde disco antes de generar, selecciona notas Siempre y coincidencias, agrega un bloque JSON de datos sólo al último mensaje de usuario de la copia de inferencia (sin exigir soporte de rol system), y cuenta la plantilla completa con el tokenizer real del GGUF; el margen y la salida se validan como antes. El evento Budget añade memory_notes (conteo efectivamente insertado, no comprensión del modelo). Las notas no se escriben automáticamente en el historial. Un error de lectura impide generar con memoria incierta; exceso de contexto es rechazo recuperable. Los mensajes/respaldos anteriores que citen datos guardados no se modifican. No hay extracción automática ni garantía de que todo modelo respete las notas.

@@ -140,7 +140,7 @@ pub fn validate_messages(m:&[Message])->R<()>{
 pub struct Ready{pub model:String,pub context:u32,pub profile:String,pub sha256:String,pub declared_license:Option<String>,pub catalog_persisted:bool}
 #[derive(Clone,Serialize)]
 #[serde(tag="kind",content="data",rename_all="snake_case")]
-pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>,decode_tokens_per_second:Option<f64>},Done{finish_reason:String}}
+pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32,memory_notes:usize},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>,decode_tokens_per_second:Option<f64>},Done{finish_reason:String}}
 /// Only pre-generation input rejections are safe to recover without unloading.
 #[derive(Debug)]
 pub enum GenerationFailure{Rejected(String),Engine(String)}
@@ -207,7 +207,7 @@ impl Engine{
     async fn post(&self,path:&str,body:Value)->R<Value>{
         bounded_json(self.http.post(format!("{}{}",self.base,path)).bearer_auth(&self.key).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(err)?.error_for_status().map_err(err)?).await
     }
-    pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,cancel:&AtomicBool,ch:Channel<ChatEvent>)->Result<(),GenerationFailure>{
+    pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,memory_notes:usize,cancel:&AtomicBool,ch:Channel<ChatEvent>)->Result<(),GenerationFailure>{
         validate_messages(&m).map_err(GenerationFailure::Rejected)?;
         if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err(GenerationFailure::Rejected("Parámetros inválidos".into()))}
         sampling.validate().map_err(GenerationFailure::Rejected)?;
@@ -219,7 +219,7 @@ impl Engine{
         if tokens.is_empty() || tokens.iter().any(|v|v.as_u64().is_none_or(|id|id>i32::MAX as u64)){return Err("Respuesta de tokenización inválida".into())}
         let n=tokens.len();
         crate::context::budget(n,max,self.ready.context).map_err(GenerationFailure::Rejected)?;
-        ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max}).map_err(err)?;
+        ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max,memory_notes}).map_err(err)?;
         let started=Instant::now();
         let mut first_text:Option<u64>=None;
         let mut completion=crate::stream_contract::Completion::new(n,max);

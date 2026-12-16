@@ -92,3 +92,6 @@ Se conserva OBSIDIAN PREMIUM; se reorganizan Biblioteca/Archivos/Carga/Ajustes, 
 
 ## MCF-MEM-001 — memoria y conversación
 Acceso en el lateral, vista exclusiva con retorno al chat, capacidad UTF-8, estado explícito, edición, borrado con confirmación; lectura/escritura real no simulada, foco en encabezado al abrir y en editor al terminar. No mover ni borrar conversaciones. Generación visible en encabezado abre opciones. En altura CSS <=480 se conserva título y CTA del primer inicio sin el párrafo redundante; el texto y selección de modelos siguen en biblioteca. Comprobar 200% nativo y captura de memoria en Windows, no sólo DOM simulado. Mantener tipografía, tema, colores y componentes propios.
+
+### Recuperación focal MCF-DIR-RECOVERY-FINAL-001
+Búsqueda y filtro de notas sin cambiar su instantánea, alcance por nota con explicación léxica, capacidad agregada y por nota, acción Recordar desde turnos del usuario que abre un borrador revisable sin guardar automáticamente, botón Restablecer generación sin alterar modelo ni contexto. El contador de notas del evento Budget se muestra en el pie. Probar estado vacío, ausencia de coincidencias, capacidad llena, foco, teclado y reflow nativo; fixtures DOM no certifican layout.

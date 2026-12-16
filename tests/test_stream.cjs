@@ -118,3 +118,13 @@ test("loading progress callback exposes only validated native stage and bytes",(
  assert.equal(seen.length,3);assert.equal(seen[1].bytes_read,10);assert.equal(seen[1].bytes_total,20);
  assert.equal(seen[2].bytes_read,null);assert.equal(seen[2].stage,"starting_engine");
 });
+
+test("memory count is native and bounded",async()=>{
+ for(const value of [-1,33,1.5,"1",null]){
+  const s=create(50,()=>{});s.receive({...budget,data:{...budget.data,memory_notes:value}});s.receive(metrics);s.receive(done);
+  await assert.rejects(s.join(Promise.resolve()),/Presupuesto inválido/);
+ }
+ let observed;const s=create(50,e=>{if(e.kind==="budget")observed=e.data.memory_notes});
+ s.receive({...budget,data:{...budget.data,memory_notes:2}});s.receive(metrics);s.receive(done);
+ await s.join(Promise.resolve());assert.equal(observed,2);
+});

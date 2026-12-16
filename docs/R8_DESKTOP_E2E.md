@@ -1,5 +1,9 @@
 # R8 — Validación física focal del producto Desktop
 
+## Orden vigente — evitar cuenta especial para prueba funcional
+
+El procedimiento de cuenta MCF-LAB-R8 de abajo describe la campaña histórica/formal. Para la prueba funcional con datos aislados en la cuenta habitual usar [perfil funcional R8](R8_FUNCTIONAL_PROFILE.md), candidato fresco, hash y HEAD exacto. No omitir seguridad de PhysicalFull ni reutilizar binarios de revisiones anteriores como prueba de memoria nueva.
+
 **Alcance: LAB funcional, no PhysicalFull ni release.** 15/12/2026. Fuente del ensamblaje R7.3: `0f74dc63a27f06968fc164136aa87a333ea7c50a0402d83b7804da9f30919cf4`. El candidato incluye EXE CI histórico `dd07e752a52124d0206e73429cfeeed4cf007e4168a2613c1e850c8aff037b39` y runtimes CPU/GPU físicos; preservar las identidades. SHA-256 del ZIP `aa7058386066d96853db627dcf8f80971f61ac6b40a4d305f665af0873d462a9` (585779512 bytes); SHA-256 del EXE `66379971a508febf5468e3edac5fe02d5fed6fb4dd07a3da5ea7d1a9330f2608`. Evidencia #4. No modificar la instalación R7.3, motores, driver, confianza Windows o historial personal.
 
 ## 1. Preparación desde cuenta habitual (sin abrir la app)

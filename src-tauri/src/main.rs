@@ -110,14 +110,14 @@ async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, te
     let db=long_memory::path(&state.db);
     let memory=tokio::task::spawn_blocking(move||long_memory::get(&db)).await.map_err(|e|e.to_string())??;
     let injected=long_memory::augment(&memory,&mut messages)?;
-    let result = engine.generate(messages, max_tokens, temperature, sampling.unwrap_or_default(), &operation.flag, on_event).await;
+    let result = engine.generate(messages, max_tokens, temperature, sampling.unwrap_or_default(), injected, &operation.flag, on_event).await;
     if operation.flag.load(Ordering::SeqCst) || result.as_ref().is_err_and(|e| !e.recoverable()) {
         if let Some(mut failed) = guard.take() { failed.stop().await?; }
     }
     if operation.flag.load(Ordering::SeqCst){return Err("Operación cancelada; recarga el modelo".into())}
     result.map_err(|e| {
         let message=e.message();
-        if injected && message.contains("Contexto insuficiente") {
+        if injected > 0 && message.contains("Contexto insuficiente") {
             format!("{message} Reduce la memoria personal o abre una conversación nueva.")
         } else { message }
     })
@@ -129,10 +129,10 @@ async fn memory_get(state:State<'_,App>)->Result<long_memory::Snapshot,String>{
     tokio::task::spawn_blocking(move||long_memory::get(&db)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
-async fn memory_save(state:State<'_,App>,id:String,text:String)->Result<long_memory::Snapshot,String>{
+async fn memory_save(state:State<'_,App>,id:String,text:String,relevant_only:Option<bool>)->Result<long_memory::Snapshot,String>{
     let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
     let db=long_memory::path(&state.db);
-    tokio::task::spawn_blocking(move||long_memory::save(&db,id,text)).await.map_err(|e|e.to_string())?
+    tokio::task::spawn_blocking(move||long_memory::save(&db,id,text,relevant_only)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
 async fn memory_delete(state:State<'_,App>,id:String)->Result<long_memory::Snapshot,String>{

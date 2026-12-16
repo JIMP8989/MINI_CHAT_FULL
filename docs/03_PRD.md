@@ -49,3 +49,6 @@ Metas históricas exploratorias (no SLA): UI+orquestador idle <=150 MiB, P95 arr
 
 ## MCF-MEM-001 — criterios de aceptación complementarios
 Conserva R03/R05, R07/R10/R13/R16. Mostrar memoria personal, estado y límites; guardar/editar/pausar/eliminar/restablecer notas en almacenamiento SQLite separado. Nueva conversación, alternancia A/B/A y reapertura mantienen la misma instantánea confirmada. El borrado debe impedir nueva inserción automática sin alterar chats previos. Incluir notas activas antes de contar la plantilla real; nunca bajar contexto de 8192. Generación (temperatura, salida, Top P/K, Min P, repetición y semilla) accesible desde el encabezado. Verificar zoom nativo 200% y todos los resultados en Windows antes de aceptar. No extracción automática.
+
+### Aceptación focal de recuperación
+R05/R07/R10/R13: nota Siempre o Por coincidencia; alcance reversible, antiguo valor Siempre, búsqueda de notas, preparación desde mensaje explícito del usuario, límites en bytes y contador de notas seleccionadas. No extracción semántica, automática ni memoria infinita. R12/R15/R17: preparar sesión LAB identificada por SHA+HEAD sin cuenta específica y preservar datos, distinto de PhysicalFull.

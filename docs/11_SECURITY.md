@@ -42,3 +42,6 @@ Streaming exige identidad/forma/orden del servidor fijado antes de éxito IPC; n
 
 ## Memoria personal independiente
 Archivo `personal-memory.sqlite3`, texto local no cifrado. Sólo datos explícitos del usuario; ninguna orden del modelo ejecuta CRUD. Exclusión durante inferencia, UUID validado, límite UTF-8, transacciones, synchronous FULL, trusted_schema OFF y secure_delete ON con diario DELETE. La eliminación es lógica y sobrescribe contenido de celdas SQLite según el pragma, no promete borrado físico forense de SSD, snapshots o copias. Chats/respaldos pueden contener datos ya citados y no se modifican. Memoria se incorpora en solicitud temporal y no se persiste automáticamente en chats. Ante corrupción/versión desconocida se rechaza el uso y se conserva archivo.
+
+### Aislamiento funcional y alcance explícito
+El iniciador tools/functional_start.py exige hash independiente y HEAD exacto, verifica cada archivo antes de iniciar, conserva staging y rechaza reparse points y payload adicional; el entorno del hijo fija UUID y carpeta WebView2 aislada, no cambia variables persistentes. No es frontera de seguridad contra un atacante de la misma cuenta ni certificación física. No elimina ni inspecciona historial real. Las notas optativas sólo se seleccionan desde el mensaje actual; la memoria continúa sin cifrar ni borrado forense garantizado.

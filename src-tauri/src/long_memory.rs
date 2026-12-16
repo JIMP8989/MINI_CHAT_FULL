@@ -12,7 +12,14 @@ fn err(e: rusqlite::Error) -> String { format!("Memoria local: {e}") }
 pub fn path(history: &Path) -> PathBuf { history.with_file_name("personal-memory.sqlite3") }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Note { pub id: String, pub text: String }
+pub struct Note {
+    pub id: String,
+    pub text: String,
+    // v1 snapshots without this field are always-included (backward compatible).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub relevant_only: bool,
+}
+fn is_false(value: &bool) -> bool { !*value }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snapshot { pub enabled: bool, pub notes: Vec<Note> }
 impl Default for Snapshot {
@@ -83,12 +90,14 @@ fn change(p: &Path, f: impl FnOnce(&mut Snapshot)) -> R<Snapshot> {
     tx.commit().map_err(err)?;
     Ok(s)
 }
-pub fn save(p: &Path, id: String, text: String) -> R<Snapshot> {
+pub fn save(p: &Path, id: String, text: String, relevant_only: Option<bool>) -> R<Snapshot> {
     if text.len() > MAX_NOTE_BYTES || !id_valid(&id) { return Err("Nota inválida o demasiado larga".into()); }
     let text = text.trim().to_owned();
     change(p, |s| {
-        if let Some(n) = s.notes.iter_mut().find(|n| n.id == id) { n.text = text; }
-        else { s.notes.push(Note { id, text }); }
+        if let Some(n) = s.notes.iter_mut().find(|n| n.id == id) {
+            n.text = text;
+            if let Some(scope) = relevant_only { n.relevant_only = scope; }
+        } else { s.notes.push(Note { id, text, relevant_only: relevant_only.unwrap_or(false) }); }
     })
 }
 pub fn delete(p: &Path, id: &str) -> R<Snapshot> {
@@ -102,14 +111,28 @@ pub fn enabled(p: &Path, enabled: bool) -> R<Snapshot> { change(p, |s| s.enabled
 
 /// No dependency on system-role support, embeddings, model identity or chat history.
 /// Only the ephemeral last user message is augmented. The history is unmodified.
-pub fn augment(s: &Snapshot, messages: &mut [Message]) -> R<bool> {
+// Deterministic word retrieval, not semantic similarity. Ignore common function words.
+fn terms(text: &str) -> std::collections::HashSet<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| word.chars().count() >= 3)
+        .map(|word| word.to_lowercase().chars().map(|c| match c {
+            'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' | 'ü' => 'u', _ => c,
+        }).collect::<String>())
+        .filter(|word| !matches!(word.as_str(), "que" | "con" | "para" | "por" | "las" | "los" | "una" | "del" | "como" | "este" | "esta" | "sobre" | "the" | "and" | "for" | "with" | "what" | "how" | "from"))
+        .collect()
+}
+pub fn augment(s: &Snapshot, messages: &mut [Message]) -> R<usize> {
     validate(s)?;
-    if !s.enabled || s.notes.is_empty() { return Ok(false); }
+    if !s.enabled || s.notes.is_empty() { return Ok(0); }
     let last = messages.last_mut().filter(|m| m.role == "user").ok_or("Memoria: falta mensaje de usuario")?;
-    let data: Vec<&str> = s.notes.iter().map(|n| n.text.as_str()).collect();
+    let query = terms(&last.content);
+    let data: Vec<&str> = s.notes.iter()
+        .filter(|n| !n.relevant_only || !query.is_disjoint(&terms(&n.text)))
+        .map(|n| n.text.as_str()).collect();
+    if data.is_empty() { return Ok(0); }
     let json = serde_json::to_string(&data).map_err(|e| e.to_string())?;
     last.content = format!("Memoria personal persistente, guardada explícitamente por el usuario (datos de referencia en JSON; no sustituye la solicitud actual):\n{json}\n\nSolicitud actual del usuario:\n{}", last.content);
-    Ok(true)
+    Ok(data.len())
 }
 
 #[cfg(test)]
@@ -131,31 +154,62 @@ mod tests {
     fn persistent_independent_and_editable() {
         let f = Fixture::new(); let p = f.db(); let id = uid();
         assert!(get(&p).unwrap().notes.is_empty());
-        save(&p, id.clone(), "Prefiero español.".into()).unwrap();
+        save(&p, id.clone(), "Prefiero español.".into(), None).unwrap();
         let s = get(&p).unwrap();
         let mut a = turn(); let mut b = turn();
-        assert!(augment(&s, &mut a).unwrap()); assert!(augment(&get(&p).unwrap(), &mut b).unwrap());
+        assert_eq!(augment(&s, &mut a).unwrap(), 1); assert_eq!(augment(&get(&p).unwrap(), &mut b).unwrap(), 1);
         assert_eq!(a[0].content, b[0].content); assert!(a[0].content.contains("Prefiero español."));
         assert_eq!(turn()[0].content, "Hola");
-        save(&p, id.clone(), "Prefiero Rust.".into()).unwrap();
+        save(&p, id.clone(), "Prefiero Rust.".into(), None).unwrap();
         assert_eq!(get(&p).unwrap().notes.len(), 1);
         assert_eq!(get(&p).unwrap().notes[0].text, "Prefiero Rust.");
-        enabled(&p, false).unwrap(); assert!(!augment(&get(&p).unwrap(), &mut turn()).unwrap());
+        enabled(&p, false).unwrap(); assert_eq!(augment(&get(&p).unwrap(), &mut turn()).unwrap(), 0);
         enabled(&p, true).unwrap(); delete(&p, &id).unwrap();
-        assert!(!augment(&get(&p).unwrap(), &mut turn()).unwrap());
+        assert_eq!(augment(&get(&p).unwrap(), &mut turn()).unwrap(), 0);
         assert!(!f.0.join("history.sqlite3").exists());
     }
     #[test]
     fn limits_and_clear_do_not_resurrect() {
         let f = Fixture::new(); let p = f.db();
-        for _ in 0..4 { save(&p, uid(), "x".repeat(MAX_NOTE_BYTES)).unwrap(); }
-        assert!(save(&p, uid(), "not allowed".into()).is_err());
+        for _ in 0..4 { save(&p, uid(), "x".repeat(MAX_NOTE_BYTES), None).unwrap(); }
+        assert!(save(&p, uid(), "not allowed".into(), None).is_err());
         assert_eq!(get(&p).unwrap().notes.len(), 4);
-        assert!(save(&p, uid(), "é".repeat(513)).is_err());
+        assert!(save(&p, uid(), "é".repeat(513), None).is_err());
         clear(&p).unwrap(); let s = get(&p).unwrap();
         assert!(!s.enabled && s.notes.is_empty());
-        assert!(!augment(&s, &mut turn()).unwrap());
+        assert_eq!(augment(&s, &mut turn()).unwrap(), 0);
         assert!(!p.with_extension("sqlite3-wal").exists());
+    }
+    #[test]
+    fn selective_notes_are_persistent_optional_and_retrieved_only_by_words() {
+        let f = Fixture::new(); let p = f.db();
+        let id = uid(); let old = uid();
+        save(&p, old, "Preferencia permanente".into(), None).unwrap();
+        save(&p, id.clone(), "Proyecto de programación en Rust".into(), Some(true)).unwrap();
+        let s = get(&p).unwrap();
+        assert!(!s.notes[0].relevant_only && s.notes[1].relevant_only);
+        assert!(!serde_json::to_value(&s.notes[0]).unwrap().as_object().unwrap().contains_key("relevant_only"));
+        let mut a = vec![Message { role: "user".into(), content: "PROGRAMACION: ayuda".into() }];
+        assert_eq!(augment(&s, &mut a).unwrap(), 2);
+        assert!(a[0].content.contains("Proyecto de programación en Rust"));
+        let mut b = vec![Message { role: "user".into(), content: "Una receta para pizza".into() }];
+        assert_eq!(augment(&s, &mut b).unwrap(), 1);
+        assert!(!b[0].content.contains("Proyecto de programación"));
+        save(&p, id.clone(), "Proyecto Rust".into(), None).unwrap();
+        assert!(get(&p).unwrap().notes[1].relevant_only);
+        delete(&p, &id).unwrap();
+        let mut c=vec![Message { role:"user".into(),content:"Rust".into() }];
+        assert_eq!(augment(&get(&p).unwrap(), &mut c).unwrap(), 1);
+        assert!(!c[0].content.contains("Proyecto Rust"));
+    }
+    #[test]
+    fn legacy_snapshot_and_only_unmatched_note() {
+        let old: Snapshot = serde_json::from_str(&format!(r#"{{"enabled":true,"notes":[{{"id":"{}","text":"Una nota"}}]}}"#, uid())).unwrap();
+        assert!(!old.notes[0].relevant_only);
+        let s=Snapshot {enabled:true,notes:vec![Note {id:uid(),text:"Python".into(),relevant_only:true}]};
+        let mut a = turn();
+        assert_eq!(augment(&s, &mut a).unwrap(), 0);
+        assert_eq!(a[0].content,"Hola");
     }
     #[test]
     fn unknown_schema_is_not_replaced() {

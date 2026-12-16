@@ -24,7 +24,7 @@ function create(waitMs,onEvent){
   if(!["budget","token","reasoning","metrics"].includes(event.kind)){fail(Error("Evento desconocido"));return;}
   if(event.kind==="budget"){
    if(budget){fail(Error("Presupuesto duplicado"));return;}
-   if(!object(d)||!integer(d.prompt_tokens)||d.prompt_tokens===0||!integer(d.output_limit)||d.output_limit<1||d.output_limit>4096){fail(Error("Presupuesto inválido"));return;}
+   if(!object(d)||!integer(d.prompt_tokens)||d.prompt_tokens===0||!integer(d.output_limit)||d.output_limit<1||d.output_limit>4096||(d.memory_notes!==undefined&&(!integer(d.memory_notes)||d.memory_notes>32))){fail(Error("Presupuesto inválido"));return;}
    budget=d;
   }else{
    if(!budget){fail(Error("Presupuesto ausente"));return;}
