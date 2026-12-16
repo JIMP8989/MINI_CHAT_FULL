@@ -1,5 +1,12 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+## Orden operativa vigente — MCF-DIR-CLOSE-005 (16/12/2026)
+
+Leer docs/DIRECTOR_MASTER_PROMPT.md como mandato canónico, docs/HANDOFF_MAIN.md y docs/TRACEABILITY.md como estado y evidencia; los cortes inferiores son históricos. CI MEM-004 2cc850f8c25f FAIL en admisión E5; extracción GGUF 0 aceptados y fallback explícito no es éxito del modelo. Resolver focalmente, conservar seguridad, privacidad, esquema v4, test y umbrales. Cerrar el chatbot, no abrir otro laboratorio. Única main. No usar datos personales, no descargar/recompilar por defecto, no exigir cuenta especial para perfil funcional; PhysicalFull se mantiene. 0/8 gates, NO-GO.
+
+---
+
+> Cortes y registros históricos: no son el estado ni instrucciones operativas vigentes.
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
 Preservar migración SQLite v4, aprobación humana transaccional, separación propuestas/recuerdos, expiración y purga de borradores, reversión explícita y calidad semántica sin regresión. No ocultar el fallo anterior de extracción real con fallback de reglas; no añadir dependencias o descargas obligatorias. [Evidencia y criterios](docs/TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).

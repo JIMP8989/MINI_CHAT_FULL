@@ -1,5 +1,16 @@
 # MINI CHAT FULL
 
+## Estado ejecutivo — 16/12/2026 · MCF-DIR-CLOSE-005
+
+MEM-004 [2cc850f8c25f](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/2cc850f8c25f4f71c80a961659c095855bc8a3e23f59d66d327d28e6fb48f71b): [Candidate 49852888696](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49852888696) **FAIL** en admisión E5 durante E2E real; [Audit 49852888462](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49852888462) SUCCESS. 249 Python PASS/8 SKIP, 128 JS PASS, 102 Rust PASS/2 ignored; build, CPU real 8192, paquete, staging funcional y WebView2 smoke PASS; extracción GGUF 0 hechos, fallback explícito 1 propuesta, revisión incierta; reinicio/aislamiento final NOT RUN. No atribuir calidad semántica ni descarga verificada de artefactos. Madurez histórica 73.39% no recalculada; 0/8 gates, NO-GO.
+
+Ruta crítica: identificar condición exacta de rechazo E5 y corregir sin relajar admisión; resolver extracción GGUF; nueva CI exacta con multi-turn/reinicio/aislamiento; congelar candidato, perfil funcional aislado en cuenta habitual y cierre formal físico G0-G7. Mantener FTS5 operativo; no instalar candidato fallido ni repetir R6/R7.3 por rutina.
+
+[Mandato del Director General](docs/DIRECTOR_MASTER_PROMPT.md) · [Handoff vigente](docs/HANDOFF_MAIN.md) · [Evidencia exacta](docs/TRACEABILITY.md)
+
+---
+
+> Cortes y registros históricos: no son el estado ni instrucciones operativas vigentes.
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
 Memoria v4: propuestas persistentes separadas de recuerdos, aprobación transaccional, restauración de versiones, comparación de vecinos y doble revisión GGUF. Evaluación fija de 200 consultas; encoder CPU opt-in condicionado a calidad. CI anterior falló en extracción real; 8192 CPU, build, Rust 97 PASS y auditoría sí acreditados. El incremento todavía requiere CI exacta; NO-GO. [Evidencia y criterios](docs/TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
