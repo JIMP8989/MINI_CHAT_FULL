@@ -85,6 +85,12 @@ pub fn dense(query:&[f32],rows:&[(String,Vec<f32>)])->R<Vec<String>>{
  for (id,v) in rows{let v=normalize(v.clone())?;let cos=q.iter().zip(v).map(|(a,b)|*a as f64*b as f64).sum::<f64>();if cos>=MIN_COS{out.push((id.clone(),cos));}}
  out.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.cmp(&b.0)));out.truncate(30);Ok(out.into_iter().map(|(id,_)|id).collect())
 }
+/// When a note has a current embedding, insist on the semantic relevance floor.
+/// Missing vectors retain lexical fallback (partial/failed indexing cannot hide notes).
+pub fn fuse_verified(lex:&[String],dense:&[String],indexed:&[(String,Vec<f32>)])->Vec<String>{
+ let lex=lex.iter().filter(|id|!indexed.iter().any(|(key,_)|key==*id)||dense.contains(*id)).cloned().collect::<Vec<_>>();
+ fuse(&lex,dense)
+}
 /// RRF ranks only accepted candidates; rank alone cannot establish relevance.
 pub fn fuse(lex:&[String],dense:&[String])->Vec<String>{
  let mut scores:HashMap<String,f64>=HashMap::new();

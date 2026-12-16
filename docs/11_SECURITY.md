@@ -1,5 +1,12 @@
 # 11 · Seguridad, privacidad y cumplimiento
 
+## MCF-MEM-004 — incremento de memoria (16/12/2026)
+
+Candidatos no indexados, no inyectados; borrado de pendientes al olvidar/pausar/desactivar, expiración de siete días al consultar. Filtro conservador de secretos y datos sensibles; no es DLP universal. No registrar salida cruda del GGUF. Revisión doble no constituye confianza independiente; toda escritura requiere decisión humana. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
+
+ 
+
+
 ## MCF-MEM-003 — Memoria inteligente con revisión (16/12/2026)
 
 Línea base comprobada: [9fa06c5a365b](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82), [Windows Candidate CI SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251878), [Dependency Audit SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251853). CI previa: Python 249 PASS/6 SKIP, JavaScript 125 PASS, Rust 89 PASS/2 ignored; inferencia real CPU, 8192, WebView2 y A/B/A. No confundir con el incremento siguiente.

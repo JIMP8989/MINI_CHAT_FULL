@@ -1,5 +1,12 @@
 # Handoff vigente — 15/12/2026
 
+## MCF-MEM-004 — incremento de memoria (16/12/2026)
+
+MEM-003 202aeaabe8de: CI 49848645054 FAIL (cero propuestas válidas); CPU 8192/build/auditoría PASS. MEM-004 implementado con propuestas persistentes, fallback identificado, revisión reversible y evaluación ampliada. Esperar CI exacta y corregir cualquier bloqueo antes de instruir al propietario. NO-GO. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
+
+ 
+
+
 ## MCF-MEM-003 — Memoria inteligente con revisión (16/12/2026)
 
 Línea base comprobada: [9fa06c5a365b](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9fa06c5a365b87ff83a25f8fab79e2dfef60cbc45986518d75ebda1c4c9f2e82), [Windows Candidate CI SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251878), [Dependency Audit SUCCESS](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49736251853). CI previa: Python 249 PASS/6 SKIP, JavaScript 125 PASS, Rust 89 PASS/2 ignored; inferencia real CPU, 8192, WebView2 y A/B/A. No confundir con el incremento siguiente.

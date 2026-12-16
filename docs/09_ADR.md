@@ -1,5 +1,12 @@
 # 09 · ADR — Registro de decisiones arquitectónicas
 
+## MCF-MEM-004 — incremento de memoria (16/12/2026)
+
+Se conserva SQLite BLOB y llama.cpp CPU E5, sin ONNX/sqlite-vec/NLI/WebdriverIO adicionales. Para revisión, se opta por UUID estable y archivo no indexado; aprobación y restauración transaccionales, borrado explícito prevalece sobre conservación de versiones. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
+
+ 
+
+
 **Vigente 14/12/2026.** Decisiones de arquitectura registradas, no certificación ni aprobación comercial. Los commits históricos preservan razones y evidencia original. No cambiar sin RFC, revisión y evidencia.
 
 | ADR | Decisión vigente / histórica | Motivación y consecuencia |

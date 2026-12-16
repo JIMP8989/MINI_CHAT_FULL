@@ -1,5 +1,12 @@
 # 10 · Especificación API/IPC y contratos de datos
 
+## MCF-MEM-004 — incremento de memoria (16/12/2026)
+
+Snapshot añade candidates opcional; memory_extract devuelve candidates y stats (model_facts, accepted, rejected, fallback). Las nuevas operaciones IPC se documentan en la tabla vigente. No confundir borradores persistentes con recuerdos activos. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
+
+ 
+
+
 **Actualización INT-003 (15/12/2026):** sin cambio de API. Al rechazo de save_chat el frontend puede intentar get_chat con el UUID de la misma instantánea. Sólo una concordancia exacta del título, roles, orden y texto completo demuestra que esa instantánea ya está en SQLite. Si no concuerda, conservar estado pendiente y requerir acción expresa; no repetir automáticamente la generación. El acuse perdido no equivale a fallo de commit ni esta lectura garantiza durabilidad de datos aún no escritos.
 
 **Vigente 15/12/2026.** 27 comandos registrados en src-tauri/src/main.rs, invocados mediante IPC Tauri desde frontend/app.js. No HTTP público propio, shell, ni key/puerto del motor en UI. [openapi.yaml](openapi.yaml) documenta únicamente el subconjunto HTTP de llama-server b13171 utilizado, no IPC ni servidor comercial.
@@ -40,7 +47,7 @@
 | memory_merge | keepId,removeId,text | MemorySnapshot confirmado, transacción |
 | memory_recent_usage | ninguna | Recibos de usos recientes sin duplicar texto |
 | memory_set_intelligent | enabled | Preferencia opt-in persistente |
-| memory_extract | userText,operationId | Hasta 3 propuestas, JSON validado y evidencia literal; no escribe |
+| memory_extract | userText,operationId | Recibo candidates/statistics (stats); propuestas pendientes separadas; ninguna escritura de recuerdo activo |
 | memory_review | id,expected,proposed,operationId | Recomendación no vinculante, no escribe |
 | memory_revise | id,expected,text,category,importance,relevantOnly | Revisión explícita atómica con texto anterior fuera del índice |
 | memory_revisions | id | Versiones anteriores del recuerdo |
@@ -49,6 +56,10 @@
 | memory_semantic_stop | ninguna | Descarga encoder y elimina vectores, conserva notas |
 | memory_semantic_status | ninguna | Nombre observado del encoder activo o null |
 | memory_consolidation_candidates | ninguna | Grupos léxicos no destructivos para revisión |
+| memory_candidate_approve | candidate,target,expected,text,category,importance,relevantOnly | Alta o revisión atómica; target y expected ambos presentes o ambos ausentes |
+| memory_candidate_dismiss | id | Elimina propuesta pendiente sin incorporarla |
+| memory_restore_revision | id,revisionId,expected | Restauración explícita y atómica de revisión |
+| memory_review_neighbors | text,category,excludeId | Hasta ocho vecinos para revisión humana |
 Ejemplo portable: {"version":1,"id":"00000000-0000-4000-8000-000000000001","title":"Ejemplo","messages":[{"role":"user","content":"Hola"}]}. JSON v1 con UUID nuevo al importar; máximo 2 MiB entrada, 1 MiB cuerpo persistido y 256 mensajes. Roles alternos user/assistant, system inicial opcional; último user antes de generar.
 
 ## Tipos y autoridad

@@ -8,9 +8,10 @@ def terms(text):
     text=text.lower().translate(str.maketrans("áéíóúü","aeiouu"))
     return list(dict.fromkeys(w for w in re.findall(r"[^\W_]+",text) if 2<=len(w)<=64 and w not in STOP))[:24]
 def scores(expected,hits):
-    if expected is None:return (0,0,0,int(not hits))
+    hits=hits[:10]
+    if expected is None:return (0,0,0,int(not hits),0)
     i=hits.index(expected)+1 if expected in hits else None
-    return ((1/i,1,1/math.log2(i+1),0) if i else (0,0,0,0))
+    return ((1/i,1,1/math.log2(i+1),0,int(i<=5)) if i else (0,0,0,0,0))
 def run():
     corpus=json.loads((ROOT/'tests/fixtures/memory_eval.json').read_text('utf-8'))
     c=sqlite3.connect(':memory:')
@@ -22,5 +23,5 @@ def run():
         hits=[r[0] for r in c.execute("SELECT id FROM docs WHERE docs MATCH ? ORDER BY bm25(docs),id LIMIT 10",(q,))] if q else []
         r=scores(item['expected'],hits);rows[item['family']].append(r)
         if item['expected'] is not None:rows['positive'].append(r)
-    return {k:dict(n=len(v),mrr10=sum(x[0] for x in v)/len(v),recall10=sum(x[1] for x in v)/len(v),ndcg10=sum(x[2] for x in v)/len(v),rejected=sum(x[3] for x in v)) for k,v in sorted(rows.items())}
+    return {k:dict(n=len(v),mrr10=sum(x[0] for x in v)/len(v),recall10=sum(x[1] for x in v)/len(v),ndcg10=sum(x[2] for x in v)/len(v),rejected=sum(x[3] for x in v),recall5=sum(x[4] for x in v)/len(v)) for k,v in sorted(rows.items())}
 if __name__=='__main__':print(json.dumps({"scope":"synthetic; lexical FTS5 baseline, no physical or embedding claim","sqlite":sqlite3.sqlite_version,"metrics":run()},indent=2))

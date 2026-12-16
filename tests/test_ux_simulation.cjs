@@ -50,8 +50,12 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  case 'memory_clear':personal.notes=[];personal.enabled=false;delete personal.suggestions;return structuredClone(personal);
  case 'memory_set_enabled':personal.enabled=args.enabled;return structuredClone(personal);
  case 'memory_set_suggestions':personal.suggestions=args.enabled;return structuredClone(personal);
- case 'memory_set_intelligent':personal.intelligent=args.enabled;return structuredClone(personal);
- case 'memory_extract':return [{text:args.userText,evidence:args.userText,category:"preferencia",importance:4,confidence:5},{text:"Otra propuesta revisable",evidence:args.userText,category:"general",importance:3,confidence:4}];
+ case 'memory_set_intelligent':personal.intelligent=args.enabled;if(!args.enabled)personal.candidates=[];return structuredClone(personal);
+ case 'memory_extract':personal.candidates=[...(personal.candidates||[]),{id:randomUUID(),text:args.userText,evidence:args.userText,category:"preferencia",importance:4,confidence:5},{id:randomUUID(),text:"Otra propuesta revisable",evidence:args.userText,category:"general",importance:3,confidence:4}];return {candidates:structuredClone(personal.candidates),stats:{accepted:2,fallback:false}};
+ case 'memory_candidate_approve':{const i=(personal.candidates||[]).findIndex(x=>x.id===args.candidate);if(i<0)throw Error("stale candidate");const note={id:args.target||randomUUID(),text:args.text,category:args.category,importance:args.importance,relevant_only:args.relevantOnly,source:"suggested"};if(args.target){const at=personal.notes.findIndex(n=>n.id===args.target&&n.text===args.expected);if(at<0)throw Error("stale target");personal.notes[at]=note;}else personal.notes.push(note);personal.candidates.splice(i,1);return structuredClone(personal);}
+ case 'memory_candidate_dismiss':personal.candidates=personal.candidates.filter(p=>p.id!==args.id);return structuredClone(personal);
+ case 'memory_review_neighbors':return structuredClone(personal.notes.filter(n=>n.id!==args.excludeId));
+ case 'memory_restore_revision':return structuredClone(personal);
  case 'memory_review':return {action:"contradict",reason:"Revisar preferencia"};
  case 'memory_revise':{const n=personal.notes.find(n=>n.id===args.id);if(n.text!==args.expected)throw Error("stale");n.text=args.text;return structuredClone(personal);}
  case 'memory_revisions':return [];
@@ -376,7 +380,7 @@ test('intelligent extraction presents evidence after persisted answer without wr
  await e.send('Prefiero usar Rust para programar.');assert.equal(personal.notes.length,0);assert.equal(e.saved[0].messages.length,2);
  assert.ok(e.calls.includes('memory_extract'));assert.equal(e.$('memorySuggestion').hidden,false);
  await e.click('memorySuggestionReview');assert.ok(e.$('memoryDraftEvidence').textContent.includes('Prefiero usar Rust'));assert.equal(personal.notes.length,0);
- await e.click('memorySave');assert.equal(personal.notes.length,1);await e.click('memoryBack');assert.equal(e.$('memorySuggestion').hidden,false);assert.ok(e.$('memorySuggestionText').textContent.includes('Otra propuesta'));await e.click('memorySuggestionDismiss');assert.equal(e.$('memorySuggestion').hidden,true);
+ await e.click('memorySave');assert.equal(personal.notes.length,1);assert.ok(e.calls.includes("memory_candidate_approve"));assert.equal(personal.candidates.length,1);await e.click('memoryBack');assert.equal(e.$('memorySuggestion').hidden,false);assert.ok(e.$('memorySuggestionText').textContent.includes('Otra propuesta'));await e.click('memorySuggestionDismiss');assert.equal(e.$('memorySuggestion').hidden,true);
 });
 test('review is a recommendation and explicit revision changes the stored note',async()=>{
  const personal={enabled:true,notes:[{id:'x',text:'Prefiero café',category:'preferencia'}]},e=environment({personal});await e.prepare();await e.click('memoryOpen');

@@ -1,5 +1,5 @@
 {
-  "scope": "synthetic Spanish personal-memory retrieval, fixed fixture; not PAWS-X or production observations",
+  "scope": "Synthetic product retrieval fixture: 40 authored notes, 160 positive and 40 negative queries; not external benchmark or production observations. Includes deliberately related but unanswerable distractors.",
   "memories": [
     {
       "id": "lang",
@@ -40,6 +40,126 @@
     {
       "id": "music",
       "text": "Escucho jazz instrumental cuando trabajo."
+    },
+    {
+      "id": "job",
+      "text": "Trabajo como ingeniero de software en una startup de logística."
+    },
+    {
+      "id": "residence",
+      "text": "Actualmente vivo en Guadalajara."
+    },
+    {
+      "id": "color",
+      "text": "Mi color favorito es el verde esmeralda."
+    },
+    {
+      "id": "petdog",
+      "text": "Mi perro se llama Rocky."
+    },
+    {
+      "id": "bread",
+      "text": "Compro pan integral los sábados."
+    },
+    {
+      "id": "bicycle",
+      "text": "Voy al mercado en bicicleta."
+    },
+    {
+      "id": "reading",
+      "text": "Leo novelas policiacas antes de dormir."
+    },
+    {
+      "id": "timezone",
+      "text": "Mi horario de trabajo inicia a las nueve de la mañana."
+    },
+    {
+      "id": "garden",
+      "text": "Cultivo albahaca en macetas del balcón."
+    },
+    {
+      "id": "language",
+      "text": "Estudio francés los martes y jueves."
+    },
+    {
+      "id": "keyboard",
+      "text": "Utilizo un teclado mecánico silencioso."
+    },
+    {
+      "id": "drawing",
+      "text": "Dibujo retratos con lápices de grafito."
+    },
+    {
+      "id": "tea",
+      "text": "Tomo infusión de manzanilla antes de acostarme."
+    },
+    {
+      "id": "network",
+      "text": "Mi router doméstico está en el estudio."
+    },
+    {
+      "id": "database",
+      "text": "Para el inventario del taller elegí una base de datos SQLite."
+    },
+    {
+      "id": "holiday",
+      "text": "Mis días de descanso son lunes y martes."
+    },
+    {
+      "id": "desk",
+      "text": "Tengo una lámpara regulable sobre el escritorio."
+    },
+    {
+      "id": "archive",
+      "text": "Conservo las facturas del negocio en carpetas por mes."
+    },
+    {
+      "id": "sport",
+      "text": "Practico natación los miércoles."
+    },
+    {
+      "id": "camera",
+      "text": "Uso una cámara analógica para fotografiar paisajes."
+    },
+    {
+      "id": "shoes",
+      "text": "Calzo zapatos de talla 27 mexicana."
+    },
+    {
+      "id": "meeting",
+      "text": "La reunión del equipo es cada viernes a mediodía."
+    },
+    {
+      "id": "music2",
+      "text": "Toco guitarra acústica los domingos."
+    },
+    {
+      "id": "vegetable",
+      "text": "Preparo ensalada de pepino como guarnición."
+    },
+    {
+      "id": "printer",
+      "text": "Mi impresora utiliza cartuchos de tinta negra."
+    },
+    {
+      "id": "project",
+      "text": "El proyecto Aurora genera informes en PDF sin conexión."
+    },
+    {
+      "id": "backup",
+      "text": "Realizo una copia de seguridad cada domingo en un disco externo."
+    },
+    {
+      "id": "clock",
+      "text": "Uso un reloj analógico de pared en la cocina."
+    },
+    {
+      "id": "transport",
+      "text": "Para viajar a la costa prefiero el autobús nocturno."
+    },
+    {
+      "id": "learning",
+      "text": "Estoy aprendiendo a soldar circuitos electrónicos."
     }
   ],
   "cases": [
@@ -291,6 +411,756 @@
     {
       "family": "no_hit",
       "query": "Dime una receta de bizcocho.",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "¿En qué empresa de logística trabajo?",
+      "expected": "job"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿A qué me dedico profesionalmente?",
+      "expected": "job"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi oficio en una empresa emergente?",
+      "expected": "job"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my occupation?",
+      "expected": "job"
+    },
+    {
+      "family": "exact",
+      "query": "¿En qué ciudad vivo actualmente?",
+      "expected": "residence"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Dónde está mi residencia habitual?",
+      "expected": "residence"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué municipio tengo mi domicilio?",
+      "expected": "residence"
+    },
+    {
+      "family": "crosslang",
+      "query": "Where do I live now?",
+      "expected": "residence"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cuál es mi color favorito?",
+      "expected": "color"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué tonalidad me agrada más?",
+      "expected": "color"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi matiz preferido?",
+      "expected": "color"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my favorite hue?",
+      "expected": "color"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo se llama mi perro?",
+      "expected": "petdog"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo bauticé a mi mascota canina?",
+      "expected": "petdog"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es el nombre de mi can?",
+      "expected": "petdog"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my dog's name?",
+      "expected": "petdog"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué pan compro los sábados?",
+      "expected": "bread"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué alimento horneado adquiero el fin de semana?",
+      "expected": "bread"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de hogaza suelo comprar?",
+      "expected": "bread"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which bread do I buy on Saturdays?",
+      "expected": "bread"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo voy al mercado?",
+      "expected": "bicycle"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué medio de transporte empleo para hacer compras?",
+      "expected": "bicycle"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué vehículo de pedales me desplazo a comprar?",
+      "expected": "bicycle"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I get to the market?",
+      "expected": "bicycle"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué novelas leo antes de dormir?",
+      "expected": "reading"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué género literario disfruto al acostarme?",
+      "expected": "reading"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué relatos de detectives suelo leer?",
+      "expected": "reading"
+    },
+    {
+      "family": "crosslang",
+      "query": "What genre do I read at bedtime?",
+      "expected": "reading"
+    },
+    {
+      "family": "exact",
+      "query": "¿A qué hora inicia mi horario de trabajo?",
+      "expected": "timezone"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cuándo comienzo la jornada laboral?",
+      "expected": "timezone"
+    },
+    {
+      "family": "synonym",
+      "query": "¿A qué hora entro a la oficina?",
+      "expected": "timezone"
+    },
+    {
+      "family": "crosslang",
+      "query": "When does my working day begin?",
+      "expected": "timezone"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué cultivo en las macetas del balcón?",
+      "expected": "garden"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué hierba aromática siembro en casa?",
+      "expected": "garden"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué planta culinaria tengo en el exterior?",
+      "expected": "garden"
+    },
+    {
+      "family": "crosslang",
+      "query": "What herb do I grow in pots?",
+      "expected": "garden"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué idioma estudio los martes y jueves?",
+      "expected": "language"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué lengua extranjera practico entre semana?",
+      "expected": "language"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi curso lingüístico?",
+      "expected": "language"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which foreign language am I learning?",
+      "expected": "language"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué teclado mecánico utilizo?",
+      "expected": "keyboard"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo es el periférico con el que escribo?",
+      "expected": "keyboard"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de teclas prefiero para teclear sin ruido?",
+      "expected": "keyboard"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of keyboard do I use?",
+      "expected": "keyboard"
+    },
+    {
+      "family": "exact",
+      "query": "¿Con qué lápices dibujo retratos?",
+      "expected": "drawing"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué materiales empleo para ilustrar rostros?",
+      "expected": "drawing"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi técnica de ilustración facial?",
+      "expected": "drawing"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I draw portraits?",
+      "expected": "drawing"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué infusión tomo antes de acostarme?",
+      "expected": "tea"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué bebida de hierbas elijo para la noche?",
+      "expected": "tea"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tisana bebo al final del día?",
+      "expected": "tea"
+    },
+    {
+      "family": "crosslang",
+      "query": "What herbal drink do I have before bed?",
+      "expected": "tea"
+    },
+    {
+      "family": "exact",
+      "query": "¿Dónde está mi router doméstico?",
+      "expected": "network"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿En qué habitación tengo el equipo de conexión inalámbrica?",
+      "expected": "network"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Dónde coloco el dispositivo de red de casa?",
+      "expected": "network"
+    },
+    {
+      "family": "crosslang",
+      "query": "Where is my home router?",
+      "expected": "network"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué base de datos elegí para el inventario del taller?",
+      "expected": "database"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo almaceno las existencias de herramientas?",
+      "expected": "database"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué motor embebido registra el stock del taller?",
+      "expected": "database"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which database stores workshop inventory?",
+      "expected": "database"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué días son mis días de descanso?",
+      "expected": "holiday"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cuándo no tengo jornada laboral?",
+      "expected": "holiday"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué fechas semanales tengo libres?",
+      "expected": "holiday"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which days are my days off?",
+      "expected": "holiday"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué lámpara tengo sobre el escritorio?",
+      "expected": "desk"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo ilumino mi superficie de trabajo?",
+      "expected": "desk"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué luminaria ajustable uso en la mesa?",
+      "expected": "desk"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of lamp is on my desk?",
+      "expected": "desk"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo conservo las facturas del negocio?",
+      "expected": "archive"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo organizo los comprobantes de venta?",
+      "expected": "archive"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi sistema para archivar recibos comerciales?",
+      "expected": "archive"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I organize business invoices?",
+      "expected": "archive"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué deporte practico los miércoles?",
+      "expected": "sport"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué actividad acuática hago a mitad de semana?",
+      "expected": "sport"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué ejercicio realizo en la piscina?",
+      "expected": "sport"
+    },
+    {
+      "family": "crosslang",
+      "query": "What sport do I practice on Wednesdays?",
+      "expected": "sport"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué cámara uso para fotografiar paisajes?",
+      "expected": "camera"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué equipo empleo para capturar escenas naturales?",
+      "expected": "camera"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué aparato hago fotos de la naturaleza?",
+      "expected": "camera"
+    },
+    {
+      "family": "crosslang",
+      "query": "What camera do I use for landscapes?",
+      "expected": "camera"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué talla mexicana de zapatos calzo?",
+      "expected": "shoes"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué medida de calzado necesito?",
+      "expected": "shoes"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi número de los tenis?",
+      "expected": "shoes"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my Mexican shoe size?",
+      "expected": "shoes"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cuándo es la reunión del equipo?",
+      "expected": "meeting"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿A qué hora nos juntamos con los compañeros?",
+      "expected": "meeting"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuándo celebramos la junta semanal?",
+      "expected": "meeting"
+    },
+    {
+      "family": "crosslang",
+      "query": "When is the team meeting?",
+      "expected": "meeting"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué guitarra toco los domingos?",
+      "expected": "music2"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué instrumento musical practico en fin de semana?",
+      "expected": "music2"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi afición con cuerdas?",
+      "expected": "music2"
+    },
+    {
+      "family": "crosslang",
+      "query": "What instrument do I play on Sundays?",
+      "expected": "music2"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué ensalada preparo como guarnición?",
+      "expected": "vegetable"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué acompañamiento vegetal suelo hacer?",
+      "expected": "vegetable"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi complemento fresco de las comidas?",
+      "expected": "vegetable"
+    },
+    {
+      "family": "crosslang",
+      "query": "What vegetable side dish do I prepare?",
+      "expected": "vegetable"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué cartuchos utiliza mi impresora?",
+      "expected": "printer"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué consumible requiere el equipo para imprimir documentos?",
+      "expected": "printer"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué repuesto necesita el aparato de impresión?",
+      "expected": "printer"
+    },
+    {
+      "family": "crosslang",
+      "query": "What ink does my printer use?",
+      "expected": "printer"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué genera el proyecto Aurora?",
+      "expected": "project"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué formato de documento exporta mi aplicación sin internet?",
+      "expected": "project"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué archivos produce el sistema local de reportes?",
+      "expected": "project"
+    },
+    {
+      "family": "crosslang",
+      "query": "What does project Aurora generate offline?",
+      "expected": "project"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cuándo realizo la copia de seguridad?",
+      "expected": "backup"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué frecuencia protejo mis archivos y en qué soporte?",
+      "expected": "backup"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es mi rutina de respaldo de documentos?",
+      "expected": "backup"
+    },
+    {
+      "family": "crosslang",
+      "query": "When and where do I back up my files?",
+      "expected": "backup"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué reloj uso en la cocina?",
+      "expected": "clock"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo consulto la hora cuando preparo alimentos?",
+      "expected": "clock"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué instrumento horario tengo en la habitación de cocinar?",
+      "expected": "clock"
+    },
+    {
+      "family": "crosslang",
+      "query": "What clock do I use in the kitchen?",
+      "expected": "clock"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué autobús prefiero para viajar a la costa?",
+      "expected": "transport"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué medio de transporte elijo para ir al litoral?",
+      "expected": "transport"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo me desplazo hacia el mar durante la noche?",
+      "expected": "transport"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I prefer to travel to the coast?",
+      "expected": "transport"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué estoy aprendiendo a soldar?",
+      "expected": "learning"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué habilidad técnica estoy adquiriendo?",
+      "expected": "learning"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué destreza de unión de componentes me estoy formando?",
+      "expected": "learning"
+    },
+    {
+      "family": "crosslang",
+      "query": "What technical skill am I learning?",
+      "expected": "learning"
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es mi segunda nacionalidad?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué contraseña tiene mi router?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Quién es el director del hospital?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es la matrícula de mi automóvil?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué marca de bicicleta tiene mi vecino?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuántos pisos tiene el edificio de enfrente?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué edad tiene mi padre?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué novela publicó Cervantes en 1605?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es el presupuesto para contratar personal?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuánto cuesta un boleto a Londres?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es mi número de teléfono?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué temperatura tiene el interior de Marte?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué marca de lente de contacto uso?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Quién inventó el pararrayos?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué fue la Revolución francesa?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué idioma hablan en Etiopía?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es la clave del correo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Quién es mi proveedor de electricidad?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuánto mide mi estatura?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué precio tiene mi impresora?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Dónde nací?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es el apodo de mi hermano?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuándo vence mi pasaporte?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué compañía fabrica el tren?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué sabor de helado prefiere mi amiga?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What time is sunrise in Tokyo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "Who discovered penicillin?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What password unlocks my laptop?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What is my tax identification number?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What is the capital of Iceland?",
       "expected": null
     }
   ]

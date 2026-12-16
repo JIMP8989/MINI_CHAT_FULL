@@ -13,6 +13,9 @@ pub const TOKEN_BUDGET: usize = 600;
 pub const MAX_HITS: usize = 32;
 const SCHEMA: &str = include_str!("memory_v2.sql");
 const REVISION_SCHEMA: &str = include_str!("memory_v3.sql");
+const CANDIDATE_SCHEMA: &str = include_str!("memory_v4.sql");
+const MAX_CANDIDATES:usize=30;
+const CANDIDATE_TTL:i64=7*86400;
 fn err(e: rusqlite::Error) -> String { format!("Memoria local: {e}") }
 fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64 }
 pub fn path(history: &Path) -> PathBuf { history.with_file_name("personal-memory.sqlite3") }
@@ -32,12 +35,17 @@ pub struct Note {
     #[serde(default="default_source",skip_serializing_if="is_user")] pub source: String,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Candidate {
+    pub id:String,pub text:String,pub evidence:String,pub category:String,pub importance:u8,pub confidence:u8,pub origin:String,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snapshot {
     pub enabled: bool, pub notes: Vec<Note>,
     #[serde(default,skip_serializing_if="is_false")] pub suggestions: bool,
     #[serde(default,skip_serializing_if="is_false")] pub intelligent: bool,
+    #[serde(default,skip_serializing_if="Vec::is_empty")] pub candidates:Vec<Candidate>,
 }
-impl Default for Snapshot { fn default()->Self { Self{enabled:true,notes:Vec::new(),suggestions:false,intelligent:false} } }
+impl Default for Snapshot { fn default()->Self { Self{enabled:true,notes:Vec::new(),suggestions:false,intelligent:false,candidates:vec![]} } }
 fn id_valid(id:&str)->bool { uuid::Uuid::parse_str(id).is_ok_and(|v|v.to_string()==id) }
 fn category_valid(s:&str)->bool { matches!(s,"general"|"preferencia"|"perfil"|"proyecto"|"hecho"|"instruccion"|"decision") }
 fn validate_note(n:&Note)->R<()> {
@@ -86,7 +94,7 @@ fn insert_note(c:&Connection,n:&Note)->R<()> {
     Ok(())
 }
 fn verify_schema(c:&Connection)->R<()> {
-    for (name,kind) in [("memory_meta","table"),("memories","table"),("memories_fts","virtual"),("memory_usage","table"),("memory_revisions","table"),("memory_vectors","table")] {
+    for (name,kind) in [("memory_meta","table"),("memories","table"),("memories_fts","virtual"),("memory_usage","table"),("memory_revisions","table"),("memory_vectors","table"),("memory_candidates","table")] {
         let actual:String=c.query_row("SELECT type FROM pragma_table_list WHERE schema='main' AND name=?1",[name],|r|r.get(0)).map_err(err)?;
         if actual!=kind{return Err("Esquema de memoria incompatible; se conserva el archivo".into())}
     }
@@ -103,7 +111,7 @@ fn connect(p:&Path)->R<Connection> {
     for (k,v) in [("trusted_schema","OFF"),("secure_delete","ON"),("synchronous","FULL"),("foreign_keys","ON")] {c.pragma_update(None,k,v).map_err(err)?;}
     // Refuse unknown versions before changing journal mode or schema.
     let v:i64=c.pragma_query_value(None,"user_version",|r|r.get(0)).map_err(err)?;
-    if !(0..=3).contains(&v){return Err("Memoria: versión desconocida; se conserva el archivo".into())}
+    if !(0..=4).contains(&v){return Err("Memoria: versión desconocida; se conserva el archivo".into())}
     let mode:String=c.query_row("PRAGMA journal_mode=DELETE",[],|r|r.get(0)).map_err(err)?;
     if !mode.eq_ignore_ascii_case("delete"){return Err("Memoria: no se confirmó el diario DELETE".into())}
     let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
@@ -127,11 +135,13 @@ fn connect(p:&Path)->R<Connection> {
           tx.execute("DROP TABLE personal_memory",[]).map_err(err)?;
           tx.pragma_update(None,"user_version",2).map_err(err)?;
        }
-       2|3=>{},
+       2|3|4=>{},
        _=>return Err("Memoria: versión desconocida; se conserva el archivo".into())
     }
     if version<3 {tx.execute_batch(REVISION_SCHEMA).map_err(err)?;tx.pragma_update(None,"user_version",3).map_err(err)?;}
+    if version<4 {tx.execute_batch(CANDIDATE_SCHEMA).map_err(err)?;tx.pragma_update(None,"user_version",4).map_err(err)?;}
     verify_schema(&tx)?;
+    tx.execute("DELETE FROM memory_candidates WHERE created_at<=?1",[now()-CANDIDATE_TTL]).map_err(err)?;
     tx.commit().map_err(err)?;Ok(c)
 }
 fn row_note(r:&rusqlite::Row<'_>)->rusqlite::Result<Note> {
@@ -144,7 +154,7 @@ fn read(c:&Connection)->R<Snapshot> {
     if count>MAX_NOTES as i64||bytes>MAX_TOTAL_BYTES as i64{return Err("Memoria llena: máximo 2000 notas / 524288 bytes UTF-8".into())}
     let mut st=c.prepare(&format!("SELECT {COLS} FROM memories ORDER BY rowid")).map_err(err)?;
     let notes=st.query_map([],row_note).map_err(err)?.collect::<Result<Vec<_>,_>>().map_err(err)?;
-    let s=Snapshot{enabled:meta(c,"enabled")?,suggestions:meta(c,"suggestions")?,intelligent:meta(c,"intelligent")?,notes};
+    let s=Snapshot{enabled:meta(c,"enabled")?,suggestions:meta(c,"suggestions")?,intelligent:meta(c,"intelligent")?,notes,candidates:read_candidates(c)?};
     validate(&s)?;Ok(s)
 }
 pub fn get(p:&Path)->R<Snapshot>{read(&connect(p)?)}
@@ -178,14 +188,14 @@ pub fn save(p:&Path,id:String,text:String,relevant_only:Option<bool>,category:Op
 }
 pub fn delete(p:&Path,id:&str)->R<Snapshot>{
     if !id_valid(id){return Err("Identidad de nota inválida".into())}
-    change(p,|c|{c.execute("DELETE FROM memories WHERE id=?1",[id]).map_err(err)?;Ok(())})
+    change(p,|c|{c.execute("DELETE FROM memories WHERE id=?1",[id]).map_err(err)?;c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;Ok(())})
 }
 pub fn clear(p:&Path)->R<Snapshot>{
-    change(p,|c|{c.execute_batch("DELETE FROM memory_usage; DELETE FROM memories; UPDATE memory_meta SET v=0; INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1);").map_err(err)?;Ok(())})
+    change(p,|c|{c.execute_batch("DELETE FROM memory_usage; DELETE FROM memory_candidates; DELETE FROM memories; UPDATE memory_meta SET v=0; INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1);").map_err(err)?;Ok(())})
 }
-pub fn enabled(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='enabled'",[value]).map_err(err)?;Ok(())})}
+pub fn enabled(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='enabled'",[value]).map_err(err)?;if !value{c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;}Ok(())})}
 pub fn suggestions(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='suggestions'",[value]).map_err(err)?;Ok(())})}
-pub fn intelligent(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='intelligent'",[value]).map_err(err)?;Ok(())})}
+pub fn intelligent(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='intelligent'",[value]).map_err(err)?;if !value{c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;}Ok(())})}
 pub fn extraction_enabled(p:&Path)->R<bool>{let c=connect(p)?;Ok(meta(&c,"enabled")?&&meta(&c,"intelligent")?)}
 #[derive(Serialize)]
 pub struct Revision{pub revision_id:String,pub memory_id:String,pub text:String,pub category:String,pub importance:u8,pub relevant_only:bool,pub revised_at:i64}
@@ -197,12 +207,14 @@ pub fn revisions(p:&Path,id:&str)->R<Vec<Revision>>{
 }
 pub fn delete_revision(p:&Path,id:&str)->R<Snapshot>{
     if !id_valid(id){return Err("Identidad de revisión inválida".into())}
-    change(p,|c|{c.execute("DELETE FROM memory_revisions WHERE revision_id=?1",[id]).map_err(err)?;Ok(())})
+    change(p,|c|{c.execute("DELETE FROM memory_revisions WHERE revision_id=?1",[id]).map_err(err)?;c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;Ok(())})
 }
 /// Explicit user-approved revision. Preserve prior text outside FTS; never resurrect it.
 pub fn revise(p:&Path,id:&str,expected:&str,text:&str,category:String,importance:u8,relevant_only:bool)->R<Snapshot>{
     if !id_valid(id)||text.len()>MAX_NOTE_BYTES{return Err("Revisión inválida".into())}
-    change(p,|c|{
+    change(p,|c|revise_note(c,id,expected,text,category,importance,relevant_only))
+}
+fn revise_note(c:&Connection,id:&str,expected:&str,text:&str,category:String,importance:u8,relevant_only:bool)->R<()> {
         let old=note_by_id(c,id)?.ok_or("Recuerdo ausente")?;
         if old.text!=expected{return Err("El recuerdo cambió; vuelve a revisar".into())}
         let mut n=old.clone();n.text=text.trim().into();n.category=category;n.importance=importance;n.relevant_only=relevant_only;
@@ -212,7 +224,69 @@ pub fn revise(p:&Path,id:&str,expected:&str,text:&str,category:String,importance
         if count>=MAX_NOTES as i64||bytes+old.text.len() as i64>MAX_TOTAL_BYTES as i64{return Err("Historial de revisiones lleno; elimina revisiones antes de continuar".into())}
         c.execute("INSERT INTO memory_revisions(revision_id,memory_id,text,category,importance,relevant_only,revised_at) VALUES(?1,?2,?3,?4,?5,?6,?7)",params![uuid::Uuid::new_v4().to_string(),old.id,old.text,old.category,old.importance,old.relevant_only,now()]).map_err(err)?;
         save_note(c,&n,Some(&old))
+}
+/// Restore one explicitly selected archived version; archive the current text,
+/// consume the restored entry, and invalidate retrieval receipts in one transaction.
+pub fn restore_revision(p:&Path,id:&str,revision_id:&str,expected:&str)->R<Snapshot>{
+    if !id_valid(id)||!id_valid(revision_id){return Err("Identidad inválida".into())}
+    change(p,|c|{
+        let row:(String,String,u8,bool)=c.query_row("SELECT text,category,importance,relevant_only FROM memory_revisions WHERE revision_id=?1 AND memory_id=?2",params![revision_id,id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(err)?;
+        // Remove first inside the transaction so capacity is not exceeded unnecessarily.
+        c.execute("DELETE FROM memory_revisions WHERE revision_id=?1",[revision_id]).map_err(err)?;
+        revise_note(c,id,expected,&row.0,row.1,row.2,row.3)?;
+        c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;Ok(())
     })
+}
+fn read_candidates(c:&Connection)->R<Vec<Candidate>>{
+    let mut st=c.prepare("SELECT id,text,evidence,category,importance,confidence,origin FROM memory_candidates WHERE created_at>?1 ORDER BY rowid LIMIT 30").map_err(err)?;
+    let rows=st.query_map([now()-CANDIDATE_TTL],|r|Ok(Candidate{id:r.get(0)?,text:r.get(1)?,evidence:r.get(2)?,category:r.get(3)?,importance:r.get(4)?,confidence:r.get(5)?,origin:r.get(6)?})).map_err(err)?;
+    rows.collect::<Result<Vec<_>,_>>().map_err(err)
+}
+/// The parser has verified evidence against the current user text. Store bounded drafts
+/// only, in a separate table, and never silently evict an outstanding decision.
+pub fn stage_candidates(p:&Path,items:&[crate::memory_intelligence::Proposal],origin:&str)->R<Vec<Candidate>>{
+    let mut c=connect(p)?;let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+    if !meta(&tx,"enabled")?||!meta(&tx,"intelligent")?{return Ok(vec![])}
+    let mut count=read_candidates(&tx)?.len();
+    for item in items.iter().take(3){
+        if count>=MAX_CANDIDATES{break}
+        let hash=norm_hash(&item.text);
+        let exists:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE norm_hash=?1 UNION ALL SELECT 1 FROM memory_candidates WHERE norm_hash=?1)",[&hash],|r|r.get(0)).map_err(err)?;
+        if exists{continue}
+        count+=tx.execute("INSERT INTO memory_candidates(id,text,evidence,category,importance,confidence,origin,norm_hash,created_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",params![uuid::Uuid::new_v4().to_string(),item.text,item.evidence,item.category,item.importance,item.confidence,origin,hash,now()]).map_err(err)?;
+    }
+    let rows=read_candidates(&tx)?;tx.commit().map_err(err)?;Ok(rows)
+}
+pub fn dismiss_candidate(p:&Path,id:&str)->R<Snapshot>{
+    if !id_valid(id){return Err("Identidad de propuesta inválida".into())}
+    change(p,|c|{c.execute("DELETE FROM memory_candidates WHERE id=?1",[id]).map_err(err)?;Ok(())})
+}
+/// A single explicit approval creates a note OR revises the selected current note.
+pub fn approve_candidate(p:&Path,candidate:&str,target:Option<(&str,&str)>,text:&str,category:String,importance:u8,relevant_only:bool)->R<Snapshot>{
+    if !id_valid(candidate)||text.len()>MAX_NOTE_BYTES{return Err("Propuesta inválida".into())}
+    change(p,|c|{
+        if !meta(c,"enabled")?||!meta(c,"intelligent")?{return Err("Análisis de memoria desactivado".into())}
+        if c.execute("DELETE FROM memory_candidates WHERE id=?1 AND created_at>?2",params![candidate,now()-CANDIDATE_TTL]).map_err(err)?!=1{return Err("Propuesta ausente, expirada o resuelta".into())}
+        if let Some((id,expected))=target{
+            if !id_valid(id){return Err("Identidad de nota inválida".into())}
+            revise_note(c,id,expected,text,category,importance,relevant_only)
+        }else{
+            let n=Note{id:uuid::Uuid::new_v4().to_string(),text:text.trim().into(),category,importance,relevant_only,source:"suggested".into()};
+            save_note(c,&n,None)
+        }
+    })
+}
+/// Compare lexical neighbors PLUS recent notes in the same category, even with no
+/// shared words. These are candidates for review, never automatic conflicts.
+pub fn review_neighbors(p:&Path,text:&str,category:&str,exclude:Option<&str>)->R<Vec<Note>>{
+    if text.len()>MAX_NOTE_BYTES||!category_valid(category){return Err("Consulta inválida".into())}
+    let c=connect(p)?;let mut out=vec![];
+    for (n,_) in ranked(&c,text,false,None)?{if Some(n.id.as_str())!=exclude{out.push(n);if out.len()==4{break}}}
+    let mut st=c.prepare(&format!("SELECT {COLS} FROM memories WHERE category=?1 ORDER BY updated_at DESC,rowid DESC LIMIT 12")).map_err(err)?;
+    for n in st.query_map([category],row_note).map_err(err)?{
+        let n=n.map_err(err)?;if Some(n.id.as_str())!=exclude&&!out.iter().any(|x|x.id==n.id){out.push(n);if out.len()==8{break}}
+    }
+    Ok(out)
 }
 pub fn current_note(p:&Path,id:&str)->R<Note>{if !id_valid(id){return Err("Identidad de nota inválida".into())}note_by_id(&connect(p)?,id)?.ok_or("Recuerdo ausente".into())}
 pub fn merge(p:&Path,keep:&str,remove:&str,text:&str)->R<Snapshot>{
@@ -223,7 +297,7 @@ pub fn merge(p:&Path,keep:&str,remove:&str,text:&str)->R<Snapshot>{
         let mut n=old.clone();n.text=text.trim().into();validate_note(&n)?;
         // The user supplies the final text; both rows are preserved on any error.
         c.execute("UPDATE memory_revisions SET memory_id=?1 WHERE memory_id=?2",params![old.id,other.id]).map_err(err)?;
-        c.execute("DELETE FROM memories WHERE id=?1",[&other.id]).map_err(err)?;
+        c.execute("DELETE FROM memories WHERE id=?1",[&other.id]).map_err(err)?;c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;
         save_note(c,&n,Some(&old))
     })
 }
@@ -275,15 +349,15 @@ pub fn retrieve_hybrid(p:&Path,query:&str,sha:&str,vector:&[f32])->R<Vec<Note>>{
     let mut vectors=c.prepare("SELECT m.id,v.vector FROM memory_vectors v JOIN memories m ON m.id=v.memory_id WHERE v.model_sha=?1 AND v.note_hash=m.norm_hash AND m.relevant_only=1 LIMIT 2000").map_err(err)?;
     let mut rows=vec![];for row in vectors.query_map([sha],|r|Ok((r.get::<_,String>(0)?,r.get::<_,Vec<u8>>(1)?))).map_err(err)?{let (id,b)=row.map_err(err)?;rows.push((id,crate::memory_semantic::from_bytes(&b)?));}
     let dense=crate::memory_semantic::dense(vector,&rows)?;
-    for id in crate::memory_semantic::fuse(&lex,&dense){if out.len()>=MAX_HITS{break}if let Some(n)=note_by_id(&c,&id)?{validate_note(&n)?;out.push(n)}}
+    for id in crate::memory_semantic::fuse_verified(&lex,&dense,&rows){if out.len()>=MAX_HITS{break}if let Some(n)=note_by_id(&c,&id)?{validate_note(&n)?;out.push(n)}}
     Ok(out)
 }
 pub fn vector_clear(p:&Path)->R<Snapshot>{change(p,|c|{c.execute("DELETE FROM memory_vectors",[]).map_err(err)?;Ok(())})}
 pub fn benchmark_lex(corpus:&crate::memory_eval::Corpus)->R<Vec<Vec<String>>>{
     let c=Connection::open_in_memory().map_err(err)?;c.execute_batch(SCHEMA).map_err(err)?;
-    for item in &corpus.memories{
-        // Fixture IDs need not be UUIDs in the temporary benchmark; ranked() does validate.
-        let id=uuid::Uuid::new_v4().to_string();
+    for (index,item) in corpus.memories.iter().enumerate(){
+        // Stable IDs make tie-breaking reproducible across runs.
+        let id=uuid::Uuid::from_u128(index as u128+1).to_string();
         insert_note(&c,&Note{id,text:item.text.clone(),category:"general".into(),importance:3,relevant_only:true,source:"user".into()})?;
     }
     let mut map=std::collections::HashMap::new();
@@ -440,15 +514,62 @@ mod tests {
     }
 
     #[test]fn fixed_corpus_bm25_report(){
-        let f=Fixture::new();let p=f.db();let corpus=crate::memory_eval::corpus().unwrap();
-        let mut ids=std::collections::HashMap::new();
-        for item in &corpus.memories{let id=uid();add(&p,id.clone(),&item.text,true).unwrap();ids.insert(id,item.id.clone());}
-        let report=crate::memory_eval::evaluate(&corpus.cases,|q|Ok(search(&p,q,None)?.into_iter().map(|n|ids[&n.id].clone()).collect())).unwrap();
-        assert_eq!(report.positive.n,40);assert_eq!(report.by_family["no_hit"].n,10);
+        let corpus=crate::memory_eval::corpus().unwrap();let ranks=benchmark_lex(&corpus).unwrap();let mut ranks=ranks.into_iter();
+        let report=crate::memory_eval::evaluate(&corpus.cases,|_|Ok(ranks.next().unwrap())).unwrap();
+        assert_eq!(report.positive.n,160);assert_eq!(report.by_family["no_hit"].n,40);assert_eq!(report.by_family["exact"].recall5,1.0);
         println!("MCF_MEMORY_BM25_EVAL {}",serde_json::to_string(&report).unwrap());
         assert!(report.positive.mrr10.is_finite()&&report.positive.recall10.is_finite());
     }
 
+    fn proposal(text:&str)->crate::memory_intelligence::Proposal{
+        crate::memory_intelligence::Proposal{text:text.into(),evidence:text.into(),category:"perfil".into(),importance:4,confidence:5}
+    }
+    #[test]fn v4_candidates_persist_without_injection_approval_atomic_and_single_use(){
+        let f=Fixture::new();let p=f.db();
+        intelligent(&p,true).unwrap();
+        let items=[proposal("Actualmente vivo en Guadalajara."),proposal("Mi perro se llama Rocky.")];
+        let candidates=stage_candidates(&p,&items,"gguf").unwrap();
+        assert_eq!(candidates.len(),2);assert_eq!(get(&p).unwrap().candidates,candidates);
+        assert!(retrieve(&p,"Guadalajara").unwrap().is_empty());
+        assert_eq!(stage_candidates(&p,&items,"gguf").unwrap().len(),2);
+        let id=&candidates[0].id;
+        let old=uid();add(&p,old.clone(),"Vivo en Culiacán.",true).unwrap();
+        assert!(approve_candidate(&p,id,Some((&old,"stale")),&items[0].text,"perfil".into(),4,true).is_err());
+        assert_eq!(get(&p).unwrap().candidates.len(),2);
+        let ns=review_neighbors(&p,&items[0].text,"general",None).unwrap();assert!(ns.iter().any(|x|x.id==old));
+        let approved=approve_candidate(&p,id,Some((&old,"Vivo en Culiacán.")),&items[0].text,"perfil".into(),4,true).unwrap();
+        assert_eq!(approved.candidates.len(),1);assert_eq!(approved.notes[0].id,old);
+        assert!(approve_candidate(&p,id,None,&items[0].text,"perfil".into(),4,true).is_err());
+        assert!(retrieve(&p,"Culiacán").unwrap().is_empty());
+        assert_eq!(retrieve(&p,"Guadalajara").unwrap()[0].id,old);
+        dismiss_candidate(&p,&candidates[1].id).unwrap();
+        assert!(get(&p).unwrap().candidates.is_empty());integrity(&p);
+    }
+    #[test]fn restore_is_atomic_and_never_restores_forgotten_revision(){
+        let f=Fixture::new();let p=f.db();let id=uid();add(&p,id.clone(),"Vivo en Culiacán.",true).unwrap();
+        revise(&p,&id,"Vivo en Culiacán.","Me mudé a Guadalajara.","perfil".into(),4,true).unwrap();
+        let rev=revisions(&p,&id).unwrap().remove(0);
+        assert!(restore_revision(&p,&id,&rev.revision_id,"stale").is_err());
+        assert_eq!(revisions(&p,&id).unwrap().len(),1);
+        restore_revision(&p,&id,&rev.revision_id,"Me mudé a Guadalajara.").unwrap();
+        assert!(retrieve(&p,"Guadalajara").unwrap().is_empty());
+        assert_eq!(retrieve(&p,"Culiacán").unwrap()[0].id,id);
+        assert!(restore_revision(&p,&id,&rev.revision_id,"Vivo en Culiacán.").is_err());
+        let newer=revisions(&p,&id).unwrap().remove(0);delete_revision(&p,&newer.revision_id).unwrap();
+        assert!(restore_revision(&p,&id,&newer.revision_id,"Vivo en Culiacán.").is_err());integrity(&p);
+    }
+    #[test]fn v4_expiry_pause_and_forget_purge_pending_bytes(){
+        let f=Fixture::new();let p=f.db();intelligent(&p,true).unwrap();
+        let text="Dato temporal ZEBRAQUARTZMEMORY7781.";
+        stage_candidates(&p,&[proposal(text)],"gguf").unwrap();
+        assert!(std::fs::read(&p).unwrap().windows(text.len()).any(|w|w==text.as_bytes()));
+        connect(&p).unwrap().execute("UPDATE memory_candidates SET created_at=1",[]).unwrap();
+        assert!(get(&p).unwrap().candidates.is_empty());
+        stage_candidates(&p,&[proposal(text)],"gguf").unwrap();
+        enabled(&p,false).unwrap();assert!(get(&p).unwrap().candidates.is_empty());
+        enabled(&p,true).unwrap();stage_candidates(&p,&[proposal(text)],"gguf").unwrap();
+        clear(&p).unwrap();assert!(!std::fs::read(&p).unwrap().windows(text.len()).any(|w|w==text.as_bytes()));
+    }
     #[test]fn vector_deletion_and_exact_cosine_no_wrong_space(){
         let f=Fixture::new();let p=f.db();let id=uid();add(&p,id.clone(),"Prefiero respuestas en español",true).unwrap();
         let sha="a".repeat(64);let notes=vector_pending(&p,&sha,8).unwrap();let mut v=vec![0.;crate::memory_semantic::DIM];v[0]=1.;

@@ -464,5 +464,27 @@
     "physical_certification": "NOT_RUN",
     "encoder_lab_fixture": "config/lab_embedding.lock.json",
     "encoder_real_validation": "CI_PENDING"
+  },
+  "memory_v4": {
+    "status": "IMPLEMENTED_PENDING_EXACT_CI",
+    "schema": 4,
+    "candidate_limit": 30,
+    "candidate_ttl_seconds": 604800,
+    "candidate_storage": "SQLite separate unindexed table, transactional approval/dismiss",
+    "restore": "explicit archive current and consume prior revision atomically",
+    "retrieval_fixture": {
+      "notes": 40,
+      "positive": 160,
+      "negative": 40
+    },
+    "quality_gate": {
+      "mrr10_min": 0.55,
+      "recall10_min": 0.75,
+      "non_exact_family_mrr10_min": 0.45,
+      "paraphrase_synonym_recall5_gain_min": 0.1,
+      "reject_fraction_min": 0.8,
+      "exact_and_abstention_non_regression": true
+    },
+    "physical": "NOT_RUN"
   }
 }

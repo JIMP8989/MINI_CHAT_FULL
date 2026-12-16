@@ -384,6 +384,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         def enabled(selector):return call("GET",element(selector)+"/enabled")
         def click(selector):call("POST",element(selector)+"/click",{})
         def text(selector):return call("GET",element(selector)+"/text")
+        deferred_quality=[]
         def check(name,value):
             if not value:raise AssertionError(name)
             checks.append(name)
@@ -694,11 +695,14 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             await invoke('memory_revise',{id,expected:'Prefiero café.',text:'Prefiero té.',category:'preferencia',importance:4,relevantOnly:true});
             const versions=await invoke('memory_revisions',{id}),oldHits=await invoke('memory_search',{query:'café'}),currentHits=await invoke('memory_search',{query:'té'});
             let stale=false;try{await invoke('memory_revise',{id,expected:'Prefiero café.',text:'Prefiero agua.',category:'preferencia',importance:3,relevantOnly:true});}catch(e){stale=true;}
+            const restored=await invoke('memory_restore_revision',{id,revisionId:versions[0].revision_id,expected:'Prefiero té.'});
+            const restoredHits=await invoke('memory_search',{query:'café'}),supersededHits=await invoke('memory_search',{query:'té'});
             const removed=await invoke('memory_delete',{id});const after=await invoke('memory_revisions',{id});
-            done({id,versions,oldHits,currentHits,stale,removed,after});
+            done({id,versions,oldHits,currentHits,stale,restored,restoredHits,supersededHits,removed,after});
           })().catch(e=>done({error:String(e)}));
         ""","args":[]})
         check("memory_v3_revision_not_retrieved",len(v3.get("versions",[]))==1 and v3["versions"][0]["text"]=="Prefiero café." and v3.get("oldHits")==[] and len(v3.get("currentHits",[]))==1 and v3.get("stale") is True)
+        check("memory_v4_restore_revision",len(v3.get("restoredHits",[]))==1 and v3.get("supersededHits")==[] and v3["restoredHits"][0]["text"]=="Prefiero café.")
         check("memory_v3_delete_cascades_revision",v3.get("removed")=={"enabled":True,"notes":[]} and v3.get("after")==[])
 
         click("#memoryRefresh")
@@ -975,18 +979,33 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 await invoke('memory_set_intelligent',{enabled:true});
                 const source='Prefiero respuestas breves en español.';
                 const started=performance.now();
-                const proposals=await invoke('memory_extract',{userText:source,operationId:crypto.randomUUID()});
+                const receipt=await invoke('memory_extract',{userText:source,operationId:crypto.randomUUID()}),proposals=receipt.candidates;
                 const after=await invoke('memory_get');
+                let approved=false,consumed=false,retrieved=false,rejected=false;
+                if(proposals.length){
+                  const p=proposals[0];
+                  const result=await invoke('memory_candidate_approve',{candidate:p.id,text:p.text,category:p.category,importance:p.importance,relevantOnly:true});
+                  approved=result.notes.some(n=>n.text===p.text);
+                  consumed=!(result.candidates||[]).some(n=>n.id===p.id);
+                  const hits=await invoke('memory_search',{query:p.text});retrieved=hits.some(n=>n.text===p.text);
+                  for(const c of (result.candidates||[]))await invoke('memory_candidate_dismiss',{id:c.id});
+                  const final=await invoke('memory_get');rejected=(final.candidates||[]).length===0;
+                  for(const n of result.notes.filter(n=>!before.notes.some(old=>old.id===n.id)))await invoke('memory_delete',{id:n.id});
+                }
                 await invoke('memory_set_intelligent',{enabled:false});
-                window.__mcfMemoryExtraction={proposals,source,elapsed_ms:Math.round(performance.now()-started),unchanged:JSON.stringify(before.notes)===JSON.stringify(after.notes)};
+                window.__mcfMemoryExtraction={proposals,source,elapsed_ms:Math.round(performance.now()-started),unchanged:JSON.stringify(before.notes)===JSON.stringify(after.notes),stats:receipt.stats,persisted:(after.candidates||[]).length===proposals.length,approved,consumed,retrieved,rejected};
               })().catch(async e=>{try{await invoke('memory_set_intelligent',{enabled:false});}catch(_){}window.__mcfMemoryExtraction={error:String(e)};});
               return true;
             ""","args":[]})
             def extracted():return call("POST","/execute/sync",{"script":"return window.__mcfMemoryExtraction;","args":[]})
             wait_for(lambda:extracted() is not None,"real GGUF structured extraction completed",110)
             extraction=extracted()
-            measurements.append({"stage":"native_gguf_extraction","elapsed_ms":extraction.get("elapsed_ms"),"proposal_count":len(extraction.get("proposals",[])),"scope":"synthetic LAB user turn","error":extraction.get("error")})
+            measurements.append({"stage":"native_gguf_extraction","elapsed_ms":extraction.get("elapsed_ms"),"proposal_count":len(extraction.get("proposals",[])),"model_stats":extraction.get("stats"),"scope":"synthetic LAB user turn","error":extraction.get("error")})
             check("native_gguf_extraction_grounded_no_commit",extraction.get("unchanged") is True and bool(extraction.get("proposals")) and all(p.get("evidence") in extraction.get("source","") and p.get("category")=="preferencia" for p in extraction["proposals"]))
+            if extraction.get("stats",{}).get("accepted",0)<1:
+                deferred_quality.append("native_gguf_extraction_model_quality")
+            else:check("native_gguf_extraction_model_quality",True)
+            check("native_candidate_transaction",all(extraction.get(k) is True for k in ("persisted","approved","consumed","retrieved","rejected")))
             call("POST","/execute/sync",{"script":"""
               window.__mcfMemoryReview=null;const invoke=window.__TAURI__.core.invoke;
               (async()=>{
@@ -1002,10 +1021,12 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
               return true;
             ""","args":[]})
             def reviewed():return call("POST","/execute/sync",{"script":"return window.__mcfMemoryReview;","args":[]})
-            wait_for(lambda:reviewed() is not None,"real GGUF contradiction review completed",110)
+            wait_for(lambda:reviewed() is not None,"real GGUF contradiction review completed",190)
             review=reviewed()
             measurements.append({"stage":"native_gguf_review","elapsed_ms":review.get("elapsed_ms"),"action":review.get("review",{}).get("action"),"error":review.get("error")})
-            check("native_gguf_review_advisory_only",review.get("unchanged") is True and review.get("review",{}).get("action") in ("contradict","revise","uncertain"))
+            check("native_gguf_review_advisory_only",review.get("unchanged") is True and review.get("review",{}).get("action") in ("compatible","revise","duplicate","contradict","unrelated","uncertain"))
+            if review.get("review",{}).get("action") not in ("contradict","revise","uncertain"):deferred_quality.append("native_gguf_review_model_quality")
+            else:check("native_gguf_review_model_quality",True)
             # CI-only pinned encoder fixture; physical runs do not download or require it.
             embedding_path=os.environ.get("MCF_CI_EMBEDDING_MODEL")
             if embedding_path:
@@ -1040,13 +1061,13 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                   return true;
                 ""","args":[str(fixture)]})
                 def semantic_receipt():return call("POST","/execute/sync",{"script":"return window.__mcfSemanticReceipt;","args":[]})
-                wait_for(lambda:semantic_receipt() is not None,"real encoder evaluation completed",240)
+                wait_for(lambda:semantic_receipt() is not None,"real encoder evaluation completed",480)
                 semantic=semantic_receipt()
                 measurements.append({"stage":"native_real_embedding_eval","model_sha256":lock["sha256"],"elapsed_ms":semantic.get("elapsed_ms"),"receipt":semantic.get("receipt"),"error":semantic.get("error"),"quality_status":"PASS" if semantic.get("receipt") else "NOT_ACCEPTED"})
                 # A correctly rejected encoder is not a semantic-quality PASS. A protocol/process error fails.
                 if semantic.get("receipt"):
                     r=semantic["receipt"]
-                    check("native_real_encoder_quality_gate",r["sha256"]==lock["sha256"] and r["hybrid"]["positive"]["mrr10"]>=0.55 and r["hybrid"]["positive"]["recall10"]>=0.75 and r["hybrid"]["positive"]["mrr10"]>r["baseline"]["positive"]["mrr10"])
+                    check("native_real_encoder_quality_gate",r["sha256"]==lock["sha256"] and r["hybrid"]["positive"]["mrr10"]>=0.55 and r["hybrid"]["positive"]["recall10"]>=0.75 and r["hybrid"]["positive"]["mrr10"]>r["baseline"]["positive"]["mrr10"] and r["hybrid"]["by_family"]["exact"]["recall5"]>=r["baseline"]["by_family"]["exact"]["recall5"] and r["hybrid"]["by_family"]["no_hit"]["rejected"]>=r["baseline"]["by_family"]["no_hit"]["rejected"])
                     check("native_real_encoder_paraphrase_budget",semantic.get("id") in (semantic.get("budget") or {}).get("memory_ids",[]) and 0<(semantic.get("budget") or {}).get("memory_tokens",0)<=600)
                 else:
                     check("native_encoder_rejects_failed_quality_without_activation","Encoder no supera aceptación" in semantic.get("error","") and semantic.get("active") is None)
@@ -1215,6 +1236,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 "script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==0)
             check("cancel_disables_send_and_stop",not enabled("#send") and not enabled("#stop"))
             snapshot("after_cancellation")
+        if deferred_quality:raise AssertionError("Model quality not accepted: "+", ".join(deferred_quality))
         return {"status":"PASS","checks":checks,"model_sha256":model_sha,
                 "second_model_sha256":model_b_sha,"restart_fixture":restart_receipt,"requested_profile":profile,"requested_gpu_layers":layers,"requested_kv":"q8_0" if quant_kv else "f16",
                 "measurements":measurements,

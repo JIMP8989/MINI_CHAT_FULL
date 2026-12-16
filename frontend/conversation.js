@@ -74,7 +74,7 @@ function samplerPreset(key){
 function suggestMemory(text){
  if(typeof text!=="string")return null;
  const t=text.trim();
- if(!t||new TextEncoder().encode(t).length>1024||/[?¿\n]/.test(t)||/contrase(?:ñ|n)a|password|token de acceso|api.?key|clave secreta|tarjeta bancaria|código de seguridad/i.test(t))return null;
+ if(!t||new TextEncoder().encode(t).length>1024||/[?¿\n]/.test(t)||/contrase(?:ñ|n)a|password|token de acceso|api.?key|clave secreta|tarjeta|código de seguridad|clabe|curp|rfc|pasaporte|bearer |ghp_|github_pat_|sk-|diagn[oó]stico|medicaci[oó]n|alergia|al[eé]rgico|enfermedad/i.test(t)||/(?:[0-9][ .-]*){12}/.test(t))return null;
  const rules=[[/^(?:yo )?(?:prefiero|me gusta|no me gusta|siempre uso)\s+/i,"preferencia"],[/^(?:decidí|he decidido|usaremos|hemos decidido)\s+/i,"decision"],[/^(?:mi proyecto|trabajo en|utilizo)\s+/i,"proyecto"],[/^(?:recuerda que|quiero que recuerdes que)\s+/i,"hecho"]];
  for(const [pattern,category] of rules)if(pattern.test(t)&&t.length>=12)return {text:t,category,importance:3};
  return null;

@@ -1,5 +1,12 @@
 # 15 · Changelog — corte vigente
 
+## MCF-MEM-004 — incremento de memoria (16/12/2026)
+
+Añade borradores v4, aprobaciones idempotentes, revisión restaurable, filtro de datos sensibles y benchmark 200. Ajusta búsqueda híbrida para rechazar candidatos vectoriales débiles y endurece puerta exacta/paráfrasis/sinónimos/abstención. CI nueva pendiente. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
+
+ 
+
+
 ## INT-003 / RFC019 + MCF-DIR-PHYSICAL-CLOSE-001 — 15/12/2026
 - Corregida ambigüedad de acuse perdido mediante readback SQLite exacto (sin repetir escritura automática); rechaza divergencia y preserva pendiente. Añadidas 9 pruebas JS y 3 checks nativos de compatibilidad IPC real; RFC019 sigue abierto.
 - Protección de rutas de certificación contra symlink/reparse y reutilización del helper en R3; añadidos 6 casos Python. 325 PASS locales tras reconciliar Mega, 3 SKIP, 0 FAIL finales; CI exacta del incremento y pruebas físicas pendientes.

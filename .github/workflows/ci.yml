@@ -10,7 +10,7 @@ jobs:
     # Investigate the WebView2 session failure on windows-2025-vs2026 (runner-images#14738).
     # Keep the same real desktop checks on an explicit, supported Windows image.
     runs-on: windows-2022
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - name: Checkout exact public commit
         shell: pwsh
@@ -79,6 +79,8 @@ jobs:
           Write-Host "Observed Cargo.lock SHA256: $lockHash"
           if ($lockHash -ne 'b8bd805aaf355a4ac17e3296b0fe13d8252890b2f1ba25fde1ff58ab39e27bad') { throw 'Cargo.lock differs from reviewed SQLite repair evidence' }
           cargo test --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked fixed_corpus_bm25_report -- --nocapture
       - name: Build desktop
         id: desktop_build
         working-directory: src-tauri
@@ -235,7 +237,7 @@ jobs:
       - name: Desktop real GGUF multi-turn smoke
         id: desktop_gguf
         if: github.ref == 'refs/heads/main' && steps.desktop_smoke.conclusion == 'success' && steps.cpu_contract.conclusion == 'success' && steps.install_candidate.conclusion == 'success'
-        timeout-minutes: 24
+        timeout-minutes: 30
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
