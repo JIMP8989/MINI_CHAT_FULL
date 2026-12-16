@@ -13,6 +13,7 @@ mod memory_planner;
 mod context;
 mod sampling;
 mod gpu_probe;
+mod lab_profile;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
 use std::{path::PathBuf, sync::atomic::Ordering};
 use tauri::{Manager, State, ipc::Channel};
@@ -175,8 +176,22 @@ async fn import_chat_json(state:State<'_,App>,raw:String)->Result<storage::Chat,
  let db=state.db.clone();tokio::task::spawn_blocking(move||storage::import_json(&db,&raw)).await.map_err(|e|e.to_string())?
 }
 fn main() {
-    tauri::Builder::default().setup(|app| {
+    let lab = lab_profile::current().unwrap_or_else(|e| {
+        eprintln!("LAB: {e}"); std::process::exit(2)
+    });
+    let mut context = tauri::generate_context!();
+    if let Some(root)=&lab {
+        context.config_mut().app.app_directories_override =
+            Some(tauri::utils::config::AppDirectoriesOverride::Root(root.clone()));
+    }
+    tauri::Builder::default().setup(move |app| {
         let dir = app.path().app_local_data_dir()?;
+        if let Some(expected)=&lab {
+            if dir.canonicalize()? != expected.canonicalize()? {
+                return Err(std::io::Error::other("Tauri no confirmo el directorio LAB").into());
+            }
+            lab_profile::verify_root(&dir)?;
+        }
         std::fs::create_dir_all(&dir)?;
         let instance=instance::acquire(&dir).map_err(std::io::Error::other)?;
         let db = dir.join("history.sqlite3");
@@ -184,5 +199,5 @@ fn main() {
         app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
         Ok(())
     }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json])
-    .run(tauri::generate_context!()).expect("No se pudo iniciar MINI CHAT FULL");
+    .run(context).expect("No se pudo iniciar MINI CHAT FULL");
 }
