@@ -20,7 +20,7 @@ function staticMarkup(source){
  assert.equal(stack.length,1,'unbalanced fixture HTML');return root;
 }
 const html=staticMarkup(fs.readFileSync(path.join(dir,'index.html'),'utf8'));
-function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}={}){
+function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,personal={enabled:true,notes:[]}}={}){
  let doc, clipboard='', activeModel=null, nextScan='normal', nextLoad='normal', nextChat='normal',failHistoryAt=null,historyCount=0,nextUnload='normal',cancelAck=null,persistWait=null,holdSaveAt=null,saveCount=0,failSaveAt=null,lostAckAt=null,readbackMode=null,pending=null,confirms=[],promptText='Edited question',zoom=1;
  const calls=[],frames=new Map();let fid=0;
  const toAttr=k=>k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());
@@ -44,6 +44,11 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false}=
  const model={path:'C:/GGUF/good.gguf',name:'Fixture 3B',bytes:2147483648,file_type:15,native_context:8192,metadata_status:'inspected',declared_license:'MIT',block_count:28,architecture:'fixture'},bad={...model,path:'C:/GGUF/bad.gguf',name:'Fixture 4K',native_context:4096};
  const response='## Respuesta de prueba\n\n**Texto**\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```js\nconst foo = 1;\n```';
  const backend={Channel:class{},invoke:async(command,args={})=>{calls.push(command);switch(command){
+ case 'memory_get':return structuredClone(personal);
+ case 'memory_save':{const note={id:args.id,text:args.text};const i=personal.notes.findIndex(n=>n.id===args.id);if(i>=0)personal.notes[i]=note;else personal.notes.push(note);return structuredClone(personal);}
+ case 'memory_delete':personal.notes=personal.notes.filter(n=>n.id!==args.id);return structuredClone(personal);
+ case 'memory_clear':personal.notes=[];personal.enabled=false;return structuredClone(personal);
+ case 'memory_set_enabled':personal.enabled=args.enabled;return structuredClone(personal);
  case 'physical_memory':return {physical_available_bytes:8*2**30,physical_total_bytes:16*2**30,commit_available_bytes:12*2**30,logical_cpus:8};
  case 'search_chats':if(++historyCount===failHistoryAt)throw Error('Historial no disponible');return [...db.values()].filter(c=>c.title.toLowerCase().includes(args.query.toLowerCase())).slice(args.offset,args.offset+50).map(({id,title})=>({id,title}));
  case 'estimate_hybrid_memory':return {host_estimate_bytes:3*2**30,gpu_estimate_bytes:2**30,available_vram_bytes:3*2**30,fits_estimate:true,suggested_gpu_layers:19,suggested_gpu_estimate_bytes:2*2**30,suggestion_reserve_bytes:256*2**20};
@@ -283,4 +288,31 @@ test('sampler profile is opt-in and preserves model/context/seed/output',async()
  assert.equal(e.$('temp').value,'0.2');assert.equal(e.$('topP').value,'0.9');
  assert.equal(e.$('seed').value,'123');assert.equal(e.$('max').value,'256');assert.equal(e.$('context').value,'8192');
  assert.equal(e.calls.length,before);
+});
+
+
+test('personal memory CRUD, pause, reopen and independent history',async()=>{
+ const personal={enabled:true,notes:[]}, e=environment({personal});await e.tick();await e.click('memoryOpen');
+ assert.equal(e.$('memoryView').hidden,false);assert.equal(e.$('timeline').hidden,true);
+ await e.change('memoryText','Prefiero Rust y español.','input');await e.click('memorySave');
+ assert.equal(personal.notes.length,1);assert.equal(e.$('memoryBadge').textContent,'1');
+ assert.equal(e.saved.length,0);assert.ok(e.$('memoryList').textContent.includes('Prefiero Rust'));
+ await e.click(e.$('memoryList').querySelectorAll('button')[0]);await e.change('memoryText','Prefiero Python.','input');await e.click('memorySave');
+ assert.equal(personal.notes.length,1);assert.equal(personal.notes[0].text,'Prefiero Python.');
+ await e.click('memoryToggle');assert.equal(personal.enabled,false);assert.equal(personal.notes.length,1);
+ await e.click('memoryBack');assert.equal(e.$('timeline').hidden,false);
+ await e.prepare();await e.send('Pregunta');assert.equal(e.saved[0].messages[0].content,'Pregunta');
+ await e.click('new');await e.click('memoryOpen');assert.ok(e.$('memoryList').textContent.includes('Prefiero Python'));
+ const restarted=environment({personal});await restarted.tick();await restarted.click('memoryOpen');
+ assert.ok(restarted.$('memoryList').textContent.includes('Prefiero Python'));
+ await restarted.click('memoryToggle');assert.equal(personal.enabled,true);
+ restarted.confirm(false);await restarted.click(restarted.$('memoryList').querySelectorAll('button')[1]);assert.equal(personal.notes.length,1);
+ await restarted.click(restarted.$('memoryList').querySelectorAll('button')[1]);assert.equal(personal.notes.length,0);
+ await restarted.change('memoryText','Otra nota','input');await restarted.click('memorySave');await restarted.click('memoryClear');
+ assert.equal(personal.notes.length,0);assert.equal(personal.enabled,false);assert.equal(restarted.$('memoryClear').disabled,true);
+});
+test('personal memory rejects UTF-8 exceeding note cap before IPC',async()=>{
+ const e=environment();await e.tick();await e.click('memoryOpen');
+ await e.change('memoryText','é'.repeat(513),'input');assert.ok(e.$('memorySave').disabled);
+ assert.equal(e.calls.filter(c=>c==='memory_save').length,0);
 });

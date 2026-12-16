@@ -14,6 +14,7 @@ mod context;
 mod sampling;
 mod gpu_probe;
 mod lab_profile;
+mod long_memory;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
 use std::{path::PathBuf, sync::atomic::Ordering};
 use tauri::{Manager, State, ipc::Channel};
@@ -104,12 +105,52 @@ async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, te
     let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
     let engine = guard.as_mut().ok_or("Carga primero un modelo")?;
     let operation=state.operations.begin(&operation_id)?;
+    let mut messages=messages;
+    engine::validate_messages(&messages)?;
+    let db=long_memory::path(&state.db);
+    let memory=tokio::task::spawn_blocking(move||long_memory::get(&db)).await.map_err(|e|e.to_string())??;
+    let injected=long_memory::augment(&memory,&mut messages)?;
     let result = engine.generate(messages, max_tokens, temperature, sampling.unwrap_or_default(), &operation.flag, on_event).await;
     if operation.flag.load(Ordering::SeqCst) || result.as_ref().is_err_and(|e| !e.recoverable()) {
         if let Some(mut failed) = guard.take() { failed.stop().await?; }
     }
     if operation.flag.load(Ordering::SeqCst){return Err("Operación cancelada; recarga el modelo".into())}
-    result.map_err(engine::GenerationFailure::message)
+    result.map_err(|e| {
+        let message=e.message();
+        if injected && message.contains("Contexto insuficiente") {
+            format!("{message} Reduce la memoria personal o abre una conversación nueva.")
+        } else { message }
+    })
+}
+// Mutations cannot race an active inference. A returned snapshot is committed SQLite state.
+#[tauri::command]
+async fn memory_get(state:State<'_,App>)->Result<long_memory::Snapshot,String>{
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::get(&db)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_save(state:State<'_,App>,id:String,text:String)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::save(&db,id,text)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_delete(state:State<'_,App>,id:String)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::delete(&db,&id)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_clear(state:State<'_,App>)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::clear(&db)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_set_enabled(state:State<'_,App>,enabled:bool)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::enabled(&db,enabled)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
 async fn list_chats(state: State<'_, App>) -> Result<Vec<storage::Chat>,String> {
@@ -198,6 +239,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json,memory_get,memory_save,memory_delete,memory_clear,memory_set_enabled])
     .run(context).expect("No se pudo iniciar MINI CHAT FULL");
 }

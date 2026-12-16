@@ -16,6 +16,7 @@
   <aside id="sidebar" aria-label="Navegación">
     <div class="brand"><span class="logo" aria-hidden="true">M</span><div class="brand-text">MINI CHAT FULL<small>IA local</small></div><button id="sidebarClose" class="icon-button narrow-close" type="button" aria-label="Cerrar navegación">×</button></div>
     <button id="new" class="primary" aria-keyshortcuts="Control+n">+ Nueva conversación</button>
+    <button id="memoryOpen" type="button" aria-controls="memoryView" aria-expanded="false"><span>Memoria personal</span><small id="memoryBadge">Local</small></button>
     <div class="history-head"><h2 id="historyHeading">Conversaciones</h2><label class="sr-only" for="historySearch">Buscar conversaciones</label><input id="historySearch" type="search" aria-keyshortcuts="Control+f" placeholder="Buscar historial…"></div>
     <nav id="history" aria-labelledby="historyHeading"></nav>
     <div id="pagination" class="pagination" hidden><button id="prevHistory" disabled>Anterior</button><span id="pageHistory">Página 1</span><button id="moreHistory" disabled>Siguiente</button></div>
@@ -34,7 +35,7 @@
     <header class="topbar">
       <button id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Ocultar navegación" class="icon-button">☰</button>
       <div class="active-summary"><div id="conversationTitle" class="chat-title">Nueva conversación</div><div id="engineSummary" class="engine-summary" data-state="empty"><span class="engine-dot" aria-hidden="true"></span><span id="engineState">Motor local · sin modelo</span><span class="engine-separator" aria-hidden="true">·</span><span id="active">Sin modelo cargado</span></div></div>
-      <div class="row header-actions"><button id="theme" type="button" aria-pressed="false" aria-label="Activar tema claro">Tema</button><button id="quickSettings" type="button" aria-controls="settings">Ajustes</button><button id="toggle" type="button" aria-keyshortcuts="Control+," aria-expanded="false" aria-controls="settings">Modelos</button></div>
+      <div class="row header-actions"><button id="theme" type="button" aria-pressed="false" aria-label="Activar tema claro">Tema</button><button id="quickSettings" type="button" aria-controls="settings">Generación</button><button id="toggle" type="button" aria-keyshortcuts="Control+," aria-expanded="false" aria-controls="settings">Modelos</button></div>
     </header>
     <section id="settings" aria-labelledby="settingsTitle" hidden>
       <div id="settingsScroll" class="settings-scroll"><div class="settings-content">
@@ -60,13 +61,37 @@
       <div class="preference-row"><div><label for="zoom">Tamaño de la interfaz</label><p class="model-description" id="zoomHelp">Atajos: Ctrl +, Ctrl − y Ctrl 0 para restaurar.</p></div><select id="zoom" aria-describedby="zoomHelp"><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></div>
       <details id="advancedSettings" class="settings-group"><summary>Rendimiento y generación avanzada</summary>
         <div class="row wrap sampler-row"><label for="samplerPreset">Perfil de generación<select id="samplerPreset"><option value="precision">Precisión</option><option value="balanced" selected>Equilibrado</option><option value="creative">Creativo</option></select></label><button type="button" id="applySamplerPreset">Aplicar perfil</button></div>
-        <div class="grid"><label>Capas GPU<input id="layers" type="number" min="0" max="128" value="0"></label><label>KV cuantizada<select id="kv"><option value="no">F16</option><option value="yes">Q8_0 experimental</option></select></label><label>Salida máxima<input id="max" type="number" min="1" max="4096" value="1024"></label><label>Temperatura<input id="temp" type="number" min="0" max="2" step=".1" value=".7"></label><label>Top P<input id="topP" type="number" min="0.01" max="1" step=".01"></label><label>Top K<input id="topK" type="number" min="0" max="1000"></label><label>Min P<input id="minP" type="number" min="0" max="1" step=".01"></label><label>Repeat penalty<input id="repeatPenalty" type="number" min=".5" max="2" step=".01"></label><label>Semilla<input id="seed" type="number" min="0" max="4294967295"></label></div><small>Los valores vacíos conservan los parámetros predeterminados del servidor.</small>
+        <div class="grid"><label>Capas GPU<input id="layers" type="number" min="0" max="128" value="0"></label><label>KV cuantizada<select id="kv"><option value="no">F16</option><option value="yes">Q8_0 experimental</option></select></label><label>Salida máxima<input id="max" type="number" min="1" max="4096" value="1024"></label><label>Temperatura<input id="temp" type="number" min="0" max="2" step=".1" value=".7"></label><label>Top P<input id="topP" type="number" min="0.01" max="1" step=".01"></label><label>Top K<input id="topK" type="number" min="0" max="1000"></label><label>Min P<input id="minP" type="number" min="0" max="1" step=".01"></label><label>Repeat penalty<input id="repeatPenalty" type="number" min=".5" max="2" step=".01"></label><label>Semilla<input id="seed" type="number" min="0" max="4294967295"></label></div><small>La temperatura controla variación; Top P, Top K y Min P filtran candidatos; Repeat penalty reduce repeticiones; Semilla ayuda a reproducir una solicitud. Valores vacíos: predeterminados del motor.</small>
       </details>
       <details class="settings-group" id="diagnostics"><summary>Memoria y diagnóstico</summary><div class="diagnostic-list"><div><span id="physical" role="status">Memoria física pendiente</span><button id="refreshMemory" type="button">Actualizar memoria</button></div><div><span id="estimateResult" role="status">Estimación no calculada</span><button id="estimateMemory" type="button">Estimar memoria</button><button id="applyGpuSuggestion" type="button" hidden disabled>Usar capas sugeridas</button></div><div><span id="gpuReading" role="status">VRAM no observada</span><button id="refreshGpu" type="button">Medir VRAM NVIDIA</button></div></div><p id="modelIdentity" class="model-description">Sin identidad de modelo cargado.</p></details>
       <div class="row wrap profile-actions"><button id="saveProfile" type="button">Guardar ajustes</button><button id="restoreProfile" type="button">Recuperar ajustes</button></div>
       </section>
       </div></div>
       <footer class="settings-footer"><div class="settings-footer-inner"><span id="selectionSummary">Selecciona un archivo GGUF.</span><div class="row wrap load-actions"><button id="unload">Descargar de memoria</button><button id="load" class="primary">Cargar modelo</button></div></div></footer>
+    </section>
+    <section id="memoryView" aria-labelledby="memoryHeading" hidden>
+      <div class="memory-content">
+        <header class="memory-head"><div><h1 id="memoryHeading" tabindex="-1">Memoria personal</h1><p>Recuerda preferencias, datos y proyectos en todos tus chats y modelos.</p></div><button id="memoryBack" type="button">Volver al chat</button></header>
+        <p id="memoryStatus" class="memory-notice" role="status" aria-live="polite"></p>
+        <section class="memory-card" aria-labelledby="memoryStateHeading">
+          <div class="memory-state"><div><h2 id="memoryStateHeading">Uso de la memoria</h2><p id="memoryState">Consultando memoria local…</p></div><button id="memoryToggle" type="button" aria-pressed="false" disabled>Activar</button></div>
+          <p class="model-description">Sólo se recuerda aquello que guardas aquí. Al activarla, las notas se incluyen en cada solicitud y usan parte del contexto del modelo.</p>
+          <progress id="memoryCapacity" max="4096" value="0" aria-label="Capacidad usada de memoria personal en bytes UTF-8"></progress>
+          <p id="memoryUsage" class="model-description">0 / 4096 bytes UTF-8</p>
+        </section>
+        <section class="memory-card" aria-labelledby="memoryEditHeading">
+          <h2 id="memoryEditHeading">Nueva nota</h2>
+          <label for="memoryText">Información que quieres recordar</label>
+          <textarea id="memoryText" rows="4" maxlength="1024" placeholder="Ej. Prefiero respuestas en español y ejemplos en Python." aria-describedby="memoryNoteHint"></textarea>
+          <p id="memoryNoteHint" class="model-description">Hasta 1024 bytes por nota. Evita guardar contraseñas o secretos.</p>
+          <div class="row wrap"><button id="memorySave" class="primary" type="button" disabled>Guardar nota</button><button id="memoryCancelEdit" type="button" hidden>Cancelar edición</button></div>
+        </section>
+        <section class="memory-card" aria-labelledby="memoryListHeading">
+          <div class="memory-state"><h2 id="memoryListHeading">Notas guardadas</h2><button id="memoryRefresh" type="button">Actualizar</button></div>
+          <div id="memoryList"></div>
+          <div class="memory-danger"><p>Eliminar notas impide que se vuelvan a insertar automáticamente. Las conversaciones y respaldos que ya contengan esa información no se borran.</p><button id="memoryClear" type="button" disabled>Borrar toda la memoria</button></div>
+        </section>
+      </div>
     </section>
     <section id="timeline" aria-label="Conversación" tabindex="0"></section>
     <div class="compose">

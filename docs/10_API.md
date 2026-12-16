@@ -2,7 +2,7 @@
 
 **Actualización INT-003 (15/12/2026):** sin cambio de API. Al rechazo de save_chat el frontend puede intentar get_chat con el UUID de la misma instantánea. Sólo una concordancia exacta del título, roles, orden y texto completo demuestra que esa instantánea ya está en SQLite. Si no concuerda, conservar estado pendiente y requerir acción expresa; no repetir automáticamente la generación. El acuse perdido no equivale a fallo de commit ni esta lectura garantiza durabilidad de datos aún no escritos.
 
-**Vigente 14/12/2026.** 22 comandos registrados en src-tauri/src/main.rs, invocados mediante IPC Tauri desde frontend/app.js. No HTTP público propio, shell, ni key/puerto del motor en UI. [openapi.yaml](openapi.yaml) documenta únicamente el subconjunto HTTP de llama-server b13171 utilizado, no IPC ni servidor comercial.
+**Vigente 15/12/2026.** 27 comandos registrados en src-tauri/src/main.rs, invocados mediante IPC Tauri desde frontend/app.js. No HTTP público propio, shell, ni key/puerto del motor en UI. [openapi.yaml](openapi.yaml) documenta únicamente el subconjunto HTTP de llama-server b13171 utilizado, no IPC ni servidor comercial.
 
 ## IPC vigente
 | Comando | Entrada | Resultado |
@@ -29,6 +29,11 @@
 | gpu_memory | ninguna | GpuMemory[] |
 | export_chat_json | id | string JSON v1 |
 | import_chat_json | raw | Chat UUID nuevo |
+| memory_get | ninguna | MemorySnapshot |
+| memory_save | id,text | MemorySnapshot confirmado |
+| memory_delete | id | MemorySnapshot confirmado |
+| memory_clear | ninguna | MemorySnapshot vacío, pausado |
+| memory_set_enabled | enabled | MemorySnapshot confirmado |
 Ejemplo portable: {"version":1,"id":"00000000-0000-4000-8000-000000000001","title":"Ejemplo","messages":[{"role":"user","content":"Hola"}]}. JSON v1 con UUID nuevo al importar; máximo 2 MiB entrada, 1 MiB cuerpo persistido y 256 mensajes. Roles alternos user/assistant, system inicial opcional; último user antes de generar.
 
 ## Tipos y autoridad
@@ -115,3 +120,9 @@ Transferencia propia de KoboldCpp: producción explicita CUDA0 para GPU y cache_
 El servidor fijado debe responder `text/event-stream`, con objeto chat.completion.chunk e ID constante no vacío. Antes del finish: exactamente choice index 0, delta objeto, rol assistant cuando exista, texto/reasoning string o null, ninguna tool call. Sólo stop/length, sin texto en el terminal. Luego exactamente un evento choices vacío con usage: prompt de la tokenización previa, completion positivo dentro del presupuesto, total coherente si existe y cached dentro del prompt. Después sólo DONE; un fallo invalida la generación y no produce Done IPC. El frontend conserva su requisito de Done IPC más retorno exitoso. Telemetría opcional no se inventa. El probe real Python exige la misma forma; parser diagnóstico histórico no acredita contrato.
 
 save_chat conserva el título existente en extensiones y reintentos; rename_chat es autoridad de cambios de título. Las filas defectuosas, no textuales, fuera del límite en bytes (ID 36, título 512, body 1 MiB) o con turnos inválidos se rechazan; no se corrigen silenciosamente. No cambia el esquema SQLite v1. En load_model, el archivo GGUF se reserva para lectura antes de validar y hash; Windows deniega nuevas aperturas para escritura y eliminación mientras el handle vive. Si la reserva falla, no se sustituye el motor anterior.
+
+
+## Memoria personal local
+`MemorySnapshot = {enabled: boolean, notes: {id: UUID, text: string}[]}`. Máximo 32 notas; 1024 bytes UTF-8 por nota y 4096 bytes de texto total. Escrituras transaccionales idempotentes por UUID, separadas de `history.sqlite3` en `personal-memory.sqlite3`. Se habilita inicialmente sin notas y sólo se añaden mediante acción explícita del usuario. Las mutaciones adquieren la exclusión del motor; durante una generación no se modifica la instantánea. La pausa preserva registros; borrar todo elimina notas y pausa. No se incluye en exportaciones, importaciones ni respaldos del historial. SQLite usa secure_delete=ON, synchronous=FULL y journal_mode=DELETE; no implica borrado forense de copias del sistema, SSD o diarios residuales.
+
+`chat` conserva su firma. Lee la memoria desde disco antes de generar, agrega un bloque JSON de datos sólo al último mensaje de usuario de la copia de inferencia (sin exigir soporte de rol system), y cuenta la plantilla completa con el tokenizer real del GGUF; el margen y la salida se validan como antes. Las notas no se escriben automáticamente en el historial. Un error de lectura impide generar con memoria incierta; exceso de contexto es rechazo recuperable. Los mensajes/respaldos anteriores que citen datos guardados no se modifican. No hay extracción automática ni garantía de que todo modelo respete las notas.

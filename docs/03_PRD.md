@@ -30,7 +30,7 @@ IDs y pesos se conservan. Estado por requisito y evidencia en requirements.json 
 
 ## 2. Alcance y entregables
 
-MVP local: exploración y recientes GGUF, modelo único, configuración contextual/muestreo, conversación real multivuelta, cancelación y reintento, variantes y edición en copia, historial/búsqueda, backup/restauración como nuevos registros, Markdown/JSON explícito, tema, zoom y diagnóstico. Candidato CPU portable, GPU opcional preparada separadamente. Prohibidos Electron, Docker, WSL, Ollama, PostgreSQL, APIs de pago, RAG, agentes, OCR, voz, LAN/multiusuario, fine-tuning, instalación/descarga autónoma y nube obligatoria.
+MVP local: exploración y recientes GGUF, modelo único, configuración contextual/muestreo, conversación real multivuelta, cancelación y reintento, variantes y edición en copia, historial/búsqueda, memoria personal editable y borrable independiente del GGUF, backup/restauración como nuevos registros, Markdown/JSON explícito, tema, zoom y diagnóstico. Candidato CPU portable, GPU opcional preparada separadamente. Prohibidos Electron, Docker, WSL, Ollama, PostgreSQL, APIs de pago, RAG, agentes, OCR, voz, LAN/multiusuario, fine-tuning, instalación/descarga autónoma y nube obligatoria.
 
 ## 3. NFR, métricas y restricciones
 
@@ -45,3 +45,7 @@ MVP local: exploración y recientes GGUF, modelo único, configuración contextu
 | Distribución | WebView2 prerrequisito; portable, no instalador silencioso; staging en nueva carpeta |
 
 Metas históricas exploratorias (no SLA): UI+orquestador idle <=150 MiB, P95 arranque <=3 s (10 repeticiones), TTFT P50 <=5 s modelo pequeño/prompt 128 tokens. Revisarlas contra hardware real antes de fijar aceptación. No se han medido en equipo objetivo. Ningún nombre de modelo garantiza rendimiento. Diferenciar prueba CI, física y aceptación humana. Cierre sólo mediante G0–G7.
+
+
+## MCF-MEM-001 — criterios de aceptación complementarios
+Conserva R03/R05, R07/R10/R13/R16. Mostrar memoria personal, estado y límites; guardar/editar/pausar/eliminar/restablecer notas en almacenamiento SQLite separado. Nueva conversación, alternancia A/B/A y reapertura mantienen la misma instantánea confirmada. El borrado debe impedir nueva inserción automática sin alterar chats previos. Incluir notas activas antes de contar la plantilla real; nunca bajar contexto de 8192. Generación (temperatura, salida, Top P/K, Min P, repetición y semilla) accesible desde el encabezado. Verificar zoom nativo 200% y todos los resultados en Windows antes de aceptar. No extracción automática.

@@ -98,6 +98,10 @@ def chat_digest(chat):
     return hashlib.sha256(raw).hexdigest()
 
 
+LAB_MEMORY_ID = "00000000-0000-4000-8000-00000000c0de"
+LAB_MEMORY_TEXT = "Preferencia LAB sintética: ejemplos breves en español."
+
+
 def restart_fixture(chats, model_shas):
     entries = [{"id": row["id"], "sha256": chat_digest(row)} for row in chats]
     return validate_restart_fixture({"chats": entries, "model_shas": list(model_shas)})
@@ -129,7 +133,8 @@ def verify_restarted_state(call, receipt):
           const models=await invoke('catalog_models');
           const chats=await Promise.all(ids.map(id=>invoke('get_chat',{id})));
           const active=await invoke('current_model');
-          done({models:models.map(m=>({sha:m.sha256,last:m.last_result})),chats,empty:active===null});
+          const memory=await invoke("memory_get");
+          done({models:models.map(m=>({sha:m.sha256,last:m.last_result})),chats,empty:active===null,memory});
         })().catch(error=>done({error:String(error)}));
     """, "args": [[entry["id"] for entry in expected["chats"]]]})
 
@@ -414,6 +419,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check("restart_distinct_models_preserved",sorted((r["sha"],r["last"]) for r in state["models"])==sorted((sha,"ready") for sha in restart_expected["model_shas"]))
             actual={row["id"]:chat_digest(row) for row in state["chats"]}
             check("restart_four_chat_digests_preserved",len(state["chats"])==4 and actual=={r["id"]:r["sha256"] for r in restart_expected["chats"]})
+            check("restart_personal_memory_exact",state.get("memory")=={"enabled":True,"notes":[{"id":LAB_MEMORY_ID,"text":LAB_MEMORY_TEXT}]})
+            cleared=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];window.__TAURI__.core.invoke('memory_clear').then(done,error=>done({error:String(error)}));","args":[]})
+            check("restart_personal_memory_clear",cleared=={"enabled":False,"notes":[]})
+            reread=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];window.__TAURI__.core.invoke('memory_get').then(done,error=>done({error:String(error)}));","args":[]})
+            check("restart_personal_memory_deleted_readback",reread==cleared)
             return {"status":"PASS","checks":checks,"scope":"fresh native desktop session; same disposable LAB SQLite; no automatic model loading"}
         screenshot("welcome")
         # Observe a real native click to next animation frame, not a simulated workload.
@@ -628,6 +638,38 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check(label+"_first_run_action_not_clipped",geometry["welcome_action_visible"])
             screenshot(label+"-conversation")
             if target!="1":click("#toggle")
+        stage="native personal memory UI and SQLite"
+        click("#memoryOpen")
+        wait_for(lambda:visible("#memoryView") and enabled("#memoryText"),"memory ready",15)
+        check("memory_exclusive_workspace",not visible("#prompt") and not visible("#settings"))
+        fill("#memoryText","Preferencia LAB temporal.")
+        click("#memorySave")
+        wait_for(lambda:"Nota guardada" in text("#memoryStatus"),"memory save",15)
+        check("memory_visible_saved","Preferencia LAB temporal." in text("#memoryList"))
+        screenshot("personal-memory")
+        click("#memoryList article button")
+        fill("#memoryText","Preferencia LAB editada.")
+        click("#memorySave")
+        wait_for(lambda:"Preferencia LAB editada." in text("#memoryList"),"memory edit",15)
+        click("#memoryToggle")
+        wait_for(lambda:"Pausada" in text("#memoryState"),"memory pause",15)
+        check("memory_paused_retains_note","Preferencia LAB editada." in text("#memoryList"))
+        receipt=call("POST","/execute/async",{"script":"""
+            const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+            (async()=>{
+              const before=await invoke('memory_get');
+              const deleted=await invoke('memory_delete',{id:before.notes[0].id});
+              const after=await invoke('memory_get');
+              const resumed=await invoke('memory_set_enabled',{enabled:true});
+              done({before,deleted,after,resumed});
+            })().catch(error=>done({error:String(error)}));
+        ""","args":[]})
+        check("memory_sqlite_edit_and_pause",receipt.get("before",{}).get("enabled") is False and len(receipt["before"]["notes"])==1 and receipt["before"]["notes"][0]["text"]=="Preferencia LAB editada.")
+        check("memory_sqlite_delete",receipt.get("deleted")==receipt.get("after")=={"enabled":False,"notes":[]} and receipt.get("resumed")=={"enabled":True,"notes":[]})
+        click("#memoryRefresh")
+        wait_for(lambda:"Todavía no hay notas" in text("#memoryList"),"memory deletion visible",15)
+        click("#memoryBack")
+        check("memory_return_to_chat",visible("#prompt") and not visible("#memoryView"))
         # Empty/invalid library state must not tempt a stale or accidental load.
         stage="native catalog missing folder feedback"
         click("#toggle")
@@ -940,6 +982,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             screenshot("contextual-variant")
             if model_b is not None:
                 stage="native desktop alternating independently hashed GGUF variants A/B/A"
+                retained=call("POST","/execute/async",{"script":"""
+                    const id=arguments[0],text=arguments[1],done=arguments[arguments.length-1];
+                    window.__TAURI__.core.invoke('memory_save',{id,text}).then(done,error=>done({error:String(error)}));
+                ""","args":[LAB_MEMORY_ID,LAB_MEMORY_TEXT]})
+                check("memory_pre_switch_exact",retained=={"enabled":True,"notes":[{"id":LAB_MEMORY_ID,"text":LAB_MEMORY_TEXT}]})
                 pair_matches=matching_model_options(options,model_b)
                 check("second_gguf_admitted",len(pair_matches)==1)
                 for label, selection, sha in (("switch_B",pair_matches[0],model_b_sha),
@@ -957,6 +1004,8 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     fill("#prompt","Responde en una frase corta: ¿qué es una pizza?");click("#send")
                     wait_for(lambda:text("#status").startswith("Respuesta guardada"),label+" real inference",180)
                     check(label+"_complete_answer",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length===1 && Boolean(document.querySelector('.msg.assistant[data-raw]')?.dataset.raw.trim());","args":[]}) is True)
+                    observed_memory=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];window.__TAURI__.core.invoke('memory_get').then(done,error=>done({error:String(error)}));","args":[]})
+                    check(label+"_personal_memory_retained",observed_memory==retained)
                     metric(label);snapshot(label)
                 pair_state=call("POST","/execute/async",{"script":"""
                     const ids=arguments[0],done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;

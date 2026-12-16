@@ -1,5 +1,9 @@
 # Handoff vigente — 15/12/2026
 
+## Prioridad vigente — MCF-MEM-001
+
+Cerrar únicamente el chat local: memoria personal persistente y borrable separada del historial, mínimo 8192 tokens verificados, control de generación y UX original. Base Candidate 49696945153 falló al recortar CTA a zoom 200%; el incremento compacta esa pantalla, incorpora memoria SQLite y pruebas. CI exacta y física no certificadas. Ver [trazabilidad](TRACEABILITY.md#mcf-mem-001--chat-y-memoria-personal) y [manual](16_MANUAL.md). No reutilizar un EXE anterior como evidencia del comportamiento nuevo, no ejecutar el antiguo arranque fijado a R7.3 para validar memoria. Mantener una sola rama main y versiones de evidencia históricas. No añadir agentes, frameworks pesados ni dependencias.
+
 ## Continuidad prioritaria R8 — 15/12/2026
 
 Candidato dual R7.3 generado e instalado en staging, no activado: SHA-256 `aa7058386066d96853db627dcf8f80971f61ac6b40a4d305f665af0873d462a9`. Evidencias verificadas en [TRACEABILITY](TRACEABILITY.md) y [#4](https://github.com/JIMP8989/MINI_CHAT_FULL/issues/4). El próximo operador debe seguir [R8_DESKTOP_E2E.md](R8_DESKTOP_E2E.md), conservar el candidato y los recibos y usar datos sintéticos bajo cuenta LAB nueva. No correr Mega, LocalR3 ni el ensamblador por defecto; main todavía no incorpora el orquestador externo R7.3. Reutilizar código de producto y pruebas nativas cuando existan drivers compatibles verificados; manual primero si faltan, sin atribuirle certificación automática. Matriz 73.39% reconciliada, 0/8, NO-GO. Nunca declarar inferencia con las DLL nuevas hasta observarla. No descargar, compilar, relanzar CI ni modificar VERSION.json por esta fase.

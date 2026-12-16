@@ -1,5 +1,11 @@
 # MINI CHAT FULL
 
+## MCF-MEM-001 — Chat local, memoria personal y generación (15/12/2026)
+
+Alcance vigente: exclusivamente el chatbot GGUF Windows nativo. Memoria personal en SQLite separado del historial, con notas explícitas, edición, pausa, borrado individual y borrado total. Se recupera con cualquier modelo admitido y se incorpora a la copia del último mensaje antes de tokenizar. Sin extracción automática ni dependencia cloud. Hasta 32 notas, 1024 bytes/nota y 4096 bytes totales; las notas y la respuesta comparten la ventana contextual real. Generación, presets y parámetros accesibles directamente; se corrige la primera pantalla en altura reducida/zoom 200%. El diseño es propio, no una réplica de KoboldCpp o LM Studio.
+
+**Evidencia de entrada:** [Candidate 49696945153](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49696945153) falló en `zoom_200_first_run_action_not_clipped`; CPU real 8192 y prueba de 8144 tokens de entrada + 16 salida + 32 margen PASS. [Quality 49696945085](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49696945085) PASS. No trasladar esta prueba a un nuevo commit. Local: 117 JS PASS, 243 Python PASS + 3 SKIP Windows, SDLC estructural PASS. Rust, nueva E2E WebView2 (incluye memoria y alternancia/reinicio) y GPU física requieren acreditación. No se autoriza instalar el candidato R7.3 como si contuviera esta revisión. Ver [manual](docs/16_MANUAL.md) y [revisión](docs/TRACEABILITY.md#mcf-mem-001--chat-y-memoria-personal). 0/8 gates, NO-GO.
+
 ## MCF-REF-001 — Referencias aplicadas (15/12/2026)
 
 Nuevo panel de fuentes locales: busca texto UTF-8 elegido explícitamente, revisa extractos por archivo/líneas e insértalos en el borrador. No envía ni ejecuta documentos automáticamente. Perfiles de generación Precisión, Equilibrado y Creativo en opciones avanzadas. Mantiene Tauri, SQLite, llama.cpp, contexto mínimo 8192 y operación offline. **No incluye OCR, recuperación vectorial o GraphRAG, navegación, agentes autónomos ni sandbox.** [Revisión individual de referencias y decisiones](docs/REFERENCE_CAMPAIGN.md), [registro de fuentes](config/reference_campaign.lock.json). Los nuevos cambios requieren acreditación Windows/física exacta; no alteran la matriz 73.39% ni los 0/8 gates.

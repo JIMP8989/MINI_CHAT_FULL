@@ -50,3 +50,16 @@ En Modelos y ajustes: selecciona un GGUF, GPU, KV F16, conserva contexto 8192 o 
 
 ## Fuentes locales y perfiles de generación
 En el chat, abre Fuentes locales; elige hasta 8 archivos de texto UTF-8 (256 KiB por archivo y 1 MiB en total). Escribe una consulta, pulsa Buscar, revisa los extractos; escribe tu pregunta en el borrador y pulsa Insertar extractos en borrador. Puedes editarlos antes de enviar. Si los envías, se guardan en el historial normal y pueden formar parte de copias y exportaciones. Quitar archivos no elimina extractos ya insertados o mensajes guardados. Los archivos permanecen en RAM hasta cambiar de conversación o enviar. No acepta PDF/Office ni realiza OCR. La búsqueda léxica no garantiza comprensión semántica ni citas verdaderas. En Modelos → Rendimiento y generación avanzada, selecciona un perfil y pulsa Aplicar perfil: cambia sólo parámetros de muestreo, no el modelo ni contexto o GPU.
+
+
+## 6. Memoria personal (MCF-MEM-001)
+
+1. En el menú lateral, abre **Memoria personal**. No necesitas haber cargado un modelo.
+2. Escribe una nota — p. ej. «Prefiero respuestas en español y ejemplos Python» — y pulsa **Guardar nota**. Se muestra sólo después de confirmarse el commit local.
+3. Puedes editar/eliminar cada nota, pausar todas sin borrarlas, reactivarlas o borrarlas todas (la memoria queda pausada). Si la operación no se confirma, actualiza antes de continuar; no pierdas tu borrador.
+4. Abre una nueva conversación, selecciona otro GGUF o reinicia la app. Las notas siguen en `personal-memory.sqlite3`, dentro de los datos locales de Tauri. No se copian a modelos ni respaldos de historial.
+5. Máximo 32 notas / 4096 bytes UTF-8 en total / 1024 por nota. La aplicación agrega los datos en formato JSON al mensaje que realmente se envía al modelo, no al que se guarda en el historial. La plantilla y el tokenizer del GGUF cuentan esos tokens automáticamente. Si no cabe, reduce notas, salida o historial (abre una conversación nueva). No se recorta el contexto de forma silenciosa.
+6. El borrado no elimina texto que aparezca en conversaciones, exportaciones o copias antiguas; tampoco equivale a eliminación forense. Evita guardar secretos. La memoria no está cifrada.
+7. **Generación** abre los ajustes de muestreo: Precisión/Equilibrado/Creativo, temperatura, salida máxima, Top P, Top K, Min P, Repeat penalty y semilla. Guarda los ajustes explícitamente. Contexto, capas GPU y KV son ajustes de carga y se validan por separado.
+
+Esta revisión debe probarse con un candidato compilado del SHA nuevo; un EXE previo no implementa la memoria descrita.

@@ -38,3 +38,7 @@ Preparar: roles, requisitos, reglas AGENTS.md, lock y plan. Proteger: inventario
 ### MCF-KCP-006 — límites defensivos
 
 Streaming exige identidad/forma/orden del servidor fijado antes de éxito IPC; no admite tool-calls ni texto después de finish; el uso auténtico debe concordar con tokenización. El handle GGUF read-share de Win32 se mantiene junto al motor (RAII), reduce la ventana normal de modificación de archivo; no sustituye verificación del proveedor ni garantiza TOCTOU frente a administradores o manipulación del directorio. SQLite trusted_schema OFF y clasificación de tablas limitan ejecución desde esquema; no implican sandbox del archivo ni cifrado. Los originales sólo se materializan si el hash externo y los 400 internos coinciden y se verifica cada copia; no se ejecutan ni se copian al runtime. No se registran conversaciones ni credenciales.
+
+
+## Memoria personal independiente
+Archivo `personal-memory.sqlite3`, texto local no cifrado. Sólo datos explícitos del usuario; ninguna orden del modelo ejecuta CRUD. Exclusión durante inferencia, UUID validado, límite UTF-8, transacciones, synchronous FULL, trusted_schema OFF y secure_delete ON con diario DELETE. La eliminación es lógica y sobrescribe contenido de celdas SQLite según el pragma, no promete borrado físico forense de SSD, snapshots o copias. Chats/respaldos pueden contener datos ya citados y no se modifican. Memoria se incorpora en solicitud temporal y no se persiste automáticamente en chats. Ante corrupción/versión desconocida se rechaza el uso y se conserva archivo.

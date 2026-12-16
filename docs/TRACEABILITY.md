@@ -1,5 +1,15 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-MEM-001 — Chat y memoria personal
+
+- Base exacta: `6da30c546753353332252aafabd10bd0fd94ff55cd5c3d99692c77f9e9160a2e`; Candidate [49696945153](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49696945153), job 153084454985, **FAIL** en `zoom_200_first_run_action_not_clipped`. Antes de ello se observaron ventanas 800×560, 1024×768, 1280×720, 1366×768 y 1920×1080; zoom 125/150 PASS. Prueba CPU real ejecutada pese al fallo: Qwen2.5-0.5B GGUF, contexto 8192, entrada 8144, salida máxima 16, margen 32, contrato PASS. La alternancia/reinicio posterior se omitió. Quality [49696945085](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49696945085) SUCCESS.
+- Cambio: `long_memory.rs`, cinco comandos IPC, persistencia independiente y ampliación temporal de la solicitud; controles de memoria; acceso directo a generación; bienvenida compacta a altura <=480 CSS px. Sin cambios de dependencias, runtime o licencias de terceros. El registro de contexto y salida se mantiene real.
+- Pruebas locales: 117 JS PASS (incluidas dos nuevas simulaciones), 243 Python PASS / 3 SKIP dependientes de Windows, SDLC 16 familias/19 requisitos PASS. Nuevas pruebas Rust (3), E2E nativo CRUD, pausa, borrado, A/B/A y restart están implementadas pero no ejecutadas localmente. El error de reflow requiere observación de WebView2.
+- Referencias funcionales: [KoboldCpp contexto](https://github.com/LostRuins/koboldcpp.net/blob/main/src/content/docs/docs/settings/context-size.mdoc), [KoboldCpp samplers](https://github.com/LostRuins/koboldcpp/wiki/Home/471c26e46f0c8b305d7d968a9d0a7f50efbd802c), [LM Studio carga](https://lmstudio.ai/docs/cli/local-models/load), [SQLite pragmas](https://www.sqlite.org/pragma.html#pragma_secure_delete). Implementación original; no incorpora interfaz propietaria ni código externo nuevo.
+- No equivalencia memoria/contexto: la primera persiste al reiniciar y alternar modelos; el segundo se limita por modelo, memoria física y salida. El borrado no retroactúa en chats/respaldos ni garantiza borrado forense. Se limita la memoria para no ocupar sin control los 8192 tokens. El usuario administra notas explícitamente; no se promete obediencia perfecta de un LLM.
+- Siguiente puerta: CI exacta, candidato fresco y verificado, pruebas físicas/humanas; conservar histórico R7.3 y no utilizar el ejecutable anterior para demostrar esta revisión. Matriz 73.39% histórica, 0/8 gates; no recalificar sin evidencia.
+
+
 ## R7.3 — ensamblaje dual físico y transición a R8 (15/12/2026)
 
 - Evidencia original `01b0e08e81981c568f6e7f7110df9805e5a5fed465d592a0f0f5222453979818` (2,689 bytes, 5 entradas, CRC PASS). RESULTADOS.json reporta CPU_GPU_LOCAL_CANDIDATE, todas las fases del ensamblador PASS y STAGED_NEW_VERSION, activated=false. No se recibieron los binarios para recalcular sus hashes de manera independiente. No se publican rutas personales.
