@@ -49,7 +49,7 @@ Snapshot añade candidates opcional; memory_extract devuelve candidates y stats 
 | memory_recent_usage | ninguna | Recibos de usos recientes sin duplicar texto |
 | memory_set_intelligent | enabled | Preferencia opt-in persistente |
 | memory_extract | userText,operationId | Recibo candidates/statistics (stats); hasta tres declaraciones independientes y literales por turno (8192 bytes como máximo, 2048 por declaración), propuestas pendientes separadas; ninguna escritura de recuerdo activo |
-| memory_review | id,expected,proposed,operationId,diagnosticModelOnly | Recomendación no vinculante, no escribe; origin distingue symbolic, gguf y gguf_verified; diagnosticModelOnly opcional, exclusivamente perfil LAB para medir el modelo sin reglas |
+| memory_review | id,expected,proposed,operationId,diagnosticModelOnly | Recomendación no vinculante, no escribe; origin distingue symbolic, gguf y gguf_verified; diagnosticModelOnly opcional, diagnóstico no mutante para medir el modelo sin reglas (usado en E2E aislado, no expuesto en UI) |
 | memory_revise | id,expected,text,category,importance,relevantOnly | Revisión explícita atómica con texto anterior fuera del índice |
 | memory_revisions | id | Versiones anteriores del recuerdo |
 | memory_delete_revision | id | Elimina una versión anterior |

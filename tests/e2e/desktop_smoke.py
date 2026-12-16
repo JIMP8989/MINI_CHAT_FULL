@@ -1139,6 +1139,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     const claims=['Prefiero preparar informes en español.','Mi hermano vive en Ottawa.','Decidí conservar los archivos en formato abierto.'];
                     const text=claims.join(' ');
                     await invoke('memory_set_intelligent',{enabled:true});
+                    let result;
                     try{
                       const receipt=await invoke('memory_extract',{userText:text,operationId:crypto.randomUUID()});
                       const candidates=receipt.candidates;
@@ -1146,8 +1147,10 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                       const grounded=candidates.every(p=>p.origin==='gguf'&&text.includes(p.evidence)&&p.text===p.evidence.trim());
                       const coverage=claims.filter(claim=>candidates.some(p=>p.evidence.trim().replace(/[.!]$/,'')===claim.replace(/[.!]$/,''))).length;
                       for(const p of candidates)await invoke('memory_candidate_dismiss',{id:p.id});
-                      window.__mcfAtomicMemory={grounded,coverage,candidates:candidates.length,unchanged:JSON.stringify(current.notes)===JSON.stringify(before.notes),stats:receipt.stats};
+                      result={grounded,coverage,candidates:candidates.length,unchanged:JSON.stringify(current.notes)===JSON.stringify(before.notes),stats:receipt.stats};
                     }finally{await invoke('memory_set_intelligent',{enabled:false});}
+                    const after=await invoke('memory_get');
+                    window.__mcfAtomicMemory={...result,cleaned:!(after.candidates||[]).length};
                   })().catch(e=>window.__mcfAtomicMemory={failure:String(e)});
                   return true;
                 ""","args":[]})
@@ -1155,10 +1158,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 wait_for(lambda:atomic_memory() is not None,"atomic extraction completed",360)
                 atomic=atomic_memory()
                 measurements.append({"stage":"native_multifactual_extraction",**atomic})
-                check("native_atomic_grounding_and_no_commit",atomic.get("grounded") is True and atomic.get("unchanged") is True)
+                check("native_atomic_grounding_and_no_commit",atomic.get("grounded") is True and atomic.get("unchanged") is True and atomic.get("cleaned") is True)
                 if atomic.get("coverage")==3 and atomic.get("candidates")==3 and atomic.get("stats",{}).get("fallback") is False:
                     check("native_atomic_extraction_quality",True)
                 else:deferred_quality.append("native_atomic_extraction_quality")
+            stage="native GGUF contradiction review"
             call("POST","/execute/sync",{"script":"""
               window.__mcfMemoryReview=null;const invoke=window.__TAURI__.core.invoke;
               (async()=>{
