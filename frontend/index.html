@@ -75,28 +75,32 @@
         <p id="memoryStatus" class="memory-notice" role="status" aria-live="polite"></p>
         <section class="memory-card" aria-labelledby="memoryStateHeading">
           <div class="memory-state"><div><h2 id="memoryStateHeading">Uso de la memoria</h2><p id="memoryState">Consultando memoria local…</p></div><button id="memoryToggle" type="button" aria-pressed="false" disabled>Activar</button></div>
-          <p class="model-description">Sólo se recuerda aquello que guardas aquí. Elige por nota si se incluye siempre o sólo cuando coinciden palabras de la solicitud. Las notas usadas consumen contexto.</p>
-          <progress id="memoryCapacity" max="4096" value="0" aria-label="Capacidad usada de memoria personal en bytes UTF-8"></progress>
-          <p id="memoryUsage" class="model-description">0 / 4096 bytes UTF-8</p>
+          <p class="model-description">Sólo se recuperan notas que has aprobado. Elige prioridad y alcance; hasta 600 tokens adicionales por solicitud, sin reducir el historial ni la salida solicitada.</p>
+          <progress id="memoryCapacity" max="524288" value="0" aria-label="Capacidad usada de memoria personal en bytes UTF-8"></progress>
+          <p id="memoryUsage" class="model-description">0 / 524288 bytes UTF-8</p>
+          <div class="memory-state"><div><strong>Sugerencias de recuerdos</strong><p class="model-description">Detecta preferencias explícitas en tus mensajes. Nada se guarda sin revisión.</p></div><button id="memorySuggestToggle" type="button" aria-pressed="false">Activar sugerencias</button></div>
         </section>
         <section class="memory-card" aria-labelledby="memoryEditHeading">
           <h2 id="memoryEditHeading">Nueva nota</h2>
           <label for="memoryText">Información que quieres recordar</label>
           <textarea id="memoryText" rows="4" maxlength="1024" placeholder="Ej. Prefiero respuestas en español y ejemplos en Python." aria-describedby="memoryNoteHint"></textarea>
           <p id="memoryNoteHint" class="model-description" role="status">Hasta 1024 bytes por nota. Evita guardar contraseñas o secretos.</p>
-          <label for="memoryScope">Cuándo usar esta nota</label><select id="memoryScope" aria-describedby="memoryScopeHint"><option value="always">Siempre</option><option value="relevant">Si coincide con mi mensaje</option></select><p id="memoryScopeHint" class="model-description">Coincidencia local de palabras, no búsqueda semántica.</p>
-          <div class="row wrap"><button id="memorySave" class="primary" type="button" disabled>Guardar nota</button><button id="memoryCancelEdit" type="button" hidden>Cancelar edición</button></div>
+          <label for="memoryScope">Cuándo usar esta nota</label><select id="memoryScope" aria-describedby="memoryScopeHint"><option value="always">Prioritaria (si cabe)</option><option value="relevant">Si coincide con mi mensaje</option></select><p id="memoryScopeHint" class="model-description">Coincidencia local de palabras, no búsqueda semántica.</p>
+          <div class="grid"><label>Categoría<select id="memoryCategory"><option value="general">General</option><option value="preferencia">Preferencia</option><option value="perfil">Perfil</option><option value="proyecto">Proyecto</option><option value="hecho">Hecho</option><option value="instruccion">Instrucción</option><option value="decision">Decisión</option></select></label>
+          <label>Importancia<select id="memoryImportance"><option value="1">1 · Baja</option><option value="2">2</option><option value="3" selected>3 · Normal</option><option value="4">4</option><option value="5">5 · Alta</option></select></label></div>
+          <div class="row wrap"><button id="memorySimilar" type="button">Buscar similares</button><button id="memorySave" class="primary" type="button" disabled>Guardar nota</button><button id="memoryCancelEdit" type="button" hidden>Cancelar edición</button></div><div id="memorySimilarResults"></div>
         </section>
         <section class="memory-card" aria-labelledby="memoryListHeading">
           <div class="memory-state"><h2 id="memoryListHeading">Notas guardadas</h2><button id="memoryRefresh" type="button">Actualizar</button></div>
-          <label class="sr-only" for="memorySearch">Buscar notas guardadas</label><input id="memorySearch" type="search" placeholder="Buscar notas…" autocomplete="off"><div id="memoryList"></div>
-          <div class="memory-danger"><p>Eliminar notas impide que se vuelvan a insertar automáticamente. Las conversaciones y respaldos que ya contengan esa información no se borran.</p><button id="memoryClear" type="button" disabled>Borrar toda la memoria</button></div>
+          <label class="sr-only" for="memorySearch">Buscar notas guardadas</label><input id="memorySearch" type="search" placeholder="Buscar notas…" autocomplete="off" maxlength="4096"><button id="memoryRankSearch" type="button">Ordenar coincidencias por relevancia (FTS5)</button><label for="memoryFilter">Categoría de las notas</label><select id="memoryFilter"><option value="">Todas</option><option value="general">General</option><option value="preferencia">Preferencia</option><option value="perfil">Perfil</option><option value="proyecto">Proyecto</option><option value="hecho">Hecho</option><option value="instruccion">Instrucción</option><option value="decision">Decisión</option></select><div id="memoryList"></div><button id="memoryMore" type="button" hidden>Mostrar más</button>
+          <details class="settings-group"><summary>Recuerdos usados recientemente</summary><p class="model-description">Solicitudes completadas; no se conservan copias del texto de recuerdos eliminados ni editados.</p><button id="memoryUsageRefresh" type="button">Consultar usos</button><div id="memoryUsageList"></div></details><div class="memory-danger"><p>Eliminar notas impide que se vuelvan a insertar automáticamente. Las conversaciones y respaldos que ya contengan esa información no se borran.</p><button id="memoryClear" type="button" disabled>Borrar toda la memoria</button></div>
         </section>
       </div>
     </section>
     <section id="timeline" aria-label="Conversación" tabindex="0"></section>
     <div class="compose">
       <div class="compose-inner">
+        <div id="memorySuggestion" class="memory-suggestion" hidden><span id="memorySuggestionText"></span><button id="memorySuggestionReview" type="button">Revisar recuerdo</button><button id="memorySuggestionDismiss" type="button">Descartar</button></div>
         <div class="status-line"><div id="status" role="status" aria-live="polite">Selecciona un modelo local para enviar.</div><button id="jumpLatest" type="button" hidden>↓ Ir al final</button><button type="button" id="stop" disabled hidden>Detener</button></div><progress id="loadProgress" max="100" aria-label="Preparación del modelo; porcentaje sólo durante lectura SHA-256" hidden></progress>
         <details class="research-panel" id="researchPanel">
           <summary>Fuentes locales <span id="researchCount"></span></summary>
@@ -109,7 +113,7 @@
           <button id="researchInsert" type="button" disabled>Insertar extractos en borrador</button>
         </details>
         <form id="form"><label class="sr-only" for="prompt">Mensaje</label><textarea id="prompt" aria-describedby="composerHint" placeholder="Prepara tu mensaje…" rows="2"></textarea><div class="row end wrap composer-actions"><span class="shortcut" id="composerHint">Enter para enviar · Shift+Enter nueva línea</span><button type="button" id="saveAgain" hidden>Reintentar guardado</button><button type="button" id="discardSave" hidden>Descartar sin guardar</button><button type="button" id="retry" disabled>Reintentar turno</button><button type="submit" id="send" class="primary" disabled>Enviar ↑</button></div></form>
-        <div class="foot"><div class="budget-line"><span id="budget">Contexto pendiente</span><progress id="contextMeter" max="8192" value="0" aria-label="Presupuesto de contexto verificado" hidden></progress></div><details id="metricDetails" class="metric-details"><summary>Rendimiento</summary><span id="metrics">Métricas pendientes</span><span id="finishReason"></span></details></div>
+        <div class="foot"><div class="budget-line"><span id="budget">Contexto pendiente</span><span id="memoryTurnSources" class="model-description" hidden></span><progress id="contextMeter" max="8192" value="0" aria-label="Presupuesto de contexto verificado" hidden></progress></div><details id="metricDetails" class="metric-details"><summary>Rendimiento</summary><span id="metrics">Métricas pendientes</span><span id="finishReason"></span></details></div>
       </div>
     </div>
   </main>

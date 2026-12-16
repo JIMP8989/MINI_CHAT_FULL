@@ -69,7 +69,17 @@ function samplerPreset(key){
  if(!Object.prototype.hasOwnProperty.call(samplerPresets,key))throw Error("Perfil de generación desconocido.");
  return {...samplerPresets[key]};
 }
-const api={samplerPreset,branch,sameSnapshot,lastUser,profileIssue,folderPath,hasDraft,enginePresentation,completionStatus,canSuggest,showPagination,fileTypeLabel,fileSizeLabel};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
+// Explicit user statements only; no model-generated facts, secrets or background inference.
+// Return a draft for review, never a persistence operation.
+function suggestMemory(text){
+ if(typeof text!=="string")return null;
+ const t=text.trim();
+ if(!t||new TextEncoder().encode(t).length>1024||/[?¿\n]/.test(t)||/contrase(?:ñ|n)a|password|token de acceso|api.?key|clave secreta|tarjeta bancaria|código de seguridad/i.test(t))return null;
+ const rules=[[/^(?:yo )?(?:prefiero|me gusta|no me gusta|siempre uso)\s+/i,"preferencia"],[/^(?:decidí|he decidido|usaremos|hemos decidido)\s+/i,"decision"],[/^(?:mi proyecto|trabajo en|utilizo)\s+/i,"proyecto"],[/^(?:recuerda que|quiero que recuerdes que)\s+/i,"hecho"]];
+ for(const [pattern,category] of rules)if(pattern.test(t)&&t.length>=12)return {text:t,category,importance:3};
+ return null;
+}
+const api={suggestMemory,samplerPreset,branch,sameSnapshot,lastUser,profileIssue,folderPath,hasDraft,enginePresentation,completionStatus,canSuggest,showPagination,fileTypeLabel,fileSizeLabel};if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.MiniConversation=api;
 })(globalThis);
 
 

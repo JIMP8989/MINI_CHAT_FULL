@@ -1,5 +1,8 @@
 # 06 · UX/UI — OBSIDIAN PREMIUM
 
+**MCF-MEM-002: memoria personal con búsqueda literal/accent-fold y por relevancia FTS5, filtro de categorías, importancia, lista paginada, similares, fusión confirmada, sugerencias opt-in editables y recibos recientes. Mostrar número y delta real de tokens en chat; no confundir selección con comprensión. Aceptación humana pendiente.**
+
+
 ## Revisión visual focal de OBSIDIAN PREMIUM — 15/12/2026
 49 capturas del SHA e1bce9b (artefacto 16915035049) coinciden con los hashes del recibo; se inspeccionaron conversación real y biblioteca en tamaño normal, 800×560 y zoom 200%, además de capturas del corte MCF-UX-002 en ambos temas. La conversación es protagonista y la biblioteca está separada. En 800×560 el lateral consume espacio y al 200% el pie fijo deja menos contenido visible; validar foco no oculto, reflow, desplazamiento, Narrator y alto contraste mediante piloto físico antes de modificar proporciones. No se acredita WCAG ni se sustituye aceptación humana. El incremento mejora feedback de persistencia sin cambiar estética.
 

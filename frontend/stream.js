@@ -25,6 +25,13 @@ function create(waitMs,onEvent){
   if(event.kind==="budget"){
    if(budget){fail(Error("Presupuesto duplicado"));return;}
    if(!object(d)||!integer(d.prompt_tokens)||d.prompt_tokens===0||!integer(d.output_limit)||d.output_limit<1||d.output_limit>4096||(d.memory_notes!==undefined&&(!integer(d.memory_notes)||d.memory_notes>32))){fail(Error("Presupuesto inválido"));return;}
+   if(d.memory_tokens!==undefined||d.memory_candidates!==undefined||d.memory_ids!==undefined){
+    if(!integer(d.memory_tokens)||d.memory_tokens>600||!integer(d.memory_candidates)||d.memory_candidates>32||!integer(d.memory_notes)||d.memory_notes>d.memory_candidates||
+       !Array.isArray(d.memory_ids)||d.memory_ids.length!==d.memory_notes||new Set(d.memory_ids).size!==d.memory_ids.length||
+       d.memory_ids.some(id=>typeof id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/).test(id))||(d.memory_notes===0&&d.memory_tokens!==0)){
+      fail(Error("Presupuesto de memoria inválido"));return;
+    }
+   }
    budget=d;
   }else{
    if(!budget){fail(Error("Presupuesto ausente"));return;}

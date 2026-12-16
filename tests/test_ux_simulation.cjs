@@ -45,10 +45,15 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  const response='## Respuesta de prueba\n\n**Texto**\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```js\nconst foo = 1;\n```';
  const backend={Channel:class{},invoke:async(command,args={})=>{calls.push(command);switch(command){
  case 'memory_get':return structuredClone(personal);
- case 'memory_save':{const note={id:args.id,text:args.text,...(args.relevantOnly?{relevant_only:true}:{})};const i=personal.notes.findIndex(n=>n.id===args.id);if(i>=0)personal.notes[i]=note;else personal.notes.push(note);return structuredClone(personal);}
+ case 'memory_save':{const note={id:args.id,text:args.text,...(args.relevantOnly?{relevant_only:true}:{}),...(args.category&&args.category!=="general"?{category:args.category}:{}),...(args.importance&&args.importance!==3?{importance:args.importance}:{}),...(args.source==="suggested"?{source:args.source}:{})};const i=personal.notes.findIndex(n=>n.id===args.id);if(i>=0)personal.notes[i]=note;else personal.notes.push(note);return structuredClone(personal);}
  case 'memory_delete':personal.notes=personal.notes.filter(n=>n.id!==args.id);return structuredClone(personal);
- case 'memory_clear':personal.notes=[];personal.enabled=false;return structuredClone(personal);
+ case 'memory_clear':personal.notes=[];personal.enabled=false;delete personal.suggestions;return structuredClone(personal);
  case 'memory_set_enabled':personal.enabled=args.enabled;return structuredClone(personal);
+ case 'memory_set_suggestions':personal.suggestions=args.enabled;return structuredClone(personal);
+ case 'memory_search':return structuredClone(personal.notes.filter(n=>n.text.toLowerCase().includes(args.query.toLowerCase())&&(!args.category||(n.category||'general')===args.category)));
+ case 'memory_similar':return personal.notes.filter(n=>n.id!==args.excludeId&&n.text.includes('Rust')).map(note=>({note,similarity:0.8}));
+ case 'memory_merge':{const keep=personal.notes.find(n=>n.id===args.keepId);keep.text=args.text;personal.notes=personal.notes.filter(n=>n.id!==args.removeId);return structuredClone(personal);}
+ case 'memory_recent_usage':return [];
  case 'physical_memory':return {physical_available_bytes:8*2**30,physical_total_bytes:16*2**30,commit_available_bytes:12*2**30,logical_cpus:8};
  case 'search_chats':if(++historyCount===failHistoryAt)throw Error('Historial no disponible');return [...db.values()].filter(c=>c.title.toLowerCase().includes(args.query.toLowerCase())).slice(args.offset,args.offset+50).map(({id,title})=>({id,title}));
  case 'estimate_hybrid_memory':return {host_estimate_bytes:3*2**30,gpu_estimate_bytes:2**30,available_vram_bytes:3*2**30,fits_estimate:true,suggested_gpu_layers:19,suggested_gpu_estimate_bytes:2*2**30,suggestion_reserve_bytes:256*2**20};
@@ -318,14 +323,14 @@ test('personal memory rejects UTF-8 exceeding note cap before IPC',async()=>{
 });
 
 test('personal memory searches without mutating notes, preserves edit and prevents aggregate overflow',async()=>{
- const personal={enabled:true,notes:[{id:randomUUID(),text:'A'.repeat(1024)},{id:randomUUID(),text:'B'.repeat(1024)},{id:randomUUID(),text:'C'.repeat(1024)},{id:randomUUID(),text:'Preferencia SQL '+ 'D'.repeat(1000)}]};
+ const personal={enabled:true,notes:[...Array.from({length:511},(_,i)=>({id:randomUUID(),text:String(i).padEnd(1024,'A')})),{id:randomUUID(),text:'Preferencia SQL '+ 'D'.repeat(1008)}]};
  const e=environment({personal});await e.tick();await e.click('memoryOpen');
  await e.change('memorySearch','sql','input');assert.equal(e.$('memoryList').querySelectorAll('article').length,1);
- await e.change('memoryText','1234567890','input');assert.ok(e.$('memorySave').disabled);assert.ok(e.$('memoryNoteHint').textContent.includes('4096'));
+ await e.change('memoryText','1234567890','input');assert.ok(e.$('memorySave').disabled);assert.ok(e.$('memoryNoteHint').textContent.includes('524288'));
  await e.change('memoryText','','input');await e.click(e.$('memoryList').querySelectorAll('button')[0]);
- assert.equal(e.$('memorySave').disabled,false);assert.equal(personal.notes.length,4);
- await e.change('memoryText','SQL local','input');await e.click('memorySave');assert.equal(personal.notes[3].text,'SQL local');
- await e.change('memorySearch','inexistente','input');assert.ok(e.$('memoryList').textContent.includes('Sin coincidencias'));assert.equal(personal.notes.length,4);
+ assert.equal(e.$('memorySave').disabled,false);assert.equal(personal.notes.length,512);
+ await e.change('memoryText','SQL local','input');await e.click('memorySave');assert.equal(personal.notes[511].text,'SQL local');
+ await e.change('memorySearch','inexistente','input');assert.ok(e.$('memoryList').textContent.includes('Sin coincidencias'));assert.equal(personal.notes.length,512);
 });
 test('remembering a chat message opens editable memory, never auto-saves or alters history',async()=>{
  const personal={enabled:true,notes:[]},e=environment({personal});await e.prepare();await e.send('Prefiero Python en español');
@@ -340,4 +345,19 @@ test('reset generation restores engine defaults without changing model configura
  await e.change('temp','1.3');await e.change('max','256');await e.change('topK','60');await e.change('seed','99');
  await e.click('resetSampler');assert.equal(e.$('context').value,'16384');assert.equal(e.$('folder').value,'C:/GGUF');
  assert.equal(e.$('temp').value,'0.7');assert.equal(e.$('max').value,'1024');assert.equal(e.$('topK').value,'');assert.equal(e.$('seed').value,'');
+});
+
+test('memory suggestion is opt-in and approval-only; category and importance are persisted',async()=>{
+ const personal={enabled:true,notes:[]},e=environment({personal});await e.tick();await e.click('memoryOpen');await e.click('memorySuggestToggle');assert.equal(personal.suggestions,true);await e.click('memoryBack');await e.prepare();await e.send('Prefiero respuestas en español.');
+ assert.equal(personal.notes.length,0);assert.equal(e.$('memorySuggestion').hidden,false);await e.click('memorySuggestionReview');assert.equal(e.$('memoryCategory').value,'preferencia');await e.change('memoryImportance','5');await e.click('memorySave');
+ assert.equal(personal.notes.length,1);assert.equal(personal.notes[0].source,'suggested');assert.equal(personal.notes[0].importance,5);assert.equal(personal.notes[0].relevant_only,true);
+});
+
+test('FTS ranked search and manual consolidation use actual selected IDs',async()=>{
+ const a={id:randomUUID(),text:'Rust programación local',category:'proyecto',importance:4},b={id:randomUUID(),text:'Rust programación avanzada',category:'proyecto'};
+ const personal={enabled:true,notes:[a,b]},e=environment({personal});await e.tick();await e.click('memoryOpen');
+ await e.change('memorySearch','Rust','input');await e.click('memoryRankSearch');assert.equal(e.calls.at(-1),'memory_search');
+ await e.click(e.$('memoryList').querySelectorAll('button')[0]);await e.change('memoryText','Rust programación local avanzada','input');await e.click('memorySimilar');
+ assert.ok(e.$('memorySimilarResults').textContent.includes(b.text));await e.click(e.$('memorySimilarResults').querySelector('button'));
+ assert.equal(personal.notes.length,1);assert.equal(personal.notes[0].id,a.id);assert.equal(personal.notes[0].text,'Rust programación local avanzada');
 });

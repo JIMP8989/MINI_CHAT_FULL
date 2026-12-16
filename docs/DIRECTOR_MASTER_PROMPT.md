@@ -1,5 +1,8 @@
 # PROMPT MAESTRO — DIRECCIÓN GENERAL Y FULLSTACK DE MINI CHAT FULL
 
+**MCF-MEM-002 es prioridad exclusiva de memoria: validar CI exacta antes de declarar cierre o usar datos normales. No introducir embeddings/servicios sin evaluación y autorización; extracción automática significa sugerencia aprobada por usuario, no escritura autónoma.**
+
+
 ## Actualización operativa vigente — MCF-DIR-RECOVERY-FINAL-001
 
 El objetivo único es el chatbot local. El estado vigente está al inicio de HANDOFF_MAIN y TRACEABILITY; los porcentajes y SHA posteriores en este documento son históricos. Conservar memoria del usuario separada del historial, alcance explícito de notas, contexto efectivo 8192 y parámetros realmente conectados. Priorizar CI exacto y un único arranque funcional reanudable mediante tools/functional_start.py (sin cuenta específica). Mantener los gates formales intactos, distinguir PASS-CI/E2E/PHYSICAL/UX y no dar por certificada la aplicación sin evidencia. No ampliar hacia otras plataformas.

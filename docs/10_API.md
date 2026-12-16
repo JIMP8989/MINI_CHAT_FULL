@@ -14,7 +14,7 @@
 | current_model | ninguna | Ready o null; sólo si se confirman health y listener del proceso propio |
 | unload | ninguna | void |
 | cancel | operationId | bool |
-| chat | messages,maxTokens,temperature,onEvent,operationId,sampling | void y Channel |
+| chat | messages,maxTokens,temperature,onEvent,operationId,sampling,chatId,turnIndex | advertencia opcional y Channel |
 | list_chats | ninguna | Chat[] hasta 100 |
 | save_chat | chat | extensión idempotente |
 | delete_chat | id | void |
@@ -30,10 +30,15 @@
 | export_chat_json | id | string JSON v1 |
 | import_chat_json | raw | Chat UUID nuevo |
 | memory_get | ninguna | MemorySnapshot |
-| memory_save | id,text,relevantOnly | MemorySnapshot confirmado |
+| memory_save | id,text,relevantOnly,category,importance,source | MemorySnapshot confirmado |
 | memory_delete | id | MemorySnapshot confirmado |
 | memory_clear | ninguna | MemorySnapshot vacío, pausado |
 | memory_set_enabled | enabled | MemorySnapshot confirmado |
+| memory_set_suggestions | enabled | MemorySnapshot confirmado |
+| memory_search | query,category | primeros 64 resultados FTS5 ordenados |
+| memory_similar | text,excludeId | candidatos similares (sin guardar) |
+| memory_merge | keepId,removeId,text | MemorySnapshot confirmado, transacción |
+| memory_recent_usage | ninguna | Recibos de usos recientes sin duplicar texto |
 Ejemplo portable: {"version":1,"id":"00000000-0000-4000-8000-000000000001","title":"Ejemplo","messages":[{"role":"user","content":"Hola"}]}. JSON v1 con UUID nuevo al importar; máximo 2 MiB entrada, 1 MiB cuerpo persistido y 256 mensajes. Roles alternos user/assistant, system inicial opcional; último user antes de generar.
 
 ## Tipos y autoridad
@@ -122,9 +127,9 @@ El servidor fijado debe responder `text/event-stream`, con objeto chat.completio
 save_chat conserva el título existente en extensiones y reintentos; rename_chat es autoridad de cambios de título. Las filas defectuosas, no textuales, fuera del límite en bytes (ID 36, título 512, body 1 MiB) o con turnos inválidos se rechazan; no se corrigen silenciosamente. No cambia el esquema SQLite v1. En load_model, el archivo GGUF se reserva para lectura antes de validar y hash; Windows deniega nuevas aperturas para escritura y eliminación mientras el handle vive. Si la reserva falla, no se sustituye el motor anterior.
 
 
-## Memoria personal local
-`MemorySnapshot = {enabled: boolean, notes: {id: UUID, text: string, relevant_only?: boolean}[]}`. Máximo 32 notas; 1024 bytes UTF-8 por nota y 4096 bytes de texto total. Escrituras transaccionales idempotentes por UUID, separadas de `history.sqlite3` en `personal-memory.sqlite3`. Se habilita inicialmente sin notas y sólo se añaden mediante acción explícita del usuario. Las mutaciones adquieren la exclusión del motor; durante una generación no se modifica la instantánea. La pausa preserva registros; borrar todo elimina notas y pausa. No se incluye en exportaciones, importaciones ni respaldos del historial. SQLite usa secure_delete=ON, synchronous=FULL y journal_mode=DELETE; no implica borrado forense de copias del sistema, SSD o diarios residuales.
+## Memoria personal local — MCF-MEM-002
+`MemorySnapshot = {enabled, notes: [{id,text,relevant_only?,category?,importance?,source?}], suggestions?}`. Campos predeterminados omitidos para conservar contrato v1. Máximo 2000 notas / 524288 bytes UTF-8 totales / 1024 bytes por nota. Categorías general, preferencia, perfil, proyecto, hecho, instruccion, decision; importancia 1–5. `source` user/suggested/migrated. `memory_save` conserva metadatos omitidos; rechaza duplicado normalizado sin sobrescribir. Todos los cambios son transacciones SQLite. `memory_similar` propone coincidencias lexical Jaccard; `memory_merge` recibe texto final escrito/aprobado y elimina la segunda nota sólo dentro de una transacción confirmada. Búsqueda FTS5 acotada, no embeddings. Las sugerencias opt-in son borradores de preferencias/decisiones explícitas, jamás se persisten sin aprobación.
 
-`memory_save.relevantOnly` es opcional; al omitirse, conserva el alcance existente o usa Siempre en una nota nueva. Las notas antiguas se leen sin migración destructiva. La selección Por coincidencia compara palabras alfanuméricas de ≥3 caracteres, ignora palabras comunes y normaliza mayúsculas y vocales acentuadas; no es recuperación semántica.
+Esquema v2 en archivo separado: migración de v1 dentro de transacción, preserva todas las notas incluso duplicados, UUID/alcance/estado; FTS5 content externo, rowid estable, triggers de sincronización, secure-delete de FTS y SQLite, trusted_schema OFF, foreign_keys ON y journal DELETE. No es borrado forense; no se eliminan datos ya guardados en chats/copias. La versión anterior de app rechaza v2. El borrado elimina referencias de uso y pausa/desactiva sugerencias; al editar el texto se invalidan los recibos previos de esa nota para no atribuir el contenido posterior a la respuesta antigua.
 
-`chat` conserva su firma. Lee la memoria desde disco antes de generar, selecciona notas Siempre y coincidencias, agrega un bloque JSON de datos sólo al último mensaje de usuario de la copia de inferencia (sin exigir soporte de rol system), y cuenta la plantilla completa con el tokenizer real del GGUF; el margen y la salida se validan como antes. El evento Budget añade memory_notes (conteo efectivamente insertado, no comprensión del modelo). Las notas no se escriben automáticamente en el historial. Un error de lectura impide generar con memoria incierta; exceso de contexto es rechazo recuperable. Los mensajes/respaldos anteriores que citen datos guardados no se modifican. No hay extracción automática ni garantía de que todo modelo respete las notas.
+`chat` acepta chatId/turnIndex opcionales y devuelve null o advertencia de auditoría. `Budget` incluye memory_notes, memory_tokens (delta real entre plantillas tokenizadas), memory_candidates y memory_ids. Máximo 32 candidatas y 600 tokens de diferencia, siempre sujeto a contexto real, salida íntegra y margen 32. Se descarta sólo memoria de menor prioridad, con conteo de candidatas omitidas; no compacta historial. `memory_recent_usage` registra únicamente IDs/rank/fecha/operación y chat/turno opcionales tras generación completa, consulta hasta 128 registros recientes (retención 256 operaciones). No copia texto histórico. Fallo de registro se comunica sin perder una respuesta completada. No se afirma que el modelo obedeció o comprendió la memoria.

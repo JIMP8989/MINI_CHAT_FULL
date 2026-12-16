@@ -351,3 +351,5 @@ textarea{width:100%;resize:vertical;min-height:48px;max-height:110px}
 }
 
 .memory-notice{min-height:1.5em;color:var(--accent);font-size:13px;overflow-wrap:anywhere}
+
+.memory-suggestion{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}.memory-suggestion span{flex:1;min-width:120px;overflow-wrap:anywhere}#memoryTurnSources{overflow-wrap:anywhere;max-height:5em;overflow:auto;display:block}#memoryTurnSources[hidden],.memory-suggestion[hidden]{display:none!important}

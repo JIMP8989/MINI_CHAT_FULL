@@ -1,5 +1,8 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+**MCF-MEM-002: mantener migración v1→v2 atómica; jamás descartar recuerdos heredados por dedup ni grabar sugerencias sin aceptación. No ampliar presupuesto de memoria por aproximación bytes/tokens; validar plantilla/tokenizador real. No añadir embeddings sin modelo y benchmark aprobados.**
+
+
 ## Prioridad vigente
 
 Aplicar mandato MCF-DIR-RECOVERY-FINAL-001 como continuación exclusiva del chatbot. Revisar primero el corte vigente en docs/HANDOFF_MAIN.md y docs/TRACEABILITY.md. Diferenciar perfil funcional aislado de PhysicalFull: el primero no exige nombre de cuenta, conserva datos reales y no emite gates; el segundo mantiene condiciones formales. No reetiquetar ZIP ni repetir builds si existe candidato exacto verificado.

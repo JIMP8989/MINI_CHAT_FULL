@@ -128,3 +128,11 @@ test("memory count is native and bounded",async()=>{
  s.receive({...budget,data:{...budget.data,memory_notes:2}});s.receive(metrics);s.receive(done);
  await s.join(Promise.resolve());assert.equal(observed,2);
 });
+
+test("memory token budget and source identities validated",async()=>{
+ const id="4a550860-2179-43a3-9ee3-b7b8e42d8904", valid={...budget.data,memory_notes:1,memory_tokens:100,memory_candidates:2,memory_ids:[id]};
+ for(const patch of [{memory_tokens:601},{memory_candidates:0},{memory_ids:[]},{memory_ids:["x"]},{memory_notes:2,memory_ids:[id,id]}]){
+  const s=create(50,()=>{});s.receive({...budget,data:{...valid,...patch}});s.receive(metrics);s.receive(done);await assert.rejects(s.join(Promise.resolve()),/Presupuesto/);
+ }
+ const s=create(50,()=>{});s.receive({...budget,data:valid});s.receive(metrics);s.receive(done);await s.join(Promise.resolve());
+});

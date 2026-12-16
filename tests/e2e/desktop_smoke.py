@@ -667,6 +667,25 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         ""","args":[]})
         check("memory_sqlite_edit_and_pause",receipt.get("before",{}).get("enabled") is False and len(receipt["before"]["notes"])==1 and receipt["before"]["notes"][0]["text"]=="Preferencia LAB editada.")
         check("memory_sqlite_delete",receipt.get("deleted")==receipt.get("after")=={"enabled":False,"notes":[]} and receipt.get("resumed")=={"enabled":True,"notes":[]})
+        stage="native FTS5 memory v2 metadata, duplicate and explicit fusion"
+        v2=call("POST","/execute/async",{"script":"""
+            const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+            (async()=>{
+              const a=crypto.randomUUID(),b=crypto.randomUUID();
+              await invoke('memory_save',{id:a,text:'Proyecto de programación en Rust',relevantOnly:true,category:'proyecto',importance:5});
+              let duplicate=false;try{await invoke('memory_save',{id:crypto.randomUUID(),text:'Proyecto de programacion en rust.'});}catch(e){duplicate=String(e).includes('duplicada');}
+              await invoke('memory_save',{id:b,text:'Proyecto de programación en Rust avanzado',relevantOnly:true});
+              const similar=await invoke('memory_similar',{text:'Proyecto de PROGRAMACION en Rust',excludeId:a});
+              const merged=await invoke('memory_merge',{keepId:a,removeId:b,text:'Proyecto de programación avanzado en Rust'});
+              const cleared=await invoke('memory_clear');await invoke('memory_set_enabled',{enabled:true});
+              done({a,b,duplicate,similar,merged,cleared});
+            })().catch(error=>done({error:String(error)}));
+        ""","args":[]})
+        check("memory_v2_duplicate_protected",v2.get("duplicate") is True)
+        check("memory_v2_similar_accent",any(x["note"]["id"]==v2.get("b") for x in v2.get("similar",[])))
+        check("memory_v2_merge_atomic",len(v2.get("merged",{}).get("notes",[]))==1 and v2["merged"]["notes"][0].get("category")=="proyecto" and v2["merged"]["notes"][0].get("importance")==5)
+        check("memory_v2_clear",v2.get("cleared")=={"enabled":False,"notes":[]})
+
         click("#memoryRefresh")
         wait_for(lambda:"Todavía no hay notas" in text("#memoryList"),"memory deletion visible",15)
         click("#memoryBack")
@@ -952,11 +971,19 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             wait_for(lambda:text("#status").startswith("Respuesta guardada"),"second turn completed",180)
             check("two_assistant_turns",call("POST","/execute/sync",{"script":"return document.querySelectorAll('.msg.assistant[data-raw]').length;","args":[]})==2)
             check("native_matching_memory_included","1 nota(s) de memoria" in text("#budget"))
+            usage=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];window.__TAURI__.core.invoke('memory_recent_usage').then(done,error=>done({error:String(error)}));","args":[]})
+            check("native_memory_usage_has_actual_id_and_turn",isinstance(usage,list) and any(u.get("id")==selective_id and u.get("chat_id") and u.get("turn_index")==2 for u in usage))
+            memory_budget=re.search(r"(\d+)/600 tokens memoria",text("#budget"))
+            check("native_memory_real_token_budget",memory_budget is not None and 0<int(memory_budget.group(1))<=600)
+
             removed=call("POST","/execute/async",{"script":"""
                 const id=arguments[0],done=arguments[arguments.length-1];
                 window.__TAURI__.core.invoke('memory_delete',{id}).then(done,error=>done({error:String(error)}));
             ""","args":[selective_id]})
             check("native_selective_note_deleted",removed=={"enabled":True,"notes":[]})
+            after_usage=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];window.__TAURI__.core.invoke('memory_recent_usage').then(done,error=>done({error:String(error)}));","args":[]})
+            check("native_memory_usage_deleted_with_note",isinstance(after_usage,list) and all(u.get("id")!=selective_id for u in after_usage))
+
             metric("second_turn");snapshot("after_second_turn")
             stage="native desktop contextual response variant"
             def selected_conversation():

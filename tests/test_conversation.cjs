@@ -72,3 +72,12 @@ test("readback requires identical nonempty ID, title and every ordered role/cont
   {...expected,messages:[expected.messages[0],null]}])assert.equal(c.sameSnapshot(expected,value),false);
  assert.equal(c.sameSnapshot({...expected,messages:[]},{...expected,messages:[]}),false);
 });
+
+test("suggestion extracts only explicit bounded user statements",()=>{
+ const {suggestMemory}=require("../frontend/conversation.js");
+ assert.equal(suggestMemory("Prefiero español.").category,"preferencia");
+ assert.equal(suggestMemory("¿Prefiero español?"),null);
+ assert.equal(suggestMemory("Prefiero usar mi contraseña 123"),null);
+ assert.equal(suggestMemory("Decidí usar SQLite.").category,"decision");
+ assert.equal(suggestMemory("El asistente cree que prefiero español"),null);
+});

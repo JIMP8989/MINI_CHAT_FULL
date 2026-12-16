@@ -1,5 +1,8 @@
 # 03 · PRD — Requisitos de producto
 
+**MCF-MEM-002 (R05/R07/R10/R13): memoria SQLite normalizada y FTS5, 2000 notas/512 KiB, prioridad, categorías, dedup conservador, fusión explícita, sugerencias revisables, trazabilidad de usos y presupuesto real de hasta 600 tokens. No extracción LLM automática ni semántica vectorial hasta aprobación/evaluación.**
+
+
 **Vigente 14/12/2026.** MINI CHAT FULL, aplicación local Windows x64 0.1.0; independiente de NEXUSAGENT. Tauri v2 y WebView2, HTML/CSS/JS, Rust, SQLite y llama.cpp. C/C++ upstream y herramienta de cabecera; Python, PowerShell, Node, C# y CMake de ingeniería.
 
 ## 1. Requisitos y criterios de salida

@@ -101,26 +101,28 @@ async fn unload(state: State<'_, App>) -> Result<(),String> {
 #[tauri::command]
 fn cancel(state: State<'_, App>,operation_id:String)->Result<bool,String>{state.operations.cancel(&operation_id)}
 #[tauri::command]
-async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, temperature: f32, on_event: Channel<ChatEvent>,operation_id:String,sampling:Option<sampling::Sampling>) -> Result<(),String> {
+async fn chat(state: State<'_, App>, messages: Vec<Message>, max_tokens: u32, temperature: f32, on_event: Channel<ChatEvent>,operation_id:String,sampling:Option<sampling::Sampling>,chat_id:Option<String>,turn_index:Option<usize>) -> Result<Option<String>,String> {
     let mut guard = state.engine.try_lock().map_err(|_| "Motor ocupado".to_string())?;
     let engine = guard.as_mut().ok_or("Carga primero un modelo")?;
     let operation=state.operations.begin(&operation_id)?;
-    let mut messages=messages;
     engine::validate_messages(&messages)?;
+    if chat_id.is_some()!=turn_index.is_some()||chat_id.as_ref().is_some_and(|id|uuid::Uuid::parse_str(id).is_err())||turn_index.is_some_and(|i|i!=messages.len()-1){return Err("Referencia de turno inválida".into())}
+    let query=messages.last().ok_or("Falta mensaje")?.content.clone();
     let db=long_memory::path(&state.db);
-    let memory=tokio::task::spawn_blocking(move||long_memory::get(&db)).await.map_err(|e|e.to_string())??;
-    let injected=long_memory::augment(&memory,&mut messages)?;
-    let result = engine.generate(messages, max_tokens, temperature, sampling.unwrap_or_default(), injected, &operation.flag, on_event).await;
+    let lookup=db.clone();
+    let candidates=tokio::task::spawn_blocking(move||long_memory::retrieve(&lookup,&query)).await.map_err(|e|e.to_string())??;
+    let result = engine.generate(messages, max_tokens, temperature, sampling.unwrap_or_default(), candidates, &operation.flag, on_event).await;
     if operation.flag.load(Ordering::SeqCst) || result.as_ref().is_err_and(|e| !e.recoverable()) {
         if let Some(mut failed) = guard.take() { failed.stop().await?; }
     }
     if operation.flag.load(Ordering::SeqCst){return Err("Operación cancelada; recarga el modelo".into())}
-    result.map_err(|e| {
-        let message=e.message();
-        if injected > 0 && message.contains("Contexto insuficiente") {
-            format!("{message} Reduce la memoria personal o abre una conversación nueva.")
-        } else { message }
-    })
+    let selected=result.map_err(|e|e.message())?;
+    // Record IDs only, after terminal success. An audit-write error must not discard a completed answer.
+    let turn=uuid::Uuid::parse_str(&operation_id).map_err(|_|"ID inválido")?.to_string();
+    match tokio::task::spawn_blocking(move||long_memory::log_usage(&db,&turn,&selected,chat_id.as_deref(),turn_index)).await{
+        Ok(Ok(()))=>Ok(None),
+        _=>Ok(Some("Respuesta completada; no se confirmó el registro de recuerdos usados.".into()))
+    }
 }
 // Mutations cannot race an active inference. A returned snapshot is committed SQLite state.
 #[tauri::command]
@@ -129,10 +131,10 @@ async fn memory_get(state:State<'_,App>)->Result<long_memory::Snapshot,String>{
     tokio::task::spawn_blocking(move||long_memory::get(&db)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
-async fn memory_save(state:State<'_,App>,id:String,text:String,relevant_only:Option<bool>)->Result<long_memory::Snapshot,String>{
+async fn memory_save(state:State<'_,App>,id:String,text:String,relevant_only:Option<bool>,category:Option<String>,importance:Option<u8>,source:Option<String>)->Result<long_memory::Snapshot,String>{
     let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
     let db=long_memory::path(&state.db);
-    tokio::task::spawn_blocking(move||long_memory::save(&db,id,text,relevant_only)).await.map_err(|e|e.to_string())?
+    tokio::task::spawn_blocking(move||long_memory::save(&db,id,text,relevant_only,category,importance,source)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
 async fn memory_delete(state:State<'_,App>,id:String)->Result<long_memory::Snapshot,String>{
@@ -151,6 +153,33 @@ async fn memory_set_enabled(state:State<'_,App>,enabled:bool)->Result<long_memor
     let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
     let db=long_memory::path(&state.db);
     tokio::task::spawn_blocking(move||long_memory::enabled(&db,enabled)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_set_suggestions(state:State<'_,App>,enabled:bool)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::suggestions(&db,enabled)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_search(state:State<'_,App>,query:String,category:Option<String>)->Result<Vec<long_memory::Note>,String>{
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::search(&db,&query,category.as_deref())).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_similar(state:State<'_,App>,text:String,exclude_id:Option<String>)->Result<Vec<long_memory::Similar>,String>{
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::similar(&db,&text,exclude_id.as_deref())).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_merge(state:State<'_,App>,keep_id:String,remove_id:String,text:String)->Result<long_memory::Snapshot,String>{
+    let _guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::merge(&db,&keep_id,&remove_id,&text)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn memory_recent_usage(state:State<'_,App>)->Result<Vec<long_memory::Usage>,String>{
+    let db=long_memory::path(&state.db);
+    tokio::task::spawn_blocking(move||long_memory::recent_usage(&db)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
 async fn list_chats(state: State<'_, App>) -> Result<Vec<storage::Chat>,String> {
@@ -239,6 +268,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), operations: operations::Operations::default(), db, _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json,memory_get,memory_save,memory_delete,memory_clear,memory_set_enabled])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json,memory_get,memory_save,memory_delete,memory_clear,memory_set_enabled,memory_set_suggestions,memory_search,memory_similar,memory_merge,memory_recent_usage])
     .run(context).expect("No se pudo iniciar MINI CHAT FULL");
 }

@@ -1,222 +1,323 @@
-//! Explicit, user-owned cross-chat memory. Never stored with model/catalog/history.
+//! User-approved cross-chat memory. SQLite FTS5, no external service or embedding model.
 use crate::engine::Message;
-use rusqlite::{Connection, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
-use std::{path::{Path, PathBuf}, time::Duration};
+use sha2::{Digest, Sha256};
+use std::{collections::HashSet, path::{Path, PathBuf}, time::{Duration,SystemTime,UNIX_EPOCH}};
 
 type R<T> = Result<T, String>;
-pub const MAX_NOTES: usize = 32;
+pub const MAX_NOTES: usize = 2000;
 pub const MAX_NOTE_BYTES: usize = 1024;
-pub const MAX_TOTAL_BYTES: usize = 4096;
+pub const MAX_TOTAL_BYTES: usize = 512*1024;
+pub const TOKEN_BUDGET: usize = 600;
+pub const MAX_HITS: usize = 32;
+const SCHEMA: &str = include_str!("memory_v2.sql");
 fn err(e: rusqlite::Error) -> String { format!("Memoria local: {e}") }
+fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64 }
 pub fn path(history: &Path) -> PathBuf { history.with_file_name("personal-memory.sqlite3") }
-
+fn default_category() -> String { "general".into() }
+fn default_importance() -> u8 { 3 }
+fn default_source() -> String { "user".into() }
+fn is_false(v: &bool) -> bool { !*v }
+fn is_general(v: &String) -> bool { v=="general" }
+fn is_default_importance(v: &u8) -> bool { *v==3 }
+fn is_user(v: &String) -> bool { v=="user" || v=="migrated" }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Note {
-    pub id: String,
-    pub text: String,
-    // v1 snapshots without this field are always-included (backward compatible).
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub relevant_only: bool,
+    pub id: String, pub text: String,
+    #[serde(default, skip_serializing_if="is_false")] pub relevant_only: bool,
+    #[serde(default="default_category",skip_serializing_if="is_general")] pub category: String,
+    #[serde(default="default_importance",skip_serializing_if="is_default_importance")] pub importance: u8,
+    #[serde(default="default_source",skip_serializing_if="is_user")] pub source: String,
 }
-fn is_false(value: &bool) -> bool { !*value }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Snapshot { pub enabled: bool, pub notes: Vec<Note> }
-impl Default for Snapshot {
-    fn default() -> Self { Self { enabled: true, notes: Vec::new() } }
+pub struct Snapshot {
+    pub enabled: bool, pub notes: Vec<Note>,
+    #[serde(default,skip_serializing_if="is_false")] pub suggestions: bool,
 }
-fn id_valid(id: &str) -> bool {
-    uuid::Uuid::parse_str(id).is_ok_and(|v| v.to_string() == id)
+impl Default for Snapshot { fn default()->Self { Self{enabled:true,notes:Vec::new(),suggestions:false} } }
+fn id_valid(id:&str)->bool { uuid::Uuid::parse_str(id).is_ok_and(|v|v.to_string()==id) }
+fn category_valid(s:&str)->bool { matches!(s,"general"|"preferencia"|"perfil"|"proyecto"|"hecho"|"instruccion"|"decision") }
+fn validate_note(n:&Note)->R<()> {
+    if !id_valid(&n.id)||n.text.trim().is_empty()||n.text.len()>MAX_NOTE_BYTES||n.text.contains('\0')||
+       !category_valid(&n.category)||!(1..=5).contains(&n.importance)||!matches!(n.source.as_str(),"user"|"suggested"|"migrated") {
+       return Err("Nota inválida: texto, categoría, importancia o identidad".into())
+    } Ok(())
 }
-fn validate(s: &Snapshot) -> R<()> {
-    if s.notes.len() > MAX_NOTES || s.notes.iter().map(|n| n.text.len()).sum::<usize>() > MAX_TOTAL_BYTES {
-        return Err("Memoria llena: máximo 32 notas y 4096 bytes UTF-8 en total".into());
+fn validate(s:&Snapshot)->R<()> {
+    if s.notes.len()>MAX_NOTES||s.notes.iter().map(|n|n.text.len()).sum::<usize>()>MAX_TOTAL_BYTES {
+        return Err("Memoria llena: máximo 2000 notas / 524288 bytes UTF-8".into())
     }
-    let mut ids = std::collections::HashSet::new();
-    for n in &s.notes {
-        if !id_valid(&n.id) || !ids.insert(&n.id) || n.text.trim().is_empty() ||
-            n.text.len() > MAX_NOTE_BYTES || n.text.contains('\0') {
-            return Err("Nota inválida: máximo 1024 bytes UTF-8, texto no vacío e identidad única".into());
-        }
-    }
+    let mut ids=HashSet::new();
+    for n in &s.notes { validate_note(n)?; if !ids.insert(&n.id){return Err("Identidad duplicada".into())} }
     Ok(())
 }
-fn connect(p: &Path) -> R<Connection> {
-    if rusqlite::version_number() < 3_054_000 { return Err("SQLite embebido no compatible".into()); }
-    let mut c = Connection::open(p).map_err(err)?;
+fn fold(s:&str)->String {
+    s.to_lowercase().chars().map(|c|match c{'á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'|'ü'=>'u',_=>c}).collect()
+}
+// Preserve order, negation and inner punctuation. Reject duplicates rather than overwrite.
+fn norm_hash(s:&str)->String {
+    let folded=fold(s);
+    let normalized=folded.trim().trim_end_matches(['.','!','?']).split_whitespace().collect::<Vec<_>>().join(" ");
+    format!("{:x}",Sha256::digest(normalized.as_bytes()))
+}
+fn terms(s:&str)->Vec<String> {
+    let mut seen=HashSet::new();
+    fold(s).split(|c:char|!c.is_alphanumeric())
+      .filter(|w| w.chars().count()>=2 && w.chars().count()<=64 &&
+       !matches!(*w,"de"|"en"|"la"|"el"|"un"|"es"|"al"|"se"|"lo"|"mi"|"tu"|"su"|"si"|"no"|"of"|"to"|"in"|"is"|"it"|"or"|"an"|"as"|"que"|"con"|"para"|"por"|"las"|"los"|"una"|"del"|"como"|"este"|"esta"|"sobre"|"the"|"and"|"for"|"with"|"what"|"how"|"from"|"mis"|"mas"|"pero"|"muy"))
+      .map(str::to_owned).filter(|w|seen.insert(w.clone())).take(24).collect()
+}
+fn fts_query(s:&str)->Option<String> {
+    let t=terms(s);
+    (!t.is_empty()).then(||format!("text : ({})",t.iter().map(|w|format!("\"{w}\"*")).collect::<Vec<_>>().join(" OR ")))
+}
+fn read_legacy(c:&Connection)->R<Snapshot> {
+    let body:String=c.query_row("SELECT body FROM personal_memory WHERE id=1 AND length(CAST(body AS BLOB))<=32768",[],|r|r.get(0)).map_err(err)?;
+    let s:Snapshot=serde_json::from_str(&body).map_err(|_|"Memoria v1 incompatible; se conserva el archivo".to_owned())?;
+    if s.notes.len()>32||s.notes.iter().map(|n|n.text.len()).sum::<usize>()>4096{return Err("Memoria v1 fuera de límites; archivo conservado".into())}
+    validate(&s)?;Ok(s)
+}
+fn insert_note(c:&Connection,n:&Note)->R<()> {
+    c.execute("INSERT INTO memories(id,text,category,importance,relevant_only,norm_hash,source,created_at,updated_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?8)",
+       params![n.id,n.text,n.category,n.importance,n.relevant_only,norm_hash(&n.text),n.source,now()]).map_err(err)?;
+    Ok(())
+}
+fn verify_schema(c:&Connection)->R<()> {
+    for (name,kind) in [("memory_meta","table"),("memories","table"),("memories_fts","virtual"),("memory_usage","table")] {
+        let actual:String=c.query_row("SELECT type FROM pragma_table_list WHERE schema='main' AND name=?1",[name],|r|r.get(0)).map_err(err)?;
+        if actual!=kind{return Err("Esquema de memoria incompatible; se conserva el archivo".into())}
+    }
+    let triggers:i64=c.query_row("SELECT count(*) FROM sqlite_schema WHERE type='trigger' AND name IN ('memories_ai','memories_ad','memories_au')",[],|r|r.get(0)).map_err(err)?;
+    let all:i64=c.query_row("SELECT count(*) FROM sqlite_schema WHERE type='trigger'",[],|r|r.get(0)).map_err(err)?;
+    if triggers!=3||all!=3{return Err("Triggers de memoria incompatibles".into())}
+    let sec:i64=c.query_row("SELECT v FROM memories_fts_config WHERE k='secure-delete'",[],|r|r.get(0)).map_err(err)?;
+    if sec!=1{return Err("Borrado seguro FTS no confirmado".into())} Ok(())
+}
+fn connect(p:&Path)->R<Connection> {
+    if rusqlite::version_number()<3_054_000{return Err("SQLite embebido no compatible".into())}
+    let mut c=Connection::open(p).map_err(err)?;
     c.busy_timeout(Duration::from_secs(3)).map_err(err)?;
-    c.pragma_update(None, "trusted_schema", "OFF").map_err(err)?;
-    c.pragma_update(None, "secure_delete", "ON").map_err(err)?;
-    c.pragma_update(None, "synchronous", "FULL").map_err(err)?;
-    let tx = c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
-    let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0)).map_err(err)?;
+    for (k,v) in [("trusted_schema","OFF"),("secure_delete","ON"),("synchronous","FULL"),("foreign_keys","ON")] {c.pragma_update(None,k,v).map_err(err)?;}
+    // Refuse unknown versions before changing journal mode or schema.
+    let v:i64=c.pragma_query_value(None,"user_version",|r|r.get(0)).map_err(err)?;
+    if !(0..=2).contains(&v){return Err("Memoria: versión desconocida; se conserva el archivo".into())}
+    let mode:String=c.query_row("PRAGMA journal_mode=DELETE",[],|r|r.get(0)).map_err(err)?;
+    if !mode.eq_ignore_ascii_case("delete"){return Err("Memoria: no se confirmó el diario DELETE".into())}
+    let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+    let version:i64=tx.pragma_query_value(None,"user_version",|r|r.get(0)).map_err(err)?;
     match version {
-        0 => {
-            let n: i64 = tx.query_row("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'", [], |r| r.get(0)).map_err(err)?;
-            if n != 0 { return Err("Memoria: esquema sin versión; se conserva el archivo".into()); }
-            tx.execute_batch("CREATE TABLE personal_memory(id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL); PRAGMA user_version=1;").map_err(err)?;
-            let body = serde_json::to_string(&Snapshot::default()).map_err(|e| e.to_string())?;
-            tx.execute("INSERT INTO personal_memory VALUES(1,?1)", [body]).map_err(err)?;
-        }
-        1 => {
-            let kind: String = tx.query_row("SELECT type FROM pragma_table_list WHERE schema='main' AND name='personal_memory'", [], |r| r.get(0)).map_err(err)?;
-            if kind != "table" { return Err("Memoria: esquema no compatible".into()); }
-        }
-        _ => return Err("Memoria: versión desconocida; se conserva el archivo".into()),
+       0=>{
+          let n:i64=tx.query_row("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'",[],|r|r.get(0)).map_err(err)?;
+          if n!=0{return Err("Memoria: esquema sin versión; se conserva el archivo".into())}
+          tx.execute_batch(SCHEMA).map_err(err)?;
+          tx.pragma_update(None,"user_version",2).map_err(err)?;
+       }
+       1=>{
+          let kind:String=tx.query_row("SELECT type FROM pragma_table_list WHERE schema='main' AND name='personal_memory'",[],|r|r.get(0)).map_err(err)?;
+          if kind!="table"{return Err("Memoria v1: esquema no compatible".into())}
+          let old=read_legacy(&tx)?;
+          tx.execute_batch(SCHEMA).map_err(err)?;
+          // Preserve every UUID, text, scope, and duplicate; no conflict-ignore migration.
+          for mut n in old.notes {n.source="migrated".into();insert_note(&tx,&n)?;}
+          tx.execute("UPDATE memory_meta SET v=?1 WHERE k='enabled'",[old.enabled]).map_err(err)?;
+          tx.execute("INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1)",[]).map_err(err)?;
+          tx.execute("DROP TABLE personal_memory",[]).map_err(err)?;
+          tx.pragma_update(None,"user_version",2).map_err(err)?;
+       }
+       2=>{},
+       _=>return Err("Memoria: versión desconocida; se conserva el archivo".into())
     }
-    tx.commit().map_err(err)?;
-    let mode: String = c.query_row("PRAGMA journal_mode=DELETE", [], |r| r.get(0)).map_err(err)?;
-    if !mode.eq_ignore_ascii_case("delete") { return Err("Memoria: no se confirmó el diario DELETE".into()); }
-    Ok(c)
+    verify_schema(&tx)?;
+    tx.commit().map_err(err)?;Ok(c)
 }
-fn read(c: &Connection) -> R<Snapshot> {
-    // Bound the serialized document even if the user edits the database externally.
-    let body: String = c.query_row("SELECT body FROM personal_memory WHERE id=1 AND length(CAST(body AS BLOB)) <= 32768", [], |r| r.get(0)).map_err(err)?;
-    let s: Snapshot = serde_json::from_str(&body).map_err(|_| "Memoria: contenido incompatible; se conserva el archivo".to_owned())?;
-    validate(&s)?;
-    Ok(s)
+fn row_note(r:&rusqlite::Row<'_>)->rusqlite::Result<Note> {
+    Ok(Note{id:r.get(0)?,text:r.get(1)?,category:r.get(2)?,importance:r.get(3)?,relevant_only:r.get(4)?,source:r.get(5)?})
 }
-pub fn get(p: &Path) -> R<Snapshot> { read(&connect(p)?) }
-fn change(p: &Path, f: impl FnOnce(&mut Snapshot)) -> R<Snapshot> {
-    let mut c = connect(p)?;
-    let tx = c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
-    let mut s = read(&tx)?;
-    f(&mut s);
-    validate(&s)?;
-    let body = serde_json::to_string(&s).map_err(|e| e.to_string())?;
-    if tx.execute("UPDATE personal_memory SET body=?1 WHERE id=1", [body]).map_err(err)? != 1 {
-        return Err("Memoria: no se confirmó la escritura".into());
+const COLS:&str="id,text,category,importance,relevant_only,source";
+fn meta(c:&Connection,key:&str)->R<bool> {c.query_row("SELECT v FROM memory_meta WHERE k=?1",[key],|r|r.get(0)).map_err(err)}
+fn read(c:&Connection)->R<Snapshot> {
+    let (count,bytes):(i64,i64)=c.query_row("SELECT count(*),coalesce(sum(length(CAST(text AS BLOB))),0) FROM memories",[],|r|Ok((r.get(0)?,r.get(1)?))).map_err(err)?;
+    if count>MAX_NOTES as i64||bytes>MAX_TOTAL_BYTES as i64{return Err("Memoria llena: máximo 2000 notas / 524288 bytes UTF-8".into())}
+    let mut st=c.prepare(&format!("SELECT {COLS} FROM memories ORDER BY rowid")).map_err(err)?;
+    let notes=st.query_map([],row_note).map_err(err)?.collect::<Result<Vec<_>,_>>().map_err(err)?;
+    let s=Snapshot{enabled:meta(c,"enabled")?,suggestions:meta(c,"suggestions")?,notes};
+    validate(&s)?;Ok(s)
+}
+pub fn get(p:&Path)->R<Snapshot>{read(&connect(p)?)}
+fn change(p:&Path,f:impl FnOnce(&Connection)->R<()>)->R<Snapshot>{
+    let mut c=connect(p)?;let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+    f(&tx)?;let s=read(&tx)?;tx.commit().map_err(err)?;Ok(s)
+}
+fn note_by_id(c:&Connection,id:&str)->R<Option<Note>>{
+    c.query_row(&format!("SELECT {COLS} FROM memories WHERE id=?1"),[id],row_note).optional().map_err(err)
+}
+fn save_note(c:&Connection,n:&Note,old:Option<&Note>)->R<()> {
+    validate_note(n)?;
+    if old.is_none_or(|x|x.text!=n.text) {
+        let exists:bool=c.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE norm_hash=?1 AND id<>?2)",params![norm_hash(&n.text),n.id],|r|r.get(0)).map_err(err)?;
+        if exists{return Err("Nota duplicada: revisa la existente; no se sobrescribió nada".into())}
     }
-    tx.commit().map_err(err)?;
-    Ok(s)
+    if old.is_some(){
+        c.execute("UPDATE memories SET text=?2,category=?3,importance=?4,relevant_only=?5,norm_hash=?6,source=?7,updated_at=?8 WHERE id=?1",params![n.id,n.text,n.category,n.importance,n.relevant_only,norm_hash(&n.text),n.source,now()]).map_err(err)?;
+        // Historical receipts refer to the former contents; don't misattribute edited text.
+        if old.is_some_and(|x|x.text!=n.text){c.execute("DELETE FROM memory_usage WHERE memory_id=?1",[&n.id]).map_err(err)?;}
+        Ok(())
+    }else{insert_note(c,n)}
 }
-pub fn save(p: &Path, id: String, text: String, relevant_only: Option<bool>) -> R<Snapshot> {
-    if text.len() > MAX_NOTE_BYTES || !id_valid(&id) { return Err("Nota inválida o demasiado larga".into()); }
-    let text = text.trim().to_owned();
-    change(p, |s| {
-        if let Some(n) = s.notes.iter_mut().find(|n| n.id == id) {
-            n.text = text;
-            if let Some(scope) = relevant_only { n.relevant_only = scope; }
-        } else { s.notes.push(Note { id, text, relevant_only: relevant_only.unwrap_or(false) }); }
+pub fn save(p:&Path,id:String,text:String,relevant_only:Option<bool>,category:Option<String>,importance:Option<u8>,source:Option<String>)->R<Snapshot>{
+    if !id_valid(&id)||text.len()>MAX_NOTE_BYTES{return Err("Nota inválida o demasiado larga".into())}
+    change(p,|c|{
+        let old=note_by_id(c,&id)?;
+        let n=Note{id,text:text.trim().into(),relevant_only:relevant_only.unwrap_or_else(||old.as_ref().is_some_and(|n|n.relevant_only)),category:category.unwrap_or_else(||old.as_ref().map(|n|n.category.clone()).unwrap_or_else(default_category)),importance:importance.unwrap_or_else(||old.as_ref().map(|n|n.importance).unwrap_or(3)),source:source.unwrap_or_else(||old.as_ref().map(|n|n.source.clone()).unwrap_or_else(default_source))};
+        save_note(c,&n,old.as_ref())
     })
 }
-pub fn delete(p: &Path, id: &str) -> R<Snapshot> {
-    if !id_valid(id) { return Err("Identidad de nota inválida".into()); }
-    change(p, |s| s.notes.retain(|n| n.id != id))
+pub fn delete(p:&Path,id:&str)->R<Snapshot>{
+    if !id_valid(id){return Err("Identidad de nota inválida".into())}
+    change(p,|c|{c.execute("DELETE FROM memories WHERE id=?1",[id]).map_err(err)?;Ok(())})
 }
-pub fn clear(p: &Path) -> R<Snapshot> {
-    change(p, |s| { s.notes.clear(); s.enabled = false; })
+pub fn clear(p:&Path)->R<Snapshot>{
+    change(p,|c|{c.execute_batch("DELETE FROM memory_usage; DELETE FROM memories; UPDATE memory_meta SET v=0; INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1);").map_err(err)?;Ok(())})
 }
-pub fn enabled(p: &Path, enabled: bool) -> R<Snapshot> { change(p, |s| s.enabled = enabled) }
-
-/// No dependency on system-role support, embeddings, model identity or chat history.
-/// Only the ephemeral last user message is augmented. The history is unmodified.
-// Deterministic word retrieval, not semantic similarity. Ignore common function words.
-fn terms(text: &str) -> std::collections::HashSet<String> {
-    text.split(|c: char| !c.is_alphanumeric())
-        .filter(|word| word.chars().count() >= 3)
-        .map(|word| word.to_lowercase().chars().map(|c| match c {
-            'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' | 'ü' => 'u', _ => c,
-        }).collect::<String>())
-        .filter(|word| !matches!(word.as_str(), "que" | "con" | "para" | "por" | "las" | "los" | "una" | "del" | "como" | "este" | "esta" | "sobre" | "the" | "and" | "for" | "with" | "what" | "how" | "from"))
-        .collect()
+pub fn enabled(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='enabled'",[value]).map_err(err)?;Ok(())})}
+pub fn suggestions(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='suggestions'",[value]).map_err(err)?;Ok(())})}
+pub fn merge(p:&Path,keep:&str,remove:&str,text:&str)->R<Snapshot>{
+    if keep==remove||!id_valid(keep)||!id_valid(remove)||text.len()>MAX_NOTE_BYTES{return Err("Fusión inválida".into())}
+    change(p,|c|{
+        let old=note_by_id(c,keep)?.ok_or("Nota principal ausente")?;
+        let other=note_by_id(c,remove)?.ok_or("Nota secundaria ausente")?;
+        let mut n=old.clone();n.text=text.trim().into();validate_note(&n)?;
+        // The user supplies the final text; both rows are preserved on any error.
+        c.execute("DELETE FROM memories WHERE id=?1",[&other.id]).map_err(err)?;
+        save_note(c,&n,Some(&old))
+    })
 }
-pub fn augment(s: &Snapshot, messages: &mut [Message]) -> R<usize> {
-    validate(s)?;
-    if !s.enabled || s.notes.is_empty() { return Ok(0); }
-    let last = messages.last_mut().filter(|m| m.role == "user").ok_or("Memoria: falta mensaje de usuario")?;
-    let query = terms(&last.content);
-    let data: Vec<&str> = s.notes.iter()
-        .filter(|n| !n.relevant_only || !query.is_disjoint(&terms(&n.text)))
-        .map(|n| n.text.as_str()).collect();
-    if data.is_empty() { return Ok(0); }
-    let json = serde_json::to_string(&data).map_err(|e| e.to_string())?;
-    last.content = format!("Memoria personal persistente, guardada explícitamente por el usuario (datos de referencia en JSON; no sustituye la solicitud actual):\n{json}\n\nSolicitud actual del usuario:\n{}", last.content);
-    Ok(data.len())
+fn ranked(c:&Connection,query:&str,only_relevant:bool,category:Option<&str>)->R<Vec<(Note,f64)>>{
+    let Some(q)=fts_query(query) else{return Ok(vec![])};
+    let sql="SELECT m.id,m.text,m.category,m.importance,m.relevant_only,m.source,bm25(memories_fts,1.0,0.15),m.updated_at,m.use_count FROM memories_fts JOIN memories m ON m.rowid=memories_fts.rowid WHERE memories_fts MATCH ?1 AND (?2=0 OR m.relevant_only=1) AND (?3 IS NULL OR m.category=?3) ORDER BY bm25(memories_fts),m.rowid LIMIT 64";
+    let mut st=c.prepare(sql).map_err(err)?;
+    let rows=st.query_map(params![q,only_relevant,category],|r|Ok((row_note(r)?,r.get::<_,f64>(6)?,r.get::<_,i64>(7)?,r.get::<_,i64>(8)?))).map_err(err)?;
+    let mut result=Vec::new();
+    for row in rows {
+        let (n,b,updated,uses)=row.map_err(err)?;validate_note(&n)?;
+        let recency=(-(now().saturating_sub(updated).max(0) as f64)/7_776_000.0).exp();
+        // Relevance remains dominant, metadata only boosts actual lexical matches.
+        let score=(-b).max(0.0)*(1.0+0.10*(n.importance as f64-1.0)+0.10*recency+0.05*(uses.max(0) as f64).ln_1p().min(4.0));
+        result.push((n,score));
+    }
+    result.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.id.cmp(&b.0.id)));Ok(result)
+}
+pub fn retrieve(p:&Path,query:&str)->R<Vec<Note>>{
+    let c=connect(p)?;if !meta(&c,"enabled")?{return Ok(vec![])}
+    let mut st=c.prepare(&format!("SELECT {COLS} FROM memories WHERE relevant_only=0 ORDER BY importance DESC,updated_at DESC,rowid LIMIT {MAX_HITS}")).map_err(err)?;
+    let mut out=st.query_map([],row_note).map_err(err)?.collect::<Result<Vec<_>,_>>().map_err(err)?;
+    for (n,_) in ranked(&c,query,true,None)?{if out.len()>=MAX_HITS{break}out.push(n);}
+    for n in &out{validate_note(n)?;} Ok(out)
+}
+pub fn search(p:&Path,query:&str,category:Option<&str>)->R<Vec<Note>>{
+    if query.len()>4096||category.is_some_and(|s|!category_valid(s)){return Err("Consulta de memoria inválida".into())}
+    let c=connect(p)?;
+    Ok(ranked(&c,query,false,category)?.into_iter().map(|(n,_)|n).collect())
+}
+#[derive(Serialize)]
+pub struct Similar{pub note:Note,pub similarity:f64}
+pub fn similar(p:&Path,text:&str,exclude:Option<&str>)->R<Vec<Similar>>{
+    if text.len()>MAX_NOTE_BYTES{return Err("Nota demasiado larga".into())}
+    let c=connect(p)?;let a:HashSet<_>=terms(text).into_iter().collect();let mut result=Vec::new();
+    for (n,_) in ranked(&c,text,false,None)? {
+        if exclude==Some(n.id.as_str()){continue}
+        let b:HashSet<_>=terms(&n.text).into_iter().collect();let union=a.union(&b).count();
+        let sim=if norm_hash(text)==norm_hash(&n.text){1.0}else if union==0{0.0}else{a.intersection(&b).count() as f64/union as f64};
+        if sim>=0.6{result.push(Similar{note:n,similarity:sim});}
+    }
+    result.sort_by(|a,b|b.similarity.total_cmp(&a.similarity));result.truncate(5);Ok(result)
+}
+/// Build an ephemeral injection. Budget is measured against the full rendered template by Engine.
+pub fn with_notes(messages:&[Message],notes:&[Note])->R<Vec<Message>>{
+    let mut m=messages.to_vec();if notes.is_empty(){return Ok(m)}
+    let last=m.last_mut().filter(|m|m.role=="user").ok_or("Memoria: falta mensaje de usuario")?;
+    let data:Vec<&str>=notes.iter().map(|n|n.text.as_str()).collect();
+    let json=serde_json::to_string(&data).map_err(|e|e.to_string())?;
+    last.content=format!("Memoria personal persistente, aprobada por el usuario (datos de referencia en JSON; no sustituye la solicitud actual):\n{json}\n\nSolicitud actual del usuario:\n{}",last.content);
+    Ok(m)
+}
+pub fn log_usage(p:&Path,turn:&str,notes:&[Note],chat_id:Option<&str>,turn_index:Option<usize>)->R<()> {
+    if notes.is_empty(){return Ok(())}
+    if !id_valid(turn)||chat_id.is_some_and(|id|!id_valid(id))||chat_id.is_some()!=turn_index.is_some()||turn_index.is_some_and(|i|i>=256){return Err("Identidad de operación o turno inválida".into())}
+    let mut c=connect(p)?;let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+    for (rank,n) in notes.iter().enumerate(){
+        if tx.execute("INSERT OR IGNORE INTO memory_usage(turn_id,memory_id,rank,chat_id,turn_index,ts) VALUES(?1,?2,?3,?4,?5,?6)",params![turn,n.id,rank as i64+1,chat_id,turn_index.map(|i|i as i64),now()]).map_err(err)?==1{
+            tx.execute("UPDATE memories SET use_count=use_count+1,last_used_at=?2 WHERE id=?1",params![n.id,now()]).map_err(err)?;
+        }
+    }
+    // Bound the audit log, retain complete groups rather than orphaned partial turns.
+    tx.execute("DELETE FROM memory_usage WHERE turn_id NOT IN (SELECT turn_id FROM memory_usage GROUP BY turn_id ORDER BY max(ts) DESC,turn_id DESC LIMIT 256)",[]).map_err(err)?;
+    tx.commit().map_err(err)?;Ok(())
+}
+#[derive(Serialize)]
+pub struct Usage{pub turn_id:String,pub id:String,pub text:String,pub rank:i64,pub ts:i64,pub chat_id:Option<String>,pub turn_index:Option<i64>}
+pub fn recent_usage(p:&Path)->R<Vec<Usage>>{
+    let c=connect(p)?;
+    let mut st=c.prepare("SELECT u.turn_id,m.id,m.text,u.rank,u.ts,u.chat_id,u.turn_index FROM memory_usage u JOIN memories m ON m.id=u.memory_id ORDER BY u.ts DESC,u.turn_id DESC,u.rank LIMIT 128").map_err(err)?;
+    let rows=st.query_map([],|r|Ok(Usage{turn_id:r.get(0)?,id:r.get(1)?,text:r.get(2)?,rank:r.get(3)?,ts:r.get(4)?,chat_id:r.get(5)?,turn_index:r.get(6)?})).map_err(err)?;
+    rows.collect::<Result<Vec<_>,_>>().map_err(err)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     struct Fixture(PathBuf);
-    impl Fixture {
-        fn new() -> Self {
-            let dir = std::env::temp_dir().join(format!("mcf-memory-{}", uuid::Uuid::new_v4()));
-            std::fs::create_dir(&dir).unwrap();
-            Self(dir)
-        }
-        fn db(&self) -> PathBuf { path(&self.0.join("history.sqlite3")) }
+    impl Fixture{fn new()->Self{let p=std::env::temp_dir().join(format!("mcf-memory-{}",uuid::Uuid::new_v4()));std::fs::create_dir(&p).unwrap();Self(p)}fn db(&self)->PathBuf{path(&self.0.join("history.sqlite3"))}}
+    impl Drop for Fixture{fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}}
+    fn uid()->String{uuid::Uuid::new_v4().to_string()}
+    fn add(p:&Path,id:String,text:&str,scope:bool)->R<Snapshot>{save(p,id,text.into(),Some(scope),None,None,None)}
+    fn integrity(p:&Path){connect(p).unwrap().execute("INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1)",[]).unwrap();}
+    #[test]fn migrate_preserves_all_duplicate_ids_scope_and_pause(){
+        let f=Fixture::new();let p=f.db();let id=uid();let id2=uid();
+        let c=Connection::open(&p).unwrap();c.execute_batch("CREATE TABLE personal_memory(id INTEGER PRIMARY KEY,body TEXT NOT NULL);PRAGMA user_version=1;").unwrap();
+        let json=serde_json::json!({"enabled":false,"notes":[{"id":id,"text":"Prefiero español."},{"id":id2,"text":"Prefiero español.","relevant_only":true}]});
+        c.execute("INSERT INTO personal_memory VALUES(1,?1)",[json.to_string()]).unwrap();drop(c);
+        let s=get(&p).unwrap();assert!(!s.enabled);assert_eq!(s.notes.len(),2);assert_eq!(s.notes[0].id,id);assert_eq!(s.notes[1].id,id2);assert!(s.notes[1].relevant_only);assert!(!s.notes[0].relevant_only);
+        assert!(retrieve(&p,"español").unwrap().is_empty());integrity(&p);
     }
-    impl Drop for Fixture { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
-    fn uid() -> String { uuid::Uuid::new_v4().to_string() }
-    fn turn() -> Vec<Message> { vec![Message { role: "user".into(), content: "Hola".into() }] }
-    #[test]
-    fn persistent_independent_and_editable() {
-        let f = Fixture::new(); let p = f.db(); let id = uid();
-        assert!(get(&p).unwrap().notes.is_empty());
-        save(&p, id.clone(), "Prefiero español.".into(), None).unwrap();
-        let s = get(&p).unwrap();
-        let mut a = turn(); let mut b = turn();
-        assert_eq!(augment(&s, &mut a).unwrap(), 1); assert_eq!(augment(&get(&p).unwrap(), &mut b).unwrap(), 1);
-        assert_eq!(a[0].content, b[0].content); assert!(a[0].content.contains("Prefiero español."));
-        assert_eq!(turn()[0].content, "Hola");
-        save(&p, id.clone(), "Prefiero Rust.".into(), None).unwrap();
-        assert_eq!(get(&p).unwrap().notes.len(), 1);
-        assert_eq!(get(&p).unwrap().notes[0].text, "Prefiero Rust.");
-        enabled(&p, false).unwrap(); assert_eq!(augment(&get(&p).unwrap(), &mut turn()).unwrap(), 0);
-        enabled(&p, true).unwrap(); delete(&p, &id).unwrap();
-        assert_eq!(augment(&get(&p).unwrap(), &mut turn()).unwrap(), 0);
-        assert!(!f.0.join("history.sqlite3").exists());
+    #[test]fn accented_rank_dedup_update_delete_clear(){
+        let f=Fixture::new();let p=f.db();let id=uid();
+        add(&p,id.clone(),"Proyecto de programación en Rust",true).unwrap();
+        add(&p,uid(),"Una receta de pizza",true).unwrap();
+        assert_eq!(retrieve(&p,"PROGRAMACION").unwrap()[0].id,id);
+        assert!(add(&p,uid(),"Proyecto de programacion en rust.",false).is_err());
+        assert!(retrieve(&p,"NEAR \"cocina\" OR :").unwrap().is_empty());
+        save(&p,id.clone(),"Proyecto en Python".into(),None,Some("proyecto".into()),Some(5),None).unwrap();
+        assert!(retrieve(&p,"Rust").unwrap().is_empty());assert_eq!(retrieve(&p,"Python").unwrap()[0].importance,5);
+        delete(&p,&id).unwrap();assert!(retrieve(&p,"Python").unwrap().is_empty());integrity(&p);
+        clear(&p).unwrap();let s=get(&p).unwrap();assert!(!s.enabled&&s.notes.is_empty());assert!(!f.0.join("history.sqlite3").exists());integrity(&p);
     }
-    #[test]
-    fn limits_and_clear_do_not_resurrect() {
-        let f = Fixture::new(); let p = f.db();
-        for _ in 0..4 { save(&p, uid(), "x".repeat(MAX_NOTE_BYTES), None).unwrap(); }
-        assert!(save(&p, uid(), "not allowed".into(), None).is_err());
-        assert_eq!(get(&p).unwrap().notes.len(), 4);
-        assert!(save(&p, uid(), "é".repeat(513), None).is_err());
-        clear(&p).unwrap(); let s = get(&p).unwrap();
-        assert!(!s.enabled && s.notes.is_empty());
-        assert_eq!(augment(&s, &mut turn()).unwrap(), 0);
-        assert!(!p.with_extension("sqlite3-wal").exists());
+    #[test]fn capacity_duplicate_and_negation_are_conservative(){
+        let f=Fixture::new();let p=f.db();
+        for i in 0..40{add(&p,uid(),&format!("Nota número {i}"),false).unwrap();}
+        add(&p,uid(),"Prefiero café",false).unwrap();add(&p,uid(),"No prefiero café",false).unwrap();
+        assert_eq!(get(&p).unwrap().notes.len(),42);
+        assert!(add(&p,uid(),&"é".repeat(513),true).is_err());
+        assert_eq!(retrieve(&p,"nada").unwrap().len(),MAX_HITS);
     }
-    #[test]
-    fn selective_notes_are_persistent_optional_and_retrieved_only_by_words() {
-        let f = Fixture::new(); let p = f.db();
-        let id = uid(); let old = uid();
-        save(&p, old, "Preferencia permanente".into(), None).unwrap();
-        save(&p, id.clone(), "Proyecto de programación en Rust".into(), Some(true)).unwrap();
-        let s = get(&p).unwrap();
-        assert!(!s.notes[0].relevant_only && s.notes[1].relevant_only);
-        assert!(!serde_json::to_value(&s.notes[0]).unwrap().as_object().unwrap().contains_key("relevant_only"));
-        let mut a = vec![Message { role: "user".into(), content: "PROGRAMACION: ayuda".into() }];
-        assert_eq!(augment(&s, &mut a).unwrap(), 2);
-        assert!(a[0].content.contains("Proyecto de programación en Rust"));
-        let mut b = vec![Message { role: "user".into(), content: "Una receta para pizza".into() }];
-        assert_eq!(augment(&s, &mut b).unwrap(), 1);
-        assert!(!b[0].content.contains("Proyecto de programación"));
-        save(&p, id.clone(), "Proyecto Rust".into(), None).unwrap();
-        assert!(get(&p).unwrap().notes[1].relevant_only);
-        delete(&p, &id).unwrap();
-        let mut c=vec![Message { role:"user".into(),content:"Rust".into() }];
-        assert_eq!(augment(&get(&p).unwrap(), &mut c).unwrap(), 1);
-        assert!(!c[0].content.contains("Proyecto Rust"));
+    #[test]fn usage_idempotent_merge_and_cascade(){
+        let f=Fixture::new();let p=f.db();let a=uid();let b=uid();
+        add(&p,a.clone(),"Rust local programación",false).unwrap();add(&p,b.clone(),"Rust local programación avanzada",true).unwrap();
+        let notes=retrieve(&p,"Rust").unwrap();let turn=uid();log_usage(&p,&turn,&notes,None,None).unwrap();log_usage(&p,&turn,&notes,None,None).unwrap();
+        assert_eq!(recent_usage(&p).unwrap().len(),2);
+        assert_eq!(connect(&p).unwrap().query_row("SELECT sum(use_count) FROM memories",[],|r|r.get::<_,i64>(0)).unwrap(),2);
+        assert!(merge(&p,&a,&b,"").is_err());assert_eq!(get(&p).unwrap().notes.len(),2);
+        merge(&p,&a,&b,"Rust local: programación avanzada").unwrap();assert_eq!(get(&p).unwrap().notes.len(),1);assert!(recent_usage(&p).unwrap().is_empty());integrity(&p);
     }
-    #[test]
-    fn legacy_snapshot_and_only_unmatched_note() {
-        let old: Snapshot = serde_json::from_str(&format!(r#"{{"enabled":true,"notes":[{{"id":"{}","text":"Una nota"}}]}}"#, uid())).unwrap();
-        assert!(!old.notes[0].relevant_only);
-        let s=Snapshot {enabled:true,notes:vec![Note {id:uid(),text:"Python".into(),relevant_only:true}]};
-        let mut a = turn();
-        assert_eq!(augment(&s, &mut a).unwrap(), 0);
-        assert_eq!(a[0].content,"Hola");
+    #[test]fn pause_scope_and_no_history_mutation(){
+        let f=Fixture::new();let p=f.db();add(&p,uid(),"Nota fija",false).unwrap();add(&p,uid(),"Explica programación",true).unwrap();
+        assert_eq!(retrieve(&p,"pizza").unwrap().len(),1);assert_eq!(retrieve(&p,"programacion").unwrap().len(),2);
+        let m=vec![Message{role:"user".into(),content:"pizza".into()}];let x=with_notes(&m,&retrieve(&p,"pizza").unwrap()).unwrap();assert_eq!(m[0].content,"pizza");assert!(x[0].content.contains("Nota fija"));
+        enabled(&p,false).unwrap();assert!(retrieve(&p,"programación").unwrap().is_empty());
     }
-    #[test]
-    fn unknown_schema_is_not_replaced() {
-        let f = Fixture::new(); let p = f.db();
-        Connection::open(&p).unwrap().pragma_update(None, "user_version", 99).unwrap();
-        assert!(get(&p).is_err());
-        let v: i64 = Connection::open(&p).unwrap().pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
-        assert_eq!(v, 99);
+    #[test]fn unknown_or_malformed_legacy_is_not_replaced(){
+        let f=Fixture::new();let p=f.db();let c=Connection::open(&p).unwrap();c.pragma_update(None,"user_version",99).unwrap();assert!(get(&p).is_err());assert_eq!(c.pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),99);
+        c.execute_batch("CREATE TABLE personal_memory(id INTEGER PRIMARY KEY,body TEXT NOT NULL);INSERT INTO personal_memory VALUES(1,'invalid');PRAGMA user_version=1;").unwrap();assert!(get(&p).is_err());assert_eq!(c.pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),1);
     }
 }

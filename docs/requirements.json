@@ -424,5 +424,23 @@
       "memory_scope": "R05/R07/R10/R13",
       "functional_lab": "R12/R15/R17"
     }
+  },
+  "memory_v2": {
+    "status": "IMPLEMENTED_PENDING_CI",
+    "baseline": "5d241308480b708eef1192f64f5570cc44ad9db6bef4e19e25f640097ed123a5",
+    "baseline_candidate_run": 49730013901,
+    "baseline_quality_run": 49730013912,
+    "requirements": [
+      "R05",
+      "R07",
+      "R10",
+      "R13"
+    ],
+    "max_notes": 2000,
+    "max_total_bytes": 524288,
+    "max_note_bytes": 1024,
+    "memory_token_budget": 600,
+    "semantic_embeddings": "NOT_IMPLEMENTED_OPTIONAL",
+    "physical_certification": "NOT_RUN"
   }
 }

@@ -140,7 +140,7 @@ pub fn validate_messages(m:&[Message])->R<()>{
 pub struct Ready{pub model:String,pub context:u32,pub profile:String,pub sha256:String,pub declared_license:Option<String>,pub catalog_persisted:bool}
 #[derive(Clone,Serialize)]
 #[serde(tag="kind",content="data",rename_all="snake_case")]
-pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32,memory_notes:usize},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>,decode_tokens_per_second:Option<f64>},Done{finish_reason:String}}
+pub enum ChatEvent{Budget{prompt_tokens:usize,output_limit:u32,memory_notes:usize,memory_tokens:usize,memory_candidates:usize,memory_ids:Vec<String>},Token(String),Reasoning(String),Metrics{ttft_ms:Option<u64>,elapsed_ms:u64,completion_tokens:Option<u64>,tokens_per_second:Option<f64>,decode_tokens_per_second:Option<f64>},Done{finish_reason:String}}
 /// Only pre-generation input rejections are safe to recover without unloading.
 #[derive(Debug)]
 pub enum GenerationFailure{Rejected(String),Engine(String)}
@@ -207,19 +207,42 @@ impl Engine{
     async fn post(&self,path:&str,body:Value)->R<Value>{
         bounded_json(self.http.post(format!("{}{}",self.base,path)).bearer_auth(&self.key).timeout(Duration::from_secs(30)).json(&body).send().await.map_err(err)?.error_for_status().map_err(err)?).await
     }
-    pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,memory_notes:usize,cancel:&AtomicBool,ch:Channel<ChatEvent>)->Result<(),GenerationFailure>{
-        validate_messages(&m).map_err(GenerationFailure::Rejected)?;
-        if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err(GenerationFailure::Rejected("Parámetros inválidos".into()))}
-        sampling.validate().map_err(GenerationFailure::Rejected)?;
-        if !self.child.owns_listener(self.port)?{return Err("Listener del motor no confirmado".into())}
+    async fn prompt_tokens(&self,m:&[Message],cancel:&AtomicBool)->Result<usize,GenerationFailure>{
         let template=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/apply-template",json!({"messages":m}))=>r?};
         let prompt=template["prompt"].as_str().ok_or("Plantilla no disponible")?;
         let tokenized=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Cancelado antes de inferencia".into()), r=self.post("/tokenize",json!({"content":prompt,"add_special":true,"parse_special":true}))=>r?};
         let tokens=tokenized["tokens"].as_array().ok_or("Tokenización no disponible")?;
         if tokens.is_empty() || tokens.iter().any(|v|v.as_u64().is_none_or(|id|id>i32::MAX as u64)){return Err("Respuesta de tokenización inválida".into())}
-        let n=tokens.len();
-        crate::context::budget(n,max,self.ready.context).map_err(GenerationFailure::Rejected)?;
-        ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max,memory_notes}).map_err(err)?;
+        Ok(tokens.len())
+    }
+    pub async fn generate(&mut self,m:Vec<Message>,max:u32,temp:f32,sampling:crate::sampling::Sampling,candidates:Vec<crate::long_memory::Note>,cancel:&AtomicBool,ch:Channel<ChatEvent>)->Result<Vec<crate::long_memory::Note>,GenerationFailure>{
+        validate_messages(&m).map_err(GenerationFailure::Rejected)?;
+        if !(1..=4096).contains(&max)||!temp.is_finite()||!(0.0..=2.0).contains(&temp){return Err(GenerationFailure::Rejected("Parámetros inválidos".into()))}
+        sampling.validate().map_err(GenerationFailure::Rejected)?;
+        if !self.child.owns_listener(self.port)?{return Err("Listener del motor no confirmado".into())}
+        // The base conversation and requested output must already fit. Memory never displaces them.
+        let base=self.prompt_tokens(&m,cancel).await?;
+        crate::context::budget(base,max,self.ready.context).map_err(GenerationFailure::Rejected)?;
+        let mut chosen=0usize;
+        let mut n=base;
+        let mut input=m.clone();
+        // Check a ranked prefix with the actual template/tokenizer, at most six extra requests
+        // for 32 candidates. Non-monotonic tokenization can omit an extra note, never exceed budget.
+        let mut lo=1usize;
+        let mut hi=candidates.len();
+        while lo<=hi{
+            let mid=lo+(hi-lo)/2;
+            let trial=crate::long_memory::with_notes(&m,&candidates[..mid]).map_err(GenerationFailure::Rejected)?;
+            if validate_messages(&trial).is_err(){hi=mid-1;continue}
+            let count=self.prompt_tokens(&trial,cancel).await?;
+            if crate::context::memory_fits(base,count,max,self.ready.context,crate::long_memory::TOKEN_BUDGET){
+                chosen=mid;n=count;input=trial;lo=mid+1;
+            }else{hi=mid-1;}
+        }
+        let selected=candidates[..chosen].to_vec();
+        let memory_ids=selected.iter().map(|note|note.id.clone()).collect();
+        ch.send(ChatEvent::Budget{prompt_tokens:n,output_limit:max,memory_notes:chosen,memory_tokens:n.saturating_sub(base),memory_candidates:candidates.len(),memory_ids}).map_err(err)?;
+        let m=input;
         let started=Instant::now();
         let mut first_text:Option<u64>=None;
         let mut completion=crate::stream_contract::Completion::new(n,max);
@@ -251,7 +274,7 @@ impl Engine{
                 let completion_tokens=Some(terminal.completion_tokens);
                 let tokens_per_second=completion_tokens.filter(|_|elapsed_ms>0).map(|n|n as f64*1000.0/elapsed_ms as f64);
                 ch.send(ChatEvent::Metrics{ttft_ms:first_text,elapsed_ms,completion_tokens,tokens_per_second,decode_tokens_per_second:terminal.decode_tokens_per_second}).map_err(err)?;
-                ch.send(ChatEvent::Done{finish_reason:terminal.finish_reason}).map_err(err)?;return Ok(())
+                ch.send(ChatEvent::Done{finish_reason:terminal.finish_reason}).map_err(err)?;return Ok(selected)
             }
             let v:Value=serde_json::from_str(&e.data).map_err(err)?;
             for part in completion.accept(&v)? {
