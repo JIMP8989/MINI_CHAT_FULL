@@ -1,5 +1,11 @@
 # Handoff vigente — 16/12/2026
 
+## Incremento operativo — MCF-MEM-007 (16/12/2026)
+
+**IMPLEMENTED; verificación Windows exacta pendiente; 0/8 gates, NO-GO.** El clasificador independiente por actos explícitos conserva evidencia literal del GGUF y separa etiqueta cruda/final; amplía filtros de alcance y temporalidad sin promover fallback como IA. El gate E5 conserva coseno ≥0.82 y RRF, añade veto por identificadores, negación explícita y evidencia de precio/marca, compartido por recuperación y benchmark. Prueba real Linux + réplica Python: abstención canónica 33→36/40 e independiente v1 31→32/40, MRR/Recall sin regresión; v2 80/100 negativos pero Recall@10 .73 (menor que .75), por tanto **NOT_ACCEPTED** en diagnóstico. Nuevos holdouts congelados: 220 mensajes extracción y 200 consultas E5; se mantienen los anteriores. CI compara top-10 y métricas Rust/Python sobre los mismos candidatos. Revisión simbólica de afirmación/negación literal, no resolución automática. No añadir ONNX ni conservar vectores de recuerdos eliminados. Fuente y límites: [TRACEABILITY.md](TRACEABILITY.md#incremento-mcf-mem-007--16122026).
+
+---
+
 ## Incremento operativo — MCF-MEM-006 (16/12/2026)
 
 **IMPLEMENTED; CI exacta pendiente, NO-GO; 0/8 gates.** Base c51a4ba50565: Windows CI E5 canónico PASS, E2E FAIL por sombreado del fixture de chat con ruta del encoder; extraction/contradicciones no aceptadas. Corrección del E2E, propuesta literal y clasificación con procedencia, filtros conservadores, pruebas congeladas 80 mensajes/160 consultas E5, revisión no vinculante y borrado/reindexación. Migración aditiva v4→v5 conserva datos e IDs; las lápidas de digest bloquean repropuestas exactas; borrar todo elimina también esos digests. No sustituir llama.cpp, no modificar umbrales canónicos ni exigir nueva campaña física. Diagnóstico Linux real E5 independiente: abstención 31/40, insuficiente. No aceptar extracción ni generalización hasta CI exacta. [Evidencia y limitaciones](TRACEABILITY.md#incremento-mcf-mem-006--16122026).

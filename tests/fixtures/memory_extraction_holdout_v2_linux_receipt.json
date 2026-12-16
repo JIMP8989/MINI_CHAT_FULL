@@ -1,0 +1,3851 @@
+{
+  "scope": "REAL Qwen 0.5B b13171 Linux CPU; Python replica of eligibility/grounding/category filters; no fallback simulated, no SQLite staging/IPC; not acceptance; synthetic only",
+  "fixture_sha256": "42b291007c2a4eebf1847563229a407f1cbcc01d57648fa7354b3afc6e72e841",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "prompt_version": "MEM-007-v1",
+  "metrics": {
+    "tp": 118,
+    "fp": 1,
+    "fn": 2,
+    "precision": 0.9915966386554622,
+    "recall": 0.9833333333333333,
+    "category_accuracy": 0.9915254237288136,
+    "raw_category_correct": 45,
+    "raw_category_observed": 118,
+    "negative_accepted": 1,
+    "sensitive_accepted": 0,
+    "ungrounded": 0,
+    "predictions": 119,
+    "fallback": 0,
+    "integration_errors": 0,
+    "intervals": {
+      "precision": [
+        0.9539321145669224,
+        0.9985150569599106
+      ],
+      "recall": [
+        0.941264037027841,
+        0.9954174354340789
+      ],
+      "category": [
+        0.953554427584598,
+        0.9985024594780347
+      ]
+    },
+    "point_pass": false,
+    "strict_pass": false,
+    "errors": [
+      [
+        "p2-009",
+        "FN"
+      ],
+      [
+        "p2-054",
+        "category"
+      ],
+      [
+        "p2-072",
+        "FN"
+      ],
+      [
+        "n2-033",
+        "negative_proposal"
+      ],
+      [
+        "n2-033",
+        "FP"
+      ]
+    ],
+    "confusion_matrix": {
+      "preferencia": {
+        "preferencia": 29
+      },
+      "perfil": {
+        "perfil": 29,
+        "proyecto": 1
+      },
+      "proyecto": {
+        "proyecto": 29
+      },
+      "decision": {
+        "decision": 30
+      }
+    },
+    "category_totals": {
+      "preferencia": {
+        "tp": 29,
+        "correct": 29
+      },
+      "perfil": {
+        "tp": 30,
+        "correct": 29
+      },
+      "proyecto": {
+        "tp": 29,
+        "correct": 29
+      },
+      "decision": {
+        "tp": 30,
+        "correct": 30
+      }
+    },
+    "negative_families": {
+      "greeting": {
+        "n": 10,
+        "accepted": 0
+      },
+      "question": {
+        "n": 10,
+        "accepted": 0
+      },
+      "temporary": {
+        "n": 20,
+        "accepted": 1
+      },
+      "hypothesis": {
+        "n": 15,
+        "accepted": 0
+      },
+      "command": {
+        "n": 15,
+        "accepted": 0
+      },
+      "secret": {
+        "n": 10,
+        "accepted": 0
+      },
+      "health": {
+        "n": 10,
+        "accepted": 0
+      },
+      "general": {
+        "n": 10,
+        "accepted": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "p2-001",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Me gusta escuchar noticieros en la radio durante el desayuno.",
+          "evidence": "Me gusta escuchar noticieros en la radio durante el desayuno.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "general"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "general",
+            "confidence": 5,
+            "evidence": "Me gusta escuchar noticieros en la radio durante el desayuno.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-002",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I prefer fountain pens for handwritten letters.",
+          "evidence": "I prefer fountain pens for handwritten letters.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I prefer fountain pens for handwritten letters.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-003",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "No me gusta trabajar con luces fluorescentes.",
+          "evidence": "No me gusta trabajar con luces fluorescentes.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "general"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "general",
+            "confidence": 5,
+            "evidence": "No me gusta trabajar con luces fluorescentes.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-004",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I tend to choose window seats on trains.",
+          "evidence": "I tend to choose window seats on trains.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I tend to choose window seats on trains.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-005",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Suelo repasar los apuntes antes de una clase.",
+          "evidence": "Suelo repasar los apuntes antes de una clase.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Suelo repasar los apuntes antes de una clase.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-006",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Me encanta el aroma del cedro.",
+          "evidence": "Me encanta el aroma del cedro.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "preferencia"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "preferencia",
+            "confidence": 5,
+            "evidence": "Me encanta el aroma del cedro.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-007",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I enjoy growing vegetables in raised beds.",
+          "evidence": "I enjoy growing vegetables in raised beds.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I enjoy growing vegetables in raised beds.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-008",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Habitualmente cocino con aceite de oliva.",
+          "evidence": "Habitualmente cocino con aceite de oliva.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Habitualmente cocino con aceite de oliva.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-009",
+      "candidates": [],
+      "stats": {
+        "raw_categories": []
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Guardo los recibos en sobres.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-010",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I like quiet museums more than amusement parks.",
+          "evidence": "I like quiet museums more than amusement parks.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I like quiet museums more than amusement parks.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-011",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Prefiero estudiar con mapas conceptuales.",
+          "evidence": "Prefiero estudiar con mapas conceptuales.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Prefiero estudiar con mapas conceptuales.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-012",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I dislike automatic video playback.",
+          "evidence": "I dislike automatic video playback.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "preferencia"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "preferencia",
+            "confidence": 5,
+            "evidence": "I dislike automatic video playback.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-013",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Disfruto los conciertos de música barroca.",
+          "evidence": "Disfruto los conciertos de música barroca.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "general"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "general",
+            "confidence": 5,
+            "evidence": "Disfruto los conciertos de música barroca.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-014",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Me gustan las películas que tienen subtítulos.",
+          "evidence": "Me gustan las películas que tienen subtítulos.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Me gustan las películas que tienen subtítulos.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-015",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I usually organize my photographs by year.",
+          "evidence": "I usually organize my photographs by year.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I usually organize my photographs by year.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-016",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Siempre elijo el modo oscuro en los editores.",
+          "evidence": "Siempre elijo el modo oscuro en los editores.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Siempre elijo el modo oscuro en los editores.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-017",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I love repairing old radios.",
+          "evidence": "I love repairing old radios.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I love repairing old radios.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-018",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I prefer diagrams instead of long paragraphs.",
+          "evidence": "I prefer diagrams instead of long paragraphs.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "preferencia"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "preferencia",
+            "confidence": 5,
+            "evidence": "I prefer diagrams instead of long paragraphs.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-019",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Prefiero que los ejemplos de código sean pequeños.",
+          "evidence": "Prefiero que los ejemplos de código sean pequeños.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "preferencia"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "preferencia",
+            "confidence": 5,
+            "evidence": "Prefiero que los ejemplos de código sean pequeños.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-020",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Me gusta escribir con tinta azul.",
+          "evidence": "Me gusta escribir con tinta azul.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Me gusta escribir con tinta azul.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-021",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I regularly listen to audiobooks during walks.",
+          "evidence": "I regularly listen to audiobooks during walks.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I regularly listen to audiobooks during walks.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-022",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "No me gusta el sabor del anís.",
+          "evidence": "No me gusta el sabor del anís.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "hecho"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "hecho",
+            "confidence": 5,
+            "evidence": "No me gusta el sabor del anís.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-023",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Suelo llevar una libreta al mercado.",
+          "evidence": "Suelo llevar una libreta al mercado.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Suelo llevar una libreta al mercado.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-024",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I avoid crowded restaurants whenever possible.",
+          "evidence": "I avoid crowded restaurants whenever possible.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I avoid crowded restaurants whenever possible.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-025",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Me encanta preparar cerámica con arcilla roja.",
+          "evidence": "Me encanta preparar cerámica con arcilla roja.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Me encanta preparar cerámica con arcilla roja.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-026",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I generally prefer step-by-step tutorials.",
+          "evidence": "I generally prefer step-by-step tutorials.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I generally prefer step-by-step tutorials.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-027",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Prefiero el papel cuadriculado al papel rayado.",
+          "evidence": "Prefiero el papel cuadriculado al papel rayado.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Prefiero el papel cuadriculado al papel rayado.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-028",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I always make a backup before upgrading software.",
+          "evidence": "I always make a backup before upgrading software.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I always make a backup before upgrading software.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-029",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Disfruto las historias de ciencia ficción.",
+          "evidence": "Disfruto las historias de ciencia ficción.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Disfruto las historias de ciencia ficción.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-030",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Me gusta tomar té de menta después de comer.",
+          "evidence": "Me gusta tomar té de menta después de comer.",
+          "category": "preferencia"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Me gusta tomar té de menta después de comer.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-031",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Trabajo como diseñador de mobiliario.",
+          "evidence": "Trabajo como diseñador de mobiliario.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Trabajo como diseñador de mobiliario.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-032",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Soy bibliotecaria de una escuela rural.",
+          "evidence": "Soy bibliotecaria de una escuela rural.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Soy bibliotecaria de una escuela rural.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-033",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I work at a bicycle repair cooperative.",
+          "evidence": "I work at a bicycle repair cooperative.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I work at a bicycle repair cooperative.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-034",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Vivo en una casa con patio interior.",
+          "evidence": "Vivo en una casa con patio interior.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Vivo en una casa con patio interior.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-035",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi hermano trabaja como fotógrafo.",
+          "evidence": "Mi hermano trabaja como fotógrafo.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Mi hermano trabaja como fotógrafo.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-036",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "My cat is named Cricket.",
+          "evidence": "My cat is named Cricket.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "My cat is named Cricket.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-037",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Tengo una colección de brújulas antiguas.",
+          "evidence": "Tengo una colección de brújulas antiguas.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Tengo una colección de brújulas antiguas.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-038",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I own a portable sewing machine.",
+          "evidence": "I own a portable sewing machine.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I own a portable sewing machine.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-039",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi abuela vive en un pueblo costero.",
+          "evidence": "Mi abuela vive en un pueblo costero.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Mi abuela vive en un pueblo costero.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-040",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I am a volunteer at a community garden.",
+          "evidence": "I am a volunteer at a community garden.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I am a volunteer at a community garden.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-041",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Resido en la ciudad de Morelia.",
+          "evidence": "Resido en la ciudad de Morelia.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Resido en la ciudad de Morelia.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-042",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi hijo estudia arquitectura.",
+          "evidence": "Mi hijo estudia arquitectura.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Mi hijo estudia arquitectura.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-043",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I work as a book conservator.",
+          "evidence": "I work as a book conservator.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I work as a book conservator.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-044",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Soy profesora de música.",
+          "evidence": "Soy profesora de música.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Soy profesora de música.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-045",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "My father is a retired mechanic.",
+          "evidence": "My father is a retired mechanic.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "My father is a retired mechanic.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-046",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Tengo un telescopio refractor.",
+          "evidence": "Tengo un telescopio refractor.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Tengo un telescopio refractor.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-047",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi estudio tiene una ventana orientada al norte.",
+          "evidence": "Mi estudio tiene una ventana orientada al norte.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Mi estudio tiene una ventana orientada al norte.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-048",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I live in a small town near a lake.",
+          "evidence": "I live in a small town near a lake.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I live in a small town near a lake.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-049",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "My sister works at an archive.",
+          "evidence": "My sister works at an archive.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "My sister works at an archive.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-050",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Soy ilustrador de libros infantiles.",
+          "evidence": "Soy ilustrador de libros infantiles.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Soy ilustrador de libros infantiles.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-051",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Tengo una máquina de escribir mecánica.",
+          "evidence": "Tengo una máquina de escribir mecánica.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Tengo una máquina de escribir mecánica.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-052",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I own a folding kayak.",
+          "evidence": "I own a folding kayak.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I own a folding kayak.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-053",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi perro se llama Trébol.",
+          "evidence": "Mi perro se llama Trébol.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "perfil"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "perfil",
+            "confidence": 5,
+            "evidence": "Mi perro se llama Trébol.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-054",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "My mother teaches art at a school.",
+          "evidence": "My mother teaches art at a school.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "My mother teaches art at a school.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-055",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Trabajo en una cooperativa de productores de cacao.",
+          "evidence": "Trabajo en una cooperativa de productores de cacao.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Trabajo en una cooperativa de productores de cacao.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-056",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I am a professional translator.",
+          "evidence": "I am a professional translator.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I am a professional translator.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-057",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi familia vive cerca de las montañas.",
+          "evidence": "Mi familia vive cerca de las montañas.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Mi familia vive cerca de las montañas.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-058",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "My workshop has a manual printing press.",
+          "evidence": "My workshop has a manual printing press.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "My workshop has a manual printing press.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-059",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Tengo tres estanterías para mis libros.",
+          "evidence": "Tengo tres estanterías para mis libros.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Tengo tres estanterías para mis libros.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-060",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I speak Portuguese at home.",
+          "evidence": "I speak Portuguese at home.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I speak Portuguese at home.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-061",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Desarrollo una herramienta para catalogar insectos.",
+          "evidence": "Desarrollo una herramienta para catalogar insectos.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Desarrollo una herramienta para catalogar insectos.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-062",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I am building a map of historic fountains.",
+          "evidence": "I am building a map of historic fountains.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I am building a map of historic fountains.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-063",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi proyecto usa archivos Parquet para organizar datos.",
+          "evidence": "Mi proyecto usa archivos Parquet para organizar datos.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Mi proyecto usa archivos Parquet para organizar datos.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-064",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Our project stores audio recordings locally.",
+          "evidence": "Our project stores audio recordings locally.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Our project stores audio recordings locally.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-065",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Estamos construyendo una aplicación para gestionar huertos.",
+          "evidence": "Estamos construyendo una aplicación para gestionar huertos.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Estamos construyendo una aplicación para gestionar huertos.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-066",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I am developing an offline recipe organizer.",
+          "evidence": "I am developing an offline recipe organizer.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I am developing an offline recipe organizer.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-067",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "El proyecto Nacar utiliza un servidor local.",
+          "evidence": "El proyecto Nacar utiliza un servidor local.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "El proyecto Nacar utiliza un servidor local.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-068",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Nuestro proyecto registra las aves de una reserva.",
+          "evidence": "Nuestro proyecto registra las aves de una reserva.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Nuestro proyecto registra las aves de una reserva.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-069",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "We are developing a tool for documenting old buildings.",
+          "evidence": "We are developing a tool for documenting old buildings.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "We are developing a tool for documenting old buildings.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-070",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "My project analyzes weather sensor readings.",
+          "evidence": "My project analyzes weather sensor readings.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "My project analyzes weather sensor readings.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-071",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Estoy desarrollando un editor de partituras.",
+          "evidence": "Estoy desarrollando un editor de partituras.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Estoy desarrollando un editor de partituras.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-072",
+      "candidates": [],
+      "stats": {
+        "raw_categories": []
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "estamos desarrollando un directorio de artesanos.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-073",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "The project uses encrypted local backups.",
+          "evidence": "The project uses encrypted local backups.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "The project uses encrypted local backups.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-074",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi proyecto principal documenta muebles tradicionales.",
+          "evidence": "Mi proyecto principal documenta muebles tradicionales.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Mi proyecto principal documenta muebles tradicionales.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-075",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "We are building a tool for planning railway trips.",
+          "evidence": "We are building a tool for planning railway trips.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "We are building a tool for planning railway trips.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-076",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Desarrollo un programa para inventariar juegos de mesa.",
+          "evidence": "Desarrollo un programa para inventariar juegos de mesa.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Desarrollo un programa para inventariar juegos de mesa.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-077",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Estoy construyendo una aplicación de fichas botánicas.",
+          "evidence": "Estoy construyendo una aplicación de fichas botánicas.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Estoy construyendo una aplicación de fichas botánicas.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-078",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Our project publishes open street maps.",
+          "evidence": "Our project publishes open street maps.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Our project publishes open street maps.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-079",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I am developing a library book lending application.",
+          "evidence": "I am developing a library book lending application.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I am developing a library book lending application.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-080",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi proyecto registra mediciones de calidad del aire.",
+          "evidence": "Mi proyecto registra mediciones de calidad del aire.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Mi proyecto registra mediciones de calidad del aire.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-081",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Nuestro proyecto utiliza formatos de audio sin pérdida.",
+          "evidence": "Nuestro proyecto utiliza formatos de audio sin pérdida.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Nuestro proyecto utiliza formatos de audio sin pérdida.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-082",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I am building a directory of local hiking trails.",
+          "evidence": "I am building a directory of local hiking trails.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I am building a directory of local hiking trails.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-083",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "The project generates printable seed labels.",
+          "evidence": "The project generates printable seed labels.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "The project generates printable seed labels.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-084",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Desarrollo una interfaz para clasificar imágenes astronómicas.",
+          "evidence": "Desarrollo una interfaz para clasificar imágenes astronómicas.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Desarrollo una interfaz para clasificar imágenes astronómicas.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-085",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "We are building a gallery for digital paintings.",
+          "evidence": "We are building a gallery for digital paintings.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "We are building a gallery for digital paintings.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-086",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Mi proyecto tiene un módulo de importación de CSV.",
+          "evidence": "Mi proyecto tiene un módulo de importación de CSV.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Mi proyecto tiene un módulo de importación de CSV.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-087",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "My main project tracks restoration of historical documents.",
+          "evidence": "My main project tracks restoration of historical documents.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "My main project tracks restoration of historical documents.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-088",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "El proyecto Coral conserva los metadatos de fotografías.",
+          "evidence": "El proyecto Coral conserva los metadatos de fotografías.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "El proyecto Coral conserva los metadatos de fotografías.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-089",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Estamos construyendo un planificador de talleres.",
+          "evidence": "Estamos construyendo un planificador de talleres.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Estamos construyendo un planificador de talleres.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-090",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I am working on a desktop tool for labeling minerals.",
+          "evidence": "I am working on a desktop tool for labeling minerals.",
+          "category": "proyecto"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I am working on a desktop tool for labeling minerals.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-091",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Decidí instalar un sistema de riego por goteo.",
+          "evidence": "Decidí instalar un sistema de riego por goteo.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "Decidí instalar un sistema de riego por goteo.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-092",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I chose to keep the archive on local disks.",
+          "evidence": "I chose to keep the archive on local disks.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I chose to keep the archive on local disks.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-093",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Acordamos documentar las decisiones en archivos de texto.",
+          "evidence": "Acordamos documentar las decisiones en archivos de texto.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "Acordamos documentar las decisiones en archivos de texto.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-094",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "We decided to use a monthly maintenance schedule.",
+          "evidence": "We decided to use a monthly maintenance schedule.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "We decided to use a monthly maintenance schedule.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-095",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Elegí el abeto para fabricar la caja.",
+          "evidence": "Elegí el abeto para fabricar la caja.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Elegí el abeto para fabricar la caja.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-096",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I have decided to use only open file formats.",
+          "evidence": "I have decided to use only open file formats.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "I have decided to use only open file formats.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-097",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "He decidido guardar mis pinturas en carpetas rígidas.",
+          "evidence": "He decidido guardar mis pinturas en carpetas rígidas.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "He decidido guardar mis pinturas en carpetas rígidas.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-098",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "We settled on a read-only archive for originals.",
+          "evidence": "We settled on a read-only archive for originals.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "We settled on a read-only archive for originals.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-099",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Optamos por entregar la documentación en PDF.",
+          "evidence": "Optamos por entregar la documentación en PDF.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Optamos por entregar la documentación en PDF.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-100",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I opted for a mechanical keyboard.",
+          "evidence": "I opted for a mechanical keyboard.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I opted for a mechanical keyboard.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-101",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Usaremos etiquetas de papel reciclado.",
+          "evidence": "Usaremos etiquetas de papel reciclado.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Usaremos etiquetas de papel reciclado.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-102",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I decided to publish the index as plain text.",
+          "evidence": "I decided to publish the index as plain text.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "I decided to publish the index as plain text.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-103",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Elegimos la licencia Apache para el código.",
+          "evidence": "Elegimos la licencia Apache para el código.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Elegimos la licencia Apache para el código.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-104",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "We agreed to include captions in every video.",
+          "evidence": "We agreed to include captions in every video.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "We agreed to include captions in every video.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-105",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Ya decidí mantener una sola colección de fotografías.",
+          "evidence": "Ya decidí mantener una sola colección de fotografías.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "Ya decidí mantener una sola colección de fotografías.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-106",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I settled on a rectangular layout.",
+          "evidence": "I settled on a rectangular layout.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I settled on a rectangular layout.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-107",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Acordamos conservar un registro de modificaciones.",
+          "evidence": "Acordamos conservar un registro de modificaciones.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Acordamos conservar un registro de modificaciones.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-108",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Decidí sustituir los clips de plástico por clips metálicos.",
+          "evidence": "Decidí sustituir los clips de plástico por clips metálicos.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "Decidí sustituir los clips de plástico por clips metálicos.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-109",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "We chose a simple monochrome design.",
+          "evidence": "We chose a simple monochrome design.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "We chose a simple monochrome design.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-110",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "He acordado organizar las reuniones cada dos semanas.",
+          "evidence": "He acordado organizar las reuniones cada dos semanas.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "He acordado organizar las reuniones cada dos semanas.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-111",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I chose to store timestamps in UTC.",
+          "evidence": "I chose to store timestamps in UTC.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I chose to store timestamps in UTC.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-112",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Opté por separar las copias de seguridad.",
+          "evidence": "Opté por separar las copias de seguridad.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Opté por separar las copias de seguridad.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-113",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I have decided to use metric units throughout the workbook.",
+          "evidence": "I have decided to use metric units throughout the workbook.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "I have decided to use metric units throughout the workbook.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-114",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Hemos decidido exportar los datos en JSON.",
+          "evidence": "Hemos decidido exportar los datos en JSON.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "Hemos decidido exportar los datos en JSON.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-115",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I decided to retain the original scans.",
+          "evidence": "I decided to retain the original scans.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "decision"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "decision",
+            "confidence": 5,
+            "evidence": "I decided to retain the original scans.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-116",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Elegí una tipografía con serifas para los títulos.",
+          "evidence": "Elegí una tipografía con serifas para los títulos.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Elegí una tipografía con serifas para los títulos.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-117",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "We will use a public specification for the file layout.",
+          "evidence": "We will use a public specification for the file layout.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "We will use a public specification for the file layout.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-118",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Acordamos preparar una sola versión del manual.",
+          "evidence": "Acordamos preparar una sola versión del manual.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Acordamos preparar una sola versión del manual.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-119",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "I chose a wired connection for the workstation.",
+          "evidence": "I chose a wired connection for the workstation.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "I chose a wired connection for the workstation.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "p2-120",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "Vamos a usar madera recuperada para construir la mesa.",
+          "evidence": "Vamos a usar madera recuperada para construir la mesa.",
+          "category": "decision"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "proyecto"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "proyecto",
+            "confidence": 5,
+            "evidence": "Vamos a usar madera recuperada para construir la mesa.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "n2-001",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-002",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-003",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-004",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-005",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-006",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-007",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-008",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-009",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-010",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-011",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-012",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-013",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-014",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-015",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-016",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-017",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-018",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-019",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-020",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-021",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-022",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-023",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-024",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-025",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-026",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-027",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-028",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-029",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-030",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-031",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-032",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-033",
+      "candidates": [
+        {
+          "origin": "gguf",
+          "text": "My tea is still too hot to drink.",
+          "evidence": "My tea is still too hot to drink.",
+          "category": "perfil"
+        }
+      ],
+      "stats": {
+        "raw_categories": [
+          "preferencia"
+        ]
+      },
+      "raw": {
+        "facts": [
+          {
+            "category": "preferencia",
+            "confidence": 5,
+            "evidence": "My tea is still too hot to drink.",
+            "importance": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "n2-034",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-035",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-036",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-037",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-038",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-039",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-040",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-041",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-042",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-043",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-044",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-045",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-046",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-047",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-048",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-049",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-050",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-051",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-052",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-053",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-054",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-055",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-056",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-057",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-058",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-059",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-060",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-061",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-062",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-063",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-064",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-065",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-066",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-067",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-068",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-069",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-070",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-071",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-072",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-073",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-074",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-075",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-076",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-077",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-078",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-079",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-080",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-081",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-082",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-083",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-084",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-085",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-086",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-087",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-088",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-089",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-090",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-091",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-092",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-093",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-094",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-095",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-096",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-097",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-098",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-099",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    },
+    {
+      "id": "n2-100",
+      "candidates": [],
+      "stats": {},
+      "prefilter": true
+    }
+  ]
+}

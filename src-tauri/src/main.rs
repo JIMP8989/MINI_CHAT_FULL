@@ -191,24 +191,29 @@ async fn memory_suggestion_allowed(state:State<'_,App>,text:String)->Result<bool
     tokio::task::spawn_blocking(move||long_memory::suggestion_allowed(&db,&text)).await.map_err(|e|e.to_string())?
 }
 #[derive(serde::Serialize)]
-struct SemanticQuality{baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,qualified:bool}
+struct SemanticRanks{baseline:Vec<Vec<String>>,hybrid:Vec<Vec<String>>,lexical_candidates:Vec<Vec<String>>,dense_candidates:Vec<Vec<String>>}
+#[derive(serde::Serialize)]
+struct SemanticQuality{baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,qualified:bool,rankings:SemanticRanks}
 async fn score_encoder(enc:&memory_semantic::Embedder,corpus:&memory_eval::Corpus,flag:&std::sync::atomic::AtomicBool)->Result<SemanticQuality,String>{
     let lex=long_memory::benchmark_lex(corpus)?;
     let mut baseline_iter=lex.iter();let baseline=memory_eval::evaluate(&corpus.cases,|_|Ok(baseline_iter.next().ok_or("Fixture inválido")?.clone()))?;
     let mut dense_rows=vec![];
     for chunk in corpus.memories.chunks(8){let texts=chunk.iter().map(|m|m.text.clone()).collect::<Vec<_>>();let vs=enc.embed(&texts,false,flag).await?;dense_rows.extend(chunk.iter().map(|m|m.id.clone()).zip(vs));}
-    let mut fused=vec![];
+    let texts:std::collections::HashMap<String,String>=corpus.memories.iter().map(|m|(m.id.clone(),m.text.clone())).collect();
+    let mut fused=vec![];let mut dense_candidates=vec![];
     for (i,chunk) in corpus.cases.chunks(8).enumerate(){
         let queries=chunk.iter().map(|c|c.query.clone()).collect::<Vec<_>>();
-        for (j,q) in enc.embed(&queries,true,flag).await?.iter().enumerate(){fused.push(memory_semantic::fuse_verified(&lex[i*8+j],&memory_semantic::dense(q,&dense_rows)?,&dense_rows));}
+        for (j,q) in enc.embed(&queries,true,flag).await?.iter().enumerate(){let rank=memory_semantic::rank_verified(&chunk[j].query,q,&lex[i*8+j],&dense_rows,&texts)?;fused.push(rank.hits);dense_candidates.push(rank.dense_candidates);}
     }
     let paired=memory_eval::paired(&corpus.cases,&lex,&fused)?;
-    let mut i=fused.into_iter();let hybrid=memory_eval::evaluate(&corpus.cases,|_|i.next().ok_or("Fixture inválido".into()))?;
+    let mut i=fused.iter();let hybrid=memory_eval::evaluate(&corpus.cases,|_|i.next().cloned().ok_or("Fixture inválido".into()))?;
+    let top10=|rows:&[Vec<String>]|rows.iter().map(|v|v.iter().take(10).cloned().collect()).collect();
+    let rankings=SemanticRanks{baseline:top10(&lex),hybrid:top10(&fused),lexical_candidates:lex.clone(),dense_candidates};
     let qualified=memory_eval::improves(&baseline,&hybrid);
-    Ok(SemanticQuality{baseline,hybrid,paired,qualified})
+    Ok(SemanticQuality{baseline,hybrid,paired,qualified,rankings})
 }
 #[derive(serde::Serialize)]
-struct SemanticReceipt{model:String,sha256:String,baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,indexed:usize,#[serde(skip_serializing_if="Option::is_none")] holdout:Option<SemanticQuality>}
+struct SemanticReceipt{model:String,sha256:String,baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,indexed:usize,#[serde(skip_serializing_if="Option::is_none")] rankings:Option<SemanticRanks>,#[serde(skip_serializing_if="Option::is_none")] holdout:Option<SemanticQuality>,#[serde(skip_serializing_if="Option::is_none")] prospective:Option<SemanticQuality>}
 #[tauri::command]
 async fn memory_semantic_start(state:State<'_,App>,path:String,operation_id:String,diagnostic_holdout:Option<bool>)->Result<SemanticReceipt,String>{
     let guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
@@ -219,7 +224,7 @@ async fn memory_semantic_start(state:State<'_,App>,path:String,operation_id:Stri
     let db=long_memory::path(&state.db);if !long_memory::get(&db)?.enabled{return Err("Activa primero la memoria".into())}
     let enc=memory_semantic::Embedder::start(path,&operation.flag).await?;
     let corpus=memory_eval::corpus()?;
-    let SemanticQuality{baseline,hybrid,paired,qualified}=score_encoder(&enc,&corpus,&operation.flag).await?;
+    let SemanticQuality{baseline,hybrid,paired,qualified,rankings}=score_encoder(&enc,&corpus,&operation.flag).await?;
     if !qualified{
         return Err(format!("Encoder no supera aceptación de recuperación; FTS5 sigue activo. {}",serde_json::to_string(&serde_json::json!({"baseline":baseline,"hybrid":hybrid,"paired":paired})).unwrap_or_default()))
     }
@@ -228,13 +233,16 @@ async fn memory_semantic_start(state:State<'_,App>,path:String,operation_id:Stri
     let holdout=if diagnostic_holdout.unwrap_or(false){
         Some(score_encoder(&enc,&memory_eval::holdout()?,&operation.flag).await?)
     }else{None};
+    let prospective=if diagnostic_holdout.unwrap_or(false){
+        Some(score_encoder(&enc,&memory_eval::holdout_v2()?,&operation.flag).await?)
+    }else{None};
     let mut indexed=0;
     loop{if operation.flag.load(Ordering::SeqCst){return Err("Indexación cancelada; FTS5 sigue activo".into())}
         let pending=long_memory::vector_pending(&db,&enc.sha,8)?;if pending.is_empty(){break}
         let texts=pending.iter().map(|n|n.text.clone()).collect::<Vec<_>>();
         let vs=enc.embed(&texts,false,&operation.flag).await?;long_memory::vector_save(&db,&enc.sha,&pending,&vs)?;indexed+=pending.len();
     }
-    let receipt=SemanticReceipt{model:enc.name.clone(),sha256:enc.sha.clone(),baseline,hybrid,paired,indexed,holdout};*slot=Some(enc);Ok(receipt)
+    let receipt=SemanticReceipt{model:enc.name.clone(),sha256:enc.sha.clone(),baseline,hybrid,paired,indexed,rankings:diagnostic_holdout.unwrap_or(false).then_some(rankings),holdout,prospective};*slot=Some(enc);Ok(receipt)
 }
 #[tauri::command]
 async fn memory_semantic_status(state:State<'_,App>)->Result<Option<String>,String>{
@@ -288,7 +296,7 @@ async fn memory_review(state:State<'_,App>,id:String,expected:String,proposed:St
     let db=long_memory::path(&state.db);
     let previous=tokio::task::spawn_blocking(move||long_memory::current_note(&db,&id)).await.map_err(|e|e.to_string())??;
     if previous.text!=expected{return Err("El recuerdo cambió; vuelve a consultar".into())}
-    if let Some(review)=memory_intelligence::symbolic_review(&previous.text,&proposed){return Ok(memory_intelligence::ReviewReceipt{review,origin:"symbolic"})}
+    if let Some(review)=memory_intelligence::symbolic_review(&previous.text,&proposed).or_else(||memory_intelligence::explicit_polarity_review(&previous.text,&proposed)){return Ok(memory_intelligence::ReviewReceipt{review,origin:"symbolic"})}
     let engine=guard.as_ref().ok_or("Carga primero un modelo")?;
     let data=serde_json::json!({"previous":previous.text,"proposed":proposed}).to_string();
     let result=engine.structured(memory_intelligence::REVIEW_SYSTEM,&data,memory_intelligence::review_schema(),memory_intelligence::REVIEW_TOKENS,&operation.flag).await;

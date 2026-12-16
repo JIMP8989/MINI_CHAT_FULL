@@ -379,11 +379,12 @@ pub fn retrieve_hybrid(p:&Path,query:&str,sha:&str,vector:&[f32])->R<Vec<Note>>{
     let c=connect(p)?;if !meta(&c,"enabled")?{return Ok(vec![])}
     let mut st=c.prepare(&format!("SELECT {COLS} FROM memories WHERE relevant_only=0 ORDER BY importance DESC,updated_at DESC,rowid LIMIT {MAX_HITS}")).map_err(err)?;
     let mut out=st.query_map([],row_note).map_err(err)?.collect::<Result<Vec<_>,_>>().map_err(err)?;
-    let lex:Vec<_>=ranked(&c,query,true,None)?.into_iter().take(30).map(|(n,_)|n.id).collect();
-    let mut vectors=c.prepare("SELECT m.id,v.vector FROM memory_vectors v JOIN memories m ON m.id=v.memory_id WHERE v.model_sha=?1 AND v.note_hash=m.norm_hash AND m.relevant_only=1 LIMIT 2000").map_err(err)?;
-    let mut rows=vec![];for row in vectors.query_map([sha],|r|Ok((r.get::<_,String>(0)?,r.get::<_,Vec<u8>>(1)?))).map_err(err)?{let (id,b)=row.map_err(err)?;rows.push((id,crate::memory_semantic::from_bytes(&b)?));}
-    let dense=crate::memory_semantic::dense(vector,&rows)?;
-    for id in crate::memory_semantic::fuse_verified(&lex,&dense,&rows){if out.len()>=MAX_HITS{break}if let Some(n)=note_by_id(&c,&id)?{validate_note(&n)?;out.push(n)}}
+    let lexical=ranked(&c,query,true,None)?.into_iter().take(30).collect::<Vec<_>>();
+    let mut texts:std::collections::HashMap<String,String>=lexical.iter().map(|(n,_)|(n.id.clone(),n.text.clone())).collect();
+    let lex:Vec<_>=lexical.into_iter().map(|(n,_)|n.id).collect();
+    let mut vectors=c.prepare("SELECT m.id,v.vector,m.text FROM memory_vectors v JOIN memories m ON m.id=v.memory_id WHERE v.model_sha=?1 AND v.note_hash=m.norm_hash AND m.relevant_only=1 LIMIT 2000").map_err(err)?;
+    let mut rows=vec![];for row in vectors.query_map([sha],|r|Ok((r.get::<_,String>(0)?,r.get::<_,Vec<u8>>(1)?,r.get::<_,String>(2)?))).map_err(err)?{let (id,b,text)=row.map_err(err)?;texts.insert(id.clone(),text);rows.push((id,crate::memory_semantic::from_bytes(&b)?));}
+    for id in crate::memory_semantic::rank_verified(query,vector,&lex,&rows,&texts)?.hits{if out.len()>=MAX_HITS{break}if let Some(n)=note_by_id(&c,&id)?{validate_note(&n)?;out.push(n)}}
     Ok(out)
 }
 pub fn vector_clear(p:&Path)->R<Snapshot>{change(p,|c|{c.execute("DELETE FROM memory_vectors",[]).map_err(err)?;Ok(())})}

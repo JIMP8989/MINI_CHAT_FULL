@@ -32,12 +32,25 @@ pub fn holdout()->Result<Corpus,String>{
  if c.memories.len()!=30||c.cases.len()!=160{return Err("Fixture independiente inválido".into())}
  Ok(c)
 }
+/// Prospective diagnostic: separate near-miss and distant negatives while
+/// preserving the same aggregate abstention and original thresholds.
+pub fn holdout_v2()->Result<Corpus,String>{
+ let raw=include_str!("../../tests/fixtures/memory_eval_holdout_v2.json");
+ use sha2::{Digest,Sha256};
+ if format!("{:x}",Sha256::digest(raw.as_bytes()))!="225513b2151ab779fa01f534278cf9270901676eb844f2d47e735b5265e1423a"{return Err("Hash del segundo fixture independiente inválido".into())}
+ let c:Corpus=serde_json::from_str(raw).map_err(|e|e.to_string())?;
+ if c.memories.len()!=25||c.cases.len()!=200||c.cases.iter().filter(|q|q.family=="no_hit_near"&&q.expected.is_none()).count()!=75||c.cases.iter().filter(|q|q.family=="no_hit_distant"&&q.expected.is_none()).count()!=25||c.cases.iter().filter(|q|q.expected.is_some()).count()!=100{return Err("Segundo fixture independiente inválido".into())}
+ Ok(c)
+}
 pub fn evaluate(cases:&[Case],mut search:impl FnMut(&str)->Result<Vec<String>,String>)->Result<Report,String>{
  let mut positive=Metrics::default();let mut by_family:BTreeMap<String,Metrics>=BTreeMap::new();
  for c in cases{
   let hits=search(&c.query)?;
   if c.expected.is_some(){positive.add(c.expected.as_deref(),&hits)}
   by_family.entry(c.family.clone()).or_default().add(c.expected.as_deref(),&hits);
+  // Additional negative strata never change the denominator of aggregate
+  // abstention, and positive families retain their original definitions.
+  if matches!(c.family.as_str(),"no_hit_near"|"no_hit_distant"){by_family.entry("no_hit".into()).or_default().add(c.expected.as_deref(),&hits);}
  }
  positive.finish();for m in by_family.values_mut(){m.finish()}
  Ok(Report{positive,by_family})
@@ -84,6 +97,13 @@ mod tests{
   let poor=evaluate(&corpus.cases,|_|Ok(vec![])).unwrap();assert!(improves(&poor,&perfect));
   let mut degraded=evaluate(&corpus.cases,|q|Ok(corpus.cases.iter().find(|c|c.query==q&&c.family!="exact").and_then(|c|c.expected.clone()).into_iter().collect())).unwrap();
   degraded.positive.mrr10=1.0;assert!(!improves(&perfect,&degraded));
+ }
+ #[test]fn prospective_negative_strata_share_aggregate_gate(){
+  let corpus=holdout_v2().unwrap();
+  let report=evaluate(&corpus.cases,|_|Ok(vec![])).unwrap();
+  assert_eq!(report.positive.n,100);assert_eq!(report.by_family["no_hit"].n,100);
+  assert_eq!(report.by_family["no_hit_near"].rejected,75);assert_eq!(report.by_family["no_hit_distant"].rejected,25);
+  assert!(!qualifies(&report));
  }
  #[test]fn ranks_and_rejection_are_correct(){
   let cases=vec![Case{family:"paraphrase".into(),query:"q".into(),expected:Some("b".into())},Case{family:"no_hit".into(),query:"none".into(),expected:None}];

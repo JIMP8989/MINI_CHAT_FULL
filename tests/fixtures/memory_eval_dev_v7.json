@@ -1,0 +1,228 @@
+{
+  "scope": "MEM-007 development only",
+  "memories": [
+    {
+      "id": "printer",
+      "text": "Mi impresora láser utiliza tóner TN-2420."
+    },
+    {
+      "id": "travel",
+      "text": "Viajo de vacaciones a Oaxaca en noviembre."
+    },
+    {
+      "id": "dog",
+      "text": "Mi perro se llama Moka y es un labrador."
+    },
+    {
+      "id": "sports",
+      "text": "Me gusta jugar al tenis los domingos."
+    },
+    {
+      "id": "camera",
+      "text": "Uso una cámara Canon EOS 80D."
+    },
+    {
+      "id": "project",
+      "text": "El proyecto Boreal usa Redis como caché."
+    },
+    {
+      "id": "food",
+      "text": "No consumo bebidas con azúcar."
+    },
+    {
+      "id": "bike",
+      "text": "Mi bicicleta de montaña tiene ruedas de 29 pulgadas."
+    },
+    {
+      "id": "desk",
+      "text": "Trabajo en un escritorio de madera de roble."
+    },
+    {
+      "id": "art",
+      "text": "Disfruto pintar acuarelas de paisajes."
+    },
+    {
+      "id": "language",
+      "text": "Estudio italiano con audiolibros."
+    },
+    {
+      "id": "shipping",
+      "text": "Envío mis pedidos con DHL."
+    },
+    {
+      "id": "shoes",
+      "text": "Mis zapatos de caminata son de marca Merrell."
+    },
+    {
+      "id": "budget",
+      "text": "El precio mensual de mi taller es de 350 pesos."
+    }
+  ],
+  "cases": [
+    {
+      "family": "dev_positive",
+      "query": "¿Qué cartucho usa mi impresora láser?",
+      "expected": "printer"
+    },
+    {
+      "family": "dev_positive",
+      "query": "When do I go on vacation to Oaxaca?",
+      "expected": "travel"
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿Cómo se llama mi mascota?",
+      "expected": "dog"
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿Qué deporte practico los domingos?",
+      "expected": "sports"
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿Qué cámara Canon EOS utilizo?",
+      "expected": "camera"
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿Qué caché usa Boreal?",
+      "expected": "project"
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿Qué bebidas no consumo?",
+      "expected": "food"
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿Cuánto miden las ruedas de mi bicicleta de montaña?",
+      "expected": "bike"
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿De qué material es mi escritorio?",
+      "expected": "desk"
+    },
+    {
+      "family": "dev_positive",
+      "query": "What sort of painting do I enjoy?",
+      "expected": "art"
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿Cómo aprendo italiano?",
+      "expected": "language"
+    },
+    {
+      "family": "dev_positive",
+      "query": "What courier do I use for orders?",
+      "expected": "shipping"
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Utilizo tóner TN-9000 en mi impresora láser?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿En qué mes voy de vacaciones a Mérida?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cómo se llama mi perro Bruno?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué deporte no me gusta practicar los domingos?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Uso Canon EOS 90D?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué caché usa el proyecto Borealis?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué bebidas sin azúcar prefiero?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Mi bicicleta de montaña tiene ruedas de 27 pulgadas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿De qué material es la silla de mi escritorio?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿De qué marca son mis pinceles de acuarela?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué idioma no estudio con audiolibros?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Envío pedidos con UPS?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es la masa del Sol?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "How do I repair a refrigerator?",
+      "expected": null
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿De qué marca son mis zapatos de caminata?",
+      "expected": "shoes"
+    },
+    {
+      "family": "dev_positive",
+      "query": "How much is my monthly workshop fee?",
+      "expected": "budget"
+    },
+    {
+      "family": "dev_positive",
+      "query": "¿Cuánto cuesta el taller al mes?",
+      "expected": "budget"
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuánto cuesta mi cámara Canon?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What is the price of my bicycle?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿De qué marca es mi escritorio?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es la marca de mis audiolibros?",
+      "expected": null
+    }
+  ]
+}

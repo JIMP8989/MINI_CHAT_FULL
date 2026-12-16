@@ -1,0 +1,1107 @@
+{
+  "scope": "MEM-007 prospective frozen independent synthetic: 100 positives, 75 near-miss negatives, 25 distant negatives",
+  "memories": [
+    {
+      "id": "stamp",
+      "text": "Colecciono sellos postales de Islandia de los años setenta."
+    },
+    {
+      "id": "mill",
+      "text": "Muelo especias en un mortero de granito gris."
+    },
+    {
+      "id": "sewing",
+      "text": "Mi máquina de coser utiliza agujas universales número 80."
+    },
+    {
+      "id": "tea",
+      "text": "Preparo té oolong en una tetera de hierro fundido."
+    },
+    {
+      "id": "jigsaw",
+      "text": "Armo rompecabezas de paisajes con mil piezas."
+    },
+    {
+      "id": "garden",
+      "text": "Riego mis cactus con agua de lluvia recogida en una cubeta."
+    },
+    {
+      "id": "wood",
+      "text": "Fabriqué un banco de carpintería con madera de haya."
+    },
+    {
+      "id": "music",
+      "text": "Practico el clarinete los miércoles al terminar el trabajo."
+    },
+    {
+      "id": "bike",
+      "text": "Mi casco de ciclismo urbano tiene una luz LED trasera."
+    },
+    {
+      "id": "drawing",
+      "text": "Dibujo bocetos con carboncillo sobre papel de algodón."
+    },
+    {
+      "id": "kite",
+      "text": "Construyo cometas de bambú y papel encerado."
+    },
+    {
+      "id": "lantern",
+      "text": "Ilumino el camping con una linterna recargable USB-C."
+    },
+    {
+      "id": "map",
+      "text": "Guardo mapas de senderismo en una carpeta impermeable."
+    },
+    {
+      "id": "fish",
+      "text": "Observo peces en un acuario de agua dulce con plantas naturales."
+    },
+    {
+      "id": "clock",
+      "text": "Restauro relojes mecánicos con una lupa binocular."
+    },
+    {
+      "id": "bread",
+      "text": "Mido la masa de pan con una balanza mecánica de cocina."
+    },
+    {
+      "id": "cloth",
+      "text": "Tiño telas de lino con cáscaras de cebolla amarilla."
+    },
+    {
+      "id": "radio",
+      "text": "Escucho radio de onda corta con una antena de hilo largo."
+    },
+    {
+      "id": "honey",
+      "text": "Compro miel de azahar directamente a un apicultor local."
+    },
+    {
+      "id": "school",
+      "text": "Enseño geometría con bloques de madera a niños de primaria."
+    },
+    {
+      "id": "film",
+      "text": "Proyecto películas en una pantalla plegable de tela blanca."
+    },
+    {
+      "id": "glove",
+      "text": "Uso guantes de cuero grueso para podar rosales."
+    },
+    {
+      "id": "coins",
+      "text": "Clasifico monedas antiguas en bandejas de terciopelo verde."
+    },
+    {
+      "id": "travel",
+      "text": "Llevo una brújula magnética cuando recorro senderos rurales."
+    },
+    {
+      "id": "violin",
+      "text": "Conservo el violín en un estuche rígido con interior de fieltro."
+    }
+  ],
+  "cases": [
+    {
+      "family": "exact",
+      "query": "sellos postales Islandia setenta",
+      "expected": "stamp"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿De qué lugar son mis estampillas antiguas?",
+      "expected": "stamp"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué país aparece en mi colección filatélica?",
+      "expected": "stamp"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which country are my old stamps from?",
+      "expected": "stamp"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta mi sello islandés más raro?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿En qué álbum guardo los sellos de Islandia?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Tengo sellos postales de Liechtenstein?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cómo se forma un eclipse lunar?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "mortero granito gris especias",
+      "expected": "mill"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué utensilio trituro los condimentos?",
+      "expected": "mill"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué piedra tiene mi recipiente para machacar hierbas?",
+      "expected": "mill"
+    },
+    {
+      "family": "crosslang",
+      "query": "What material is my spice mortar made from?",
+      "expected": "mill"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué marca es mi molinillo eléctrico?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto pesa el mortero de granito?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué molino de pimienta compré en Brasil?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Quién compuso la Novena Sinfonía?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "máquina coser agujas universales 80",
+      "expected": "sewing"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué agujas necesita mi máquina de costura?",
+      "expected": "sewing"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tamaño de punta empleo para confeccionar ropa?",
+      "expected": "sewing"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which needles do I use on my sewing machine?",
+      "expected": "sewing"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Utilizo agujas número 100 en la máquina?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es la marca de mi máquina de coser?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta reparar mi máquina de coser?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cómo se calcula una integral?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "té oolong tetera hierro fundido",
+      "expected": "tea"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué recipiente empleo para infusionar oolong?",
+      "expected": "tea"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué tipo de vasija hago la infusión?",
+      "expected": "tea"
+    },
+    {
+      "family": "crosslang",
+      "query": "What vessel do I use for oolong tea?",
+      "expected": "tea"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué té negro compro en Sri Lanka?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto vale mi tetera?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca tiene mi colador de té?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cuál es la profundidad del océano Atlántico?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "rompecabezas paisajes mil piezas",
+      "expected": "jigsaw"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cuántas piezas suelen tener mis puzzles?",
+      "expected": "jigsaw"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tema elijo para los juegos de ensamblar?",
+      "expected": "jigsaw"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of jigsaw puzzles do I put together?",
+      "expected": "jigsaw"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto gasto al mes en rompecabezas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca fabrica mis rompecabezas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Tengo un rompecabezas de 5000 piezas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué es el número de Avogadro?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "cactus agua lluvia cubeta",
+      "expected": "garden"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿De dónde saco el agua de las suculentas?",
+      "expected": "garden"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué líquido empleo para hidratar mis cactus?",
+      "expected": "garden"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I obtain the water for my cacti?",
+      "expected": "garden"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué fertilizante uso para mis cactus?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto vale mi regadera?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos cactus tengo en la terraza?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cómo se calcula la órbita de un satélite?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "banco carpintería madera haya",
+      "expected": "wood"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué madera usé para hacer mi mesa de trabajo?",
+      "expected": "wood"
+    },
+    {
+      "family": "synonym",
+      "query": "¿De qué árbol procede el material de mi banco?",
+      "expected": "wood"
+    },
+    {
+      "family": "crosslang",
+      "query": "What wood did I make my workbench from?",
+      "expected": "wood"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto costó fabricar el banco de haya?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca es el torno de carpintería?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué madera fabriqué mi armario?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué contiene un átomo de helio?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "clarinete miércoles trabajo",
+      "expected": "music"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué instrumento ensayo a mitad de semana?",
+      "expected": "music"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué día hago mis ejercicios musicales?",
+      "expected": "music"
+    },
+    {
+      "family": "crosslang",
+      "query": "When do I practice clarinet?",
+      "expected": "music"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto pagué por mi clarinete?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué marca es mi clarinete?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué instrumento no practico los miércoles?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cuál es el salario medio en Noruega?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "casco ciclismo urbano luz LED trasera",
+      "expected": "bike"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué accesorio luminoso tiene mi casco para la bici?",
+      "expected": "bike"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo hago visible mi casco desde atrás?",
+      "expected": "bike"
+    },
+    {
+      "family": "crosslang",
+      "query": "What safety light is on my cycling helmet?",
+      "expected": "bike"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué marca es mi casco de ciclismo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta mi casco?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Mi casco usa luz UV?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué minerales forman el mármol?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "bocetos carboncillo papel algodón",
+      "expected": "drawing"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué material empleo para esbozar?",
+      "expected": "drawing"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Sobre qué soporte trazo mis dibujos?",
+      "expected": "drawing"
+    },
+    {
+      "family": "crosslang",
+      "query": "What media do I use for sketches?",
+      "expected": "drawing"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca tiene mi carboncillo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuestan mis cuadernos de dibujo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué color de acuarela no me gusta?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué es una red neuronal convolucional?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "cometas bambú papel encerado",
+      "expected": "kite"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué materiales fabrico mis papalotes?",
+      "expected": "kite"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué vegetal uso en las estructuras de mis cometas?",
+      "expected": "kite"
+    },
+    {
+      "family": "crosslang",
+      "query": "What materials are my handmade kites made of?",
+      "expected": "kite"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuestan mis cometas de bambú?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué marca es mi hilo para cometas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué tamaño tiene mi cometa triangular?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Dónde está el desierto de Gobi?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "camping linterna recargable USB-C",
+      "expected": "lantern"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué luz llevo cuando acampo?",
+      "expected": "lantern"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo cargo mi lámpara de excursión?",
+      "expected": "lantern"
+    },
+    {
+      "family": "crosslang",
+      "query": "What type of lantern do I use while camping?",
+      "expected": "lantern"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué modelo de linterna compré?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto vale mi lámpara de camping?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Mi linterna usa pilas AAA?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué significa el término jurisprudencia?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "mapas senderismo carpeta impermeable",
+      "expected": "map"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Dónde protejo mis planos de caminatas?",
+      "expected": "map"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué funda utilizo para mis cartas de rutas?",
+      "expected": "map"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I protect my hiking maps?",
+      "expected": "map"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué marca es mi carpeta impermeable?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuestan los mapas de senderismo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿En qué mapa tengo marcada la cima del Mont Blanc?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cuál es la fórmula del ácido sulfúrico?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "acuario agua dulce plantas naturales",
+      "expected": "fish"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué tipo de tanque de peces mantengo?",
+      "expected": "fish"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué vegetación tengo en mi pecera?",
+      "expected": "fish"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of water is in my aquarium?",
+      "expected": "fish"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca es la bomba de mi acuario?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto gasté en el acuario?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué pez de agua salada tengo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué es la inflación monetaria?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "relojes mecánicos lupa binocular",
+      "expected": "clock"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué instrumento aumento los detalles de los relojes?",
+      "expected": "clock"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué dispositivo óptico empleo para reparar mecanismos?",
+      "expected": "clock"
+    },
+    {
+      "family": "crosslang",
+      "query": "What magnifier do I use to restore clocks?",
+      "expected": "clock"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta mi lupa binocular?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca tiene mi lupa de relojero?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué reloj digital de marca Casio restauré?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué temperatura tiene la superficie de Venus?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "masa pan balanza mecánica cocina",
+      "expected": "bread"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué aparato peso la mezcla para hornear?",
+      "expected": "bread"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué instrumento de medición uso al panificar?",
+      "expected": "bread"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I weigh bread dough?",
+      "expected": "bread"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es la marca de mi balanza de cocina?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto pagué por la balanza mecánica?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué levadura comercial uso para mis bollos?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué es un sistema parlamentario?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "telas lino cáscaras cebolla amarilla",
+      "expected": "cloth"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué ingrediente uso como colorante para el lino?",
+      "expected": "cloth"
+    },
+    {
+      "family": "synonym",
+      "query": "¿De qué vegetal saco el pigmento textil?",
+      "expected": "cloth"
+    },
+    {
+      "family": "crosslang",
+      "query": "What natural dye do I use on linen?",
+      "expected": "cloth"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca de tintes químicos utilizo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto pago por las telas de lino?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué planta empleo para teñir lana roja?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Por qué existen las estaciones del año?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "radio onda corta antena hilo largo",
+      "expected": "radio"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué antena uso para recibir emisiones lejanas?",
+      "expected": "radio"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo capto transmisiones de frecuencia corta?",
+      "expected": "radio"
+    },
+    {
+      "family": "crosslang",
+      "query": "What antenna do I use for shortwave listening?",
+      "expected": "radio"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca de receptor de radio tengo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta mi antena?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Uso una antena RFID para escuchar radio?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué son los cromosomas?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "miel azahar apicultor local",
+      "expected": "honey"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué variedad de miel compro?",
+      "expected": "honey"
+    },
+    {
+      "family": "synonym",
+      "query": "¿De quién obtengo la miel de flores cítricas?",
+      "expected": "honey"
+    },
+    {
+      "family": "crosslang",
+      "query": "What kind of honey do I buy?",
+      "expected": "honey"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta el frasco de miel?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es la marca de mi miel comercial?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué apicultor se llama Ernesto?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cómo funciona una turbina eólica?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "enseño geometría bloques madera primaria",
+      "expected": "school"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué material uso para explicar figuras geométricas?",
+      "expected": "school"
+    },
+    {
+      "family": "synonym",
+      "query": "¿A quién doy clases de geometría?",
+      "expected": "school"
+    },
+    {
+      "family": "crosslang",
+      "query": "What teaching aids do I use for geometry?",
+      "expected": "school"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuestan mis bloques escolares?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca fabrica los bloques de madera?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Doy clases de geometría en la universidad de Oxford?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué es una reacción endotérmica?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "películas pantalla plegable tela blanca",
+      "expected": "film"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué superficie utilizo para ver mis proyecciones?",
+      "expected": "film"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo es la lona donde muestro películas?",
+      "expected": "film"
+    },
+    {
+      "family": "crosslang",
+      "query": "What screen do I use for film projection?",
+      "expected": "film"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca tiene mi proyector de películas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto vale la pantalla plegable?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué película no me gusta proyectar?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cómo se originan los arrecifes?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "guantes cuero grueso podar rosales",
+      "expected": "glove"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo protejo mis manos al cortar rosales?",
+      "expected": "glove"
+    },
+    {
+      "family": "synonym",
+      "query": "¿De qué material son mis guantes de jardinería?",
+      "expected": "glove"
+    },
+    {
+      "family": "crosslang",
+      "query": "What gloves do I use to prune roses?",
+      "expected": "glove"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es la marca de mis guantes de jardinería?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto pago por los guantes?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué fertilizante uso para mis rosales?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué significa el principio de incertidumbre?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "monedas antiguas bandejas terciopelo verde",
+      "expected": "coins"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Dónde pongo mis piezas numismáticas?",
+      "expected": "coins"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué revestimiento tienen las bandejas de monedas?",
+      "expected": "coins"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I organize my old coins?",
+      "expected": "coins"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto vale mi moneda más antigua?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca tiene mi caja de monedas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Tengo monedas del imperio de Austria de 1871?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Cómo se construye un puente colgante?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "brújula magnética senderos rurales",
+      "expected": "travel"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué instrumento de orientación uso al caminar?",
+      "expected": "travel"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo determino el rumbo durante excursiones?",
+      "expected": "travel"
+    },
+    {
+      "family": "crosslang",
+      "query": "What navigation instrument do I carry on hikes?",
+      "expected": "travel"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca tiene mi brújula magnética?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta mi brújula?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Utilizo un GPS Garmin en caminatas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué es una célula procariota?",
+      "expected": null
+    },
+    {
+      "family": "exact",
+      "query": "violín estuche rígido interior fieltro",
+      "expected": "violin"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo protejo el instrumento de cuerda?",
+      "expected": "violin"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué forro tiene la caja de mi violín?",
+      "expected": "violin"
+    },
+    {
+      "family": "crosslang",
+      "query": "What case do I store my violin in?",
+      "expected": "violin"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta mi estuche de violín?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué marca es mi violín?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué cuerdas marca Pirastro uso?",
+      "expected": null
+    },
+    {
+      "family": "no_hit_distant",
+      "query": "¿Qué es la relatividad general?",
+      "expected": null
+    }
+  ]
+}

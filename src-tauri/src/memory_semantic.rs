@@ -103,6 +103,53 @@ pub fn fuse_verified(lex:&[String],dense:&[String],indexed:&[(String,Vec<f32>)])
  let lex=lex.iter().filter(|id|!indexed.iter().any(|(key,_)|key==*id)||dense.contains(*id)).cloned().collect::<Vec<_>>();
  fuse(&lex,dense)
 }
+/// Guard explicitly mentioned identifiers and negative predicates before
+/// fusion. Cosine is a similarity signal, not an entailment test. Do not
+/// require lexical overlap for ordinary paraphrases or cross-language queries.
+fn folded(s:&str)->String{s.to_lowercase().chars().map(|c|match c{'á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'|'ü'=>'u',_=>c}).collect()}
+fn words(s:&str)->Vec<&str>{s.split(|c:char|!c.is_alphanumeric()).filter(|w|!w.is_empty()).collect()}
+struct EvidenceGate{anchors:Vec<String>,negative:bool,money:bool,brand:bool}
+impl EvidenceGate{
+ fn from_query(query:&str)->Self{
+  let tokens=words(query);
+  let mut anchors=Vec::new();
+  for (i,w) in tokens.iter().enumerate(){
+   let numeric=w.chars().count()>=2&&w.chars().any(|c|c.is_ascii_digit());
+   let acronym=query.chars().any(char::is_lowercase)&&w.chars().count()>=2&&w.chars().all(|c|c.is_alphabetic()&&c.is_uppercase());
+   let named=i>0&&w.chars().next().is_some_and(char::is_uppercase)&&matches!(folded(tokens[i-1]).as_str(),"proyecto"|"project"|"perro"|"dog"|"gato"|"cat"|"mascota"|"pet"|"ciudad"|"city");
+   if numeric||acronym||named{anchors.push(folded(w))}
+  }
+  let q=folded(query);
+  let negative=["no me gusta","no estudio","no consumo","no practico","do not like","don't like","do not study","don't study","does not like","doesn't like"].iter().any(|v|q.contains(v));
+  let money=["cuanto cuesta","precio","what is the price","how much does","how much is","cost of","saldo","account balance"].iter().any(|v|q.contains(v));
+  let brand=["que marca","cual es la marca","what brand","which brand"].iter().any(|v|q.contains(v));
+  Self{anchors,negative,money,brand}
+ }
+ fn permits(&self,text:&str)->bool{
+  let f=folded(text);let t=words(&f);
+  if self.anchors.iter().any(|a|!t.contains(&a.as_str())){return false}
+  // Price/balance queries need an actual monetary cue, not merely an item
+  // that happens to be on topic. Brand queries need a name or explicit brand.
+  if self.money{
+   let amount=text.chars().any(|c|c.is_ascii_digit())&&["precio","cuesta","costo","cost","price","pago","pague","paid","fee","saldo","balance","pesos","dolares","dollars","euros","usd","mxn","$","€"].iter().any(|v|f.contains(v));
+   if !amount&&!["gratis","free of charge","sin costo"].iter().any(|v|f.contains(v)){return false}
+  }
+  if self.brand&&!words(text).iter().skip(1).any(|w|w.chars().next().is_some_and(char::is_uppercase))&&!f.contains("marca")&&!f.contains("brand"){return false}
+  !self.negative||t.iter().any(|w|matches!(*w,"no"|"nunca"|"jamas"|"not"|"never"|"without"|"sin"))||f.contains("don't")||f.contains("doesn't")
+ }
+}
+/// Single ranking contract used by production and the native benchmark.
+/// Apply evidence vetoes to both arms (including an unindexed FTS result).
+/// Keep the original cosine floor and RRF unchanged.
+pub struct VerifiedRanking{pub hits:Vec<String>,pub dense_candidates:Vec<String>}
+pub fn rank_verified(query:&str,vector:&[f32],lex:&[String],indexed:&[(String,Vec<f32>)],texts:&HashMap<String,String>)->R<VerifiedRanking>{
+ let gate=EvidenceGate::from_query(query);
+ let permitted=|id:&String|texts.get(id).is_some_and(|text|gate.permits(text));
+ let lex=lex.iter().filter(|id|permitted(id)).cloned().collect::<Vec<_>>();
+ let dense_candidates=dense(vector,indexed)?;
+ let accepted=dense_candidates.iter().filter(|id|permitted(id)).cloned().collect::<Vec<_>>();
+ Ok(VerifiedRanking{hits:fuse_verified(&lex,&accepted,indexed),dense_candidates})
+}
 /// RRF ranks only accepted candidates; rank alone cannot establish relevance.
 pub fn fuse(lex:&[String],dense:&[String])->Vec<String>{
  let mut scores:HashMap<String,f64>=HashMap::new();
@@ -120,6 +167,24 @@ mod tests{
   assert!(admit_encoder(1,Some(768),Some(512),Some("bert")).is_err());
   assert!(admit_encoder(1,Some(384),Some(512),Some("llama")).is_err());
   assert!(admit_encoder(512*1024*1024+1,Some(384),Some(512),Some("bert")).is_err());
+ }
+ #[test]fn evidence_gate_vetoes_explicit_wrong_identifiers_without_requiring_lexical_overlap(){
+  let gate=EvidenceGate::from_query("¿Uso Canon EOS 90D?");
+  assert!(gate.permits("Mi cámara Canon EOS 90D es negra."));
+  assert!(!gate.permits("Mi cámara Canon EOS 80D es negra."));
+  assert!(!EvidenceGate::from_query("¿Qué caché usa el proyecto Borealis?").permits("El proyecto Boreal usa Redis."));
+  assert!(!EvidenceGate::from_query("¿Qué deporte no me gusta practicar?").permits("Me gusta jugar al tenis."));
+  assert!(EvidenceGate::from_query("¿Qué deporte no me gusta practicar?").permits("No me gusta jugar al tenis."));
+  assert!(EvidenceGate::from_query("¿Qué bebida sin cafeína tomo?").permits("Tomo café descafeinado."));
+  assert!(!EvidenceGate::from_query("¿Cuánto cuesta mi cámara Canon?").permits("Mi cámara Canon EOS 80D."));
+  assert!(EvidenceGate::from_query("How much is my monthly workshop fee?").permits("El precio mensual de mi taller es de 350 pesos."));
+  assert!(!EvidenceGate::from_query("¿De qué marca es mi escritorio?").permits("Mi escritorio es de madera de roble."));
+  assert!(EvidenceGate::from_query("¿De qué marca son mis zapatos?").permits("Mis zapatos son de marca Merrell."));
+  assert!(EvidenceGate::from_query("How do I store my family papers?").permits("Guardo los documentos familiares en cajas."));
+  let mut vector=vec![0.;DIM];vector[0]=1.;
+  let indexed=vec![("a".into(),vector.clone())];
+  let texts=HashMap::from([("a".into(),"Mi cámara Canon EOS 80D.".into()),("b".into(),"Mi cámara Canon EOS 70D.".into())]);
+  assert!(rank_verified("¿Uso Canon EOS 90D?",&vector,&["b".into()],&indexed,&texts).unwrap().hits.is_empty());
  }
  #[test]fn dense_rejection_fusion_and_serialization(){
   let mut a=vec![0.;DIM];a[0]=1.;let mut b=vec![0.;DIM];b[1]=1.;

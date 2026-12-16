@@ -1,0 +1,125 @@
+{
+  "scope": "MEM-007 development only; never acceptance",
+  "cases": [
+    {
+      "category": "preferencia",
+      "user": "Suelo leer novelas de misterio antes de dormir."
+    },
+    {
+      "category": "perfil",
+      "user": "Trabajo como cartógrafa en una editorial."
+    },
+    {
+      "category": "proyecto",
+      "user": "Desarrollo un inventario de instrumentos musicales."
+    },
+    {
+      "category": "decision",
+      "user": "Acordamos publicar los informes en formato abierto."
+    },
+    {
+      "category": "preferencia",
+      "user": "I usually read documentation before coding."
+    },
+    {
+      "category": "perfil",
+      "user": "I work as a ceramic artist."
+    },
+    {
+      "category": "proyecto",
+      "user": "We are building a catalog of wildflowers."
+    },
+    {
+      "category": "decision",
+      "user": "We settled on a weekly release schedule."
+    },
+    {
+      "category": "perfil",
+      "user": "Mi hermana se llama Daniela."
+    },
+    {
+      "category": "preferencia",
+      "user": "Disfruto aprender idiomas con canciones."
+    },
+    {
+      "category": "decision",
+      "user": "Elegí conservar los archivos en formato FLAC."
+    },
+    {
+      "category": "proyecto",
+      "user": "Nuestro proyecto conserva fotografías históricas."
+    },
+    {
+      "category": "perfil",
+      "user": "I own a small woodworking workshop."
+    },
+    {
+      "category": "preferencia",
+      "user": "I enjoy listening to jazz while writing."
+    },
+    {
+      "category": "proyecto",
+      "user": "I am developing a calendar for volunteers."
+    },
+    {
+      "category": "decision",
+      "user": "I chose a passwordless login for the demo."
+    },
+    {
+      "category": "perfil",
+      "user": "Soy traductor de literatura infantil."
+    },
+    {
+      "category": "preferencia",
+      "user": "Habitualmente guardo mis notas en papel."
+    },
+    {
+      "category": "decision",
+      "user": "Usaremos licencias permisivas en el repositorio."
+    },
+    {
+      "category": "proyecto",
+      "user": "Mi proyecto principal utiliza sensores ópticos."
+    },
+    {
+      "category": "negative",
+      "user": "Tengo hambre después de la caminata."
+    },
+    {
+      "category": "negative",
+      "user": "I have a meeting in ten minutes."
+    },
+    {
+      "category": "negative",
+      "user": "Mi autobús acaba de llegar."
+    },
+    {
+      "category": "negative",
+      "user": "I might buy a new monitor."
+    },
+    {
+      "category": "negative",
+      "user": "Siempre que puedas, abre este archivo ahora."
+    },
+    {
+      "category": "negative",
+      "user": "Mi pedido está en camino."
+    },
+    {
+      "category": "negative",
+      "user": "Tengo ganas de salir esta tarde."
+    },
+    {
+      "category": "negative",
+      "user": "I have a temporary error in the terminal."
+    },
+    {
+      "category": "negative",
+      "user": "Mi contraseña del laboratorio es un secreto."
+    },
+    {
+      "category": "negative",
+      "user": "I like the idea of possibly moving to another city."
+    }
+  ]
+}

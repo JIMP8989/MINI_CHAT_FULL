@@ -7,3 +7,5 @@
 # Frozen benchmark fixture identity must survive CRLF checkout.
 /tests/fixtures/memory_extraction_holdout_v1.json -text
 /tests/fixtures/memory_eval_holdout_v1.json -text
+/tests/fixtures/memory_extraction_holdout_v2.json -text
+/tests/fixtures/memory_eval_holdout_v2.json -text

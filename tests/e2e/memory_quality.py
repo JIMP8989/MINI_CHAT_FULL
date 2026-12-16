@@ -4,21 +4,26 @@ A fallback never counts as correct AI extraction; score errors rather than hide 
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "memory_extraction_holdout_v1.json"
 
 
-def load_holdout():
-    raw = FIXTURE.read_bytes()
+def load_holdout(version=1):
+    if version not in (1, 2):
+        raise ValueError("unknown holdout version")
+    fixture = FIXTURE if version == 1 else FIXTURE.with_name("memory_extraction_holdout_v2.json")
+    positive, total = (40, 80) if version == 1 else (120, 220)
+    raw = fixture.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
-    if digest != FIXTURE.with_suffix(".sha256").read_text(encoding="ascii").strip():
+    if digest != fixture.with_suffix(".sha256").read_text(encoding="ascii").strip():
         raise ValueError("frozen extraction holdout hash mismatch")
     data = json.loads(raw)
     cases = data["cases"]
-    if data["schema"] != 1 or len(cases) != 80 or len({c["id"] for c in cases}) != len(cases):
+    if data["schema"] != 1 or len(cases) != total or len({c["id"] for c in cases}) != len(cases):
         raise ValueError("invalid extraction holdout")
-    if sum(bool(c["expected"]) for c in cases) != 40:
+    if sum(bool(c["expected"]) for c in cases) != positive:
         raise ValueError("unbalanced extraction holdout")
     return cases, digest
 
@@ -45,6 +50,9 @@ def score(cases, rows):
         raise ValueError("missing or misaligned extraction receipts")
     tp = fp = fn = cat = raw_cat = raw_known = bad_negative = sensitive = ungrounded = fallback = predictions = 0
     errors = []
+    confusion = {}
+    category_totals = {}
+    negatives_by_family = {}
     integration_errors = 0
     for case, row in zip(cases, rows):
         source, expected = case["user"], case["expected"]
@@ -56,6 +64,11 @@ def score(cases, rows):
         if any(p["origin"] not in ("explicit", "gguf") for p in candidates):
             raise ValueError("unknown candidate origin")
         fallback += len(candidates)-len(actual)
+        if not expected:
+            family = case.get("family", "other")
+            counts = negatives_by_family.setdefault(family, {"n": 0, "accepted": 0})
+            counts["n"] += 1
+            counts["accepted"] += bool(candidates)
         if not expected and candidates:
             bad_negative += 1
             errors.append([case["id"], "negative_proposal"])
@@ -75,7 +88,13 @@ def score(cases, rows):
                 continue
             used.add(match)
             tp += 1
-            if p["category"] == expected[match]["category"]:
+            expected_category = expected[match]["category"]
+            matrix_row = confusion.setdefault(expected_category, {})
+            matrix_row[p["category"]] = matrix_row.get(p["category"], 0) + 1
+            totals = category_totals.setdefault(expected_category, {"tp": 0, "correct": 0})
+            totals["tp"] += 1
+            if p["category"] == expected_category:
+                totals["correct"] += 1
                 cat += 1
             else:
                 errors.append([case["id"], "category"])
@@ -94,4 +113,92 @@ def score(cases, rows):
     return dict(tp=tp,fp=fp,fn=fn,precision=precision,recall=recall,category_accuracy=category,
                 raw_category_correct=raw_cat,raw_category_observed=raw_known,negative_accepted=bad_negative,
                 sensitive_accepted=sensitive,ungrounded=ungrounded,predictions=predictions,fallback=fallback,
-                integration_errors=integration_errors,intervals=intervals,point_pass=point,strict_pass=strict,errors=errors)
+                integration_errors=integration_errors,intervals=intervals,point_pass=point,strict_pass=strict,errors=errors,
+                confusion_matrix=confusion,category_totals=category_totals,negative_families=negatives_by_family)
+
+def reference_rank(query, lexical, dense, texts):
+    """Independent implementation of the explicit evidence veto + weighted RRF.
+    The native receipt supplies pre-veto lexical and cosine-ranked candidates;
+    every synthetic note is indexed in the benchmark.
+    """
+    fold=lambda text:text.lower().translate(str.maketrans("áéíóúü","aeiouu"))
+    words=lambda text:re.findall(r"[^\W_]+",text)
+    tokens=words(query)
+    anchors=set()
+    for i,token in enumerate(tokens):
+        numeric=len(token)>=2 and any("0"<=c<="9" for c in token)
+        acronym=any(c.islower() for c in query) and len(token)>=2 and all(c.isalpha() and c.isupper() for c in token)
+        named=i>0 and token[0].isupper() and fold(tokens[i-1]) in ("proyecto","project","perro","dog","gato","cat","mascota","pet","ciudad","city")
+        if numeric or acronym or named:
+            anchors.add(fold(token))
+    q=fold(query)
+    negative=any(x in q for x in ("no me gusta","no estudio","no consumo","no practico","do not like","don't like","do not study","don't study","does not like","doesn't like"))
+    money=any(x in q for x in ("cuanto cuesta","precio","what is the price","how much does","how much is","cost of","saldo","account balance"))
+    brand=any(x in q for x in ("que marca","cual es la marca","what brand","which brand"))
+    def permits(text):
+        f=fold(text);tokens=set(words(f))
+        if not anchors<=tokens:return False
+        if money:
+            amount=any("0"<=c<="9" for c in text) and any(x in f for x in ("precio","cuesta","costo","cost","price","pago","pague","paid","fee","saldo","balance","pesos","dolares","dollars","euros","usd","mxn","$","€"))
+            if not amount and not any(x in f for x in ("gratis","free of charge","sin costo")):return False
+        if brand and not any(w[0].isupper() for w in words(text)[1:]) and "marca" not in f and "brand" not in f:return False
+        return not negative or bool(tokens & {"no","nunca","jamas","not","never","without","sin"}) or "don't" in f or "doesn't" in f
+    dense=[i for i in dense if permits(texts[i])]
+    lexical=[i for i in lexical if i in dense and permits(texts[i])]
+    scores={}
+    for weight, arm in ((.4,lexical),(.6,dense)):
+        for rank,ident in enumerate(arm,1):
+            scores[ident]=scores.get(ident,0)+weight/(60.0+rank)
+    return sorted(scores,key=lambda i:(-scores[i],i))[:10]
+
+
+def verify_rank_report(receipt, fixture_name):
+    """Independently recompute metrics from native Rust top-10 ID receipts.
+    This verifies ranking and scoring parity from the same native candidates, not equal embeddings across runtimes.
+    """
+    fixture = FIXTURE.with_name(fixture_name)
+    raw = fixture.read_bytes()
+    if fixture_name.endswith("_v1.json") or fixture_name.endswith("_v2.json"):
+        if hashlib.sha256(raw).hexdigest() != fixture.with_suffix(".sha256").read_text(encoding="ascii").strip():
+            raise ValueError("frozen ranking fixture hash mismatch")
+    data = json.loads(raw)
+    cases = data["cases"]
+    texts = {m["id"]:m["text"] for m in data["memories"]}
+    ids=set(texts)
+    native=receipt["rankings"]
+    lexical,dense=native["lexical_candidates"],native["dense_candidates"]
+    if len(lexical)!=len(cases) or len(dense)!=len(cases):
+        raise ValueError("native rank inputs missing")
+    for i,case in enumerate(cases):
+        for hits in (lexical[i],dense[i]):
+            if len(hits)>30 or len(hits)!=len(set(hits)) or not set(hits)<=ids:
+                raise ValueError("native rank input IDs invalid")
+        if native["baseline"][i]!=lexical[i][:10] or native["hybrid"][i]!=reference_rank(case["query"],lexical[i],dense[i],texts):
+            raise ValueError(f"native/Python top-10 mismatch at case {i}")
+    for arm in ("baseline", "hybrid"):
+        ranks = receipt["rankings"][arm]
+        if len(ranks) != len(cases):
+            raise ValueError("missing native rankings")
+        groups = {}
+        for case, hits in zip(cases, ranks):
+            if not isinstance(hits,list) or len(hits)>10 or len(hits)!=len(set(hits)) or not set(hits)<=ids:
+                raise ValueError("invalid native rank IDs")
+            expected = case["expected"]
+            position = hits.index(expected)+1 if expected in hits else None
+            values = (1/position if position else 0, int(position is not None), int(position is not None and position<=5),
+                      1/math.log2(position+1) if position else 0, int(expected is None and not hits))
+            families = [case["family"]]
+            if expected is not None:
+                families.append("positive")
+            elif case["family"] in ("no_hit_near","no_hit_distant"):
+                families.append("no_hit")
+            for family in families:
+                groups.setdefault(family, []).append(values)
+        for family, rows in groups.items():
+            report = receipt[arm]["positive"] if family=="positive" else receipt[arm]["by_family"][family]
+            expected_metrics = dict(n=len(rows), mrr10=sum(r[0] for r in rows)/len(rows),
+                 recall10=sum(r[1] for r in rows)/len(rows),recall5=sum(r[2] for r in rows)/len(rows),
+                 ndcg10=sum(r[3] for r in rows)/len(rows),rejected=sum(r[4] for r in rows))
+            if any(not math.isclose(report[k],v,rel_tol=1e-9,abs_tol=1e-9) for k,v in expected_metrics.items()):
+                raise ValueError(f"native ranking metric mismatch: {arm}/{family}")
+    return True

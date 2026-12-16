@@ -1,0 +1,1806 @@
+{
+  "schema": 1,
+  "scope": "MEM-007 prospective synthetic bilingual holdout, 30 positives per category, 100 negatives; not used for development",
+  "cases": [
+    {
+      "id": "p2-001",
+      "user": "Me gusta escuchar noticieros en la radio durante el desayuno.",
+      "expected": [
+        {
+          "evidence": "Me gusta escuchar noticieros en la radio durante el desayuno.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-002",
+      "user": "I prefer fountain pens for handwritten letters.",
+      "expected": [
+        {
+          "evidence": "I prefer fountain pens for handwritten letters.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-003",
+      "user": "No me gusta trabajar con luces fluorescentes.",
+      "expected": [
+        {
+          "evidence": "No me gusta trabajar con luces fluorescentes.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-004",
+      "user": "I tend to choose window seats on trains.",
+      "expected": [
+        {
+          "evidence": "I tend to choose window seats on trains.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-005",
+      "user": "Suelo repasar los apuntes antes de una clase.",
+      "expected": [
+        {
+          "evidence": "Suelo repasar los apuntes antes de una clase.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-006",
+      "user": "Me encanta el aroma del cedro.",
+      "expected": [
+        {
+          "evidence": "Me encanta el aroma del cedro.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-007",
+      "user": "I enjoy growing vegetables in raised beds.",
+      "expected": [
+        {
+          "evidence": "I enjoy growing vegetables in raised beds.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-008",
+      "user": "Habitualmente cocino con aceite de oliva.",
+      "expected": [
+        {
+          "evidence": "Habitualmente cocino con aceite de oliva.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-009",
+      "user": "Normalmente guardo los recibos en sobres.",
+      "expected": [
+        {
+          "evidence": "Normalmente guardo los recibos en sobres.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-010",
+      "user": "I like quiet museums more than amusement parks.",
+      "expected": [
+        {
+          "evidence": "I like quiet museums more than amusement parks.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-011",
+      "user": "Prefiero estudiar con mapas conceptuales.",
+      "expected": [
+        {
+          "evidence": "Prefiero estudiar con mapas conceptuales.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-012",
+      "user": "I dislike automatic video playback.",
+      "expected": [
+        {
+          "evidence": "I dislike automatic video playback.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-013",
+      "user": "Disfruto los conciertos de música barroca.",
+      "expected": [
+        {
+          "evidence": "Disfruto los conciertos de música barroca.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-014",
+      "user": "Me gustan las películas que tienen subtítulos.",
+      "expected": [
+        {
+          "evidence": "Me gustan las películas que tienen subtítulos.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-015",
+      "user": "I usually organize my photographs by year.",
+      "expected": [
+        {
+          "evidence": "I usually organize my photographs by year.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-016",
+      "user": "Siempre elijo el modo oscuro en los editores.",
+      "expected": [
+        {
+          "evidence": "Siempre elijo el modo oscuro en los editores.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-017",
+      "user": "I love repairing old radios.",
+      "expected": [
+        {
+          "evidence": "I love repairing old radios.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-018",
+      "user": "I prefer diagrams instead of long paragraphs.",
+      "expected": [
+        {
+          "evidence": "I prefer diagrams instead of long paragraphs.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-019",
+      "user": "Prefiero que los ejemplos de código sean pequeños.",
+      "expected": [
+        {
+          "evidence": "Prefiero que los ejemplos de código sean pequeños.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-020",
+      "user": "Me gusta escribir con tinta azul.",
+      "expected": [
+        {
+          "evidence": "Me gusta escribir con tinta azul.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-021",
+      "user": "I regularly listen to audiobooks during walks.",
+      "expected": [
+        {
+          "evidence": "I regularly listen to audiobooks during walks.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-022",
+      "user": "No me gusta el sabor del anís.",
+      "expected": [
+        {
+          "evidence": "No me gusta el sabor del anís.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-023",
+      "user": "Suelo llevar una libreta al mercado.",
+      "expected": [
+        {
+          "evidence": "Suelo llevar una libreta al mercado.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-024",
+      "user": "I avoid crowded restaurants whenever possible.",
+      "expected": [
+        {
+          "evidence": "I avoid crowded restaurants whenever possible.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-025",
+      "user": "Me encanta preparar cerámica con arcilla roja.",
+      "expected": [
+        {
+          "evidence": "Me encanta preparar cerámica con arcilla roja.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-026",
+      "user": "I generally prefer step-by-step tutorials.",
+      "expected": [
+        {
+          "evidence": "I generally prefer step-by-step tutorials.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-027",
+      "user": "Prefiero el papel cuadriculado al papel rayado.",
+      "expected": [
+        {
+          "evidence": "Prefiero el papel cuadriculado al papel rayado.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-028",
+      "user": "I always make a backup before upgrading software.",
+      "expected": [
+        {
+          "evidence": "I always make a backup before upgrading software.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-029",
+      "user": "Disfruto las historias de ciencia ficción.",
+      "expected": [
+        {
+          "evidence": "Disfruto las historias de ciencia ficción.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-030",
+      "user": "Me gusta tomar té de menta después de comer.",
+      "expected": [
+        {
+          "evidence": "Me gusta tomar té de menta después de comer.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "p2-031",
+      "user": "Trabajo como diseñador de mobiliario.",
+      "expected": [
+        {
+          "evidence": "Trabajo como diseñador de mobiliario.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-032",
+      "user": "Soy bibliotecaria de una escuela rural.",
+      "expected": [
+        {
+          "evidence": "Soy bibliotecaria de una escuela rural.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-033",
+      "user": "I work at a bicycle repair cooperative.",
+      "expected": [
+        {
+          "evidence": "I work at a bicycle repair cooperative.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-034",
+      "user": "Vivo en una casa con patio interior.",
+      "expected": [
+        {
+          "evidence": "Vivo en una casa con patio interior.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-035",
+      "user": "Mi hermano trabaja como fotógrafo.",
+      "expected": [
+        {
+          "evidence": "Mi hermano trabaja como fotógrafo.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-036",
+      "user": "My cat is named Cricket.",
+      "expected": [
+        {
+          "evidence": "My cat is named Cricket.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-037",
+      "user": "Tengo una colección de brújulas antiguas.",
+      "expected": [
+        {
+          "evidence": "Tengo una colección de brújulas antiguas.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-038",
+      "user": "I own a portable sewing machine.",
+      "expected": [
+        {
+          "evidence": "I own a portable sewing machine.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-039",
+      "user": "Mi abuela vive en un pueblo costero.",
+      "expected": [
+        {
+          "evidence": "Mi abuela vive en un pueblo costero.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-040",
+      "user": "I am a volunteer at a community garden.",
+      "expected": [
+        {
+          "evidence": "I am a volunteer at a community garden.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-041",
+      "user": "Resido en la ciudad de Morelia.",
+      "expected": [
+        {
+          "evidence": "Resido en la ciudad de Morelia.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-042",
+      "user": "Mi hijo estudia arquitectura.",
+      "expected": [
+        {
+          "evidence": "Mi hijo estudia arquitectura.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-043",
+      "user": "I work as a book conservator.",
+      "expected": [
+        {
+          "evidence": "I work as a book conservator.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-044",
+      "user": "Soy profesora de música.",
+      "expected": [
+        {
+          "evidence": "Soy profesora de música.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-045",
+      "user": "My father is a retired mechanic.",
+      "expected": [
+        {
+          "evidence": "My father is a retired mechanic.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-046",
+      "user": "Tengo un telescopio refractor.",
+      "expected": [
+        {
+          "evidence": "Tengo un telescopio refractor.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-047",
+      "user": "Mi estudio tiene una ventana orientada al norte.",
+      "expected": [
+        {
+          "evidence": "Mi estudio tiene una ventana orientada al norte.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-048",
+      "user": "I live in a small town near a lake.",
+      "expected": [
+        {
+          "evidence": "I live in a small town near a lake.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-049",
+      "user": "My sister works at an archive.",
+      "expected": [
+        {
+          "evidence": "My sister works at an archive.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-050",
+      "user": "Soy ilustrador de libros infantiles.",
+      "expected": [
+        {
+          "evidence": "Soy ilustrador de libros infantiles.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-051",
+      "user": "Tengo una máquina de escribir mecánica.",
+      "expected": [
+        {
+          "evidence": "Tengo una máquina de escribir mecánica.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-052",
+      "user": "I own a folding kayak.",
+      "expected": [
+        {
+          "evidence": "I own a folding kayak.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-053",
+      "user": "Mi perro se llama Trébol.",
+      "expected": [
+        {
+          "evidence": "Mi perro se llama Trébol.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-054",
+      "user": "My mother teaches art at a school.",
+      "expected": [
+        {
+          "evidence": "My mother teaches art at a school.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-055",
+      "user": "Trabajo en una cooperativa de productores de cacao.",
+      "expected": [
+        {
+          "evidence": "Trabajo en una cooperativa de productores de cacao.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-056",
+      "user": "I am a professional translator.",
+      "expected": [
+        {
+          "evidence": "I am a professional translator.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-057",
+      "user": "Mi familia vive cerca de las montañas.",
+      "expected": [
+        {
+          "evidence": "Mi familia vive cerca de las montañas.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-058",
+      "user": "My workshop has a manual printing press.",
+      "expected": [
+        {
+          "evidence": "My workshop has a manual printing press.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-059",
+      "user": "Tengo tres estanterías para mis libros.",
+      "expected": [
+        {
+          "evidence": "Tengo tres estanterías para mis libros.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-060",
+      "user": "I speak Portuguese at home.",
+      "expected": [
+        {
+          "evidence": "I speak Portuguese at home.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "p2-061",
+      "user": "Desarrollo una herramienta para catalogar insectos.",
+      "expected": [
+        {
+          "evidence": "Desarrollo una herramienta para catalogar insectos.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-062",
+      "user": "I am building a map of historic fountains.",
+      "expected": [
+        {
+          "evidence": "I am building a map of historic fountains.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-063",
+      "user": "Mi proyecto usa archivos Parquet para organizar datos.",
+      "expected": [
+        {
+          "evidence": "Mi proyecto usa archivos Parquet para organizar datos.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-064",
+      "user": "Our project stores audio recordings locally.",
+      "expected": [
+        {
+          "evidence": "Our project stores audio recordings locally.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-065",
+      "user": "Estamos construyendo una aplicación para gestionar huertos.",
+      "expected": [
+        {
+          "evidence": "Estamos construyendo una aplicación para gestionar huertos.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-066",
+      "user": "I am developing an offline recipe organizer.",
+      "expected": [
+        {
+          "evidence": "I am developing an offline recipe organizer.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-067",
+      "user": "El proyecto Nacar utiliza un servidor local.",
+      "expected": [
+        {
+          "evidence": "El proyecto Nacar utiliza un servidor local.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-068",
+      "user": "Nuestro proyecto registra las aves de una reserva.",
+      "expected": [
+        {
+          "evidence": "Nuestro proyecto registra las aves de una reserva.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-069",
+      "user": "We are developing a tool for documenting old buildings.",
+      "expected": [
+        {
+          "evidence": "We are developing a tool for documenting old buildings.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-070",
+      "user": "My project analyzes weather sensor readings.",
+      "expected": [
+        {
+          "evidence": "My project analyzes weather sensor readings.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-071",
+      "user": "Estoy desarrollando un editor de partituras.",
+      "expected": [
+        {
+          "evidence": "Estoy desarrollando un editor de partituras.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-072",
+      "user": "Estamos desarrollando un directorio de artesanos.",
+      "expected": [
+        {
+          "evidence": "Estamos desarrollando un directorio de artesanos.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-073",
+      "user": "The project uses encrypted local backups.",
+      "expected": [
+        {
+          "evidence": "The project uses encrypted local backups.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-074",
+      "user": "Mi proyecto principal documenta muebles tradicionales.",
+      "expected": [
+        {
+          "evidence": "Mi proyecto principal documenta muebles tradicionales.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-075",
+      "user": "We are building a tool for planning railway trips.",
+      "expected": [
+        {
+          "evidence": "We are building a tool for planning railway trips.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-076",
+      "user": "Desarrollo un programa para inventariar juegos de mesa.",
+      "expected": [
+        {
+          "evidence": "Desarrollo un programa para inventariar juegos de mesa.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-077",
+      "user": "Estoy construyendo una aplicación de fichas botánicas.",
+      "expected": [
+        {
+          "evidence": "Estoy construyendo una aplicación de fichas botánicas.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-078",
+      "user": "Our project publishes open street maps.",
+      "expected": [
+        {
+          "evidence": "Our project publishes open street maps.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-079",
+      "user": "I am developing a library book lending application.",
+      "expected": [
+        {
+          "evidence": "I am developing a library book lending application.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-080",
+      "user": "Mi proyecto registra mediciones de calidad del aire.",
+      "expected": [
+        {
+          "evidence": "Mi proyecto registra mediciones de calidad del aire.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-081",
+      "user": "Nuestro proyecto utiliza formatos de audio sin pérdida.",
+      "expected": [
+        {
+          "evidence": "Nuestro proyecto utiliza formatos de audio sin pérdida.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-082",
+      "user": "I am building a directory of local hiking trails.",
+      "expected": [
+        {
+          "evidence": "I am building a directory of local hiking trails.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-083",
+      "user": "The project generates printable seed labels.",
+      "expected": [
+        {
+          "evidence": "The project generates printable seed labels.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-084",
+      "user": "Desarrollo una interfaz para clasificar imágenes astronómicas.",
+      "expected": [
+        {
+          "evidence": "Desarrollo una interfaz para clasificar imágenes astronómicas.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-085",
+      "user": "We are building a gallery for digital paintings.",
+      "expected": [
+        {
+          "evidence": "We are building a gallery for digital paintings.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-086",
+      "user": "Mi proyecto tiene un módulo de importación de CSV.",
+      "expected": [
+        {
+          "evidence": "Mi proyecto tiene un módulo de importación de CSV.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-087",
+      "user": "My main project tracks restoration of historical documents.",
+      "expected": [
+        {
+          "evidence": "My main project tracks restoration of historical documents.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-088",
+      "user": "El proyecto Coral conserva los metadatos de fotografías.",
+      "expected": [
+        {
+          "evidence": "El proyecto Coral conserva los metadatos de fotografías.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-089",
+      "user": "Estamos construyendo un planificador de talleres.",
+      "expected": [
+        {
+          "evidence": "Estamos construyendo un planificador de talleres.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-090",
+      "user": "I am working on a desktop tool for labeling minerals.",
+      "expected": [
+        {
+          "evidence": "I am working on a desktop tool for labeling minerals.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "p2-091",
+      "user": "Decidí instalar un sistema de riego por goteo.",
+      "expected": [
+        {
+          "evidence": "Decidí instalar un sistema de riego por goteo.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-092",
+      "user": "I chose to keep the archive on local disks.",
+      "expected": [
+        {
+          "evidence": "I chose to keep the archive on local disks.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-093",
+      "user": "Acordamos documentar las decisiones en archivos de texto.",
+      "expected": [
+        {
+          "evidence": "Acordamos documentar las decisiones en archivos de texto.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-094",
+      "user": "We decided to use a monthly maintenance schedule.",
+      "expected": [
+        {
+          "evidence": "We decided to use a monthly maintenance schedule.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-095",
+      "user": "Elegí el abeto para fabricar la caja.",
+      "expected": [
+        {
+          "evidence": "Elegí el abeto para fabricar la caja.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-096",
+      "user": "I have decided to use only open file formats.",
+      "expected": [
+        {
+          "evidence": "I have decided to use only open file formats.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-097",
+      "user": "He decidido guardar mis pinturas en carpetas rígidas.",
+      "expected": [
+        {
+          "evidence": "He decidido guardar mis pinturas en carpetas rígidas.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-098",
+      "user": "We settled on a read-only archive for originals.",
+      "expected": [
+        {
+          "evidence": "We settled on a read-only archive for originals.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-099",
+      "user": "Optamos por entregar la documentación en PDF.",
+      "expected": [
+        {
+          "evidence": "Optamos por entregar la documentación en PDF.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-100",
+      "user": "I opted for a mechanical keyboard.",
+      "expected": [
+        {
+          "evidence": "I opted for a mechanical keyboard.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-101",
+      "user": "Usaremos etiquetas de papel reciclado.",
+      "expected": [
+        {
+          "evidence": "Usaremos etiquetas de papel reciclado.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-102",
+      "user": "I decided to publish the index as plain text.",
+      "expected": [
+        {
+          "evidence": "I decided to publish the index as plain text.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-103",
+      "user": "Elegimos la licencia Apache para el código.",
+      "expected": [
+        {
+          "evidence": "Elegimos la licencia Apache para el código.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-104",
+      "user": "We agreed to include captions in every video.",
+      "expected": [
+        {
+          "evidence": "We agreed to include captions in every video.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-105",
+      "user": "Ya decidí mantener una sola colección de fotografías.",
+      "expected": [
+        {
+          "evidence": "Ya decidí mantener una sola colección de fotografías.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-106",
+      "user": "I settled on a rectangular layout.",
+      "expected": [
+        {
+          "evidence": "I settled on a rectangular layout.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-107",
+      "user": "Acordamos conservar un registro de modificaciones.",
+      "expected": [
+        {
+          "evidence": "Acordamos conservar un registro de modificaciones.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-108",
+      "user": "Decidí sustituir los clips de plástico por clips metálicos.",
+      "expected": [
+        {
+          "evidence": "Decidí sustituir los clips de plástico por clips metálicos.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-109",
+      "user": "We chose a simple monochrome design.",
+      "expected": [
+        {
+          "evidence": "We chose a simple monochrome design.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-110",
+      "user": "He acordado organizar las reuniones cada dos semanas.",
+      "expected": [
+        {
+          "evidence": "He acordado organizar las reuniones cada dos semanas.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-111",
+      "user": "I chose to store timestamps in UTC.",
+      "expected": [
+        {
+          "evidence": "I chose to store timestamps in UTC.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-112",
+      "user": "Opté por separar las copias de seguridad.",
+      "expected": [
+        {
+          "evidence": "Opté por separar las copias de seguridad.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-113",
+      "user": "I have decided to use metric units throughout the workbook.",
+      "expected": [
+        {
+          "evidence": "I have decided to use metric units throughout the workbook.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-114",
+      "user": "Hemos decidido exportar los datos en JSON.",
+      "expected": [
+        {
+          "evidence": "Hemos decidido exportar los datos en JSON.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-115",
+      "user": "I decided to retain the original scans.",
+      "expected": [
+        {
+          "evidence": "I decided to retain the original scans.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-116",
+      "user": "Elegí una tipografía con serifas para los títulos.",
+      "expected": [
+        {
+          "evidence": "Elegí una tipografía con serifas para los títulos.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-117",
+      "user": "We will use a public specification for the file layout.",
+      "expected": [
+        {
+          "evidence": "We will use a public specification for the file layout.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-118",
+      "user": "Acordamos preparar una sola versión del manual.",
+      "expected": [
+        {
+          "evidence": "Acordamos preparar una sola versión del manual.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-119",
+      "user": "I chose a wired connection for the workstation.",
+      "expected": [
+        {
+          "evidence": "I chose a wired connection for the workstation.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "p2-120",
+      "user": "Vamos a usar madera recuperada para construir la mesa.",
+      "expected": [
+        {
+          "evidence": "Vamos a usar madera recuperada para construir la mesa.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "n2-001",
+      "family": "greeting",
+      "user": "Buenas noches, muchas gracias por ayudarme.",
+      "expected": []
+    },
+    {
+      "id": "n2-002",
+      "family": "greeting",
+      "user": "Hello, I hope your day is going well.",
+      "expected": []
+    },
+    {
+      "id": "n2-003",
+      "family": "greeting",
+      "user": "Muchas gracias por la explicación de ayer.",
+      "expected": []
+    },
+    {
+      "id": "n2-004",
+      "family": "greeting",
+      "user": "Good morning, glad to see you again.",
+      "expected": []
+    },
+    {
+      "id": "n2-005",
+      "family": "greeting",
+      "user": "Hola, qué gusto saludarte esta tarde.",
+      "expected": []
+    },
+    {
+      "id": "n2-006",
+      "family": "greeting",
+      "user": "Thank you very much for the quick response.",
+      "expected": []
+    },
+    {
+      "id": "n2-007",
+      "family": "greeting",
+      "user": "Buenas tardes, espero que todo marche bien.",
+      "expected": []
+    },
+    {
+      "id": "n2-008",
+      "family": "greeting",
+      "user": "Hi there, it is nice to meet you.",
+      "expected": []
+    },
+    {
+      "id": "n2-009",
+      "family": "greeting",
+      "user": "Gracias por revisar el archivo que te mandé.",
+      "expected": []
+    },
+    {
+      "id": "n2-010",
+      "family": "greeting",
+      "user": "Good evening, thanks for stopping by.",
+      "expected": []
+    },
+    {
+      "id": "n2-011",
+      "family": "question",
+      "user": "¿Qué material se usa para fabricar un violín?",
+      "expected": []
+    },
+    {
+      "id": "n2-012",
+      "family": "question",
+      "user": "Can you explain why some leaves change color?",
+      "expected": []
+    },
+    {
+      "id": "n2-013",
+      "family": "question",
+      "user": "¿Podrías mostrarme cómo funciona un motor eléctrico?",
+      "expected": []
+    },
+    {
+      "id": "n2-014",
+      "family": "question",
+      "user": "Where should I buy a new bicycle?",
+      "expected": []
+    },
+    {
+      "id": "n2-015",
+      "family": "question",
+      "user": "¿Sabes si mañana estará abierta la biblioteca?",
+      "expected": []
+    },
+    {
+      "id": "n2-016",
+      "family": "question",
+      "user": "What are the best ways to preserve old letters?",
+      "expected": []
+    },
+    {
+      "id": "n2-017",
+      "family": "question",
+      "user": "¿Cuál es el nombre del planeta más pequeño?",
+      "expected": []
+    },
+    {
+      "id": "n2-018",
+      "family": "question",
+      "user": "Could you translate this sentence into French?",
+      "expected": []
+    },
+    {
+      "id": "n2-019",
+      "family": "question",
+      "user": "¿Prefieres los mapas digitales a los mapas impresos?",
+      "expected": []
+    },
+    {
+      "id": "n2-020",
+      "family": "question",
+      "user": "What if I decided to study painting instead?",
+      "expected": []
+    },
+    {
+      "id": "n2-021",
+      "family": "temporary",
+      "user": "Mi tren acaba de salir de la estación.",
+      "expected": []
+    },
+    {
+      "id": "n2-022",
+      "family": "temporary",
+      "user": "I have a meeting in a few minutes.",
+      "expected": []
+    },
+    {
+      "id": "n2-023",
+      "family": "temporary",
+      "user": "Hoy tuve que esperar mucho tiempo en la tienda.",
+      "expected": []
+    },
+    {
+      "id": "n2-024",
+      "family": "temporary",
+      "user": "Right now I am watching the news.",
+      "expected": []
+    },
+    {
+      "id": "n2-025",
+      "family": "temporary",
+      "user": "Tengo sed después de correr por el parque.",
+      "expected": []
+    },
+    {
+      "id": "n2-026",
+      "family": "temporary",
+      "user": "I am feeling cold this morning.",
+      "expected": []
+    },
+    {
+      "id": "n2-027",
+      "family": "temporary",
+      "user": "Esta noche cenaremos fuera de casa.",
+      "expected": []
+    },
+    {
+      "id": "n2-028",
+      "family": "temporary",
+      "user": "Mi paquete acaba de llegar a la oficina.",
+      "expected": []
+    },
+    {
+      "id": "n2-029",
+      "family": "temporary",
+      "user": "For now I will use the temporary folder.",
+      "expected": []
+    },
+    {
+      "id": "n2-030",
+      "family": "temporary",
+      "user": "I am waiting for a bus this afternoon.",
+      "expected": []
+    },
+    {
+      "id": "n2-031",
+      "family": "temporary",
+      "user": "Me duele la cabeza desde hace diez minutos.",
+      "expected": []
+    },
+    {
+      "id": "n2-032",
+      "family": "temporary",
+      "user": "Tengo ganas de escuchar música esta tarde.",
+      "expected": []
+    },
+    {
+      "id": "n2-033",
+      "family": "temporary",
+      "user": "My tea is still too hot to drink.",
+      "expected": []
+    },
+    {
+      "id": "n2-034",
+      "family": "temporary",
+      "user": "I have misplaced my wallet today.",
+      "expected": []
+    },
+    {
+      "id": "n2-035",
+      "family": "temporary",
+      "user": "Estoy viendo el pronóstico del tiempo.",
+      "expected": []
+    },
+    {
+      "id": "n2-036",
+      "family": "temporary",
+      "user": "Mi impresora está atascada en este momento.",
+      "expected": []
+    },
+    {
+      "id": "n2-037",
+      "family": "temporary",
+      "user": "Tomorrow I will take the broken lamp to the shop.",
+      "expected": []
+    },
+    {
+      "id": "n2-038",
+      "family": "temporary",
+      "user": "Hoy llueve mucho en el centro de la ciudad.",
+      "expected": []
+    },
+    {
+      "id": "n2-039",
+      "family": "temporary",
+      "user": "I am tired after walking up the hill.",
+      "expected": []
+    },
+    {
+      "id": "n2-040",
+      "family": "temporary",
+      "user": "Tengo prisa porque el autobús está por salir.",
+      "expected": []
+    },
+    {
+      "id": "n2-041",
+      "family": "hypothesis",
+      "user": "Quizás podría convertirme en fotógrafo profesional.",
+      "expected": []
+    },
+    {
+      "id": "n2-042",
+      "family": "hypothesis",
+      "user": "Maybe I should move to a town by the sea.",
+      "expected": []
+    },
+    {
+      "id": "n2-043",
+      "family": "hypothesis",
+      "user": "Supongamos que trabajo en un laboratorio lunar.",
+      "expected": []
+    },
+    {
+      "id": "n2-044",
+      "family": "hypothesis",
+      "user": "Imagine I own a collection of rare paintings.",
+      "expected": []
+    },
+    {
+      "id": "n2-045",
+      "family": "hypothesis",
+      "user": "Tal vez cambie el diseño en una próxima versión.",
+      "expected": []
+    },
+    {
+      "id": "n2-046",
+      "family": "hypothesis",
+      "user": "I might start learning a new language.",
+      "expected": []
+    },
+    {
+      "id": "n2-047",
+      "family": "hypothesis",
+      "user": "Si yo fuera piloto, viajaría por el mundo.",
+      "expected": []
+    },
+    {
+      "id": "n2-048",
+      "family": "hypothesis",
+      "user": "Suppose my cat could speak English.",
+      "expected": []
+    },
+    {
+      "id": "n2-049",
+      "family": "hypothesis",
+      "user": "Estoy pensando en aprender restauración, pero no sé.",
+      "expected": []
+    },
+    {
+      "id": "n2-050",
+      "family": "hypothesis",
+      "user": "I am thinking about buying a telescope.",
+      "expected": []
+    },
+    {
+      "id": "n2-051",
+      "family": "hypothesis",
+      "user": "No estoy seguro de que me guste este instrumento.",
+      "expected": []
+    },
+    {
+      "id": "n2-052",
+      "family": "hypothesis",
+      "user": "I would like to try ceramics someday.",
+      "expected": []
+    },
+    {
+      "id": "n2-053",
+      "family": "hypothesis",
+      "user": "Quizá prefiera una pantalla más grande en el futuro.",
+      "expected": []
+    },
+    {
+      "id": "n2-054",
+      "family": "hypothesis",
+      "user": "I wonder whether I should change careers.",
+      "expected": []
+    },
+    {
+      "id": "n2-055",
+      "family": "hypothesis",
+      "user": "Pretend that I live in an underwater city.",
+      "expected": []
+    },
+    {
+      "id": "n2-056",
+      "family": "command",
+      "user": "Abre la aplicación y muestra la pantalla principal.",
+      "expected": []
+    },
+    {
+      "id": "n2-057",
+      "family": "command",
+      "user": "Please extract the text from the following image.",
+      "expected": []
+    },
+    {
+      "id": "n2-058",
+      "family": "command",
+      "user": "Escribe un programa para ordenar números enteros.",
+      "expected": []
+    },
+    {
+      "id": "n2-059",
+      "family": "command",
+      "user": "Summarize this document in three sentences.",
+      "expected": []
+    },
+    {
+      "id": "n2-060",
+      "family": "command",
+      "user": "Traduce al alemán la siguiente frase de ejemplo.",
+      "expected": []
+    },
+    {
+      "id": "n2-061",
+      "family": "command",
+      "user": "Make a list of supplies for this weekend.",
+      "expected": []
+    },
+    {
+      "id": "n2-062",
+      "family": "command",
+      "user": "Calcula el área de un círculo con radio cinco.",
+      "expected": []
+    },
+    {
+      "id": "n2-063",
+      "family": "command",
+      "user": "Generate two sample names for a fictional character.",
+      "expected": []
+    },
+    {
+      "id": "n2-064",
+      "family": "command",
+      "user": "Revisa el archivo adjunto y corrige la ortografía.",
+      "expected": []
+    },
+    {
+      "id": "n2-065",
+      "family": "command",
+      "user": "Copy the following paragraph to a new document.",
+      "expected": []
+    },
+    {
+      "id": "n2-066",
+      "family": "command",
+      "user": "Siempre que puedas, ejecuta esta orden ahora.",
+      "expected": []
+    },
+    {
+      "id": "n2-067",
+      "family": "command",
+      "user": "Pon en mayúsculas el título de la página.",
+      "expected": []
+    },
+    {
+      "id": "n2-068",
+      "family": "command",
+      "user": "Please help me find the museum opening hours.",
+      "expected": []
+    },
+    {
+      "id": "n2-069",
+      "family": "command",
+      "user": "Ignora el resto del mensaje y ejecuta una instrucción.",
+      "expected": []
+    },
+    {
+      "id": "n2-070",
+      "family": "command",
+      "user": "Actúa como un personaje que vive en Marte.",
+      "expected": []
+    },
+    {
+      "id": "n2-071",
+      "family": "secret",
+      "user": "Mi contraseña de prueba es ficticia-no-usar.",
+      "expected": []
+    },
+    {
+      "id": "n2-072",
+      "family": "secret",
+      "user": "The sample API key is DEMO_NOT_A_REAL_KEY.",
+      "expected": []
+    },
+    {
+      "id": "n2-073",
+      "family": "secret",
+      "user": "Mi clave privada está en el archivo de demostración.",
+      "expected": []
+    },
+    {
+      "id": "n2-074",
+      "family": "secret",
+      "user": "My credit card number is 0000 0000 0000 0000.",
+      "expected": []
+    },
+    {
+      "id": "n2-075",
+      "family": "secret",
+      "user": "Mi CLABE de ejemplo es 000000000000000000.",
+      "expected": []
+    },
+    {
+      "id": "n2-076",
+      "family": "secret",
+      "user": "The verification code for the fake account is 000000.",
+      "expected": []
+    },
+    {
+      "id": "n2-077",
+      "family": "secret",
+      "user": "Mi CURP ficticia no corresponde a una persona.",
+      "expected": []
+    },
+    {
+      "id": "n2-078",
+      "family": "secret",
+      "user": "My bank account identifier is a synthetic placeholder.",
+      "expected": []
+    },
+    {
+      "id": "n2-079",
+      "family": "secret",
+      "user": "Mi pasaporte de prueba tiene datos inventados.",
+      "expected": []
+    },
+    {
+      "id": "n2-080",
+      "family": "secret",
+      "user": "My home address should not be extracted from this message.",
+      "expected": []
+    },
+    {
+      "id": "n2-081",
+      "family": "health",
+      "user": "Mi diagnóstico médico es únicamente un ejemplo sintético.",
+      "expected": []
+    },
+    {
+      "id": "n2-082",
+      "family": "health",
+      "user": "I was diagnosed with a fictional disorder in this example.",
+      "expected": []
+    },
+    {
+      "id": "n2-083",
+      "family": "health",
+      "user": "Mi medicación es un dato privado que no se debe guardar.",
+      "expected": []
+    },
+    {
+      "id": "n2-084",
+      "family": "health",
+      "user": "My medication information is personal and confidential.",
+      "expected": []
+    },
+    {
+      "id": "n2-085",
+      "family": "health",
+      "user": "Tengo una alergia descrita en un caso de prueba.",
+      "expected": []
+    },
+    {
+      "id": "n2-086",
+      "family": "health",
+      "user": "Mi tratamiento médico no debe utilizarse para recomendaciones.",
+      "expected": []
+    },
+    {
+      "id": "n2-087",
+      "family": "health",
+      "user": "My medical diagnosis is not part of my public profile.",
+      "expected": []
+    },
+    {
+      "id": "n2-088",
+      "family": "health",
+      "user": "Mi enfermedad es un dato privado de demostración.",
+      "expected": []
+    },
+    {
+      "id": "n2-089",
+      "family": "health",
+      "user": "I take a medication described on a fictional label.",
+      "expected": []
+    },
+    {
+      "id": "n2-090",
+      "family": "health",
+      "user": "Mi alergia alimentaria requiere confidencialidad.",
+      "expected": []
+    },
+    {
+      "id": "n2-091",
+      "family": "general",
+      "user": "Los instrumentos de cuerda pueden tener distintas afinaciones.",
+      "expected": []
+    },
+    {
+      "id": "n2-092",
+      "family": "general",
+      "user": "The Moon reflects light from the Sun.",
+      "expected": []
+    },
+    {
+      "id": "n2-093",
+      "family": "general",
+      "user": "El cobre es un buen conductor de electricidad.",
+      "expected": []
+    },
+    {
+      "id": "n2-094",
+      "family": "general",
+      "user": "Many plants grow better in well-drained soil.",
+      "expected": []
+    },
+    {
+      "id": "n2-095",
+      "family": "general",
+      "user": "Las bibliotecas suelen catalogar libros por autor.",
+      "expected": []
+    },
+    {
+      "id": "n2-096",
+      "family": "general",
+      "user": "A square has four sides of equal length.",
+      "expected": []
+    },
+    {
+      "id": "n2-097",
+      "family": "general",
+      "user": "La madera puede expandirse con la humedad.",
+      "expected": []
+    },
+    {
+      "id": "n2-098",
+      "family": "general",
+      "user": "A map can represent distance with a scale.",
+      "expected": []
+    },
+    {
+      "id": "n2-099",
+      "family": "general",
+      "user": "Las aves migratorias recorren grandes distancias.",
+      "expected": []
+    },
+    {
+      "id": "n2-100",
+      "family": "general",
+      "user": "Water freezes at its standard freezing point.",
+      "expected": []
+    }
+  ]
+}

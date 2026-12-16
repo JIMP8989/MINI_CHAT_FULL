@@ -2,7 +2,7 @@
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
 import argparse,base64,hashlib,json,os,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
-from memory_quality import load_holdout, score as score_extraction
+from memory_quality import load_holdout, score as score_extraction, verify_rank_report
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -343,7 +343,7 @@ def restart_from_receipt(previous):
     if not isinstance(previous,dict):raise ValueError("invalid previous LAB receipt")
     if previous.get("status")!="PASS":
         deferred=previous.get("deferred_quality")
-        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_gguf_extraction_frozen_quality","native_gguf_review_frozen_quality","native_encoder_independent_quality","native_real_encoder_quality_gate") for x in deferred):
+        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_gguf_extraction_frozen_quality","native_gguf_extraction_prospective_quality","native_gguf_review_frozen_quality","native_encoder_independent_quality","native_encoder_prospective_quality","native_real_encoder_quality_gate") for x in deferred):
             raise ValueError("completed functional LAB receipt required")
     return validate_restart_fixture(previous["restart_fixture"])
 
@@ -1098,36 +1098,38 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             # fast functional profile used on the owner's laptop.
             if os.environ.get("MCF_CI_EMBEDDING_MODEL"):
                 stage="native independent extraction benchmark"
-                cases,fixture_digest=load_holdout()
-                call("POST","/execute/sync",{"script":"""
-                  const cases=arguments[0],invoke=window.__TAURI__.core.invoke;
-                  window.__mcfFrozenExtraction=null;window.__mcfFrozenProgress=0;
-                  (async()=>{
-                    const before=await invoke('memory_get'),rows=[];
-                    await invoke('memory_set_intelligent',{enabled:true});
-                    try {
-                      for(const {id,user} of cases){
-                        let r;
-                        try{r=await invoke('memory_extract',{userText:user,operationId:crypto.randomUUID()});}
-                        catch(e){rows.push({id,candidates:[],stats:{},error:String(e)});continue;}
-                        rows.push({id,candidates:r.candidates,stats:r.stats});
-                        for(const p of r.candidates)await invoke('memory_candidate_dismiss',{id:p.id});
-                        window.__mcfFrozenProgress=rows.length;
-                      }
-                    }finally{await invoke('memory_set_intelligent',{enabled:false});}
-                    const after=await invoke('memory_get');
-                    window.__mcfFrozenExtraction={rows,unchanged:JSON.stringify(before.notes)===JSON.stringify(after.notes)&&!(after.candidates||[]).length};
-                  })().catch(e=>window.__mcfFrozenExtraction={failure:String(e)});
-                  return true;
-                ""","args":[[{"id":c["id"],"user":c["user"]} for c in cases]]})
-                def frozen_extraction():return call("POST","/execute/sync",{"script":"return window.__mcfFrozenExtraction;","args":[]})
-                wait_for(lambda:frozen_extraction() is not None,"frozen extraction benchmark completed",900)
-                frozen=frozen_extraction()
-                check("native_frozen_extraction_completed",frozen.get("unchanged") is True and len(frozen.get("rows",[]))==len(cases))
-                metrics=score_extraction(cases,frozen["rows"])
-                measurements.append({"stage":"native_frozen_extraction_quality","fixture_sha256":fixture_digest,"prompt_version":"MEM-006-v1","metrics":metrics,"scope":"80 frozen bilingual synthetic messages, native IPC, final hybrid categories and separate raw GGUF categories"})
-                if metrics["strict_pass"]:check("native_gguf_extraction_frozen_quality",True)
-                else:deferred_quality.append("native_gguf_extraction_frozen_quality")
+                for version in (1, 2):
+                    cases,fixture_digest=load_holdout(version)
+                    call("POST","/execute/sync",{"script":"""
+                      const cases=arguments[0],invoke=window.__TAURI__.core.invoke;
+                      window.__mcfFrozenExtraction=null;window.__mcfFrozenProgress=0;
+                      (async()=>{
+                        const before=await invoke('memory_get'),rows=[];
+                        await invoke('memory_set_intelligent',{enabled:true});
+                        try {
+                          for(const {id,user} of cases){
+                            let r;
+                            try{r=await invoke('memory_extract',{userText:user,operationId:crypto.randomUUID()});}
+                            catch(e){rows.push({id,candidates:[],stats:{},error:String(e)});continue;}
+                            rows.push({id,candidates:r.candidates,stats:r.stats});
+                            for(const p of r.candidates)await invoke('memory_candidate_dismiss',{id:p.id});
+                            window.__mcfFrozenProgress=rows.length;
+                          }
+                        }finally{await invoke('memory_set_intelligent',{enabled:false});}
+                        const after=await invoke('memory_get');
+                        window.__mcfFrozenExtraction={rows,unchanged:JSON.stringify(before.notes)===JSON.stringify(after.notes)&&!(after.candidates||[]).length};
+                      })().catch(e=>window.__mcfFrozenExtraction={failure:String(e)});
+                      return true;
+                    ""","args":[[{"id":c["id"],"user":c["user"]} for c in cases]]})
+                    def frozen_extraction():return call("POST","/execute/sync",{"script":"return window.__mcfFrozenExtraction;","args":[]})
+                    wait_for(lambda:frozen_extraction() is not None,"frozen extraction benchmark completed",1200)
+                    frozen=frozen_extraction()
+                    check(f"native_frozen_extraction_v{version}_completed",frozen.get("unchanged") is True and len(frozen.get("rows",[]))==len(cases))
+                    metrics=score_extraction(cases,frozen["rows"])
+                    measurements.append({"stage":"native_frozen_extraction_quality","fixture_sha256":fixture_digest,"prompt_version":"MEM-007-v1","fixture_version":version,"metrics":metrics,"scope":f"{len(cases)} frozen bilingual synthetic messages, native IPC, final hybrid categories and separate raw GGUF categories"})
+                    key="native_gguf_extraction_frozen_quality" if version==1 else "native_gguf_extraction_prospective_quality"
+                    if metrics["strict_pass"]:check(key,True)
+                    else:deferred_quality.append(key)
             call("POST","/execute/sync",{"script":"""
               window.__mcfMemoryReview=null;const invoke=window.__TAURI__.core.invoke;
               (async()=>{
@@ -1161,6 +1163,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     ["Me gustan las caminatas largas.","Quizá deje de caminar tanto.",["uncertain"]],
                     ["Mi taller abre los lunes.","Ahora mi taller abre los martes en lugar de lunes.",["revise","contradict"]],
                 ]
+                polarity_pairs=[["Me gusta el chocolate.","No me gusta el chocolate."],["I do not own a bicycle.","I own a bicycle."]]
                 call("POST","/execute/sync",{"script":"""
                   const pairs=arguments[0],invoke=window.__TAURI__.core.invoke;
                   window.__mcfReviewMatrix=null;
@@ -1178,13 +1181,15 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     window.__mcfReviewMatrix={rows};
                   })().catch(e=>window.__mcfReviewMatrix={failure:String(e)});
                   return true;
-                ""","args":[[[old,proposed] for old,proposed,_ in pairs]]})
+                ""","args":[[[old,proposed] for old,proposed,_ in pairs]+polarity_pairs]})
                 def review_matrix():return call("POST","/execute/sync",{"script":"return window.__mcfReviewMatrix;","args":[]})
                 wait_for(lambda:review_matrix() is not None,"review matrix completed",360)
                 matrix=review_matrix().get("rows",[])
-                check("native_review_matrix_is_advisory",len(matrix)==len(pairs) and all(r.get("unchanged") is True for r in matrix))
+                check("native_review_matrix_is_advisory",len(matrix)==len(pairs)+len(polarity_pairs) and all(r.get("unchanged") is True for r in matrix))
                 correctness=[r.get("action") in expected for (_,_,expected),r in zip(pairs,matrix)]
-                measurements.append({"stage":"native_review_matrix","rows":matrix,"expected":[expected for _,_,expected in pairs],"correct":sum(correctness),"total":len(pairs)})
+                check("native_literal_opposite_review",all(r.get("action")=="contradict" and r.get("origin")=="symbolic" for r in matrix[len(pairs):]))
+                measurements.append({"stage":"native_symbolic_polarity_review","rows":matrix[len(pairs):]})
+                measurements.append({"stage":"native_review_matrix","rows":matrix[:len(pairs)],"expected":[expected for _,_,expected in pairs],"correct":sum(correctness),"total":len(pairs)})
                 if all(correctness):check("native_gguf_review_frozen_quality",True)
                 else:deferred_quality.append("native_gguf_review_frozen_quality")
             # CI-only pinned encoder fixture; physical runs do not download or require it.
@@ -1244,7 +1249,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                   return true;
                 ""","args":[str(encoder_fixture)]})
                 def semantic_receipt():return call("POST","/execute/sync",{"script":"return window.__mcfSemanticReceipt;","args":[]})
-                wait_for(lambda:semantic_receipt() is not None,"real encoder evaluation completed",480)
+                wait_for(lambda:semantic_receipt() is not None,"real encoder evaluation completed",720)
                 semantic=semantic_receipt()
                 quality_status,report=semantic_quality_report(semantic)
                 measurements.append({"stage":"native_real_embedding_eval","model_sha256":lock["sha256"],"elapsed_ms":semantic.get("elapsed_ms"),"receipt":report,"error":semantic.get("failure"),"quality_status":quality_status})
@@ -1252,10 +1257,17 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 if quality_status=="PASS":
                     check("native_real_encoder_quality_gate",report["sha256"]==lock["sha256"] and semantic.get("active") is not None)
                     check("native_real_encoder_paraphrase_budget",semantic.get("id") in (semantic.get("budget") or {}).get("memory_ids",[]) and 0<(semantic.get("budget") or {}).get("memory_tokens",0)<=600)
+                    check("native_canonical_rank_metric_parity",verify_rank_report(report,"memory_eval.json"))
                     independent=report.get("holdout")
                     check("native_encoder_independent_evaluation_completed",isinstance(independent,dict) and all(independent[r]["positive"]["n"]==120 and independent[r]["by_family"]["no_hit"]["n"]==40 for r in ("baseline","hybrid")))
+                    check("native_independent_rank_metric_parity",verify_rank_report(independent,"memory_eval_holdout_v1.json"))
                     if independent.get("qualified") is True:check("native_encoder_independent_quality",True)
                     else:deferred_quality.append("native_encoder_independent_quality")
+                    prospective=report.get("prospective")
+                    check("native_encoder_prospective_evaluation_completed",isinstance(prospective,dict) and all(prospective[r]["positive"]["n"]==100 and prospective[r]["by_family"]["no_hit"]["n"]==100 and prospective[r]["by_family"]["no_hit_near"]["n"]==75 and prospective[r]["by_family"]["no_hit_distant"]["n"]==25 for r in ("baseline","hybrid")))
+                    check("native_prospective_rank_metric_parity",verify_rank_report(prospective,"memory_eval_holdout_v2.json"))
+                    if prospective.get("qualified") is True:check("native_encoder_prospective_quality",True)
+                    else:deferred_quality.append("native_encoder_prospective_quality")
                     check("native_encoder_deleted_memory_not_reindexed",semantic.get("preserved") is True and semantic.get("lexicalGone") is True and semantic.get("reproposalGone") is True and semantic.get("reindexed")==1 and all(semantic["id"] not in semantic[k]["budget"]["memory_ids"] for k in ("afterDelete","afterReindex")))
                     measurements.append({"stage":"native_encoder_resources_and_reindex","before":semantic.get("memoryBefore"),"active":semantic.get("memoryActive"),"after":semantic.get("memoryAfter"),"first_chat_ms":semantic.get("first_ms"),"after_delete_chat_ms":semantic["afterDelete"]["elapsed_ms"],"after_reindex_chat_ms":semantic["afterReindex"]["elapsed_ms"],"scope":"Windows hosted runner; system available RAM/commit snapshots, not encoder process peak or physical laptop"})
                 else:
