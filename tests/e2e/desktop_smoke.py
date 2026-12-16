@@ -985,7 +985,27 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             def extracted():return call("POST","/execute/sync",{"script":"return window.__mcfMemoryExtraction;","args":[]})
             wait_for(lambda:extracted() is not None,"real GGUF structured extraction completed",110)
             extraction=extracted()
+            measurements.append({"stage":"native_gguf_extraction","elapsed_ms":extraction.get("elapsed_ms"),"proposal_count":len(extraction.get("proposals",[])),"scope":"synthetic LAB user turn","error":extraction.get("error")})
             check("native_gguf_extraction_grounded_no_commit",extraction.get("unchanged") is True and bool(extraction.get("proposals")) and all(p.get("evidence") in extraction.get("source","") and p.get("category")=="preferencia" for p in extraction["proposals"]))
+            call("POST","/execute/sync",{"script":"""
+              window.__mcfMemoryReview=null;const invoke=window.__TAURI__.core.invoke;
+              (async()=>{
+                const id=crypto.randomUUID(),old='Prefiero respuestas largas.';
+                await invoke('memory_save',{id,text:old,relevantOnly:true});
+                try{
+                  const started=performance.now();const review=await invoke('memory_review',{id,expected:old,proposed:'Prefiero respuestas breves.',operationId:crypto.randomUUID()});
+                  const current=await invoke('memory_get'),versions=await invoke('memory_revisions',{id});
+                  const result={review,elapsed_ms:Math.round(performance.now()-started),unchanged:current.notes.some(n=>n.id===id&&n.text===old)&&versions.length===0};
+                  await invoke('memory_delete',{id});window.__mcfMemoryReview=result;
+                }catch(e){await invoke('memory_delete',{id});throw e;}
+              })().catch(e=>{window.__mcfMemoryReview={error:String(e)};});
+              return true;
+            ""","args":[]})
+            def reviewed():return call("POST","/execute/sync",{"script":"return window.__mcfMemoryReview;","args":[]})
+            wait_for(lambda:reviewed() is not None,"real GGUF contradiction review completed",110)
+            review=reviewed()
+            measurements.append({"stage":"native_gguf_review","elapsed_ms":review.get("elapsed_ms"),"action":review.get("review",{}).get("action"),"error":review.get("error")})
+            check("native_gguf_review_advisory_only",review.get("unchanged") is True and review.get("review",{}).get("action") in ("contradict","revise","uncertain"))
             # A real extraction result is separate from a human-approved write.
             stage="native desktop GGUF conversation"
             # Native retrieval: one optional note must be absent for the first turn

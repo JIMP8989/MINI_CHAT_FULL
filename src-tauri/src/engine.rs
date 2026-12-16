@@ -223,7 +223,7 @@ impl Engine{
         validate_messages(&messages).map_err(GenerationFailure::Rejected)?;
         let n=self.prompt_tokens(&messages,cancel).await?;
         crate::context::budget(n,max,self.ready.context).map_err(GenerationFailure::Rejected)?;
-        let body=json!({"messages":messages,"response_format":{"type":"json_schema","json_schema":{"name":"memory_proposal","schema":schema,"strict":true}},"temperature":0.0,"max_tokens":max,"stream":false,"cache_prompt":false});
+        let body=json!({"messages":messages,"response_format":{"type":"json_schema","json_schema":{"name":"memory_proposal","schema":schema,"strict":true}},"temperature":0.0,"max_tokens":max,"stream":false,"cache_prompt":false,"chat_template_kwargs":{"enable_thinking":false},"reasoning_effort":"none"});
         let response=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Análisis cancelado".into()),
             r=self.http.post(format!("{}/v1/chat/completions",self.base)).bearer_auth(&self.key).json(&body).timeout(Duration::from_secs(90)).send()=>r.map_err(err)?.error_for_status().map_err(err)?};
         let value=tokio::select!{_ = wait_cancelled(cancel)=>return Err("Análisis cancelado".into()), r=bounded_json(response)=>r?};

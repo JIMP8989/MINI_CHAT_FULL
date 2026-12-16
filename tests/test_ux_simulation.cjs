@@ -51,7 +51,7 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  case 'memory_set_enabled':personal.enabled=args.enabled;return structuredClone(personal);
  case 'memory_set_suggestions':personal.suggestions=args.enabled;return structuredClone(personal);
  case 'memory_set_intelligent':personal.intelligent=args.enabled;return structuredClone(personal);
- case 'memory_extract':return [{text:args.userText,evidence:args.userText,category:"preferencia",importance:4,confidence:5}];
+ case 'memory_extract':return [{text:args.userText,evidence:args.userText,category:"preferencia",importance:4,confidence:5},{text:"Otra propuesta revisable",evidence:args.userText,category:"general",importance:3,confidence:4}];
  case 'memory_review':return {action:"contradict",reason:"Revisar preferencia"};
  case 'memory_revise':{const n=personal.notes.find(n=>n.id===args.id);if(n.text!==args.expected)throw Error("stale");n.text=args.text;return structuredClone(personal);}
  case 'memory_revisions':return [];
@@ -376,12 +376,12 @@ test('intelligent extraction presents evidence after persisted answer without wr
  await e.send('Prefiero usar Rust para programar.');assert.equal(personal.notes.length,0);assert.equal(e.saved[0].messages.length,2);
  assert.ok(e.calls.includes('memory_extract'));assert.equal(e.$('memorySuggestion').hidden,false);
  await e.click('memorySuggestionReview');assert.ok(e.$('memoryDraftEvidence').textContent.includes('Prefiero usar Rust'));assert.equal(personal.notes.length,0);
- await e.click('memorySave');assert.equal(personal.notes.length,1);
+ await e.click('memorySave');assert.equal(personal.notes.length,1);await e.click('memoryBack');assert.equal(e.$('memorySuggestion').hidden,false);assert.ok(e.$('memorySuggestionText').textContent.includes('Otra propuesta'));await e.click('memorySuggestionDismiss');assert.equal(e.$('memorySuggestion').hidden,true);
 });
 test('review is a recommendation and explicit revision changes the stored note',async()=>{
  const personal={enabled:true,notes:[{id:'x',text:'Prefiero café',category:'preferencia'}]},e=environment({personal});await e.prepare();await e.click('memoryOpen');
  await e.click(e.$('memoryList').querySelectorAll('button')[0]);await e.change('memoryText','Prefiero té','input');await e.click('memoryReview');
- assert.equal(personal.notes[0].text,'Prefiero café');assert.ok(e.$('memoryReviewResult').textContent.includes('contradict'));
+ assert.equal(personal.notes[0].text,'Prefiero café');assert.ok(e.$('memoryReviewResult').textContent.includes('Posible contradicción'));
  await e.click('memoryRevise');assert.equal(personal.notes[0].text,'Prefiero té');
 });
 test('semantic gate failure leaves lexical memory and model intact',async()=>{
