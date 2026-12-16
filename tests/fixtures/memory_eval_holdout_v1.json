@@ -1,0 +1,927 @@
+{
+  "scope": "Independent authored synthetic holdout, 30 notes/120 positive/40 unanswerable; not PAWS-X or LongMemEval.",
+  "memories": [
+    {
+      "id": "archive",
+      "text": "Guardo los documentos familiares en cajas de cartón libre de ácido."
+    },
+    {
+      "id": "bicycle",
+      "text": "Mi bicicleta urbana tiene frenos de disco hidráulicos."
+    },
+    {
+      "id": "garden",
+      "text": "Cultivo albahaca en macetas de barro en el balcón."
+    },
+    {
+      "id": "guitar",
+      "text": "Mi guitarra acústica usa cuerdas de bronce fosforado."
+    },
+    {
+      "id": "bakery",
+      "text": "Horneo pan de centeno los sábados por la mañana."
+    },
+    {
+      "id": "train",
+      "text": "Para viajes largos prefiero el tren nocturno con litera."
+    },
+    {
+      "id": "camera",
+      "text": "Mi cámara de fotografía nocturna utiliza un objetivo de 35 mm."
+    },
+    {
+      "id": "budget",
+      "text": "Separo el presupuesto doméstico en sobres semanales."
+    },
+    {
+      "id": "boots",
+      "text": "Mis botas de senderismo tienen suela de goma antideslizante."
+    },
+    {
+      "id": "sewing",
+      "text": "Utilizo una máquina de coser mecánica para reparar ropa."
+    },
+    {
+      "id": "cinema",
+      "text": "Prefiero ver películas con subtítulos en su idioma original."
+    },
+    {
+      "id": "chess",
+      "text": "Juego ajedrez con un tablero magnético de viaje."
+    },
+    {
+      "id": "workshop",
+      "text": "El banco de mi taller está hecho de madera de haya."
+    },
+    {
+      "id": "radio",
+      "text": "Escucho boletines de radio en onda corta durante el fin de semana."
+    },
+    {
+      "id": "water",
+      "text": "Recojo agua de lluvia en un depósito para regar plantas."
+    },
+    {
+      "id": "clock",
+      "text": "Mi reloj de escritorio funciona con una pila AA."
+    },
+    {
+      "id": "study",
+      "text": "Estudio vocabulario con tarjetas de papel y repetición espaciada."
+    },
+    {
+      "id": "soup",
+      "text": "La receta de sopa familiar lleva calabaza y jengibre."
+    },
+    {
+      "id": "paint",
+      "text": "Pinto miniaturas con pinceles de punta fina y acrílicos."
+    },
+    {
+      "id": "market",
+      "text": "Compro verduras en el mercado municipal los miércoles."
+    },
+    {
+      "id": "acoustics",
+      "text": "Uso cortinas gruesas para reducir el eco del estudio."
+    },
+    {
+      "id": "books",
+      "text": "Clasifico mis libros técnicos por tema, no por autor."
+    },
+    {
+      "id": "repair",
+      "text": "Aprieto los tornillos delicados con un destornillador dinamométrico."
+    },
+    {
+      "id": "tea",
+      "text": "Preparo infusión de rooibos sin azúcar antes de dormir."
+    },
+    {
+      "id": "boat",
+      "text": "Mi kayak recreativo se transporta en una baca acolchada."
+    },
+    {
+      "id": "calendar",
+      "text": "Planifico tareas semanales en una agenda de papel cuadriculado."
+    },
+    {
+      "id": "printer",
+      "text": "Imprimo etiquetas con una impresora térmica sin tinta."
+    },
+    {
+      "id": "laundry",
+      "text": "Seco las prendas delicadas extendidas sobre una rejilla."
+    },
+    {
+      "id": "music",
+      "text": "Practico ritmos con un metrónomo digital de bolsillo."
+    },
+    {
+      "id": "cooking",
+      "text": "Utilizo una olla de hierro fundido para guisos lentos."
+    }
+  ],
+  "cases": [
+    {
+      "family": "exact",
+      "query": "documentos familiares cajas cartón libre de ácido",
+      "expected": "archive"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo almaceno los papeles de la familia?",
+      "expected": "archive"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué contenedores uso para conservar archivos domésticos?",
+      "expected": "archive"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I store my family papers?",
+      "expected": "archive"
+    },
+    {
+      "family": "exact",
+      "query": "bicicleta urbana frenos disco hidráulicos",
+      "expected": "bicycle"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué tipo de frenos lleva mi bici de ciudad?",
+      "expected": "bicycle"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué sistema de frenado equipa mi ciclo urbano?",
+      "expected": "bicycle"
+    },
+    {
+      "family": "crosslang",
+      "query": "What brakes are on my city bicycle?",
+      "expected": "bicycle"
+    },
+    {
+      "family": "exact",
+      "query": "cultivo albahaca macetas barro balcón",
+      "expected": "garden"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Dónde tengo plantadas mis hierbas aromáticas?",
+      "expected": "garden"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué recipientes crío la albahaca?",
+      "expected": "garden"
+    },
+    {
+      "family": "crosslang",
+      "query": "Where do I grow basil?",
+      "expected": "garden"
+    },
+    {
+      "family": "exact",
+      "query": "guitarra acústica cuerdas bronce fosforado",
+      "expected": "guitar"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué cuerdas compro para mi guitarra?",
+      "expected": "guitar"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué material encuerdo el instrumento acústico?",
+      "expected": "guitar"
+    },
+    {
+      "family": "crosslang",
+      "query": "What strings does my acoustic guitar use?",
+      "expected": "guitar"
+    },
+    {
+      "family": "exact",
+      "query": "horneo pan centeno sábados mañana",
+      "expected": "bakery"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cuándo preparo mi pan casero?",
+      "expected": "bakery"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué momento hago la hogaza de centeno?",
+      "expected": "bakery"
+    },
+    {
+      "family": "crosslang",
+      "query": "When do I bake rye bread?",
+      "expected": "bakery"
+    },
+    {
+      "family": "exact",
+      "query": "viajes largos tren nocturno litera",
+      "expected": "train"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo me gusta desplazarme de noche a larga distancia?",
+      "expected": "train"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué transporte con cama prefiero en trayectos extensos?",
+      "expected": "train"
+    },
+    {
+      "family": "crosslang",
+      "query": "What overnight transport do I prefer for long journeys?",
+      "expected": "train"
+    },
+    {
+      "family": "exact",
+      "query": "cámara fotografía nocturna objetivo 35 mm",
+      "expected": "camera"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué lente uso para fotografiar de noche?",
+      "expected": "camera"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es la focal de mi óptica nocturna?",
+      "expected": "camera"
+    },
+    {
+      "family": "crosslang",
+      "query": "What lens do I use for night photography?",
+      "expected": "camera"
+    },
+    {
+      "family": "exact",
+      "query": "presupuesto doméstico sobres semanales",
+      "expected": "budget"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo organizo los gastos de casa?",
+      "expected": "budget"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué método uso para distribuir el dinero familiar cada semana?",
+      "expected": "budget"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I organize my household spending?",
+      "expected": "budget"
+    },
+    {
+      "family": "exact",
+      "query": "botas senderismo suela goma antideslizante",
+      "expected": "boots"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué tipo de suela tienen mis botas para caminar?",
+      "expected": "boots"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué calzado uso para evitar resbalones en excursiones?",
+      "expected": "boots"
+    },
+    {
+      "family": "crosslang",
+      "query": "What soles are on my hiking boots?",
+      "expected": "boots"
+    },
+    {
+      "family": "exact",
+      "query": "máquina coser mecánica reparar ropa",
+      "expected": "sewing"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué equipo arreglo mis prendas?",
+      "expected": "sewing"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué aparato uso para remendar la indumentaria?",
+      "expected": "sewing"
+    },
+    {
+      "family": "crosslang",
+      "query": "What equipment do I use to mend clothes?",
+      "expected": "sewing"
+    },
+    {
+      "family": "exact",
+      "query": "películas subtítulos idioma original",
+      "expected": "cinema"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo me gusta ver el cine extranjero?",
+      "expected": "cinema"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué modalidad de visionado elijo en lugar del doblaje?",
+      "expected": "cinema"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I prefer to watch foreign films?",
+      "expected": "cinema"
+    },
+    {
+      "family": "exact",
+      "query": "ajedrez tablero magnético viaje",
+      "expected": "chess"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué tablero llevo para jugar fuera de casa?",
+      "expected": "chess"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de set de ajedrez portátil utilizo?",
+      "expected": "chess"
+    },
+    {
+      "family": "crosslang",
+      "query": "What chess board do I travel with?",
+      "expected": "chess"
+    },
+    {
+      "family": "exact",
+      "query": "banco taller madera haya",
+      "expected": "workshop"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿De qué material es mi mesa de trabajo?",
+      "expected": "workshop"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué madera tiene el mesón del taller?",
+      "expected": "workshop"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my workshop bench made of?",
+      "expected": "workshop"
+    },
+    {
+      "family": "exact",
+      "query": "radio onda corta fin semana",
+      "expected": "radio"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo y cuándo escucho noticias por radio?",
+      "expected": "radio"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué banda radiofónica sintonizo los fines de semana?",
+      "expected": "radio"
+    },
+    {
+      "family": "crosslang",
+      "query": "What radio band do I listen to on weekends?",
+      "expected": "radio"
+    },
+    {
+      "family": "exact",
+      "query": "agua lluvia depósito regar plantas",
+      "expected": "water"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿De dónde saco el agua del jardín?",
+      "expected": "water"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo obtengo agua pluvial para el riego?",
+      "expected": "water"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I collect water to irrigate plants?",
+      "expected": "water"
+    },
+    {
+      "family": "exact",
+      "query": "reloj escritorio pila AA",
+      "expected": "clock"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué batería necesita el reloj de mi mesa?",
+      "expected": "clock"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de celda alimenta mi reloj de sobremesa?",
+      "expected": "clock"
+    },
+    {
+      "family": "crosslang",
+      "query": "What battery powers my desk clock?",
+      "expected": "clock"
+    },
+    {
+      "family": "exact",
+      "query": "estudio vocabulario tarjetas papel repetición espaciada",
+      "expected": "study"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo aprendo palabras nuevas?",
+      "expected": "study"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué técnica de repaso utilizo con fichas de vocabulario?",
+      "expected": "study"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I learn new vocabulary?",
+      "expected": "study"
+    },
+    {
+      "family": "exact",
+      "query": "sopa familiar calabaza jengibre",
+      "expected": "soup"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué ingredientes caracterizan nuestra sopa?",
+      "expected": "soup"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué hortaliza y especia preparamos el caldo familiar?",
+      "expected": "soup"
+    },
+    {
+      "family": "crosslang",
+      "query": "What ingredients are in my family's soup recipe?",
+      "expected": "soup"
+    },
+    {
+      "family": "exact",
+      "query": "pinto miniaturas pinceles punta fina acrílicos",
+      "expected": "paint"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué herramientas uso al decorar figuras pequeñas?",
+      "expected": "paint"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué pintura y brochas coloreo miniaturas?",
+      "expected": "paint"
+    },
+    {
+      "family": "crosslang",
+      "query": "What brushes and paint do I use for painting miniatures?",
+      "expected": "paint"
+    },
+    {
+      "family": "exact",
+      "query": "verduras mercado municipal miércoles",
+      "expected": "market"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Dónde y cuándo compro los vegetales?",
+      "expected": "market"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué día voy al tianguis municipal por hortalizas?",
+      "expected": "market"
+    },
+    {
+      "family": "crosslang",
+      "query": "Where and when do I buy vegetables?",
+      "expected": "market"
+    },
+    {
+      "family": "exact",
+      "query": "cortinas gruesas reducir eco estudio",
+      "expected": "acoustics"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo controlo la reverberación de mi sala?",
+      "expected": "acoustics"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué textiles empleo para amortiguar el sonido?",
+      "expected": "acoustics"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I reduce echo in my studio?",
+      "expected": "acoustics"
+    },
+    {
+      "family": "exact",
+      "query": "libros técnicos tema no autor",
+      "expected": "books"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo ordeno la biblioteca de manuales?",
+      "expected": "books"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué criterio empleo para catalogar tratados técnicos?",
+      "expected": "books"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I classify technical books?",
+      "expected": "books"
+    },
+    {
+      "family": "exact",
+      "query": "tornillos delicados destornillador dinamométrico",
+      "expected": "repair"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué herramienta uso para controlar el par de apriete?",
+      "expected": "repair"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué útil ajusto tornillos sin exceder la torsión?",
+      "expected": "repair"
+    },
+    {
+      "family": "crosslang",
+      "query": "What tool do I use to tighten delicate screws?",
+      "expected": "repair"
+    },
+    {
+      "family": "exact",
+      "query": "infusión rooibos sin azúcar antes dormir",
+      "expected": "tea"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué bebida tomo por la noche sin endulzar?",
+      "expected": "tea"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tisana consumo antes de acostarme?",
+      "expected": "tea"
+    },
+    {
+      "family": "crosslang",
+      "query": "What unsweetened drink do I have before bed?",
+      "expected": "tea"
+    },
+    {
+      "family": "exact",
+      "query": "kayak recreativo baca acolchada",
+      "expected": "boat"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo llevo mi kayak en el automóvil?",
+      "expected": "boat"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué portaequipajes uso para trasladar la piragua?",
+      "expected": "boat"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I transport my recreational kayak?",
+      "expected": "boat"
+    },
+    {
+      "family": "exact",
+      "query": "tareas semanales agenda papel cuadriculado",
+      "expected": "calendar"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo organizo mi semana?",
+      "expected": "calendar"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué planificador analógico empleo para mis actividades?",
+      "expected": "calendar"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I plan my weekly tasks?",
+      "expected": "calendar"
+    },
+    {
+      "family": "exact",
+      "query": "etiquetas impresora térmica sin tinta",
+      "expected": "printer"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Con qué aparato imprimo mis pegatinas?",
+      "expected": "printer"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tecnología de impresión uso para rótulos adhesivos?",
+      "expected": "printer"
+    },
+    {
+      "family": "crosslang",
+      "query": "What printer do I use for labels?",
+      "expected": "printer"
+    },
+    {
+      "family": "exact",
+      "query": "prendas delicadas rejilla secar",
+      "expected": "laundry"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo seco la ropa que no puedo colgar?",
+      "expected": "laundry"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué método de secado uso para tejidos frágiles?",
+      "expected": "laundry"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I dry delicate garments?",
+      "expected": "laundry"
+    },
+    {
+      "family": "exact",
+      "query": "ritmos metrónomo digital bolsillo",
+      "expected": "music"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué dispositivo uso para mantener el tiempo musical?",
+      "expected": "music"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué marcador de compás portátil ensayo?",
+      "expected": "music"
+    },
+    {
+      "family": "crosslang",
+      "query": "What device do I use to practice rhythm?",
+      "expected": "music"
+    },
+    {
+      "family": "exact",
+      "query": "olla hierro fundido guisos lentos",
+      "expected": "cooking"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿En qué recipiente preparo estofados?",
+      "expected": "cooking"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué cazuela empleo para cocciones prolongadas?",
+      "expected": "cooking"
+    },
+    {
+      "family": "crosslang",
+      "query": "What pot do I use for slow-cooked stews?",
+      "expected": "cooking"
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Dónde guardo mis certificados digitales de firma?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es la marca del casco de mi bicicleta?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué fertilizante uso para cultivar orquídeas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuántos trastes tiene mi guitarra eléctrica?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué levadura uso para el pan de trigo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuánto cuesta mi boleto de avión habitual?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué marca tiene el trípode de mi cámara?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es el saldo de mi cuenta de ahorro?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué talla de zapatos de oficina uso?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué modelo de aspiradora robot compré?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es mi director de cine favorito?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es mi puntuación Elo de ajedrez?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué marca tiene el taladro de mi taller?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es la frecuencia exacta de la emisora local?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es la capacidad en litros del depósito?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿A qué hora suena la alarma de mi reloj?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué idiomas domino además del español?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es el postre preferido de mi familia?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué marca de pintura uso en las paredes?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuánto pago por la fruta en el mercado?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es el fabricante del micrófono del estudio?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuántos libros de ficción tengo?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué llave utilizo para cambiar neumáticos?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué marca de té negro compro?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Cuál es la longitud de mi kayak?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué aplicación uso para videollamadas?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué resolución tiene mi escáner?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué detergente utilizo para lavar ropa?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿Qué instrumento de viento toco?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "¿A qué temperatura horneo bizcochos?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "Who is my insurance provider?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What is the serial number of my radio?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What is my favorite type of cheese?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What is my daily commuting distance?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What is the Wi-Fi password at my office?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "Where did I buy my laptop?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What brand is my vacuum cleaner?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "How much did my bicycle cost?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "Which airline do I use for overseas trips?",
+      "expected": null
+    },
+    {
+      "family": "no_hit",
+      "query": "What is my subscription renewal date?",
+      "expected": null
+    }
+  ]
+}

@@ -11,10 +11,19 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "e2e"))
 from desktop_smoke import (MAX_RESPONSE, decode_response, log_tail, request,
                            session_payload, validate_profile, validate_session,
-                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture, lab_model_pair, chat_digest, restart_fixture, validate_restart_fixture, matching_model_options, webdriver_window_rect, restart_from_receipt, semantic_quality_report)
+                           app_origin, wait_for_app, WebDriverError, backup_matches_fixture, lab_model_pair, chat_digest, restart_fixture, validate_restart_fixture, matching_model_options, webdriver_window_rect, restart_from_receipt, semantic_quality_report, original_histories_preserved)
 
 
 class TestWebDriverResponses(unittest.TestCase):
+    def test_switch_history_checks_original_fixture_not_encoder_path(self):
+        fixture = {"title": "LAB", "messages": [{"role": "user", "content": "ñ"}]}
+        ids = ["one", "two"]
+        rows = [dict(fixture, id=chat_id) for chat_id in ids]
+        self.assertTrue(original_histories_preserved(fixture, ids, rows))
+        for wrong in (rows[::-1], rows[:1], [rows[0], {**rows[1], "title": "other"}],
+                      [rows[0], {**rows[1], "messages": []}]):
+            self.assertFalse(original_histories_preserved(fixture, ids, wrong))
+
     def test_encoder_admission_error_not_quality_rejection(self):
         self.assertEqual(semantic_quality_report({"failure":"Contexto nativo del encoder 511 menor que 512; no se extrapola","active":None}),("FAIL",None))
         self.assertEqual(semantic_quality_report({"failure":"Encoder no supera aceptación de recuperación; FTS5 sigue activo. {}","active":None}),("FAIL",None))

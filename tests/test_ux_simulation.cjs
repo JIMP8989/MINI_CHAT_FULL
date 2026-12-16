@@ -49,6 +49,7 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  case 'memory_delete':personal.notes=personal.notes.filter(n=>n.id!==args.id);return structuredClone(personal);
  case 'memory_clear':personal.notes=[];personal.enabled=false;delete personal.suggestions;return structuredClone(personal);
  case 'memory_set_enabled':personal.enabled=args.enabled;return structuredClone(personal);
+ case 'memory_suggestion_allowed':return true;
  case 'memory_set_suggestions':personal.suggestions=args.enabled;return structuredClone(personal);
  case 'memory_set_intelligent':personal.intelligent=args.enabled;if(!args.enabled)personal.candidates=[];return structuredClone(personal);
  case 'memory_extract':personal.candidates=[...(personal.candidates||[]),{id:randomUUID(),text:args.userText,evidence:args.userText,category:"preferencia",importance:4,confidence:5},{id:randomUUID(),text:"Otra propuesta revisable",evidence:args.userText,category:"general",importance:3,confidence:4}];return {candidates:structuredClone(personal.candidates),stats:{accepted:2,fallback:false}};

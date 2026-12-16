@@ -3,3 +3,7 @@
 
 # Preserve byte-for-byte hashes of reviewed certification vendor files.
 /tools/certification/vendor/** -text
+
+# Frozen benchmark fixture identity must survive CRLF checkout.
+/tests/fixtures/memory_extraction_holdout_v1.json -text
+/tests/fixtures/memory_eval_holdout_v1.json -text

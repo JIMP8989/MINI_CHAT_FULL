@@ -1,5 +1,9 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+## Continuación vigente — MCF-MEM-006 (16/12/2026)
+
+Consultar HANDOFF/TRACEABILITY y CI exacta. E5 canónico PASS-CI c51a4ba; holdout nuevo diagnóstico Linux abstención 31/40 (insuficiente). Corregido sombreado fixture E2E. Extracción cruda Qwen no aceptada; reglas sólo filtran/clasifican, no acreditan IA. Separar revisión simbólica y GGUF. Migración aditiva v4→v5 autorizada por requisito de lápidas de olvido: conservar tablas/IDs, no abrir con ejecutable anterior, borrar todo elimina digests; no logs sensibles, no escrituras autónomas. Mantener arquitectura, thresholds y main exclusiva; 0/8, NO-GO. Cierres anteriores históricos.
+
 ## Continuación vigente — MCF-MEM-005 (16/12/2026)
 E5 anterior confirmado 511 tokens, rechazado correctamente. Nuevo fixture janusz-bit revisado con SHA exacto, contexto nativo 512, ejecución Linux real b13171; no relajar admisión o ranking. Extracción literal compacta e IPC sin cambios de persistencia, holdout y clasificación de calidad separados del flujo funcional. Consultar TRACEABILITY y CI de HEAD; Rust/Windows exactos pendientes. 0/8 gates, NO-GO. Conservar FTS5 y restricciones. Los cortes anteriores son históricos.
 

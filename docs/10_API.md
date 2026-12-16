@@ -42,17 +42,18 @@ Snapshot añade candidates opcional; memory_extract devuelve candidates y stats 
 | memory_clear | ninguna | MemorySnapshot vacío, pausado |
 | memory_set_enabled | enabled | MemorySnapshot confirmado |
 | memory_set_suggestions | enabled | MemorySnapshot confirmado |
+| memory_suggestion_allowed | text | Comprueba privacidad, estado y digest de olvido antes de sugerencia literal |
 | memory_search | query,category | primeros 64 resultados FTS5 ordenados |
 | memory_similar | text,excludeId | candidatos similares (sin guardar) |
 | memory_merge | keepId,removeId,text | MemorySnapshot confirmado, transacción |
 | memory_recent_usage | ninguna | Recibos de usos recientes sin duplicar texto |
 | memory_set_intelligent | enabled | Preferencia opt-in persistente |
 | memory_extract | userText,operationId | Recibo candidates/statistics (stats); propuestas pendientes separadas; ninguna escritura de recuerdo activo |
-| memory_review | id,expected,proposed,operationId | Recomendación no vinculante, no escribe |
+| memory_review | id,expected,proposed,operationId | Recomendación no vinculante, no escribe; origin distingue symbolic, gguf y gguf_verified |
 | memory_revise | id,expected,text,category,importance,relevantOnly | Revisión explícita atómica con texto anterior fuera del índice |
 | memory_revisions | id | Versiones anteriores del recuerdo |
 | memory_delete_revision | id | Elimina una versión anterior |
-| memory_semantic_start | path,operationId | Evalúa GGUF local E5 y crea índice sólo si supera el gate |
+| memory_semantic_start | path,operationId,diagnosticHoldout | Evalúa GGUF local E5; argumento opcional diagnosticHoldout (false por defecto) ejecuta corpus independiente, sin modificar gate canónico |
 | memory_semantic_stop | ninguna | Descarga encoder y elimina vectores, conserva notas |
 | memory_semantic_status | ninguna | Nombre observado del encoder activo o null |
 | memory_consolidation_candidates | ninguna | Grupos léxicos no destructivos para revisión |

@@ -260,7 +260,7 @@ $("memoryReview").onclick=async()=>{
  const old=personalMemory?.notes.find(n=>n.id===memoryEditId),proposed=$("memoryText").value.trim();
  if(!old||$("memoryReview").disabled)return;
  busy=true;phase="processing";operationId=crypto.randomUUID();controls();$("memoryReviewResult").textContent="Comparando con el modelo local…";
- try{const r=await api.invoke("memory_review",{id:old.id,expected:old.text,proposed,operationId});$("memoryReviewResult").textContent="Sugerencia del modelo (no aplicada): "+({compatible:"Compatible",revise:"Posible actualización",duplicate:"Posible duplicado",contradict:"Posible contradicción",unrelated:"No relacionado",uncertain:"Incierto"}[r.action]||"Incierto")+" · "+r.reason;}
+ try{const r=await api.invoke("memory_review",{id:old.id,expected:old.text,proposed,operationId});$("memoryReviewResult").textContent=(r.origin==="symbolic"?"Comparación directa (no aplicada): ":"Sugerencia del modelo (no aplicada): ")+({compatible:"Compatible",revise:"Posible actualización",duplicate:"Posible duplicado",contradict:"Posible contradicción",unrelated:"No relacionado",uncertain:"Incierto"}[r.action]||"Incierto")+" · "+r.reason;}
  catch(e){$("memoryReviewResult").textContent="No se confirmó la revisión: "+String(e);await reconcileModel();}
  finally{busy=false;phase="idle";operationId=null;cancelPendingId=null;controls();}
 };
@@ -888,7 +888,7 @@ async function generateTurn(){
    catch(e){await reconcileModel();status("Respuesta guardada · análisis de memoria no confirmado: "+String(e),"warning");}
    finally{operationId=null;cancelPendingId=null;}
   }
-  if(!suggestedMemory&&personalMemory?.enabled&&personalMemory?.suggestions){const proposal=MiniConversation.suggestMemory(userText);if(proposal)offerMemorySuggestions([proposal]);}
+  if(!suggestedMemory&&personalMemory?.enabled&&personalMemory?.suggestions){const proposal=MiniConversation.suggestMemory(userText);if(proposal){try{if(await api.invoke("memory_suggestion_allowed",{text:proposal.text}))offerMemorySuggestions([proposal]);}catch(_){/* No mostrar sugerencias sin comprobar el borrado. */}}}
  }catch(e){
   operationId=null;cancelPendingId=null;batch.flush();
   if(finished){pendingSave=true;pendingSaveKind="assistant";status("Respuesta completa, pero no se confirmó el guardado. Conserva la copia en memoria: "+String(e),"warning");}

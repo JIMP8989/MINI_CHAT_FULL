@@ -1,5 +1,12 @@
 # Handoff vigente — 16/12/2026
 
+## Incremento operativo — MCF-MEM-006 (16/12/2026)
+
+**IMPLEMENTED; CI exacta pendiente, NO-GO; 0/8 gates.** Base c51a4ba50565: Windows CI E5 canónico PASS, E2E FAIL por sombreado del fixture de chat con ruta del encoder; extraction/contradicciones no aceptadas. Corrección del E2E, propuesta literal y clasificación con procedencia, filtros conservadores, pruebas congeladas 80 mensajes/160 consultas E5, revisión no vinculante y borrado/reindexación. Migración aditiva v4→v5 conserva datos e IDs; las lápidas de digest bloquean repropuestas exactas; borrar todo elimina también esos digests. No sustituir llama.cpp, no modificar umbrales canónicos ni exigir nueva campaña física. Diagnóstico Linux real E5 independiente: abstención 31/40, insuficiente. No aceptar extracción ni generalización hasta CI exacta. [Evidencia y limitaciones](TRACEABILITY.md#incremento-mcf-mem-006--16122026).
+
+---
+
+
 ## Incremento operativo — MCF-MEM-005 (16/12/2026)
 
 **IMPLEMENTED; CI Windows exacta pendiente. NO-GO; 0/8 gates.** Sobre `6bbe4671b8a2182e75461253aed2dd817318f56dac6d7dff055c716e95e5faf8`. Reproducido el rechazo E5 con el GGUF real: contexto nativo 511, no 512. No se modifican umbrales ni se admite extrapolación. Nuevo fixture fijado por SHA y licencia MIT, validado estructuralmente y ejecutado con llama.cpp b13171 Linux, sólo diagnóstico; no se distribuye ni descarga en el equipo del propietario. Extracción: una única evidencia literal en salida estructurada, texto derivado de esa evidencia, sin reducir confianza ni aprobación humana. El fallback continúa separado. Holdout de 12 mensajes reporta cobertura y seguridad. Mantener FTS5 si la evaluación semántica no pasa. Se conserva evidencia funcional y se ejecuta reinicio/aislamiento aun si calidad diferida falla; no se declara PASS global ni se acepta candidato por ello.

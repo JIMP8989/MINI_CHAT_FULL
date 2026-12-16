@@ -14,6 +14,7 @@ pub const MAX_HITS: usize = 32;
 const SCHEMA: &str = include_str!("memory_v2.sql");
 const REVISION_SCHEMA: &str = include_str!("memory_v3.sql");
 const CANDIDATE_SCHEMA: &str = include_str!("memory_v4.sql");
+const TOMBSTONE_SCHEMA:&str=include_str!("memory_v5.sql");
 const MAX_CANDIDATES:usize=30;
 const CANDIDATE_TTL:i64=7*86400;
 fn err(e: rusqlite::Error) -> String { format!("Memoria local: {e}") }
@@ -94,7 +95,7 @@ fn insert_note(c:&Connection,n:&Note)->R<()> {
     Ok(())
 }
 fn verify_schema(c:&Connection)->R<()> {
-    for (name,kind) in [("memory_meta","table"),("memories","table"),("memories_fts","virtual"),("memory_usage","table"),("memory_revisions","table"),("memory_vectors","table"),("memory_candidates","table")] {
+    for (name,kind) in [("memory_meta","table"),("memories","table"),("memories_fts","virtual"),("memory_usage","table"),("memory_revisions","table"),("memory_vectors","table"),("memory_candidates","table"),("memory_tombstones","table")] {
         let actual:String=c.query_row("SELECT type FROM pragma_table_list WHERE schema='main' AND name=?1",[name],|r|r.get(0)).map_err(err)?;
         if actual!=kind{return Err("Esquema de memoria incompatible; se conserva el archivo".into())}
     }
@@ -111,7 +112,7 @@ fn connect(p:&Path)->R<Connection> {
     for (k,v) in [("trusted_schema","OFF"),("secure_delete","ON"),("synchronous","FULL"),("foreign_keys","ON")] {c.pragma_update(None,k,v).map_err(err)?;}
     // Refuse unknown versions before changing journal mode or schema.
     let v:i64=c.pragma_query_value(None,"user_version",|r|r.get(0)).map_err(err)?;
-    if !(0..=4).contains(&v){return Err("Memoria: versión desconocida; se conserva el archivo".into())}
+    if !(0..=5).contains(&v){return Err("Memoria: versión desconocida; se conserva el archivo".into())}
     let mode:String=c.query_row("PRAGMA journal_mode=DELETE",[],|r|r.get(0)).map_err(err)?;
     if !mode.eq_ignore_ascii_case("delete"){return Err("Memoria: no se confirmó el diario DELETE".into())}
     let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
@@ -135,11 +136,12 @@ fn connect(p:&Path)->R<Connection> {
           tx.execute("DROP TABLE personal_memory",[]).map_err(err)?;
           tx.pragma_update(None,"user_version",2).map_err(err)?;
        }
-       2|3|4=>{},
+       2|3|4|5=>{},
        _=>return Err("Memoria: versión desconocida; se conserva el archivo".into())
     }
     if version<3 {tx.execute_batch(REVISION_SCHEMA).map_err(err)?;tx.pragma_update(None,"user_version",3).map_err(err)?;}
     if version<4 {tx.execute_batch(CANDIDATE_SCHEMA).map_err(err)?;tx.pragma_update(None,"user_version",4).map_err(err)?;}
+    if version<5 {tx.execute_batch(TOMBSTONE_SCHEMA).map_err(err)?;tx.pragma_update(None,"user_version",5).map_err(err)?;}
     verify_schema(&tx)?;
     tx.execute("DELETE FROM memory_candidates WHERE created_at<=?1",[now()-CANDIDATE_TTL]).map_err(err)?;
     tx.commit().map_err(err)?;Ok(c)
@@ -178,20 +180,46 @@ fn save_note(c:&Connection,n:&Note,old:Option<&Note>)->R<()> {
         Ok(())
     }else{insert_note(c,n)}
 }
+fn tombstoned(c:&Connection,text:&str)->R<bool>{
+    c.query_row("SELECT EXISTS(SELECT 1 FROM memory_tombstones WHERE norm_hash=?1)",[norm_hash(text)],|r|r.get(0)).map_err(err)
+}
+fn forget_text(c:&Connection,text:&str)->R<()>{
+    c.execute("INSERT OR IGNORE INTO memory_tombstones(norm_hash,deleted_at) VALUES(?1,?2)",params![norm_hash(text),now()]).map_err(err)?;
+    Ok(())
+}
+/// Legacy explicit-rule suggestions also respect forgetting before display.
+pub fn suggestion_allowed(p:&Path,text:&str)->R<bool>{
+    if !crate::memory_intelligence::eligible(text)||!crate::memory_intelligence::durable_assertion(text){return Ok(false)}
+    let c=connect(p)?;
+    Ok(meta(&c,"enabled")?&&meta(&c,"suggestions")?&&!tombstoned(&c,text)?)
+}
 pub fn save(p:&Path,id:String,text:String,relevant_only:Option<bool>,category:Option<String>,importance:Option<u8>,source:Option<String>)->R<Snapshot>{
     if !id_valid(&id)||text.len()>MAX_NOTE_BYTES{return Err("Nota inválida o demasiado larga".into())}
     change(p,|c|{
         let old=note_by_id(c,&id)?;
         let n=Note{id,text:text.trim().into(),relevant_only:relevant_only.unwrap_or_else(||old.as_ref().is_some_and(|n|n.relevant_only)),category:category.unwrap_or_else(||old.as_ref().map(|n|n.category.clone()).unwrap_or_else(default_category)),importance:importance.unwrap_or_else(||old.as_ref().map(|n|n.importance).unwrap_or(3)),source:source.unwrap_or_else(||old.as_ref().map(|n|n.source.clone()).unwrap_or_else(default_source))};
+        if tombstoned(c,&n.text)?{
+            if n.source!="user"{return Err("Recuerdo olvidado: para volver a crearlo, escribe una nota manualmente.".into())}
+            c.execute("DELETE FROM memory_tombstones WHERE norm_hash=?1",[norm_hash(&n.text)]).map_err(err)?;
+        }
         save_note(c,&n,old.as_ref())
     })
 }
 pub fn delete(p:&Path,id:&str)->R<Snapshot>{
     if !id_valid(id){return Err("Identidad de nota inválida".into())}
-    change(p,|c|{c.execute("DELETE FROM memories WHERE id=?1",[id]).map_err(err)?;c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;Ok(())})
+    change(p,|c|{
+        if let Some(note)=note_by_id(c,id)?{
+            forget_text(c,&note.text)?;
+            let mut st=c.prepare("SELECT text FROM memory_revisions WHERE memory_id=?1").map_err(err)?;
+            let previous=st.query_map([id],|r|r.get::<_,String>(0)).map_err(err)?.collect::<Result<Vec<_>,_>>().map_err(err)?;
+            for text in previous{forget_text(c,&text)?;}
+        }
+        c.execute("DELETE FROM memories WHERE id=?1",[id]).map_err(err)?;
+        c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;Ok(())
+    })
 }
 pub fn clear(p:&Path)->R<Snapshot>{
-    change(p,|c|{c.execute_batch("DELETE FROM memory_usage; DELETE FROM memory_candidates; DELETE FROM memories; UPDATE memory_meta SET v=0; INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1);").map_err(err)?;Ok(())})
+    change(p,|c|{c.execute_batch("DELETE FROM memory_usage; DELETE FROM memory_candidates; DELETE FROM memories; DELETE FROM memory_tombstones; UPDATE memory_meta SET v=0; INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1);").map_err(err)?;Ok(())})
 }
 pub fn enabled(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='enabled'",[value]).map_err(err)?;if !value{c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;}Ok(())})}
 pub fn suggestions(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='suggestions'",[value]).map_err(err)?;Ok(())})}
@@ -207,7 +235,11 @@ pub fn revisions(p:&Path,id:&str)->R<Vec<Revision>>{
 }
 pub fn delete_revision(p:&Path,id:&str)->R<Snapshot>{
     if !id_valid(id){return Err("Identidad de revisión inválida".into())}
-    change(p,|c|{c.execute("DELETE FROM memory_revisions WHERE revision_id=?1",[id]).map_err(err)?;c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;Ok(())})
+    change(p,|c|{
+        if let Some(text)=c.query_row("SELECT text FROM memory_revisions WHERE revision_id=?1",[id],|r|r.get::<_,String>(0)).optional().map_err(err)?{forget_text(c,&text)?;}
+        c.execute("DELETE FROM memory_revisions WHERE revision_id=?1",[id]).map_err(err)?;
+        c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;Ok(())
+    })
 }
 /// Explicit user-approved revision. Preserve prior text outside FTS; never resurrect it.
 pub fn revise(p:&Path,id:&str,expected:&str,text:&str,category:String,importance:u8,relevant_only:bool)->R<Snapshot>{
@@ -251,7 +283,7 @@ pub fn stage_candidates(p:&Path,items:&[crate::memory_intelligence::Proposal],or
     for item in items.iter().take(3){
         if count>=MAX_CANDIDATES{break}
         let hash=norm_hash(&item.text);
-        let exists:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE norm_hash=?1 UNION ALL SELECT 1 FROM memory_candidates WHERE norm_hash=?1)",[&hash],|r|r.get(0)).map_err(err)?;
+        let exists:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE norm_hash=?1 UNION ALL SELECT 1 FROM memory_candidates WHERE norm_hash=?1 UNION ALL SELECT 1 FROM memory_tombstones WHERE norm_hash=?1)",[&hash],|r|r.get(0)).map_err(err)?;
         if exists{continue}
         count+=tx.execute("INSERT INTO memory_candidates(id,text,evidence,category,importance,confidence,origin,norm_hash,created_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",params![uuid::Uuid::new_v4().to_string(),item.text,item.evidence,item.category,item.importance,item.confidence,origin,hash,now()]).map_err(err)?;
     }
@@ -266,6 +298,8 @@ pub fn approve_candidate(p:&Path,candidate:&str,target:Option<(&str,&str)>,text:
     if !id_valid(candidate)||text.len()>MAX_NOTE_BYTES{return Err("Propuesta inválida".into())}
     change(p,|c|{
         if !meta(c,"enabled")?||!meta(c,"intelligent")?{return Err("Análisis de memoria desactivado".into())}
+        let original:String=c.query_row("SELECT text FROM memory_candidates WHERE id=?1 AND created_at>?2",params![candidate,now()-CANDIDATE_TTL],|r|r.get(0)).optional().map_err(err)?.ok_or("Propuesta ausente, expirada o resuelta")?;
+        if tombstoned(c,&original)?||tombstoned(c,text)?{return Err("Recuerdo olvidado: sólo una nueva nota manual puede reintroducirlo.".into())}
         if c.execute("DELETE FROM memory_candidates WHERE id=?1 AND created_at>?2",params![candidate,now()-CANDIDATE_TTL]).map_err(err)?!=1{return Err("Propuesta ausente, expirada o resuelta".into())}
         if let Some((id,expected))=target{
             if !id_valid(id){return Err("Identidad de nota inválida".into())}
@@ -569,6 +603,40 @@ mod tests {
         enabled(&p,false).unwrap();assert!(get(&p).unwrap().candidates.is_empty());
         enabled(&p,true).unwrap();stage_candidates(&p,&[proposal(text)],"gguf").unwrap();
         clear(&p).unwrap();assert!(!std::fs::read(&p).unwrap().windows(text.len()).any(|w|w==text.as_bytes()));
+    }
+    #[test]fn v5_migration_and_exact_forget_survive_reopen_without_raw_text(){
+        let f=Fixture::new();let p=f.db();
+        let id=uid();let text="Recuerdo sintético ZEBRAFORGET2026.";
+        let c=Connection::open(&p).unwrap();c.execute_batch(SCHEMA).unwrap();c.execute_batch(REVISION_SCHEMA).unwrap();c.execute_batch(CANDIDATE_SCHEMA).unwrap();c.pragma_update(None,"user_version",4).unwrap();
+        insert_note(&c,&Note{id:id.clone(),text:text.into(),category:"general".into(),importance:3,relevant_only:true,source:"user".into()}).unwrap();drop(c);
+        assert_eq!(get(&p).unwrap().notes[0].id,id);
+        assert_eq!(connect(&p).unwrap().pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),5);
+        intelligent(&p,true).unwrap();
+        delete(&p,&id).unwrap();
+        assert!(retrieve(&p,"ZEBRAFORGET2026").unwrap().is_empty());
+        assert!(stage_candidates(&p,&[proposal(text)],"gguf").unwrap().is_empty());
+        assert!(stage_candidates(&p,&[proposal(text)],"explicit").unwrap().is_empty());
+        suggestions(&p,true).unwrap();assert!(!suggestion_allowed(&p,text).unwrap());
+        assert!(save(&p,uid(),text.into(),None,None,None,Some("suggested".into())).is_err());
+        assert!(!std::fs::read(&p).unwrap().windows(text.len()).any(|w|w==text.as_bytes()));
+        // Direct, deliberate manual recreation is allowed, not an AI proposal.
+        add(&p,uid(),text,true).unwrap();assert_eq!(get(&p).unwrap().notes.len(),1);
+        clear(&p).unwrap();assert_eq!(connect(&p).unwrap().query_row("SELECT count(*) FROM memory_tombstones",[],|r|r.get::<_,i64>(0)).unwrap(),0);
+        integrity(&p);
+    }
+    #[test]fn deleted_revision_and_edited_candidate_cannot_resurrect(){
+        let f=Fixture::new();let p=f.db();let id=uid();let text="Vivo cerca de un lago.";
+        add(&p,id.clone(),text,true).unwrap();
+        revise(&p,&id,text,"Vivo cerca de un bosque.","perfil".into(),3,true).unwrap();
+        let rev=revisions(&p,&id).unwrap().remove(0);
+        delete_revision(&p,&rev.revision_id).unwrap();
+        intelligent(&p,true).unwrap();
+        assert!(stage_candidates(&p,&[proposal(text)],"gguf").unwrap().is_empty());
+        let candidates=stage_candidates(&p,&[proposal("Mi perro se llama Sol.")],"gguf").unwrap();
+        assert!(approve_candidate(&p,&candidates[0].id,None,text,"perfil".into(),3,true).is_err());
+        assert_eq!(get(&p).unwrap().candidates.len(),1);
+        assert_eq!(get(&p).unwrap().notes[0].text,"Vivo cerca de un bosque.");
+        integrity(&p);
     }
     #[test]fn vector_deletion_and_exact_cosine_no_wrong_space(){
         let f=Fixture::new();let p=f.db();let id=uid();add(&p,id.clone(),"Prefiero respuestas en español",true).unwrap();

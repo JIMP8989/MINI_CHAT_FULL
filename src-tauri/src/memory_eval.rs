@@ -23,6 +23,15 @@ impl Metrics{
 #[derive(Serialize)]
 pub struct Report{pub positive:Metrics,pub by_family:BTreeMap<String,Metrics>}
 pub fn corpus()->Result<Corpus,String>{serde_json::from_str(include_str!("../../tests/fixtures/memory_eval.json")).map_err(|e|e.to_string())}
+/// Separate frozen synthetic diagnostic (not used to tune the canonical gate).
+pub fn holdout()->Result<Corpus,String>{
+ let raw=include_str!("../../tests/fixtures/memory_eval_holdout_v1.json");
+ use sha2::{Digest,Sha256};
+ if format!("{:x}",Sha256::digest(raw.as_bytes()))!="eff871286d3ffa83fcabe7697841abef6d2bd01c00f1bf6e731c174781846c4b"{return Err("Hash del fixture independiente inválido".into())}
+ let c:Corpus=serde_json::from_str(raw).map_err(|e|e.to_string())?;
+ if c.memories.len()!=30||c.cases.len()!=160{return Err("Fixture independiente inválido".into())}
+ Ok(c)
+}
 pub fn evaluate(cases:&[Case],mut search:impl FnMut(&str)->Result<Vec<String>,String>)->Result<Report,String>{
  let mut positive=Metrics::default();let mut by_family:BTreeMap<String,Metrics>=BTreeMap::new();
  for c in cases{

@@ -2,6 +2,7 @@
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
 import argparse,base64,hashlib,json,os,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
+from memory_quality import load_holdout, score as score_extraction
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -89,6 +90,16 @@ def backup_matches_fixture(fixture, original_ids, recovered):
             return False
         ids.add(chat_id)
     return len(set(original_ids)) == 2 and set(original_ids).issubset(ids)
+
+
+def original_histories_preserved(chat_fixture: dict, original_ids: list[str], recovered: list[dict]) -> bool:
+    """Require exact ID, title and message sequence, not just a successful read."""
+    return (isinstance(recovered, list) and len(recovered) == len(original_ids) == 2
+            and len(set(original_ids)) == 2
+            and all(isinstance(row, dict) and row.get("id") == expected_id
+                    and row.get("title") == chat_fixture["title"]
+                    and row.get("messages") == chat_fixture["messages"]
+                    for row, expected_id in zip(recovered, original_ids)))
 
 
 def chat_digest(chat):
@@ -332,7 +343,7 @@ def restart_from_receipt(previous):
     if not isinstance(previous,dict):raise ValueError("invalid previous LAB receipt")
     if previous.get("status")!="PASS":
         deferred=previous.get("deferred_quality")
-        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_real_encoder_quality_gate") for x in deferred):
+        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_gguf_extraction_frozen_quality","native_gguf_review_frozen_quality","native_encoder_independent_quality","native_real_encoder_quality_gate") for x in deferred):
             raise ValueError("completed functional LAB receipt required")
     return validate_restart_fixture(previous["restart_fixture"])
 
@@ -1083,6 +1094,40 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             if any(r["expected"] is None and (r["gguf"] or r["fallback"] or r["stats"]["accepted"]) for r in rows):
                 deferred_quality.append("native_gguf_extraction_holdout_safety")
             else:check("native_gguf_extraction_holdout_negative_safety",True)
+            # Frozen synthetic holdout: Windows CI only, separate from the
+            # fast functional profile used on the owner's laptop.
+            if os.environ.get("MCF_CI_EMBEDDING_MODEL"):
+                stage="native independent extraction benchmark"
+                cases,fixture_digest=load_holdout()
+                call("POST","/execute/sync",{"script":"""
+                  const cases=arguments[0],invoke=window.__TAURI__.core.invoke;
+                  window.__mcfFrozenExtraction=null;window.__mcfFrozenProgress=0;
+                  (async()=>{
+                    const before=await invoke('memory_get'),rows=[];
+                    await invoke('memory_set_intelligent',{enabled:true});
+                    try {
+                      for(const {id,user} of cases){
+                        let r;
+                        try{r=await invoke('memory_extract',{userText:user,operationId:crypto.randomUUID()});}
+                        catch(e){rows.push({id,candidates:[],stats:{},error:String(e)});continue;}
+                        rows.push({id,candidates:r.candidates,stats:r.stats});
+                        for(const p of r.candidates)await invoke('memory_candidate_dismiss',{id:p.id});
+                        window.__mcfFrozenProgress=rows.length;
+                      }
+                    }finally{await invoke('memory_set_intelligent',{enabled:false});}
+                    const after=await invoke('memory_get');
+                    window.__mcfFrozenExtraction={rows,unchanged:JSON.stringify(before.notes)===JSON.stringify(after.notes)&&!(after.candidates||[]).length};
+                  })().catch(e=>window.__mcfFrozenExtraction={failure:String(e)});
+                  return true;
+                ""","args":[[{"id":c["id"],"user":c["user"]} for c in cases]]})
+                def frozen_extraction():return call("POST","/execute/sync",{"script":"return window.__mcfFrozenExtraction;","args":[]})
+                wait_for(lambda:frozen_extraction() is not None,"frozen extraction benchmark completed",900)
+                frozen=frozen_extraction()
+                check("native_frozen_extraction_completed",frozen.get("unchanged") is True and len(frozen.get("rows",[]))==len(cases))
+                metrics=score_extraction(cases,frozen["rows"])
+                measurements.append({"stage":"native_frozen_extraction_quality","fixture_sha256":fixture_digest,"prompt_version":"MEM-006-v1","metrics":metrics,"scope":"80 frozen bilingual synthetic messages, native IPC, final hybrid categories and separate raw GGUF categories"})
+                if metrics["strict_pass"]:check("native_gguf_extraction_frozen_quality",True)
+                else:deferred_quality.append("native_gguf_extraction_frozen_quality")
             call("POST","/execute/sync",{"script":"""
               window.__mcfMemoryReview=null;const invoke=window.__TAURI__.core.invoke;
               (async()=>{
@@ -1100,43 +1145,104 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             def reviewed():return call("POST","/execute/sync",{"script":"return window.__mcfMemoryReview;","args":[]})
             wait_for(lambda:reviewed() is not None,"real GGUF contradiction review completed",190)
             review=reviewed()
-            measurements.append({"stage":"native_gguf_review","elapsed_ms":review.get("elapsed_ms"),"action":review.get("review",{}).get("action"),"error":review.get("failure")})
+            measurements.append({"stage":"native_gguf_review","elapsed_ms":review.get("elapsed_ms"),"action":review.get("review",{}).get("action"),"origin":review.get("review",{}).get("origin"),"error":review.get("failure")})
             check("native_gguf_review_advisory_only",review.get("unchanged") is True and review.get("review",{}).get("action") in ("compatible","revise","duplicate","contradict","unrelated","uncertain"))
-            if review.get("review",{}).get("action") not in ("contradict","revise"):deferred_quality.append("native_gguf_review_model_quality")
+            if review.get("review",{}).get("action") not in ("contradict","revise") or review.get("review",{}).get("origin")!="gguf_verified":deferred_quality.append("native_gguf_review_model_quality")
             else:check("native_gguf_review_model_quality",True)
+            if os.environ.get("MCF_CI_EMBEDDING_MODEL"):
+                stage="native contradiction review matrix"
+                pairs=[
+                    ["I live in Bristol.","I moved to Bath.",["revise","contradict"]],
+                    ["Me gusta el café.","También me gusta el té.",["compatible"]],
+                    ["I like jazz.","I also like blues.",["compatible"]],
+                    ["Prefiero trabajar de día.","Prefiero trabajar de noche.",["contradict"]],
+                    ["I use the metric system.","I use the metric system.",["duplicate"]],
+                    ["Mi perro se llama Sol.","Uso una bicicleta azul.",["unrelated"]],
+                    ["Me gustan las caminatas largas.","Quizá deje de caminar tanto.",["uncertain"]],
+                    ["Mi taller abre los lunes.","Ahora mi taller abre los martes en lugar de lunes.",["revise","contradict"]],
+                ]
+                call("POST","/execute/sync",{"script":"""
+                  const pairs=arguments[0],invoke=window.__TAURI__.core.invoke;
+                  window.__mcfReviewMatrix=null;
+                  (async()=>{
+                    const rows=[];
+                    for(const [old,proposed] of pairs){
+                      const id=crypto.randomUUID();
+                      await invoke('memory_save',{id,text:old,relevantOnly:true});
+                      try{
+                        const review=await invoke('memory_review',{id,expected:old,proposed,operationId:crypto.randomUUID()});
+                        const current=await invoke('memory_get'),versions=await invoke('memory_revisions',{id});
+                        rows.push({action:review.action,origin:review.origin,unchanged:current.notes.some(n=>n.id===id&&n.text===old)&&versions.length===0});
+                      }finally{await invoke('memory_delete',{id});}
+                    }
+                    window.__mcfReviewMatrix={rows};
+                  })().catch(e=>window.__mcfReviewMatrix={failure:String(e)});
+                  return true;
+                ""","args":[[[old,proposed] for old,proposed,_ in pairs]]})
+                def review_matrix():return call("POST","/execute/sync",{"script":"return window.__mcfReviewMatrix;","args":[]})
+                wait_for(lambda:review_matrix() is not None,"review matrix completed",360)
+                matrix=review_matrix().get("rows",[])
+                check("native_review_matrix_is_advisory",len(matrix)==len(pairs) and all(r.get("unchanged") is True for r in matrix))
+                correctness=[r.get("action") in expected for (_,_,expected),r in zip(pairs,matrix)]
+                measurements.append({"stage":"native_review_matrix","rows":matrix,"expected":[expected for _,_,expected in pairs],"correct":sum(correctness),"total":len(pairs)})
+                if all(correctness):check("native_gguf_review_frozen_quality",True)
+                else:deferred_quality.append("native_gguf_review_frozen_quality")
             # CI-only pinned encoder fixture; physical runs do not download or require it.
             embedding_path=os.environ.get("MCF_CI_EMBEDDING_MODEL")
             if embedding_path:
                 stage="native real GGUF embedding evaluation"
-                fixture=pathlib.Path(embedding_path)
+                encoder_fixture=pathlib.Path(embedding_path)
                 lock=json.loads((pathlib.Path(__file__).resolve().parents[2]/"config/lab_embedding.lock.json").read_text(encoding="utf-8"))
-                with fixture.open("rb") as stream:fixture_sha=hashlib.file_digest(stream,"sha256").hexdigest()
-                check("native_embedding_fixture_sha",fixture.stat().st_size==lock["bytes"] and fixture_sha==lock["sha256"])
+                with encoder_fixture.open("rb") as stream:fixture_sha=hashlib.file_digest(stream,"sha256").hexdigest()
+                check("native_embedding_fixture_sha",encoder_fixture.stat().st_size==lock["bytes"] and fixture_sha==lock["sha256"])
                 call("POST","/execute/sync",{"script":"""
                   const path=arguments[0],invoke=window.__TAURI__.core.invoke;
                   window.__mcfSemanticReceipt=null;
                   (async()=>{
-                    const id=crypto.randomUUID(),text='Prefiero que las respuestas sean en español y concisas.',started=performance.now();
+                    const id=crypto.randomUUID(),keep=crypto.randomUUID(),text='Prefiero que las respuestas sean en español y concisas.',keptText='El taller tiene una mesa de madera.',started=performance.now();
                     await invoke('memory_save',{id,text,relevantOnly:true});
+                    await invoke('memory_save',{id:keep,text:keptText,relevantOnly:true});
+                    const memoryBefore=await invoke('physical_memory');
                     let result;
-                    try{
-                      const receipt=await invoke('memory_semantic_start',{path,operationId:crypto.randomUUID()});
+                    async function chatBudget(query){
                       const channel=new window.__TAURI__.core.Channel();let budget=null;
                       channel.onmessage=e=>{if(e.kind==='budget')budget=e.data;};
-                      await invoke('chat',{messages:[{role:'user',content:'Contéstame brevemente en castellano.'}],maxTokens:8,temperature:0,operationId:crypto.randomUUID(),onEvent:channel});
+                      const t=performance.now();
+                      await invoke('chat',{messages:[{role:'user',content:query}],maxTokens:8,temperature:0,operationId:crypto.randomUUID(),onEvent:channel});
                       for(let i=0;i<20&&!budget;i++)await new Promise(resolve=>setTimeout(resolve,25));
-                      result={receipt,budget,active:await invoke('memory_semantic_status'),id,elapsed_ms:Math.round(performance.now()-started)};
+                      if(!budget)throw new Error('Missing true token budget event');
+                      return {budget,elapsed_ms:Math.round(performance.now()-t)};
+                    }
+                    try{
+                      const receipt=await invoke('memory_semantic_start',{path,operationId:crypto.randomUUID(),diagnosticHoldout:true});
+                      const memoryActive=await invoke('physical_memory');
+                      const query='Contéstame brevemente en castellano.';
+                      const first=await chatBudget(query),active=await invoke('memory_semantic_status');
+                      await invoke('memory_delete',{id});
+                      const afterDelete=await chatBudget(query);
+                      await invoke('memory_set_intelligent',{enabled:true});
+                      const reproposal=await invoke('memory_extract',{userText:text,operationId:crypto.randomUUID()});
+                      await invoke('memory_set_intelligent',{enabled:false});
+                      const stopped=await invoke('memory_semantic_stop');
+                      const reindexed=await invoke('memory_semantic_start',{path,operationId:crypto.randomUUID()});
+                      const afterReindex=await chatBudget(query);
+                      const lexical=await invoke('memory_search',{query:text});
+                      result={receipt,budget:first.budget,active,id,elapsed_ms:Math.round(performance.now()-started),
+                        memoryBefore,memoryActive,first_ms:first.elapsed_ms,afterDelete,afterReindex,
+                        reindexed:reindexed.indexed,reproposalGone:reproposal.candidates.length===0,lexicalGone:lexical.every(n=>n.id!==id),
+                        preserved:stopped.notes.some(n=>n.id===keep&&n.text===keptText)};
                     }catch(e){
                       result={failure:String(e),active:await invoke('memory_semantic_status'),elapsed_ms:Math.round(performance.now()-started)};
                     }finally{
                       const stopped=await invoke('memory_semantic_stop');
-                      result.stopped=stopped.notes.some(n=>n.id===id&&n.text===text);
-                      await invoke('memory_delete',{id});
+                      result.stopped=stopped.notes.some(n=>n.id===keep&&n.text===keptText);
+                      await invoke('memory_delete',{id});await invoke('memory_delete',{id:keep});
+                      result.memoryAfter=await invoke('physical_memory');
                     }
                     window.__mcfSemanticReceipt=result;
                   })().catch(e=>window.__mcfSemanticReceipt={failure:String(e)});
                   return true;
-                ""","args":[str(fixture)]})
+                ""","args":[str(encoder_fixture)]})
                 def semantic_receipt():return call("POST","/execute/sync",{"script":"return window.__mcfSemanticReceipt;","args":[]})
                 wait_for(lambda:semantic_receipt() is not None,"real encoder evaluation completed",480)
                 semantic=semantic_receipt()
@@ -1146,6 +1252,12 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 if quality_status=="PASS":
                     check("native_real_encoder_quality_gate",report["sha256"]==lock["sha256"] and semantic.get("active") is not None)
                     check("native_real_encoder_paraphrase_budget",semantic.get("id") in (semantic.get("budget") or {}).get("memory_ids",[]) and 0<(semantic.get("budget") or {}).get("memory_tokens",0)<=600)
+                    independent=report.get("holdout")
+                    check("native_encoder_independent_evaluation_completed",isinstance(independent,dict) and all(independent[r]["positive"]["n"]==120 and independent[r]["by_family"]["no_hit"]["n"]==40 for r in ("baseline","hybrid")))
+                    if independent.get("qualified") is True:check("native_encoder_independent_quality",True)
+                    else:deferred_quality.append("native_encoder_independent_quality")
+                    check("native_encoder_deleted_memory_not_reindexed",semantic.get("preserved") is True and semantic.get("lexicalGone") is True and semantic.get("reproposalGone") is True and semantic.get("reindexed")==1 and all(semantic["id"] not in semantic[k]["budget"]["memory_ids"] for k in ("afterDelete","afterReindex")))
+                    measurements.append({"stage":"native_encoder_resources_and_reindex","before":semantic.get("memoryBefore"),"active":semantic.get("memoryActive"),"after":semantic.get("memoryAfter"),"first_chat_ms":semantic.get("first_ms"),"after_delete_chat_ms":semantic["afterDelete"]["elapsed_ms"],"after_reindex_chat_ms":semantic["afterReindex"]["elapsed_ms"],"scope":"Windows hosted runner; system available RAM/commit snapshots, not encoder process peak or physical laptop"})
                 else:
                     check("native_encoder_rejects_failed_quality_without_activation",semantic.get("active") is None)
                     deferred_quality.append("native_real_encoder_quality_gate")
@@ -1265,7 +1377,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     })().catch(error=>done({error:String(error)}));
                 ""","args":[[portable["one"]["id"],portable["two"]["id"]]]})
                 check("switch_catalog_distinct_ready",sorted((r["sha"],r["last"]) for r in pair_state.get("models",[]))==sorted([(model_sha,"ready"),(model_b_sha,"ready")]))
-                check("switch_original_histories_preserved",all(row["id"]==expected["id"] and row["title"]==fixture["title"] and row["messages"]==fixture["messages"] for row,expected in zip(pair_state.get("original",[]),[portable["one"],portable["two"]])) and len(pair_state.get("original",[]))==2)
+                check("switch_original_histories_preserved",original_histories_preserved(fixture,[portable["one"]["id"],portable["two"]["id"]],pair_state.get("original",[])))
                 restart_receipt=restart_fixture(restored,[model_sha,model_b_sha])
             click("#toggle");click("#unload")
             wait_for(lambda:"Sin modelo" in text("#active"),"unload completed",30)
