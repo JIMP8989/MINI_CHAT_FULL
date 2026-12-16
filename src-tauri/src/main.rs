@@ -213,9 +213,17 @@ async fn score_encoder(enc:&memory_semantic::Embedder,corpus:&memory_eval::Corpu
     Ok(SemanticQuality{baseline,hybrid,paired,qualified,rankings})
 }
 #[derive(serde::Serialize)]
-struct SemanticReceipt{model:String,sha256:String,baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,indexed:usize,#[serde(skip_serializing_if="Option::is_none")] rankings:Option<SemanticRanks>,#[serde(skip_serializing_if="Option::is_none")] holdout:Option<SemanticQuality>,#[serde(skip_serializing_if="Option::is_none")] prospective:Option<SemanticQuality>}
+struct SemanticReceipt{model:String,sha256:String,activation_scope:&'static str,baseline:memory_eval::Report,hybrid:memory_eval::Report,paired:memory_eval::Paired,indexed:usize,#[serde(skip_serializing_if="Option::is_none")] rankings:Option<SemanticRanks>,#[serde(skip_serializing_if="Option::is_none")] holdout:Option<SemanticQuality>,#[serde(skip_serializing_if="Option::is_none")] prospective:Option<SemanticQuality>}
 #[tauri::command]
 async fn memory_semantic_start(state:State<'_,App>,path:String,operation_id:String,diagnostic_holdout:Option<bool>)->Result<SemanticReceipt,String>{
+    // Only the existing isolated CI fixture may activate a canonical-pass
+    // encoder after an independent quality failure, to test lifecycle.
+    // The ordinary application never gets this diagnostic exception.
+    let diagnostic=diagnostic_holdout.unwrap_or(false);
+    if diagnostic&&(!std::env::var_os("MCF_CI_EMBEDDING_MODEL").is_some_and(|p|std::path::Path::new(&p)==std::path::Path::new(&path))||
+        lab_profile::current().map_err(|e|e.to_string())?.is_none()){
+        return Err("El diagnóstico de encoder requiere el fixture CI y un perfil LAB aislado".into())
+    }
     let guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
     if guard.is_none(){return Err("Carga primero el GGUF conversacional; el encoder es opcional".into())}
     let mut slot=state.embedder.lock().await;
@@ -223,26 +231,39 @@ async fn memory_semantic_start(state:State<'_,App>,path:String,operation_id:Stri
     let operation=state.operations.begin(&operation_id)?;
     let db=long_memory::path(&state.db);if !long_memory::get(&db)?.enabled{return Err("Activa primero la memoria".into())}
     let enc=memory_semantic::Embedder::start(path,&operation.flag).await?;
+    if diagnostic{
+        let lock:serde_json::Value=serde_json::from_str(include_str!("../../config/lab_embedding.lock.json")).map_err(|_|"Lock CI del encoder inválido")?;
+        if lock["sha256"].as_str()!=Some(enc.sha.as_str()){enc.stop().await?;return Err("El encoder no coincide con el fixture CI fijado".into())}
+    }
     let corpus=memory_eval::corpus()?;
     let SemanticQuality{baseline,hybrid,paired,qualified,rankings}=score_encoder(&enc,&corpus,&operation.flag).await?;
     if !qualified{
+        enc.stop().await?;
         return Err(format!("Encoder no supera aceptación de recuperación; FTS5 sigue activo. {}",serde_json::to_string(&serde_json::json!({"baseline":baseline,"hybrid":hybrid,"paired":paired})).unwrap_or_default()))
     }
-    // Optional QA diagnostic uses the same real Rust ranking, but never modifies
-    // canonical thresholds or changes production activation based on a new fixture.
-    let holdout=if diagnostic_holdout.unwrap_or(false){
-        Some(score_encoder(&enc,&memory_eval::holdout()?,&operation.flag).await?)
-    }else{None};
-    let prospective=if diagnostic_holdout.unwrap_or(false){
-        Some(score_encoder(&enc,&memory_eval::holdout_v2()?,&operation.flag).await?)
-    }else{None};
+    // Independent frozen quality must also pass before any normal activation.
+    // Evaluate both, with the exact same ranking and unchanged thresholds.
+    let independent=score_encoder(&enc,&memory_eval::holdout()?,&operation.flag).await?;
+    let prospect=score_encoder(&enc,&memory_eval::holdout_v2()?,&operation.flag).await?;
+    let generalizes=independent.qualified&&prospect.qualified;
+    if !generalizes&&!diagnostic{
+        enc.stop().await?;
+        return Err(format!("Encoder no supera aceptación de recuperación; FTS5 sigue activo. {}",serde_json::to_string(&serde_json::json!({
+            "baseline":baseline,"hybrid":hybrid,"paired":paired,
+            "independent_qualified":independent.qualified,"prospective_qualified":prospect.qualified,
+            "independent":independent.hybrid,"prospective":prospect.hybrid
+        })).unwrap_or_default()))
+    }
+    let activation_scope=if generalizes{"QUALIFIED"}else{"LAB_DIAGNOSTIC_ONLY"};
+    let holdout=diagnostic.then_some(independent);
+    let prospective=diagnostic.then_some(prospect);
     let mut indexed=0;
     loop{if operation.flag.load(Ordering::SeqCst){return Err("Indexación cancelada; FTS5 sigue activo".into())}
         let pending=long_memory::vector_pending(&db,&enc.sha,8)?;if pending.is_empty(){break}
         let texts=pending.iter().map(|n|n.text.clone()).collect::<Vec<_>>();
         let vs=enc.embed(&texts,false,&operation.flag).await?;long_memory::vector_save(&db,&enc.sha,&pending,&vs)?;indexed+=pending.len();
     }
-    let receipt=SemanticReceipt{model:enc.name.clone(),sha256:enc.sha.clone(),baseline,hybrid,paired,indexed,rankings:diagnostic_holdout.unwrap_or(false).then_some(rankings),holdout,prospective};*slot=Some(enc);Ok(receipt)
+    let receipt=SemanticReceipt{model:enc.name.clone(),sha256:enc.sha.clone(),activation_scope,baseline,hybrid,paired,indexed,rankings:diagnostic.then_some(rankings),holdout,prospective};*slot=Some(enc);Ok(receipt)
 }
 #[tauri::command]
 async fn memory_semantic_status(state:State<'_,App>)->Result<Option<String>,String>{
@@ -265,23 +286,40 @@ async fn memory_set_intelligent(state:State<'_,App>,enabled:bool)->Result<long_m
 struct ExtractionReceipt{candidates:Vec<long_memory::Candidate>,stats:memory_intelligence::ExtractionStats}
 #[tauri::command]
 async fn memory_extract(state:State<'_,App>,user_text:String,operation_id:String)->Result<ExtractionReceipt,String>{
-    if !memory_intelligence::eligible(&user_text)||!memory_intelligence::durable_assertion(&user_text)||!memory_intelligence::personal_assertion(&user_text){return Ok(ExtractionReceipt{candidates:vec![],stats:Default::default()})}
+    let sources=memory_intelligence::extraction_sources(&user_text)?;
+    if sources.is_empty(){return Ok(ExtractionReceipt{candidates:vec![],stats:Default::default()})}
     let mut guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
     let operation=state.operations.begin(&operation_id)?;
     let db=long_memory::path(&state.db);
     if !tokio::task::spawn_blocking(move||long_memory::extraction_enabled(&db)).await.map_err(|e|e.to_string())??{return Ok(ExtractionReceipt{candidates:vec![],stats:Default::default()})}
-    let engine=guard.as_ref().ok_or("Carga primero un modelo")?;
-    let data=serde_json::json!({"user_message":&user_text}).to_string();
-    let result=engine.structured(memory_intelligence::EXTRACT_SYSTEM,&data,memory_intelligence::extraction_schema(),memory_intelligence::EXTRACTION_TOKENS,&operation.flag).await;
-    if operation.flag.load(Ordering::SeqCst)||result.as_ref().is_err_and(|e|!e.recoverable()){
-        if let Some(mut failed)=guard.take(){failed.stop().await?;}
+    let mut proposals:Vec<memory_intelligence::Proposal>=vec![];
+    let mut stats=memory_intelligence::ExtractionStats::default();
+    // Independent literal user spans only; at most three calls under the
+    // same operation and engine lease. No intermediate DB writes.
+    for source in &sources{
+        let engine=guard.as_ref().ok_or("Carga primero un modelo")?;
+        let data=serde_json::json!({"user_message":source}).to_string();
+        let result=engine.structured(memory_intelligence::EXTRACT_SYSTEM,&data,memory_intelligence::extraction_schema(),memory_intelligence::EXTRACTION_TOKENS,&operation.flag).await;
+        if operation.flag.load(Ordering::SeqCst)||result.as_ref().is_err_and(|e|!e.recoverable()){
+            if let Some(mut failed)=guard.take(){failed.stop().await?;}
+        }
+        if operation.flag.load(Ordering::SeqCst){return Err("Análisis cancelado; recarga el modelo".into())}
+        let raw=result.map_err(|e|e.message())?;
+        let (span_proposals,span_stats)=memory_intelligence::extraction_report(source,&raw)?;
+        stats.model_facts+=span_stats.model_facts;
+        stats.category_corrections+=span_stats.category_corrections;
+        for (proposal,raw_category) in span_proposals.into_iter().zip(span_stats.raw_categories){
+            if proposals.iter().any(|p|p.text.eq_ignore_ascii_case(&proposal.text)){continue}
+            proposals.push(proposal);
+            stats.raw_categories.push(raw_category);
+        }
     }
-    if operation.flag.load(Ordering::SeqCst){return Err("Análisis cancelado; recarga el modelo".into())}
-    let raw=result.map_err(|e|e.message())?;
-    let (mut proposals,mut stats)=memory_intelligence::extraction_report(&user_text,&raw)?;
-    // Weak local GGUFs may return empty even for explicit statements. Report this
-    // separately and offer a literal, clearly marked rule-based draft instead.
-    if proposals.is_empty(){if let Some(p)=memory_intelligence::explicit_fallback(&user_text){proposals.push(p);stats.fallback=true;}}
+    if proposals.len()>memory_intelligence::MAX_TURN_FACTS{return Err("El análisis encontró más de tres recuerdos; divide el mensaje o guárdalos manualmente.".into())}
+    stats.accepted=proposals.len();stats.rejected=stats.model_facts.saturating_sub(stats.accepted);
+    // Fallback is allowed only for a single full assertion, never used to
+    // fill missing model facts in a multifactual turn.
+    if proposals.is_empty()&&sources.len()==1{if let Some(p)=memory_intelligence::explicit_fallback(&user_text){proposals.push(p);stats.fallback=true;}}
+    if operation.flag.load(Ordering::SeqCst){return Err("Análisis cancelado; no se guardaron propuestas".into())}
     let origin=if stats.fallback{"explicit"}else{"gguf"};
     // No active memory is written by inference. The engine guard serializes staging with forget/pause.
     let db=long_memory::path(&state.db);
@@ -289,14 +327,16 @@ async fn memory_extract(state:State<'_,App>,user_text:String,operation_id:String
     Ok(ExtractionReceipt{candidates,stats})
 }
 #[tauri::command]
-async fn memory_review(state:State<'_,App>,id:String,expected:String,proposed:String,operation_id:String)->Result<memory_intelligence::ReviewReceipt,String>{
+async fn memory_review(state:State<'_,App>,id:String,expected:String,proposed:String,operation_id:String,diagnostic_model_only:Option<bool>)->Result<memory_intelligence::ReviewReceipt,String>{
+    let model_only=diagnostic_model_only.unwrap_or(false);
+    if model_only&&lab_profile::current().map_err(|e|e.to_string())?.is_none(){return Err("La evaluación aislada del modelo requiere un perfil LAB".into())}
     if proposed.trim().is_empty()||proposed.len()>long_memory::MAX_NOTE_BYTES||proposed.contains('\0'){return Err("Propuesta inválida".into())}
     let mut guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
     let operation=state.operations.begin(&operation_id)?;
     let db=long_memory::path(&state.db);
     let previous=tokio::task::spawn_blocking(move||long_memory::current_note(&db,&id)).await.map_err(|e|e.to_string())??;
     if previous.text!=expected{return Err("El recuerdo cambió; vuelve a consultar".into())}
-    if let Some(review)=memory_intelligence::symbolic_review(&previous.text,&proposed).or_else(||memory_intelligence::explicit_polarity_review(&previous.text,&proposed)){return Ok(memory_intelligence::ReviewReceipt{review,origin:"symbolic"})}
+    if !model_only{if let Some(review)=memory_intelligence::symbolic_review(&previous.text,&proposed).or_else(||memory_intelligence::explicit_polarity_review(&previous.text,&proposed)){return Ok(memory_intelligence::ReviewReceipt{review,origin:"symbolic"})}}
     let engine=guard.as_ref().ok_or("Carga primero un modelo")?;
     let data=serde_json::json!({"previous":previous.text,"proposed":proposed}).to_string();
     let result=engine.structured(memory_intelligence::REVIEW_SYSTEM,&data,memory_intelligence::review_schema(),memory_intelligence::REVIEW_TOKENS,&operation.flag).await;
@@ -305,7 +345,7 @@ async fn memory_review(state:State<'_,App>,id:String,expected:String,proposed:St
     }
     if operation.flag.load(Ordering::SeqCst){return Err("Revisión cancelada; recarga el modelo".into())}
     let review=memory_intelligence::parse_review(&result.map_err(|e|e.message())?)?;
-    if !matches!(review.action.as_str(),"revise"|"contradict"|"compatible"){return Ok(memory_intelligence::ReviewReceipt{review,origin:"gguf"})}
+    if !matches!(review.action.as_str(),"revise"|"contradict"|"compatible"|"duplicate"){return Ok(memory_intelligence::ReviewReceipt{review,origin:"gguf"})}
     let verification_data=serde_json::json!({"pair":serde_json::from_str::<serde_json::Value>(&data).map_err(|_|"Datos de revisión inválidos")?,"classification":&review}).to_string();
     let engine=guard.as_ref().ok_or("Motor no disponible")?;
     let second=engine.structured(memory_intelligence::VERIFY_SYSTEM,&verification_data,memory_intelligence::verification_schema(),memory_intelligence::REVIEW_TOKENS,&operation.flag).await;

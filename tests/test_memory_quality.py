@@ -3,9 +3,35 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent/"e2e"))
-from memory_quality import load_holdout,score,wilson,verify_rank_report,reference_rank
+from memory_quality import load_holdout,score,wilson,verify_rank_report,reference_rank,fixture_bytes,verify_frozen_fixtures,candidate_coverage
 
 class MemoryQuality(unittest.TestCase):
+    def test_all_frozen_manifests_are_versioned_and_match_reviewed_bytes(self):
+        self.assertEqual(verify_frozen_fixtures(), {
+            "memory_eval_holdout_v1.json": "eff871286d3ffa83fcabe7697841abef6d2bd01c00f1bf6e731c174781846c4b",
+            "memory_eval_holdout_v2.json": "225513b2151ab779fa01f534278cf9270901676eb844f2d47e735b5265e1423a",
+            "memory_extraction_holdout_v1.json": "d591256c0afbcdaf2e03c6c6d72110d3695ab23f9fa8c705cae9715b14d4d886",
+            "memory_extraction_holdout_v2.json": "42b291007c2a4eebf1847563229a407f1cbcc01d57648fa7354b3afc6e72e841",
+        })
+
+    def test_manifest_fails_closed_for_missing_and_changed_bytes(self):
+        import hashlib
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Path(directory) / "fixture.json"
+            fixture.write_bytes(b"{}\n")
+            with self.assertRaises(FileNotFoundError):
+                fixture_bytes(fixture)
+            lock = fixture.with_suffix(".sha256")
+            lock.write_text(hashlib.sha256(fixture.read_bytes()).hexdigest()+"\n", encoding="ascii")
+            self.assertEqual(fixture_bytes(fixture)[0], b"{}\n")
+            fixture.write_bytes(b"{}\r\n")
+            with self.assertRaises(ValueError):
+                fixture_bytes(fixture)
+            lock.write_text("bad manifest", encoding="ascii")
+            with self.assertRaises(ValueError):
+                fixture_bytes(fixture)
+
     def test_frozen_holdout_is_balanced_and_integrity_checked(self):
         rows,digest=load_holdout()
         self.assertEqual(len(rows),80)
@@ -53,6 +79,9 @@ class MemoryQuality(unittest.TestCase):
         arm={"positive":metric(160,True),"by_family":{f:metric(40,f!="no_hit") for f in ("exact","paraphrase","synonym","crosslang","no_hit")}}
         receipt={"rankings":{"baseline":ranks,"hybrid":ranks,"lexical_candidates":ranks,"dense_candidates":ranks},"baseline":arm,"hybrid":arm}
         self.assertTrue(verify_rank_report(receipt,"memory_eval.json"))
+        self.assertEqual(candidate_coverage(receipt,"memory_eval.json"),{
+            "positive":160,"retrieved":0,"missing_dense":160,
+            "missing_dense_and_lexical":160,"dense_present_but_not_retrieved":0})
         self.assertEqual(reference_rank("¿Uso Canon EOS 90D?",["a","b"],["b","a"],{"a":"Mi cámara Canon EOS 80D.","b":"Mi cámara Canon EOS 90D."}),["b"])
         arm["positive"]["recall10"]=.99
         with self.assertRaises(ValueError):verify_rank_report(receipt,"memory_eval.json")

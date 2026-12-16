@@ -7,7 +7,26 @@ import math
 import re
 from pathlib import Path
 
+CANDIDATE_WINDOW = 100
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "memory_extraction_holdout_v1.json"
+
+
+def fixture_bytes(fixture):
+    """Read exact reviewed bytes. A missing or malformed lock is a failure,
+    never create or repair one during evaluation."""
+    raw = fixture.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    expected = fixture.with_suffix(".sha256").read_text(encoding="ascii").strip()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected) or expected != digest:
+        raise ValueError(f"frozen fixture hash mismatch: {fixture.name}")
+    return raw, digest
+
+
+def verify_frozen_fixtures():
+    """Preflight all four fixtures before the expensive native tests."""
+    return {name: fixture_bytes(FIXTURE.with_name(name))[1]
+            for name in ("memory_eval_holdout_v1.json", "memory_eval_holdout_v2.json",
+                         "memory_extraction_holdout_v1.json", "memory_extraction_holdout_v2.json")}
 
 
 def load_holdout(version=1):
@@ -15,10 +34,7 @@ def load_holdout(version=1):
         raise ValueError("unknown holdout version")
     fixture = FIXTURE if version == 1 else FIXTURE.with_name("memory_extraction_holdout_v2.json")
     positive, total = (40, 80) if version == 1 else (120, 220)
-    raw = fixture.read_bytes()
-    digest = hashlib.sha256(raw).hexdigest()
-    if digest != fixture.with_suffix(".sha256").read_text(encoding="ascii").strip():
-        raise ValueError("frozen extraction holdout hash mismatch")
+    raw, digest = fixture_bytes(fixture)
     data = json.loads(raw)
     cases = data["cases"]
     if data["schema"] != 1 or len(cases) != total or len({c["id"] for c in cases}) != len(cases):
@@ -157,10 +173,8 @@ def verify_rank_report(receipt, fixture_name):
     This verifies ranking and scoring parity from the same native candidates, not equal embeddings across runtimes.
     """
     fixture = FIXTURE.with_name(fixture_name)
-    raw = fixture.read_bytes()
-    if fixture_name.endswith("_v1.json") or fixture_name.endswith("_v2.json"):
-        if hashlib.sha256(raw).hexdigest() != fixture.with_suffix(".sha256").read_text(encoding="ascii").strip():
-            raise ValueError("frozen ranking fixture hash mismatch")
+    raw = (fixture_bytes(fixture)[0] if fixture_name.endswith(("_v1.json", "_v2.json"))
+           else fixture.read_bytes())
     data = json.loads(raw)
     cases = data["cases"]
     texts = {m["id"]:m["text"] for m in data["memories"]}
@@ -171,7 +185,7 @@ def verify_rank_report(receipt, fixture_name):
         raise ValueError("native rank inputs missing")
     for i,case in enumerate(cases):
         for hits in (lexical[i],dense[i]):
-            if len(hits)>30 or len(hits)!=len(set(hits)) or not set(hits)<=ids:
+            if len(hits)>CANDIDATE_WINDOW or len(hits)!=len(set(hits)) or not set(hits)<=ids:
                 raise ValueError("native rank input IDs invalid")
         if native["baseline"][i]!=lexical[i][:10] or native["hybrid"][i]!=reference_rank(case["query"],lexical[i],dense[i],texts):
             raise ValueError(f"native/Python top-10 mismatch at case {i}")
@@ -202,3 +216,25 @@ def verify_rank_report(receipt, fixture_name):
             if any(not math.isclose(report[k],v,rel_tol=1e-9,abs_tol=1e-9) for k,v in expected_metrics.items()):
                 raise ValueError(f"native ranking metric mismatch: {arm}/{family}")
     return True
+
+def candidate_coverage(receipt, fixture_name):
+    """Attribute misses using genuine pre-veto candidate IDs, not a tuning rule."""
+    fixture = FIXTURE.with_name(fixture_name)
+    data = json.loads(fixture_bytes(fixture)[0] if fixture_name.endswith(("_v1.json", "_v2.json")) else fixture.read_bytes())
+    ranks = receipt["rankings"]
+    out = {"positive": 0, "retrieved": 0, "missing_dense": 0,
+           "missing_dense_and_lexical": 0, "dense_present_but_not_retrieved": 0}
+    for i, case in enumerate(data["cases"]):
+        ident = case["expected"]
+        if ident is None:
+            continue
+        out["positive"] += 1
+        if ident in ranks["hybrid"][i]:
+            out["retrieved"] += 1
+        elif ident not in ranks["dense_candidates"][i]:
+            out["missing_dense"] += 1
+            if ident not in ranks["lexical_candidates"][i]:
+                out["missing_dense_and_lexical"] += 1
+        else:
+            out["dense_present_but_not_retrieved"] += 1
+    return out

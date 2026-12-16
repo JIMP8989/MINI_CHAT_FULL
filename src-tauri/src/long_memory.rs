@@ -336,10 +336,13 @@ pub fn merge(p:&Path,keep:&str,remove:&str,text:&str)->R<Snapshot>{
     })
 }
 fn ranked(c:&Connection,query:&str,only_relevant:bool,category:Option<&str>)->R<Vec<(Note,f64)>>{
+    ranked_with_limit(c,query,only_relevant,category,64)
+}
+fn ranked_with_limit(c:&Connection,query:&str,only_relevant:bool,category:Option<&str>,limit:usize)->R<Vec<(Note,f64)>>{
     let Some(q)=fts_query(query) else{return Ok(vec![])};
-    let sql="SELECT m.id,m.text,m.category,m.importance,m.relevant_only,m.source,bm25(memories_fts,1.0,0.15),m.updated_at,m.use_count FROM memories_fts JOIN memories m ON m.rowid=memories_fts.rowid WHERE memories_fts MATCH ?1 AND (?2=0 OR m.relevant_only=1) AND (?3 IS NULL OR m.category=?3) ORDER BY bm25(memories_fts),m.rowid LIMIT 64";
+    let sql="SELECT m.id,m.text,m.category,m.importance,m.relevant_only,m.source,bm25(memories_fts,1.0,0.15),m.updated_at,m.use_count FROM memories_fts JOIN memories m ON m.rowid=memories_fts.rowid WHERE memories_fts MATCH ?1 AND (?2=0 OR m.relevant_only=1) AND (?3 IS NULL OR m.category=?3) ORDER BY bm25(memories_fts),m.rowid LIMIT ?4";
     let mut st=c.prepare(sql).map_err(err)?;
-    let rows=st.query_map(params![q,only_relevant,category],|r|Ok((row_note(r)?,r.get::<_,f64>(6)?,r.get::<_,i64>(7)?,r.get::<_,i64>(8)?))).map_err(err)?;
+    let rows=st.query_map(params![q,only_relevant,category,limit as i64],|r|Ok((row_note(r)?,r.get::<_,f64>(6)?,r.get::<_,i64>(7)?,r.get::<_,i64>(8)?))).map_err(err)?;
     let mut result=Vec::new();
     for row in rows {
         let (n,b,updated,uses)=row.map_err(err)?;validate_note(&n)?;
@@ -379,7 +382,7 @@ pub fn retrieve_hybrid(p:&Path,query:&str,sha:&str,vector:&[f32])->R<Vec<Note>>{
     let c=connect(p)?;if !meta(&c,"enabled")?{return Ok(vec![])}
     let mut st=c.prepare(&format!("SELECT {COLS} FROM memories WHERE relevant_only=0 ORDER BY importance DESC,updated_at DESC,rowid LIMIT {MAX_HITS}")).map_err(err)?;
     let mut out=st.query_map([],row_note).map_err(err)?.collect::<Result<Vec<_>,_>>().map_err(err)?;
-    let lexical=ranked(&c,query,true,None)?.into_iter().take(30).collect::<Vec<_>>();
+    let lexical=ranked_with_limit(&c,query,true,None,crate::memory_semantic::CANDIDATE_WINDOW)?;
     let mut texts:std::collections::HashMap<String,String>=lexical.iter().map(|(n,_)|(n.id.clone(),n.text.clone())).collect();
     let lex:Vec<_>=lexical.into_iter().map(|(n,_)|n.id).collect();
     let mut vectors=c.prepare("SELECT m.id,v.vector,m.text FROM memory_vectors v JOIN memories m ON m.id=v.memory_id WHERE v.model_sha=?1 AND v.note_hash=m.norm_hash AND m.relevant_only=1 LIMIT 2000").map_err(err)?;
@@ -400,7 +403,7 @@ pub fn benchmark_lex(corpus:&crate::memory_eval::Corpus)->R<Vec<Vec<String>>>{
     for row in stmt.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).map_err(err)?{
         let (id,text)=row.map_err(err)?;let item=corpus.memories.iter().find(|m|m.text==text).ok_or("Fixture inválido")?;map.insert(id,item.id.clone());
     }
-    corpus.cases.iter().map(|case|Ok(ranked(&c,&case.query,true,None)?.into_iter().take(30).map(|(n,_)|map[&n.id].clone()).collect())).collect()
+    corpus.cases.iter().map(|case|Ok(ranked_with_limit(&c,&case.query,true,None,crate::memory_semantic::CANDIDATE_WINDOW)?.into_iter().map(|(n,_)|map[&n.id].clone()).collect())).collect()
 }
 pub fn search(p:&Path,query:&str,category:Option<&str>)->R<Vec<Note>>{
     if query.len()>4096||category.is_some_and(|s|!category_valid(s)){return Err("Consulta de memoria inválida".into())}

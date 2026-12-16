@@ -48,12 +48,12 @@ Snapshot añade candidates opcional; memory_extract devuelve candidates y stats 
 | memory_merge | keepId,removeId,text | MemorySnapshot confirmado, transacción |
 | memory_recent_usage | ninguna | Recibos de usos recientes sin duplicar texto |
 | memory_set_intelligent | enabled | Preferencia opt-in persistente |
-| memory_extract | userText,operationId | Recibo candidates/statistics (stats); propuestas pendientes separadas; ninguna escritura de recuerdo activo |
-| memory_review | id,expected,proposed,operationId | Recomendación no vinculante, no escribe; origin distingue symbolic, gguf y gguf_verified |
+| memory_extract | userText,operationId | Recibo candidates/statistics (stats); hasta tres declaraciones independientes y literales por turno (8192 bytes como máximo, 2048 por declaración), propuestas pendientes separadas; ninguna escritura de recuerdo activo |
+| memory_review | id,expected,proposed,operationId,diagnosticModelOnly | Recomendación no vinculante, no escribe; origin distingue symbolic, gguf y gguf_verified; diagnosticModelOnly opcional, exclusivamente perfil LAB para medir el modelo sin reglas |
 | memory_revise | id,expected,text,category,importance,relevantOnly | Revisión explícita atómica con texto anterior fuera del índice |
 | memory_revisions | id | Versiones anteriores del recuerdo |
 | memory_delete_revision | id | Elimina una versión anterior |
-| memory_semantic_start | path,operationId,diagnosticHoldout | Evalúa GGUF local E5; argumento opcional diagnosticHoldout (false por defecto) ejecuta corpus independiente, sin modificar gate canónico |
+| memory_semantic_start | path,operationId,diagnosticHoldout | Evalúa GGUF local E5 en tres corpus; activación ordinaria exige gate canónico e independientes. diagnosticHoldout opcional, sólo fixture CI en LAB aislado, devuelve rankings y permite diagnóstico de ciclo de vida explícito (LAB_DIAGNOSTIC_ONLY), nunca aceptación |
 | memory_semantic_stop | ninguna | Descarga encoder y elimina vectores, conserva notas |
 | memory_semantic_status | ninguna | Nombre observado del encoder activo o null |
 | memory_consolidation_candidates | ninguna | Grupos léxicos no destructivos para revisión |

@@ -1,5 +1,9 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+## Continuación vigente — MCF-MEM-008 (16/12/2026)
+
+Consultar HANDOFF/TRACEABILITY y CI exacta. MEM-007 Windows FAIL por manifiesto SHA-256 v1 faltante después de mediciones reales; E5 v2 73/100, extracción v2 118/120 y 1/100 negativos, revisión 6/8. MEM-008 corrige manifiesto; extracción Linux real con parser Rust 120/120 y 0/100, no acredita Windows. E5 ventana 100 sin relajación, paridad Rust/Python Linux 560; v2 aún NOT_ACCEPTED, activación ordinaria requiere tres corpus, FTS5 si falla. Revisión simbólica no sustituye gate del modelo crudo. Mantener main, SQLite v5, control humano, FTS5, locks y 0/8 NO-GO; no ejecutar campaña física aún.
+
 ## Continuación vigente — MCF-MEM-006 (16/12/2026)
 
 Consultar HANDOFF/TRACEABILITY y CI exacta. E5 canónico PASS-CI c51a4ba; holdout nuevo diagnóstico Linux abstención 31/40 (insuficiente). Corregido sombreado fixture E2E. Extracción cruda Qwen no aceptada; reglas sólo filtran/clasifican, no acreditan IA. Separar revisión simbólica y GGUF. Migración aditiva v4→v5 autorizada por requisito de lápidas de olvido: conservar tablas/IDs, no abrir con ejecutable anterior, borrar todo elimina digests; no logs sensibles, no escrituras autónomas. Mantener arquitectura, thresholds y main exclusiva; 0/8, NO-GO. Cierres anteriores históricos.

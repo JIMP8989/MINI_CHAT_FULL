@@ -7,6 +7,7 @@ use tokio::time::{sleep,Instant};
 use futures_util::StreamExt;
 type R<T>=Result<T,String>;
 pub const DIM:usize=384;
+pub const CANDIDATE_WINDOW:usize=100;
 const MIN_COS:f64=0.82;
 pub struct Embedder{child:ManagedChild,http:reqwest::Client,base:String,key:String,port:u16,pub sha:String,pub name:String,_lease:fs::File}
 async fn cancellation(flag:&AtomicBool){while !flag.load(Ordering::SeqCst){sleep(Duration::from_millis(100)).await}}
@@ -95,7 +96,7 @@ pub fn dense(query:&[f32],rows:&[(String,Vec<f32>)])->R<Vec<String>>{
  let q=normalize(query.to_vec())?;
  let mut out=vec![];
  for (id,v) in rows{let v=normalize(v.clone())?;let cos=q.iter().zip(v).map(|(a,b)|*a as f64*b as f64).sum::<f64>();if cos>=MIN_COS{out.push((id.clone(),cos));}}
- out.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.cmp(&b.0)));out.truncate(30);Ok(out.into_iter().map(|(id,_)|id).collect())
+ out.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.cmp(&b.0)));out.truncate(CANDIDATE_WINDOW);Ok(out.into_iter().map(|(id,_)|id).collect())
 }
 /// When a note has a current embedding, insist on the semantic relevance floor.
 /// Missing vectors retain lexical fallback (partial/failed indexing cannot hide notes).
@@ -185,6 +186,25 @@ mod tests{
   let indexed=vec![("a".into(),vector.clone())];
   let texts=HashMap::from([("a".into(),"Mi cámara Canon EOS 80D.".into()),("b".into(),"Mi cámara Canon EOS 70D.".into())]);
   assert!(rank_verified("¿Uso Canon EOS 90D?",&vector,&["b".into()],&indexed,&texts).unwrap().hits.is_empty());
+ }
+ #[test]fn bounded_candidate_window_keeps_grounded_note_after_distractors(){
+  let mut q=vec![0.;DIM];q[0]=1.;
+  let mut below_floor=vec![0.;DIM];below_floor[1]=1.;
+  let mut rows=vec![];let mut texts=HashMap::new();
+  // 40 higher-ranked but incompatible entities do not hide the correct
+  // literal identifier. The raw cosine floor remains mandatory.
+  for i in 0..40{
+   let id=format!("a{i:02}");texts.insert(id.clone(),format!("Mi cámara Canon EOS 80D tiene accesorio {i}."));
+   rows.push((id,q.clone()));
+  }
+  texts.insert("z".into(),"Mi cámara Canon EOS 90D usa una lente fija.".into());
+  rows.push(("z".into(),q.clone()));
+  texts.insert("below".into(),"Mi cámara Canon EOS 90D es negra.".into());
+  rows.push(("below".into(),below_floor));
+  let ranking=rank_verified("¿Uso Canon EOS 90D?",&q,&["below".into()],&rows,&texts).unwrap();
+  assert_eq!(ranking.hits,vec!["z"]);assert_eq!(ranking.dense_candidates.len(),41);
+  let many=(0..150).map(|i|(format!("n{i:03}"),q.clone())).collect::<Vec<_>>();
+  assert_eq!(dense(&q,&many).unwrap().len(),CANDIDATE_WINDOW);
  }
  #[test]fn dense_rejection_fusion_and_serialization(){
   let mut a=vec![0.;DIM];a[0]=1.;let mut b=vec![0.;DIM];b[1]=1.;

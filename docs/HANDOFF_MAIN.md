@@ -1,5 +1,11 @@
 # Handoff vigente — 16/12/2026
 
+## Incremento operativo — MCF-MEM-008 (16/12/2026)
+
+**IMPLEMENTED; diagnóstico Linux real verificado; Windows exacta pendiente; 0/8 gates, NO-GO.** Restituido manifiesto SHA-256 faltante de holdout v1 con hash original, preflight de cuatro fixtures inmutables y paridad. Extracción: 120/120 hechos, 0/100 negativos, 119/120 categorías finales, 100% evidencia literal en Linux con Qwen GGUF y módulo Rust real; 40/40 y 0/40 en v1; cinco hechos de dos mensajes multifactuales. No equivale a prueba IPC/SQLite/Windows. E5: corpus canónico y v1 PASS diagnóstico, v2 permanece Recall@10 .73 vs .75, abstención .80, por tanto NOT_ACCEPTED. Ventana 100 sin alterar 560 top-10 en diagnóstico, mejora caso sintético de 40 distractores; no cambiar coseno .82. Activación normal exige los tres corpus; el encoder rechazado deja FTS5. Únicamente fixture fijado en LAB aislado puede ejecutar diagnóstico de ciclo de vida sin acreditar calidad. Revisión simbólica de sustitución explícita, oposición y duda; GGUF crudo aún falla el par original incluso con verificación. Aprobación humana, SQLite v5 y borrado preservados. [Evidencia y ruta crítica](TRACEABILITY.md#incremento-mcf-mem-008--16122026).
+
+---
+
 ## Incremento operativo — MCF-MEM-007 (16/12/2026)
 
 **IMPLEMENTED; verificación Windows exacta pendiente; 0/8 gates, NO-GO.** El clasificador independiente por actos explícitos conserva evidencia literal del GGUF y separa etiqueta cruda/final; amplía filtros de alcance y temporalidad sin promover fallback como IA. El gate E5 conserva coseno ≥0.82 y RRF, añade veto por identificadores, negación explícita y evidencia de precio/marca, compartido por recuperación y benchmark. Prueba real Linux + réplica Python: abstención canónica 33→36/40 e independiente v1 31→32/40, MRR/Recall sin regresión; v2 80/100 negativos pero Recall@10 .73 (menor que .75), por tanto **NOT_ACCEPTED** en diagnóstico. Nuevos holdouts congelados: 220 mensajes extracción y 200 consultas E5; se mantienen los anteriores. CI compara top-10 y métricas Rust/Python sobre los mismos candidatos. Revisión simbólica de afirmación/negación literal, no resolución automática. No añadir ONNX ni conservar vectores de recuerdos eliminados. Fuente y límites: [TRACEABILITY.md](TRACEABILITY.md#incremento-mcf-mem-007--16122026).
