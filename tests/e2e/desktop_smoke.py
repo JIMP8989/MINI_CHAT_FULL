@@ -451,6 +451,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("escape_restores_invoker_focus",call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="toggle")
         click("#quickSettings")
         check("direct_settings_focus",visible("#settings") and call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="advancedHeading")
+        check("direct_generation_controls_open",visible("#max") and visible("#layers"))
         click("#goFiles")
         check("library_files_focus",call("POST","/execute/sync",{"script":"return document.activeElement.id;","args":[]})=="filesHeading")
         click("#goExecution")
@@ -794,6 +795,11 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             check("filter_clear_restores_catalog",call("POST","/execute/sync",{"script":"return Array.from(document.querySelectorAll('#models option')).every(o=>!o.hidden);","args":[]}) is True)
 
             screenshot("model-selected")
+            # Direct Generation navigation now opens the details, and that state
+            # intentionally survives ordinary navigation. Exercise both transitions.
+            if visible("#max"):
+                click("#advancedSettings > summary")
+                check("advanced_controls_collapsed",not visible("#layers") and not visible("#max"))
             click("#advancedSettings > summary")
             check("advanced_controls_disclosed",visible("#layers") and visible("#max"))
             if profile=="gpu":fill("#layers",layers)

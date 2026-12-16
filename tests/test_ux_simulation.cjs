@@ -234,7 +234,7 @@ test('catalog filter preserves selection and admission, never loads implicitly',
 });
 test('direct settings navigation and Escape restore the actual invoker',async()=>{
  const e=environment();await e.tick();await e.click('quickSettings');
- assert.equal(e.doc.activeElement,e.$('advancedHeading'));assert.equal(e.$('settings').hidden,false);
+ assert.equal(e.doc.activeElement,e.$('advancedHeading'));assert.equal(e.$('settings').hidden,false);assert.ok(e.$('advancedSettings').open);
  await e.click('goFiles');assert.equal(e.doc.activeElement,e.$('filesHeading'));
  await e.click('goExecution');assert.equal(e.doc.activeElement,e.$('executionHeading'));
  await e.$('settings').dispatch('keydown',{key:'Escape'});
