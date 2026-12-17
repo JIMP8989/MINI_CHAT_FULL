@@ -13,3 +13,4 @@
 /tests/fixtures/memory_eval_holdout_v3.json -text
 /tests/fixtures/memory_eval_dev_v9.json -text
 /tests/fixtures/memory_extraction_holdout_v3.json -text
+/tests/fixtures/memory_extraction_holdout_v4.json -text

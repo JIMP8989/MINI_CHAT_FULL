@@ -1,5 +1,9 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+## Continuación vigente — MCF-MEM-010 (16/12/2026)
+
+Conservar main única, SQLite v5, FTS5, piso E5 .82 y RRF de producción. MEM-010 mide con GGUF reales Gap/LSMV/NQC, reranker opcional de laboratorio y juez con evidencia literal: ninguno supera simultáneamente recall, abstención y presupuesto de falso rechazo en los datos observados. No activar. NLI contrastivo y ranuras crudos FAIL; sólo se añade retractación literal advisory (sin aplicación). Extracción v4 nueva 196 casos: primer corte FAIL; corrección de clases generales y regresión v4 95/96, 0/100, 95/95 categorías; v3 112/114, 0/100, sin fallback. No llamar ciego a v4 después del ajuste. Windows IPC de este incremento pendiente, no laptop todavía. 0/8, NO-GO. Consultar HANDOFF/TRACEABILITY y recibo exacto.
+
 ## Continuación vigente — MCF-MEM-009
 
 Consultar HANDOFF/TRACEABILITY y CI exacta. MEM-008 Windows funcional/reinicio/aislamiento PASS, calidad E5 v2 y revisión cruda FAIL. MEM-009 conserva floor .82/RRF k60, añade holdout v3 y diagnóstico aislado raw, no activa E5 si cualquiera falla. gate_frontier y alternativa tipada evaluadas con GGUF real: no aportan calidad suficiente en v3; NLI 8/18 no adoptado. Extracción mixta y filtros generales de progreso literal, revisión de duplicado no idéntico pasa a incierto sólo en producto. Separar calidad cruda, híbrida, regresión y generalización. Main única, SQLite v5, sin nuevas dependencias; FTS5, 0/8 y NO-GO. No ejecutar la laptop aún.

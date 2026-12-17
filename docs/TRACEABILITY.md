@@ -1,5 +1,29 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-MEM-010 — respondibilidad, retractación y extracción v4 (16/12/2026)
+
+**IMPLEMENTED, diagnóstico real Linux; Windows exacta pendiente, 0/8, NO-GO.** Base `bf39f2858c6c0183ebe8b4960a564fad38d37a988fda68aa9614a278ccc91cbe`. CI [49922821939](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49922821939) primera ejecución FAIL por curl 55 previo a WebView2 E2E; Python 271 PASS/3 SKIP, JS 128 PASS, Rust 122 PASS/2 ignored, build CPU y 8192 PASS; [audit 49922822057](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49922822057) SUCCESS. Reintento job 153997120212: smoke WebView2 y contrato CPU PASS, E2E real in progress al corte. Añadidos 3 intentos acotados exclusivamente para transporte EdgeDriver (mismas verificaciones tamaño/firma/versión), artefacto CPU independiente del fallo de driver.
+
+**Evidencia real de respondibilidad**: fijados E5 y Qwen 0.5B oficiales del proyecto, llama.cpp b13171 Linux, 140 dev9 (80 positivos, 60 negativos), v3 observado 175 (100/75). Diagnóstico denso sin piso, no ranking productivo. Comparación CV agrupada, umbrales elegidos sólo dev:
+
+| Señal | AUROC dev | CV recall/abstención | v3 recall/abstención |
+|---|---:|---:|---:|
+| MaxScore | .7548 | .50/.8167 | .48/.6933 |
+| Gap@10 | .7006 | .425/.8167 | .35/.8267 |
+| LSMV@10 | .7200 | .4375/.8167 | .39/.7333 |
+| NQC@10 | .7106 | .425/.8167 | .36/.7467 |
+| Conjunción Gap/LSMV/espejismo | — | .375/.80 | .34/.8133 |
+| Reranker máximo top-10 | .8777 | .775/.80 | .73/.6667 |
+| Reranker filtrado por candidato | — | .7625/.80 | .73/.6667 |
+
+Ningún punto de la rejilla conjunta cumple también FAR ≤ .05. Reranker opcional de laboratorio BGE-v2-m3 Q4_K_M, SHA256 y snapshot en recibo; ninguna dependencia ni descarga nueva en producto. CV reranker FAR .225, v3 .25. Juez con evidencia literal real: selección del ID correcto dev .575, v3 .43; abstención .2333/.3067; 26/46 inválidas (respectivamente). Un pasaje literal no asegura suficiencia; no entregar todos los candidatos por un único positivo. Latencia CPU Linux en recibo, no OMEN. Mantener FTS5, no alterar RRF o umbrales vigentes. No calibrar con v3.
+
+**Contradicciones**: NLI contrastivo libre 0/18 bajo contrato (18 inválidas), JSON 6/18, 1/6 contradicciones, 0 inválidas. Ranuras cerradas 0/6 contradicciones, 0 falsas y 3/36 inválidas; no adoptar. Protección productiva nueva: retractación explícita del mismo predicado/valor literal, ES/EN, advisory revise, nunca superseder/borrar automáticamente; se conservan reglas de duda y análisis crudo separado. Pruebas unitarias y E2E readback sin cambios.
+
+**Extracción**: v4 hash `cecae440b80747f38a0d10b86c4706ca94ac597a7ca6d8d35419f8965b4d88c9`, 196 mensajes, 96 hechos positivos (24 por cada categoría), 100 negativos. Primera ejecución prospectiva focal Rust + GGUF real: 78 TP, 2 FP, 18 FN, 77/78 finales, 1 sensible, FAIL. Los FP eran clases de alergias en inglés y transferencia de archivos en curso. Se amplían reglas generales bilingües de estas clases y actos explícitos duraderos; sin alterar dataset, prompt o esquema. Regresión corregida: v4 95 TP/0 FP/1 FN, 95/95 finales, 37/95 crudos, precisión 1, recall .98958, evidencia 1, 0/100 negativos, 0 sensibles, 0 fallback, Wilson inferiores .96114/.94333/.96114; v3 112 TP/0 FP/2 FN, 112/112 finales, 41/112 crudos, recall .98246, Wilson inferiores .96684/.93828/.96684. Ambos strict PASS sólo diagnóstico focal, no IPC Windows ni nuevo holdout independiente. E2E Windows añade v4 con hash y misma exigencia strict; no relajar gates.
+
+**Verificación**: 17 pruebas únicas Rust focal PASS; Python 286 PASS/3 SKIP, JS 128 PASS histórico sin cambios JS; SDLC PASS. [Recibo versionado](../tests/fixtures/memory_mem010_linux_receipt.json) con métricas, clase de prueba, hashes, NLI crudo, ablation y decisiones. Los ZIP propuestos se inspeccionaron; no se importaron ni se ejecutaron sus agentes, migraciones, pruebas tautológicas ni arquitectura paralela. Fuentes de interfaz: [E5](https://huggingface.co/intfloat/multilingual-e5-small), [llama.cpp server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server), [BGE GGUF](https://huggingface.co/smarttasks/bge-reranker-v2-m3-GGUF). No se acreditan las cifras de publicaciones no corroboradas ni se presume extrapolación. Siguiente: CI exacta, nuevo corpus independiente extracción, verificar una nueva señal de respondibilidad en dev, medir calidad cruda distinta del sistema híbrido. No solicitud física.
+
 ## MCF-MEM-009 — cierre focal con evidencia real (16/12/2026)
 
 **Estado:** IMPLEMENTED; verificación focal Linux con GGUF reales, no certificación Windows de esta revisión. Candidato previo [Candidate 49897123236](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49897123236) FAIL sólo por calidad del GGUF crudo y E5 v2; [Audit 49897123247](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49897123247) SUCCESS. Windows del commit `10cef0b49f39`: multi-turn functional_status PASS, reinicio y aislamiento PASS, 270 Python PASS/3 SKIP, 128 JS PASS, 117 Rust PASS/2 ignored; build, CPU 8192 y WebView2 PASS. Extracción v1 40/40, v2 119/120, 118/119 categorías finales y 0/100 negativos, raw 45/119, sin fallback; multifactual 3/3. No transferir estos PASS a un commit posterior.

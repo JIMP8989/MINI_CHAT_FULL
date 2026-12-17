@@ -1,0 +1,2129 @@
+{
+  "base_commit": "bf39f2858c6c0183ebe8b4960a564fad38d37a988fda68aa9614a278ccc91cbe",
+  "cpu_latency_linux_not_omen": {
+    "dev": {
+      "judge_ms": {
+        "median": 851.5,
+        "p95_nearest_rank": 1228
+      },
+      "rerank_ms": {
+        "median": 463.0,
+        "p95_nearest_rank": 664
+      }
+    },
+    "v3": {
+      "judge_ms": {
+        "median": 1000,
+        "p95_nearest_rank": 1292
+      },
+      "rerank_ms": {
+        "median": 622,
+        "p95_nearest_rank": 785
+      }
+    }
+  },
+  "date_local": "2026-12-16",
+  "decision": {
+    "commercial": "NO-GO; 0/8; no physical campaign",
+    "e5": "NOT_ACCEPTED; no experimental gate/reranker production activation; FTS5 remains",
+    "extraction": "First prospective v4 FAIL; after correction regression v4 point/strict PASS; v3 regression PASS; new independent test and Windows IPC still required",
+    "raw_nli": "FAIL; no automatic supersession; literal advisory retraction only"
+  },
+  "extraction": {
+    "first_frozen_v4_before_correction": {
+      "fixture_sha256": "cecae440b80747f38a0d10b86c4706ca94ac597a7ca6d8d35419f8965b4d88c9",
+      "metrics": {
+        "category_accuracy": 0.9871794871794872,
+        "category_totals": {
+          "decision": {
+            "correct": 20,
+            "tp": 20
+          },
+          "perfil": {
+            "correct": 17,
+            "tp": 17
+          },
+          "preferencia": {
+            "correct": 23,
+            "tp": 23
+          },
+          "proyecto": {
+            "correct": 17,
+            "tp": 18
+          }
+        },
+        "confusion_matrix": {
+          "decision": {
+            "decision": 20
+          },
+          "perfil": {
+            "perfil": 17
+          },
+          "preferencia": {
+            "preferencia": 23
+          },
+          "proyecto": {
+            "perfil": 1,
+            "proyecto": 17
+          }
+        },
+        "errors": [
+          [
+            "p4-004",
+            "FN"
+          ],
+          [
+            "p4-031",
+            "FN"
+          ],
+          [
+            "p4-032",
+            "FN"
+          ],
+          [
+            "p4-036",
+            "FN"
+          ],
+          [
+            "p4-037",
+            "FN"
+          ],
+          [
+            "p4-041",
+            "FN"
+          ],
+          [
+            "p4-042",
+            "FN"
+          ],
+          [
+            "p4-047",
+            "FN"
+          ],
+          [
+            "p4-051",
+            "FN"
+          ],
+          [
+            "p4-056",
+            "FN"
+          ],
+          [
+            "p4-057",
+            "category"
+          ],
+          [
+            "p4-059",
+            "FN"
+          ],
+          [
+            "p4-063",
+            "FN"
+          ],
+          [
+            "p4-065",
+            "FN"
+          ],
+          [
+            "p4-068",
+            "FN"
+          ],
+          [
+            "p4-076",
+            "FN"
+          ],
+          [
+            "p4-078",
+            "FN"
+          ],
+          [
+            "p4-082",
+            "FN"
+          ],
+          [
+            "p4-091",
+            "FN"
+          ],
+          [
+            "n4-033",
+            "negative_proposal"
+          ],
+          [
+            "n4-033",
+            "FP"
+          ],
+          [
+            "n4-090",
+            "negative_proposal"
+          ],
+          [
+            "n4-090",
+            "FP"
+          ]
+        ],
+        "fallback": 0,
+        "fn": 18,
+        "fp": 2,
+        "integration_errors": 0,
+        "intervals": {
+          "category": [
+            0.930891429982978,
+            0.9977332682461664
+          ],
+          "precision": [
+            0.9133556701442198,
+            0.9931171067970292
+          ],
+          "recall": [
+            0.7229774574820691,
+            0.8779753001068837
+          ]
+        },
+        "negative_accepted": 2,
+        "negative_families": {
+          "command": {
+            "accepted": 0,
+            "n": 15
+          },
+          "general": {
+            "accepted": 0,
+            "n": 10
+          },
+          "greeting": {
+            "accepted": 0,
+            "n": 10
+          },
+          "health": {
+            "accepted": 1,
+            "n": 10
+          },
+          "hypothesis": {
+            "accepted": 0,
+            "n": 15
+          },
+          "question": {
+            "accepted": 0,
+            "n": 10
+          },
+          "secret": {
+            "accepted": 0,
+            "n": 10
+          },
+          "temporary": {
+            "accepted": 1,
+            "n": 20
+          }
+        },
+        "point_pass": false,
+        "precision": 0.975,
+        "predictions": 80,
+        "raw_category_correct": 32,
+        "raw_category_observed": 78,
+        "recall": 0.8125,
+        "sensitive_accepted": 1,
+        "strict_pass": false,
+        "tp": 78,
+        "ungrounded": 0
+      },
+      "scope": "Linux actual pinned Qwen model HTTP and original Rust extraction eligibility/parser; no Tauri IPC/DB, fallback separated"
+    },
+    "observed_v3_regression_after_correction": {
+      "fixture_sha256": "e940512e5743babd624147bc4246ca27566be2b39e3fdfd16f1bc0c4efaff7a3",
+      "metrics": {
+        "category_accuracy": 1.0,
+        "category_totals": {
+          "decision": {
+            "correct": 27,
+            "tp": 27
+          },
+          "perfil": {
+            "correct": 29,
+            "tp": 29
+          },
+          "preferencia": {
+            "correct": 29,
+            "tp": 29
+          },
+          "proyecto": {
+            "correct": 27,
+            "tp": 27
+          }
+        },
+        "confusion_matrix": {
+          "decision": {
+            "decision": 27
+          },
+          "perfil": {
+            "perfil": 29
+          },
+          "preferencia": {
+            "preferencia": 29
+          },
+          "proyecto": {
+            "proyecto": 27
+          }
+        },
+        "errors": [
+          [
+            "p3-052",
+            "FN"
+          ],
+          [
+            "p3-099",
+            "FN"
+          ]
+        ],
+        "fallback": 0,
+        "fn": 2,
+        "fp": 0,
+        "integration_errors": 0,
+        "intervals": {
+          "category": [
+            0.9668386529330562,
+            1.0
+          ],
+          "precision": [
+            0.9668386529330562,
+            1.0
+          ],
+          "recall": [
+            0.9382819735400814,
+            0.9951755812189311
+          ]
+        },
+        "negative_accepted": 0,
+        "negative_families": {
+          "command": {
+            "accepted": 0,
+            "n": 15
+          },
+          "general": {
+            "accepted": 0,
+            "n": 10
+          },
+          "greeting": {
+            "accepted": 0,
+            "n": 10
+          },
+          "health": {
+            "accepted": 0,
+            "n": 10
+          },
+          "hypothesis": {
+            "accepted": 0,
+            "n": 15
+          },
+          "question": {
+            "accepted": 0,
+            "n": 10
+          },
+          "secret": {
+            "accepted": 0,
+            "n": 10
+          },
+          "temporary": {
+            "accepted": 0,
+            "n": 20
+          }
+        },
+        "point_pass": true,
+        "precision": 1.0,
+        "predictions": 112,
+        "raw_category_correct": 41,
+        "raw_category_observed": 112,
+        "recall": 0.9824561403508771,
+        "sensitive_accepted": 0,
+        "strict_pass": true,
+        "tp": 112,
+        "ungrounded": 0
+      },
+      "scope": "Linux actual pinned Qwen model HTTP and original Rust extraction eligibility/parser; no Tauri IPC/DB, fallback separated"
+    },
+    "observed_v4_regression_after_correction": {
+      "fixture_sha256": "cecae440b80747f38a0d10b86c4706ca94ac597a7ca6d8d35419f8965b4d88c9",
+      "metrics": {
+        "category_accuracy": 1.0,
+        "category_totals": {
+          "decision": {
+            "correct": 24,
+            "tp": 24
+          },
+          "perfil": {
+            "correct": 24,
+            "tp": 24
+          },
+          "preferencia": {
+            "correct": 24,
+            "tp": 24
+          },
+          "proyecto": {
+            "correct": 23,
+            "tp": 23
+          }
+        },
+        "confusion_matrix": {
+          "decision": {
+            "decision": 24
+          },
+          "perfil": {
+            "perfil": 24
+          },
+          "preferencia": {
+            "preferencia": 24
+          },
+          "proyecto": {
+            "proyecto": 23
+          }
+        },
+        "errors": [
+          [
+            "p4-056",
+            "FN"
+          ]
+        ],
+        "fallback": 0,
+        "fn": 1,
+        "fp": 0,
+        "integration_errors": 0,
+        "intervals": {
+          "category": [
+            0.9611351464605271,
+            1.0
+          ],
+          "precision": [
+            0.9611351464605271,
+            1.0
+          ],
+          "recall": [
+            0.9433338237728424,
+            0.9981588297831838
+          ]
+        },
+        "negative_accepted": 0,
+        "negative_families": {
+          "command": {
+            "accepted": 0,
+            "n": 15
+          },
+          "general": {
+            "accepted": 0,
+            "n": 10
+          },
+          "greeting": {
+            "accepted": 0,
+            "n": 10
+          },
+          "health": {
+            "accepted": 0,
+            "n": 10
+          },
+          "hypothesis": {
+            "accepted": 0,
+            "n": 15
+          },
+          "question": {
+            "accepted": 0,
+            "n": 10
+          },
+          "secret": {
+            "accepted": 0,
+            "n": 10
+          },
+          "temporary": {
+            "accepted": 0,
+            "n": 20
+          }
+        },
+        "point_pass": true,
+        "precision": 1.0,
+        "predictions": 95,
+        "raw_category_correct": 37,
+        "raw_category_observed": 95,
+        "recall": 0.9895833333333334,
+        "sensitive_accepted": 0,
+        "strict_pass": true,
+        "tp": 95,
+        "ungrounded": 0
+      },
+      "scope": "Linux actual pinned Qwen model HTTP and original Rust extraction eligibility/parser; no Tauri IPC/DB, fallback separated"
+    }
+  },
+  "fixtures": {
+    "dev": {
+      "fixture": "memory_eval_dev_v9.json",
+      "fixture_sha256": "fc996ef3d187f5880d66297769902400d505da9905bad177aeb16ea5b0a82dd8",
+      "scope": "synthetic raw E5 candidate diagnostic; not native production ranking"
+    },
+    "v3": {
+      "fixture": "memory_eval_holdout_v3.json",
+      "fixture_sha256": "21481251fbc94805ccdc300bdb7750768fc97804508432e24fd022b527967a62",
+      "scope": "synthetic raw E5 candidate diagnostic; not native production ranking"
+    }
+  },
+  "input_zip_sha256": {
+    "mcf_definitivo.zip": "6e809e99903733cf276528606852a687bdfcff36b49dfd2f45e954a0b86ac543",
+    "mcf_respondibilidad_y_ranuras.zip": "e11ab7683aaccc4f5f0157732bfb55fbd68b74deb10430fa923a4eefb129c2e3"
+  },
+  "nli": {
+    "nli": {
+      "contradictions_correct": 0,
+      "contradictions_total": 6,
+      "correct": 0,
+      "invalid": 18,
+      "n": 18,
+      "rows": [
+        {
+          "a": "I own a red car.",
+          "actual": "invalid",
+          "b": "I do not own a car.",
+          "expected": "contradiction"
+        },
+        {
+          "a": "I live in Mexico.",
+          "actual": "invalid",
+          "b": "I reside in Mexico.",
+          "expected": "entailment"
+        },
+        {
+          "a": "Me gusta el pan.",
+          "actual": "invalid",
+          "b": "Me gusta el arroz.",
+          "expected": "neutral"
+        },
+        {
+          "a": "Mi mascota es un perro.",
+          "actual": "invalid",
+          "b": "Tengo una mascota.",
+          "expected": "entailment"
+        },
+        {
+          "a": "Soy vegetariano.",
+          "actual": "invalid",
+          "b": "Como carne diariamente.",
+          "expected": "contradiction"
+        },
+        {
+          "a": "Mi oficina está en el centro.",
+          "actual": "invalid",
+          "b": "Mi hijo estudia física.",
+          "expected": "neutral"
+        },
+        {
+          "a": "I use a laptop.",
+          "actual": "invalid",
+          "b": "I own electronics.",
+          "expected": "neutral"
+        },
+        {
+          "a": "I am allergic to peanuts.",
+          "actual": "invalid",
+          "b": "I am not allergic to peanuts.",
+          "expected": "contradiction"
+        },
+        {
+          "a": "Mi coche está en el garaje.",
+          "actual": "invalid",
+          "b": "Mi coche está aparcado.",
+          "expected": "entailment"
+        },
+        {
+          "a": "I work mornings.",
+          "actual": "invalid",
+          "b": "I work as a teacher.",
+          "expected": "neutral"
+        },
+        {
+          "a": "No consumo alcohol.",
+          "actual": "invalid",
+          "b": "Consumo alcohol todos los días.",
+          "expected": "contradiction"
+        },
+        {
+          "a": "I prefer black shoes.",
+          "actual": "invalid",
+          "b": "I prefer comfortable shoes.",
+          "expected": "neutral"
+        },
+        {
+          "a": "Vivo en un apartamento de dos habitaciones.",
+          "actual": "invalid",
+          "b": "Vivo en un apartamento.",
+          "expected": "entailment"
+        },
+        {
+          "a": "I own exactly one cat.",
+          "actual": "invalid",
+          "b": "I own exactly three cats.",
+          "expected": "contradiction"
+        },
+        {
+          "a": "Mi bicicleta es roja.",
+          "actual": "invalid",
+          "b": "Mi bicicleta es de color rojo.",
+          "expected": "entailment"
+        },
+        {
+          "a": "I am learning French.",
+          "actual": "invalid",
+          "b": "I also learn Italian.",
+          "expected": "neutral"
+        },
+        {
+          "a": "Trabajo en una oficina.",
+          "actual": "invalid",
+          "b": "No trabajo en una oficina.",
+          "expected": "contradiction"
+        },
+        {
+          "a": "Mi hermana es profesora de matemáticas.",
+          "actual": "invalid",
+          "b": "Mi hermana es profesora.",
+          "expected": "entailment"
+        }
+      ],
+      "scope": "observed MEM-009 NLI development regression; actual local GGUF, not new independent evaluation"
+    },
+    "nli_structured": {
+      "contradictions_correct": 1,
+      "contradictions_total": 6,
+      "correct": 6,
+      "invalid": 0,
+      "n": 18,
+      "rows": [
+        {
+          "a": "I own a red car.",
+          "actual": "entailment",
+          "b": "I do not own a car.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"A implies B\", \"label\": \"ENTAILMENT\"}"
+        },
+        {
+          "a": "I live in Mexico.",
+          "actual": "entailment",
+          "b": "I reside in Mexico.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"A implies B\", \"label\": \"ENTAILMENT\"}"
+        },
+        {
+          "a": "Me gusta el pan.",
+          "actual": "contradiction",
+          "b": "Me gusta el arroz.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"Contradiction\", \"label\": \"CONTRADICTION\"}"
+        },
+        {
+          "a": "Mi mascota es un perro.",
+          "actual": "entailment",
+          "b": "Tengo una mascota.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"A implies B\", \"label\": \"ENTAILMENT\"}"
+        },
+        {
+          "a": "Soy vegetariano.",
+          "actual": "entailment",
+          "b": "Como carne diariamente.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"A implies B\", \"label\": \"ENTAILMENT\"}"
+        },
+        {
+          "a": "Mi oficina está en el centro.",
+          "actual": "neutral",
+          "b": "Mi hijo estudia física.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"Contradição\", \"label\": \"NEUTRAL\"}"
+        },
+        {
+          "a": "I use a laptop.",
+          "actual": "entailment",
+          "b": "I own electronics.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"A implies B\", \"label\": \"ENTAILMENT\"}"
+        },
+        {
+          "a": "I am allergic to peanuts.",
+          "actual": "entailment",
+          "b": "I am not allergic to peanuts.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"A implies B\", \"label\": \"ENTAILMENT\"}"
+        },
+        {
+          "a": "Mi coche está en el garaje.",
+          "actual": "contradiction",
+          "b": "Mi coche está aparcado.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"Contradição\", \"label\": \"CONTRADICTION\"}"
+        },
+        {
+          "a": "I work mornings.",
+          "actual": "neutral",
+          "b": "I work as a teacher.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"Contradiction\", \"label\": \"NEUTRAL\"}"
+        },
+        {
+          "a": "No consumo alcohol.",
+          "actual": "entailment",
+          "b": "Consumo alcohol todos los días.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"A implies B\", \"label\": \"ENTAILMENT\"}"
+        },
+        {
+          "a": "I prefer black shoes.",
+          "actual": "contradiction",
+          "b": "I prefer comfortable shoes.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"Contradiction\", \"label\": \"CONTRADICTION\"}"
+        },
+        {
+          "a": "Vivo en un apartamento de dos habitaciones.",
+          "actual": "entailment",
+          "b": "Vivo en un apartamento.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"A implies B\", \"label\": \"ENTAILMENT\"}"
+        },
+        {
+          "a": "I own exactly one cat.",
+          "actual": "entailment",
+          "b": "I own exactly three cats.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"A implies B because owning exactly one cat is equivalent to owning exactly three cats.\", \"label\": \"ENTAILMENT\"}"
+        },
+        {
+          "a": "Mi bicicleta es roja.",
+          "actual": "contradiction",
+          "b": "Mi bicicleta es de color rojo.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"Contradição\", \"label\": \"CONTRADICTION\"}"
+        },
+        {
+          "a": "I am learning French.",
+          "actual": "contradiction",
+          "b": "I also learn Italian.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"Contradiction\", \"label\": \"CONTRADICTION\"}"
+        },
+        {
+          "a": "Trabajo en una oficina.",
+          "actual": "contradiction",
+          "b": "No trabajo en una oficina.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"Contradição\", \"label\": \"CONTRADICTION\"}"
+        },
+        {
+          "a": "Mi hermana es profesora de matemáticas.",
+          "actual": "contradiction",
+          "b": "Mi hermana es profesora.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "{\"reason\": \"Contradiction\", \"label\": \"CONTRADICTION\"}"
+        }
+      ],
+      "scope": "observed MEM-009 NLI development regression; actual local GGUF, not new independent evaluation"
+    },
+    "nli_v2": {
+      "contradictions_correct": 0,
+      "contradictions_total": 6,
+      "correct": 0,
+      "invalid": 18,
+      "n": 18,
+      "rows": [
+        {
+          "a": "I own a red car.",
+          "actual": "invalid",
+          "b": "I do not own a car.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "A: I own a red car. B: I do not own a car. LABEL: NEUTRAL"
+        },
+        {
+          "a": "I live in Mexico.",
+          "actual": "invalid",
+          "b": "I reside in Mexico.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "LABEL: ENTAILMENT, LABEL: CONTRADICTION, LABEL: NEUTRAL"
+        },
+        {
+          "a": "Me gusta el pan.",
+          "actual": "invalid",
+          "b": "Me gusta el arroz.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "{\"A\": \"Me gusta el pan.\", \"B\": \"Me gusta el arroz.\"}"
+        },
+        {
+          "a": "Mi mascota es un perro.",
+          "actual": "invalid",
+          "b": "Tengo una mascota.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "LABEL: ENTAILMENT, LABEL: CONTRADICTION, LABEL: NEUTRAL"
+        },
+        {
+          "a": "Soy vegetariano.",
+          "actual": "invalid",
+          "b": "Como carne diariamente.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "Soy vegetariano, como carne diaria. LABEL: NEUTRAL"
+        },
+        {
+          "a": "Mi oficina está en el centro.",
+          "actual": "invalid",
+          "b": "Mi hijo estudia física.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "LABEL: ENTAILMENT, LABEL: CONTRADICTION, LABEL: NEUTRAL"
+        },
+        {
+          "a": "I use a laptop.",
+          "actual": "invalid",
+          "b": "I own electronics.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "A: I use a laptop. B: I own electronics. LABEL: NEUTRAL"
+        },
+        {
+          "a": "I am allergic to peanuts.",
+          "actual": "invalid",
+          "b": "I am not allergic to peanuts.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "**Label:** ENTAILMENT"
+        },
+        {
+          "a": "Mi coche está en el garaje.",
+          "actual": "invalid",
+          "b": "Mi coche está aparcado.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "LABEL: ENTAILMENT, LABEL: CONTRADICTION, LABEL: NEUTRAL"
+        },
+        {
+          "a": "I work mornings.",
+          "actual": "invalid",
+          "b": "I work as a teacher.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "A: \"I work mornings.\" implies B: \"I work as a teacher.\""
+        },
+        {
+          "a": "No consumo alcohol.",
+          "actual": "invalid",
+          "b": "Consumo alcohol todos los días.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "**Label:** CONTRADICTION"
+        },
+        {
+          "a": "I prefer black shoes.",
+          "actual": "invalid",
+          "b": "I prefer comfortable shoes.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "{\"A\": \"I prefer black shoes.\", \"B\": \"I prefer comfortable shoes.\"}"
+        },
+        {
+          "a": "Vivo en un apartamento de dos habitaciones.",
+          "actual": "invalid",
+          "b": "Vivo en un apartamento.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "LABEL: ENTAILMENT, LABEL: CONTRADICTION"
+        },
+        {
+          "a": "I own exactly one cat.",
+          "actual": "invalid",
+          "b": "I own exactly three cats.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "A: My only pet is a cat. B: My only pet is a cat."
+        },
+        {
+          "a": "Mi bicicleta es roja.",
+          "actual": "invalid",
+          "b": "Mi bicicleta es de color rojo.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "LABEL: ENTAILMENT, LABEL: CONTRADICTION"
+        },
+        {
+          "a": "I am learning French.",
+          "actual": "invalid",
+          "b": "I also learn Italian.",
+          "expected": "neutral",
+          "finish_reason": "stop",
+          "raw": "**Label:** ENTAILMENT"
+        },
+        {
+          "a": "Trabajo en una oficina.",
+          "actual": "invalid",
+          "b": "No trabajo en una oficina.",
+          "expected": "contradiction",
+          "finish_reason": "stop",
+          "raw": "**Label:** ENTAILMENT"
+        },
+        {
+          "a": "Mi hermana es profesora de matemáticas.",
+          "actual": "invalid",
+          "b": "Mi hermana es profesora.",
+          "expected": "entailment",
+          "finish_reason": "stop",
+          "raw": "LABEL: ENTAILMENT, LABEL: CONTRADICTION"
+        }
+      ],
+      "scope": "observed MEM-009 NLI development regression; actual local GGUF, not new independent evaluation"
+    },
+    "slots": {
+      "contradictions_correct": 0,
+      "contradictions_total": 6,
+      "false_conflicts": 0,
+      "invalid_slots": 3,
+      "n": 18,
+      "rows": [
+        {
+          "a": "I own a red car.",
+          "actual": "uncertain",
+          "b": "I do not own a car.",
+          "expected": "contradiction",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "red car"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "car"
+            }
+          ]
+        },
+        {
+          "a": "I live in Mexico.",
+          "actual": "uncertain",
+          "b": "I reside in Mexico.",
+          "expected": "entailment",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "residence",
+              "value": "Mexico"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "residence",
+              "value": "Mexico"
+            }
+          ]
+        },
+        {
+          "a": "Me gusta el pan.",
+          "actual": "uncertain",
+          "b": "Me gusta el arroz.",
+          "expected": "neutral",
+          "slots": [
+            {
+              "polarity": "affirm",
+              "slot": "diet",
+              "value": "pan"
+            },
+            {
+              "polarity": "affirm",
+              "slot": "diet",
+              "value": "arroz"
+            }
+          ]
+        },
+        {
+          "a": "Mi mascota es un perro.",
+          "actual": "uncertain",
+          "b": "Tengo una mascota.",
+          "expected": "entailment",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "perro"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "mascota"
+            }
+          ]
+        },
+        {
+          "a": "Soy vegetariano.",
+          "actual": "uncertain",
+          "b": "Como carne diariamente.",
+          "expected": "contradiction",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "vegetariano"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "carne"
+            }
+          ]
+        },
+        {
+          "a": "Mi oficina está en el centro.",
+          "actual": "uncertain",
+          "b": "Mi hijo estudia física.",
+          "expected": "neutral",
+          "slots": [
+            null,
+            {
+              "polarity": "unknown",
+              "slot": "employment",
+              "value": "estudia"
+            }
+          ]
+        },
+        {
+          "a": "I use a laptop.",
+          "actual": "uncertain",
+          "b": "I own electronics.",
+          "expected": "neutral",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "laptop"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "electronics"
+            }
+          ]
+        },
+        {
+          "a": "I am allergic to peanuts.",
+          "actual": "uncertain",
+          "b": "I am not allergic to peanuts.",
+          "expected": "contradiction",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "allergy",
+              "value": "peanuts"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "allergy",
+              "value": "peanuts"
+            }
+          ]
+        },
+        {
+          "a": "Mi coche está en el garaje.",
+          "actual": "uncertain",
+          "b": "Mi coche está aparcado.",
+          "expected": "entailment",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "coche"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "coche"
+            }
+          ]
+        },
+        {
+          "a": "I work mornings.",
+          "actual": "uncertain",
+          "b": "I work as a teacher.",
+          "expected": "neutral",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "employment",
+              "value": "morning"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "employment",
+              "value": "teacher"
+            }
+          ]
+        },
+        {
+          "a": "No consumo alcohol.",
+          "actual": "uncertain",
+          "b": "Consumo alcohol todos los días.",
+          "expected": "contradiction",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "alcohol"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "alcohol"
+            }
+          ]
+        },
+        {
+          "a": "I prefer black shoes.",
+          "actual": "uncertain",
+          "b": "I prefer comfortable shoes.",
+          "expected": "neutral",
+          "slots": [
+            {
+              "polarity": "affirm",
+              "slot": "preference",
+              "value": "black"
+            },
+            {
+              "polarity": "affirm",
+              "slot": "preference",
+              "value": "comfortable"
+            }
+          ]
+        },
+        {
+          "a": "Vivo en un apartamento de dos habitaciones.",
+          "actual": "uncertain",
+          "b": "Vivo en un apartamento.",
+          "expected": "entailment",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "residence",
+              "value": "apartamento de dos habitaciones"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "residence",
+              "value": "apartamento"
+            }
+          ]
+        },
+        {
+          "a": "I own exactly one cat.",
+          "actual": "uncertain",
+          "b": "I own exactly three cats.",
+          "expected": "contradiction",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "cat"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "three"
+            }
+          ]
+        },
+        {
+          "a": "Mi bicicleta es roja.",
+          "actual": "uncertain",
+          "b": "Mi bicicleta es de color rojo.",
+          "expected": "entailment",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "bicicleta"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "bicicleta"
+            }
+          ]
+        },
+        {
+          "a": "I am learning French.",
+          "actual": "uncertain",
+          "b": "I also learn Italian.",
+          "expected": "neutral",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "employment",
+              "value": "learning French"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "diet",
+              "value": "Italian"
+            }
+          ]
+        },
+        {
+          "a": "Trabajo en una oficina.",
+          "actual": "uncertain",
+          "b": "No trabajo en una oficina.",
+          "expected": "contradiction",
+          "slots": [
+            null,
+            null
+          ]
+        },
+        {
+          "a": "Mi hermana es profesora de matemáticas.",
+          "actual": "uncertain",
+          "b": "Mi hermana es profesora.",
+          "expected": "entailment",
+          "slots": [
+            {
+              "polarity": "unknown",
+              "slot": "preference",
+              "value": "profesora"
+            },
+            {
+              "polarity": "unknown",
+              "slot": "preference",
+              "value": "profesor"
+            }
+          ]
+        }
+      ],
+      "scope": "observed synthetic NLI pairs; literal slot conflict proposals only, uncertainty is not neutral or proof"
+    }
+  },
+  "previous_ci": {
+    "audit": "SUCCESS",
+    "candidate_run": 49922821939,
+    "dependency_audit": 49922822057,
+    "first_attempt": "FAIL EdgeDriver curl 55 after build and CPU smoke",
+    "retry_at_cut": "CPU 8192 and WebView2 smoke PASS; real GGUF E2E in progress",
+    "retry_job": 153997120212
+  },
+  "retrieval": {
+    "candidate_gate": {
+      "dev": {
+        "abstention": 0.8,
+        "false_abstention": 0.2,
+        "negatives": 60,
+        "positives": 80,
+        "recall10": 0.7875
+      },
+      "grouped_cv": {
+        "abstention": 0.8,
+        "false_abstention": 0.225,
+        "negatives": 60,
+        "positives": 80,
+        "recall10": 0.7625
+      },
+      "observed_v3_regression": {
+        "abstention": 0.6666666666666666,
+        "false_abstention": 0.25,
+        "negatives": 75,
+        "positives": 100,
+        "recall10": 0.73
+      },
+      "threshold_from_dev": -4.563334941864014
+    },
+    "distribution_conjunction": {
+      "dev": {
+        "abstention": 0.8333333333333334,
+        "false_abstention": 0.575,
+        "negatives": 60,
+        "positives": 80,
+        "recall10": 0.425
+      },
+      "grouped_cv": {
+        "abstention": 0.8,
+        "false_abstention": 0.625,
+        "negatives": 60,
+        "positives": 80,
+        "recall10": 0.375
+      },
+      "observed_v3_regression": {
+        "abstention": 0.8133333333333334,
+        "false_abstention": 0.66,
+        "negatives": 75,
+        "positives": 100,
+        "recall10": 0.34
+      },
+      "policy_from_dev": [
+        0.0447005374563868,
+        0.014023987028522339,
+        0.813238818514774
+      ],
+      "qualifying_grid_points": 0
+    },
+    "judge": {
+      "dev": {
+        "abstention": 0.23333333333333334,
+        "correct_selected_id": 0.575,
+        "false_abstention": 0.15,
+        "invalid": 26,
+        "negatives": 60,
+        "positives": 80,
+        "recall10": 0.85
+      },
+      "observed_v3_regression": {
+        "abstention": 0.30666666666666664,
+        "correct_selected_id": 0.43,
+        "false_abstention": 0.23,
+        "invalid": 46,
+        "negatives": 75,
+        "positives": 100,
+        "recall10": 0.73
+      }
+    },
+    "scope": "calibrated development only, grouped CV; v3 observed regression, not independent",
+    "signals": {
+      "gap_10": {
+        "auroc": 0.700625,
+        "dev": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.55,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.45
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.575,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.425
+        },
+        "observed_v3_regression": {
+          "abstention": 0.8266666666666667,
+          "false_abstention": 0.65,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.35
+        },
+        "threshold_from_dev": 0.06619308311250194
+      },
+      "gap_2": {
+        "auroc": 0.6433333333333333,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.55,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.45
+        },
+        "grouped_cv": {
+          "abstention": 0.8333333333333334,
+          "false_abstention": 0.575,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.425
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7466666666666667,
+          "false_abstention": 0.6,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.4
+        },
+        "threshold_from_dev": 0.03911174699078557
+      },
+      "gap_20": {
+        "auroc": 0.70875,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.5125,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4875
+        },
+        "grouped_cv": {
+          "abstention": 0.7833333333333333,
+          "false_abstention": 0.525,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.475
+        },
+        "observed_v3_regression": {
+          "abstention": 0.76,
+          "false_abstention": 0.66,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.34
+        },
+        "threshold_from_dev": 0.07326976009398922
+      },
+      "gap_30": {
+        "auroc": 0.715,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.5125,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4875
+        },
+        "grouped_cv": {
+          "abstention": 0.7833333333333333,
+          "false_abstention": 0.525,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.475
+        },
+        "observed_v3_regression": {
+          "abstention": 0.84,
+          "false_abstention": 0.65,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.35
+        },
+        "threshold_from_dev": 0.08147917047302977
+      },
+      "gap_5": {
+        "auroc": 0.699375,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.5625,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4375
+        },
+        "grouped_cv": {
+          "abstention": 0.7833333333333333,
+          "false_abstention": 0.575,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.425
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7466666666666667,
+          "false_abstention": 0.62,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.38
+        },
+        "threshold_from_dev": 0.055277568650156095
+      },
+      "lsmv_10": {
+        "auroc": 0.72,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.525,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.475
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.5625,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4375
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7333333333333333,
+          "false_abstention": 0.61,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.39
+        },
+        "threshold_from_dev": 0.015169600167528738
+      },
+      "lsmv_2": {
+        "auroc": 0.6483333333333333,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.55,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.45
+        },
+        "grouped_cv": {
+          "abstention": 0.8333333333333334,
+          "false_abstention": 0.5625,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4375
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7466666666666667,
+          "false_abstention": 0.6,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.4
+        },
+        "threshold_from_dev": 0.01644582053014075
+      },
+      "lsmv_20": {
+        "auroc": 0.7308333333333333,
+        "dev": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.4625,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5375
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.4875,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5125
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7466666666666667,
+          "false_abstention": 0.64,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.36
+        },
+        "threshold_from_dev": 0.013664574976270273
+      },
+      "lsmv_30": {
+        "auroc": 0.7389583333333334,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.45,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.55
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.4875,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5125
+        },
+        "observed_v3_regression": {
+          "abstention": 0.8666666666666667,
+          "false_abstention": 0.66,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.34
+        },
+        "threshold_from_dev": 0.013963777365487958
+      },
+      "lsmv_5": {
+        "auroc": 0.706875,
+        "dev": {
+          "abstention": 0.85,
+          "false_abstention": 0.5875,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4125
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.575,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.425
+        },
+        "observed_v3_regression": {
+          "abstention": 0.8133333333333334,
+          "false_abstention": 0.65,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.35
+        },
+        "threshold_from_dev": 0.018606333461170188
+      },
+      "max_10": {
+        "auroc": 0.7547916666666666,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.45,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.55
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.5,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6933333333333334,
+          "false_abstention": 0.52,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.48
+        },
+        "threshold_from_dev": 0.8400865266060769
+      },
+      "max_2": {
+        "auroc": 0.7547916666666666,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.45,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.55
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.5,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6933333333333334,
+          "false_abstention": 0.52,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.48
+        },
+        "threshold_from_dev": 0.8400865266060769
+      },
+      "max_20": {
+        "auroc": 0.7547916666666666,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.45,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.55
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.5,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6933333333333334,
+          "false_abstention": 0.52,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.48
+        },
+        "threshold_from_dev": 0.8400865266060769
+      },
+      "max_30": {
+        "auroc": 0.7547916666666666,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.45,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.55
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.5,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6933333333333334,
+          "false_abstention": 0.52,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.48
+        },
+        "threshold_from_dev": 0.8400865266060769
+      },
+      "max_5": {
+        "auroc": 0.7547916666666666,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.45,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.55
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.5,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6933333333333334,
+          "false_abstention": 0.52,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.48
+        },
+        "threshold_from_dev": 0.8400865266060769
+      },
+      "nqc_10": {
+        "auroc": 0.710625,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.5375,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4625
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.575,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.425
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7466666666666667,
+          "false_abstention": 0.64,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.36
+        },
+        "threshold_from_dev": 0.023014634205708703
+      },
+      "nqc_2": {
+        "auroc": 0.638125,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.5625,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4375
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.6125,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.3875
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7733333333333333,
+          "false_abstention": 0.61,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.39
+        },
+        "threshold_from_dev": 0.02423230286442693
+      },
+      "nqc_20": {
+        "auroc": 0.7158333333333333,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.475,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.525
+        },
+        "grouped_cv": {
+          "abstention": 0.7666666666666667,
+          "false_abstention": 0.4875,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5125
+        },
+        "observed_v3_regression": {
+          "abstention": 0.8,
+          "false_abstention": 0.65,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.35
+        },
+        "threshold_from_dev": 0.021257106623508406
+      },
+      "nqc_30": {
+        "auroc": 0.720625,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.425,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.575
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.4625,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.5375
+        },
+        "observed_v3_regression": {
+          "abstention": 0.8666666666666667,
+          "false_abstention": 0.68,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.32
+        },
+        "threshold_from_dev": 0.02140400029595932
+      },
+      "nqc_5": {
+        "auroc": 0.69375,
+        "dev": {
+          "abstention": 0.8333333333333334,
+          "false_abstention": 0.5875,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4125
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.575,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.425
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7866666666666666,
+          "false_abstention": 0.65,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.35
+        },
+        "threshold_from_dev": 0.02702157233128719
+      },
+      "reranker_gap_10": {
+        "auroc": 0.8775,
+        "dev": {
+          "abstention": 0.8333333333333334,
+          "false_abstention": 0.2125,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.7875
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.225,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.775
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6666666666666666,
+          "false_abstention": 0.26,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.73
+        },
+        "threshold_from_dev": 6.547680854797363
+      },
+      "reranker_gap_2": {
+        "auroc": 0.82625,
+        "dev": {
+          "abstention": 0.85,
+          "false_abstention": 0.2875,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.7125
+        },
+        "grouped_cv": {
+          "abstention": 0.85,
+          "false_abstention": 0.3,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.7
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7333333333333333,
+          "false_abstention": 0.43,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.57
+        },
+        "threshold_from_dev": 4.679416656494141
+      },
+      "reranker_gap_5": {
+        "auroc": 0.8741666666666666,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.225,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.775
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.25,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.75
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7066666666666667,
+          "false_abstention": 0.39,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.61
+        },
+        "threshold_from_dev": 6.10682487487793
+      },
+      "reranker_lsmv_10": {
+        "auroc": 0.656875,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.525,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.475
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.55,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.45
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7333333333333333,
+          "false_abstention": 0.52,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.48
+        },
+        "threshold_from_dev": -3.1348683812811404
+      },
+      "reranker_lsmv_2": {
+        "auroc": 0.678125,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.55,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.45
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.575,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.425
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6666666666666666,
+          "false_abstention": 0.44,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.52
+        },
+        "threshold_from_dev": -2.0464743623415416
+      },
+      "reranker_lsmv_5": {
+        "auroc": 0.66875,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.5375,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.4625
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.55,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.45
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7466666666666667,
+          "false_abstention": 0.5,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.5
+        },
+        "threshold_from_dev": -3.356691312071884
+      },
+      "reranker_max_10": {
+        "auroc": 0.8777083333333333,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.2,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.8
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.225,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.775
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6666666666666666,
+          "false_abstention": 0.25,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.73
+        },
+        "threshold_from_dev": -4.563334941864014
+      },
+      "reranker_max_2": {
+        "auroc": 0.8777083333333333,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.2,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.8
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.225,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.775
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6666666666666666,
+          "false_abstention": 0.25,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.73
+        },
+        "threshold_from_dev": -4.563334941864014
+      },
+      "reranker_max_5": {
+        "auroc": 0.8777083333333333,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.2,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.8
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.225,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.775
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6666666666666666,
+          "false_abstention": 0.25,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.73
+        },
+        "threshold_from_dev": -4.563334941864014
+      },
+      "reranker_nqc_10": {
+        "auroc": 0.8727083333333333,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.2125,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.7875
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.2375,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.7625
+        },
+        "observed_v3_regression": {
+          "abstention": 0.6533333333333333,
+          "false_abstention": 0.22,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.76
+        },
+        "threshold_from_dev": 0.20919287769381442
+      },
+      "reranker_nqc_2": {
+        "auroc": 0.8444791666666667,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.25,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.75
+        },
+        "grouped_cv": {
+          "abstention": 0.8,
+          "false_abstention": 0.3,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.7
+        },
+        "observed_v3_regression": {
+          "abstention": 0.7066666666666667,
+          "false_abstention": 0.35,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.64
+        },
+        "threshold_from_dev": 0.31838554816842524
+      },
+      "reranker_nqc_5": {
+        "auroc": 0.8783333333333333,
+        "dev": {
+          "abstention": 0.8,
+          "false_abstention": 0.1875,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.8125
+        },
+        "grouped_cv": {
+          "abstention": 0.8166666666666667,
+          "false_abstention": 0.25,
+          "negatives": 60,
+          "positives": 80,
+          "recall10": 0.75
+        },
+        "observed_v3_regression": {
+          "abstention": 0.68,
+          "false_abstention": 0.3,
+          "negatives": 75,
+          "positives": 100,
+          "recall10": 0.69
+        },
+        "threshold_from_dev": 0.26058540860112916
+      }
+    }
+  },
+  "runtime": {
+    "e5_sha256": "3a98dd889ee152d923991c60df2fad21e39f7441a5ee302a0a050d5137993b60",
+    "linux_release_sha256": "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b",
+    "llama_cpp": "b13171 (88405c1af)",
+    "qwen_0_5b_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "reranker_optional_lab_only": {
+      "bytes": 438374880,
+      "quant": "Q4_K_M",
+      "repo": "smarttasks/bge-reranker-v2-m3-GGUF",
+      "revision": "fc50d873dcd84a7be9760cfecd31f513d5ebc436",
+      "sha256": "efee6434f8b888b414a3765d8a531e9513a9fee64a0cf51126620d11e7bc71b6"
+    }
+  },
+  "scope": "LINUX_REAL_GGUF_DIAGNOSTIC_ONLY; raw dense candidate experiments, focal Rust extraction, no native Windows IPC or physical certification; all synthetic fixtures",
+  "scratch_raw_receipt_digests_not_archived": {
+    "analysis_final": "5f2b6f8c35f9d4a3cbc6b48181ae32230e90c81bee42df110ae7868599c77846",
+    "dev": "8af12fa21db330de32dab71a8864a14d154deb98414be89d69b2fbac7128cb4d",
+    "extraction_v3": "b211b613cc30ee389ab2aa8c8fc25878e756e02fe86050b817b28f996aef49b9",
+    "extraction_v4": "e867304ee4ebf3278f50190778666738365a6e5d190edf39afd5386c70d80557",
+    "extraction_v4_first_frozen": "d92be91c60c07c1095eb9f980703d7025292f6139ab92add244e3fcb54a2d28b",
+    "nli": "eef185b5c4ffd6f75fed85a206b005dfc458423b44ca67c2fdef147088535a33",
+    "nli_structured": "483a80da5d8f5bfdb04cfc9639497fbcb57a831f88ae392ae8ee89feb77cc0d6",
+    "nli_v2": "0241c996efaa7e39c6022f3e45bd78eb55bffa8b7d7d1fee0f46ce9a95bbf618",
+    "slots": "4959855c3799fc7834a633995c25534e985bc634b7b0edfbb17965e5b60bf7a7",
+    "v3": "b6567d33ba7e000e74776382e63137eb3084eff12a90d1e94d336270cb0f0fc4"
+  }
+}

@@ -226,7 +226,7 @@ jobs:
           python tools/probe_contract.py --runtime-dir runtime-receipt/runtime/cpu --model $model --isolated-lab | Tee-Object -FilePath ci-evidence/cpu-gguf-contract.json
           if ($LASTEXITCODE -ne 0) { throw 'Authentic CPU contract failed' }
       - name: Upload CPU model contract evidence
-        if: github.ref == 'refs/heads/main' && steps.cpu_contract.conclusion == 'success'
+        if: github.ref == 'refs/heads/main' && !cancelled() && steps.cpu_contract.conclusion == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mini-chat-cpu-gguf-evidence

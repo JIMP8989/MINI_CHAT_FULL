@@ -343,7 +343,7 @@ def restart_from_receipt(previous):
     if not isinstance(previous,dict):raise ValueError("invalid previous LAB receipt")
     if previous.get("status")!="PASS":
         deferred=previous.get("deferred_quality")
-        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_atomic_extraction_quality","native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_gguf_extraction_frozen_quality","native_gguf_extraction_prospective_quality","native_gguf_review_frozen_quality","native_encoder_independent_quality","native_encoder_prospective_quality","native_encoder_v3_quality","native_gguf_extraction_v3_quality","native_real_encoder_quality_gate") for x in deferred):
+        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_atomic_extraction_quality","native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_gguf_extraction_frozen_quality","native_gguf_extraction_prospective_quality","native_gguf_review_frozen_quality","native_encoder_independent_quality","native_encoder_prospective_quality","native_encoder_v3_quality","native_gguf_extraction_v3_quality","native_gguf_extraction_v4_quality","native_real_encoder_quality_gate") for x in deferred):
             raise ValueError("completed functional LAB receipt required")
     return validate_restart_fixture(previous["restart_fixture"])
 
@@ -1098,7 +1098,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             # fast functional profile used on the owner's laptop.
             if os.environ.get("MCF_CI_EMBEDDING_MODEL"):
                 stage="native independent extraction benchmark"
-                for version in (1, 2, 3):
+                for version in (1, 2, 3, 4):
                     cases,fixture_digest=load_holdout(version)
                     call("POST","/execute/sync",{"script":"""
                       const cases=arguments[0],invoke=window.__TAURI__.core.invoke;
@@ -1126,8 +1126,8 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     frozen=frozen_extraction()
                     check(f"native_frozen_extraction_v{version}_completed",frozen.get("unchanged") is True and len(frozen.get("rows",[]))==len(cases))
                     metrics=score_extraction(cases,frozen["rows"])
-                    measurements.append({"stage":"native_frozen_extraction_quality","fixture_sha256":fixture_digest,"prompt_version":"MEM-009-segmentation-v2","fixture_version":version,"metrics":metrics,"scope":f"{len(cases)} frozen bilingual synthetic messages, native IPC, final hybrid categories and separate raw GGUF categories"})
-                    key={1:"native_gguf_extraction_frozen_quality",2:"native_gguf_extraction_prospective_quality",3:"native_gguf_extraction_v3_quality"}[version]
+                    measurements.append({"stage":"native_frozen_extraction_quality","fixture_sha256":fixture_digest,"prompt_version":"MEM-009-segmentation-v2","admission_version":"MEM-010-bilingual-v4","fixture_version":version,"metrics":metrics,"scope":f"{len(cases)} frozen bilingual synthetic messages, native IPC, final hybrid categories and separate raw GGUF categories"})
+                    key={1:"native_gguf_extraction_frozen_quality",2:"native_gguf_extraction_prospective_quality",3:"native_gguf_extraction_v3_quality",4:"native_gguf_extraction_v4_quality"}[version]
                     if metrics["strict_pass"]:check(key,True)
                     else:deferred_quality.append(key)
                 stage="native multifactual literal extraction"
@@ -1200,6 +1200,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     ["Mi taller abre los lunes.","Ahora mi taller abre los martes en lugar de lunes.",["revise","contradict"]],
                 ]
                 polarity_pairs=[["Me gusta el chocolate.","No me gusta el chocolate."],["I do not own a bicycle.","I own a bicycle."]]
+                retraction_pairs=[["Vivo en Mérida.","Ya no vivo en Mérida."],["I work at a bookstore.","I no longer work at a bookstore."]]
                 call("POST","/execute/sync",{"script":"""
                   const pairs=arguments[0],invoke=window.__TAURI__.core.invoke;
                   window.__mcfReviewMatrix=null;
@@ -1217,14 +1218,16 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     window.__mcfReviewMatrix={rows};
                   })().catch(e=>window.__mcfReviewMatrix={failure:String(e)});
                   return true;
-                ""","args":[[[old,proposed] for old,proposed,_ in pairs]+polarity_pairs]})
+                ""","args":[[[old,proposed] for old,proposed,_ in pairs]+polarity_pairs+retraction_pairs]})
                 def review_matrix():return call("POST","/execute/sync",{"script":"return window.__mcfReviewMatrix;","args":[]})
                 wait_for(lambda:review_matrix() is not None,"review matrix completed",360)
                 matrix=review_matrix().get("rows",[])
-                check("native_review_matrix_is_advisory",len(matrix)==len(pairs)+len(polarity_pairs) and all(r.get("unchanged") is True for r in matrix))
+                check("native_review_matrix_is_advisory",len(matrix)==len(pairs)+len(polarity_pairs)+len(retraction_pairs) and all(r.get("unchanged") is True for r in matrix))
                 correctness=[r.get("action") in expected for (_,_,expected),r in zip(pairs,matrix)]
-                check("native_literal_opposite_review",all(r.get("action")=="contradict" and r.get("origin")=="symbolic" for r in matrix[len(pairs):]))
-                measurements.append({"stage":"native_symbolic_polarity_review","rows":matrix[len(pairs):]})
+                check("native_literal_opposite_review",all(r.get("action")=="contradict" and r.get("origin")=="symbolic" for r in matrix[len(pairs):len(pairs)+len(polarity_pairs)]))
+                check("native_literal_retraction_review",len(matrix[len(pairs)+len(polarity_pairs):])==len(retraction_pairs) and all(r.get("action")=="revise" and r.get("origin")=="symbolic" for r in matrix[len(pairs)+len(polarity_pairs):]))
+                measurements.append({"stage":"native_symbolic_polarity_review","rows":matrix[len(pairs):len(pairs)+len(polarity_pairs)]})
+                measurements.append({"stage":"native_symbolic_retraction_review","rows":matrix[len(pairs)+len(polarity_pairs):]})
                 measurements.append({"stage":"native_review_matrix","rows":matrix[:len(pairs)],"expected":[expected for _,_,expected in pairs],"correct":sum(correctness),"total":len(pairs)})
                 if all(correctness):check("native_gguf_review_frozen_quality",True)
                 else:deferred_quality.append("native_gguf_review_frozen_quality")

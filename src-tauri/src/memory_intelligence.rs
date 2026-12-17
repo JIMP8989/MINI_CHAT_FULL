@@ -150,6 +150,34 @@ pub fn explicit_polarity_review(previous:&str,proposed:&str)->Option<Review>{
   Some(Review{action:"contradict".into(),reason:"Afirmación y negación literales del mismo atributo; el usuario decide si es una corrección o un cambio temporal.".into()})
  }else{None}
 }
+/// Literal retraction of a previously affirmative single assertion. A
+/// scope marker, multiple statements or a different value is not a match.
+/// The receipt is advisory only; the owner must decide whether to deactivate
+/// the original note. Do not treat independent jobs, pets or preferences as
+/// inherently single-valued.
+pub fn literal_retraction_review(previous:&str,proposed:&str)->Option<Review>{
+ fn clean(t:&str)->Option<String>{
+  let v=t.trim().trim_end_matches(['.','!']).to_lowercase();
+  if v.is_empty()||v.contains(['?','¿',';',',',':','\n','\r'])||speculative(&v)||
+   [" cuando "," when "," if "," si "," antes "," before "," after "," después "," pero "," but "," solo "," only "," excepto "," except "," para "," for "," temporalmente"," for now "," por ahora "," y "," and "," o "," or "].iter().any(|p|v.contains(p)){return None}
+  Some(v)
+ }
+ let a=clean(previous)?;let b=clean(proposed)?;
+ for (affirm,retract) in [
+  ("vivo en ","ya no vivo en "),("resido en ","ya no resido en "),
+  ("i live in ","i no longer live in "),("i reside in ","i no longer reside in "),
+  ("trabajo en ","ya no trabajo en "),("i work at ","i no longer work at "),
+  ("me gusta ","ya no me gusta "),("i like ","i no longer like "),
+  ("uso ","ya no uso "),("i use ","i no longer use "),
+ ]{
+  if let (Some(old),Some(new))=(a.strip_prefix(affirm),b.strip_prefix(retract)){
+   if !old.is_empty()&&old==new{
+    return Some(Review{action:"revise".into(),reason:"La propuesta retira literalmente el mismo hecho sin afirmar un sustituto. Confirma si corresponde desactivar el recuerdo previo.".into()})
+   }
+  }
+ }
+ None
+}
 #[derive(Serialize)]
 pub struct ReviewReceipt{
  #[serde(flatten)] pub review:Review,
@@ -172,7 +200,7 @@ fn privacy_eligible(text:&str)->bool{
   else if !matches!(ch,' '|'-'|'.'){digits=0}
  }
  if t.chars().any(|c|c.is_control()&&!matches!(c,'\n'|'\r'|'\t')){return false}
- !["contraseña","contrasena","password","api key","api_key","token secreto","secret key","clave privada","private key","tarjeta bancaria","cvv","diagnóstico","diagnostico","medicación","medicacion","ssn","credit card","credential","tarjeta","clabe","curp","rfc","pasaporte","número de identificación","numero de identificacion","bearer ","sk-","ghp_","github_pat_","clave de acceso","código de seguridad","codigo de seguridad","pin bancario","alergia","alérgico","alergico","enfermedad","tratamiento médico","tratamiento medico","verification code","código de verificación","codigo de verificacion","access token","private token","bank account","número de cuenta","numero de cuenta","medical diagnosis","diagnosed with","medicamento","medicamentos","my medication","my diagnosis","social security","passport number","dirección exacta","direccion exacta","home address"].iter().any(|s|lower.contains(s))
+ !["contraseña","contrasena","password","api key","api_key","token secreto","secret key","clave privada","private key","tarjeta bancaria","cvv","diagnóstico","diagnostico","medicación","medicacion","ssn","credit card","credential","tarjeta","clabe","curp","rfc","pasaporte","número de identificación","numero de identificacion","bearer ","sk-","ghp_","github_pat_","clave de acceso","código de seguridad","codigo de seguridad","pin bancario","alergia","alérgico","alergico","allergy","allergies","allergic","prescribed medication","prescription medication","medical condition","enfermedad","tratamiento médico","tratamiento medico","verification code","código de verificación","codigo de verificacion","access token","private token","bank account","número de cuenta","numero de cuenta","medical diagnosis","diagnosed with","medicamento","medicamentos","my medication","my diagnosis","social security","passport number","dirección exacta","direccion exacta","home address"].iter().any(|s|lower.contains(s))
 }
 /// Conservative rejection of non-assertions before generation AND after extraction.
 /// Never use the assistant's reply as evidence. Do not strip negation or rewrite facts.
@@ -204,8 +232,8 @@ pub fn personal_assertion(text:&str)->bool{
  // progressive markers to operational activities so stable ongoing work,
  // e.g. "My sister is still teaching", is not blanket-rejected.
  let progress_marker=[" is still "," are still "," is currently "," are currently "," is now "," are now "," está "," están "," sigue "," siguen "," aún está "," aún están "];
- let transient_activity=["charging","loading","printing","downloading","uploading","syncing","restarting","rebooting","cooling","drying","warming","being cleaned","being washed","being repaired","being charged","being fixed","being printed","being loaded","being updated",
-  "cargando","descargando","imprimiendo","reiniciando","sincronizando","enfriándose","secándose","calentándose","siendo limpiado","siendo limpiada","siendo lavado","siendo lavada","siendo reparado","siendo reparada"];
+ let transient_activity=["charging","loading","printing","downloading","uploading","transferring","syncing","restarting","rebooting","cooling","drying","warming","being cleaned","being washed","being repaired","being charged","being fixed","being printed","being loaded","being updated",
+  "cargando","descargando","imprimiendo","reiniciando","transfiriendo","sincronizando","enfriándose","secándose","calentándose","siendo limpiado","siendo limpiada","siendo lavado","siendo lavada","siendo reparado","siendo reparada"];
  let progress_event=progress_marker.iter().any(|p|lower.split_once(p).is_some_and(|(_,tail)|transient_activity.iter().any(|v|tail.strip_prefix(v).is_some_and(|rest|rest.is_empty()||rest.starts_with(|c:char|!c.is_alphanumeric())))));
  if progress_event{return false}
  if current_obstacle||[" is still on the way"," is currently charging"," is still charging"," are still loading"," está en camino"," está cargando"," sigue cargando"," aún está cargando"].iter().any(|p|lower.contains(p)){return false}
@@ -273,11 +301,11 @@ fn starts_any(text:&str,prefixes:&[&str])->bool{prefixes.iter().any(|p|text.star
 fn explicit_category(text:&str)->Option<&'static str>{
  let lower=text.trim().to_lowercase();
  let starts=|p:&[&str]|starts_any(&lower,p);
- if starts(&["decidí ","he decidido ","ya decidí ","hemos decidido ","elegí ","elegimos ","acordamos ","he acordado ","opté por ","optamos por ","usaremos ","vamos a usar ","i decided ","i have decided ","i chose ","we decided ","we agreed ","we chose ","we settled on ","i settled on ","i opted for ","we will use "]){Some("decision")}
- else if starts(&["prefiero ","me gusta ","no me gusta ","me encanta ","me encantan ","me gustan ","me interesa ","me interesan ","odio ","disfruto ","suelo ","siempre ","normalmente ","habitualmente ","i prefer ","i like ","i dislike ","i love ","i hate ","i enjoy ","i always ","i usually ","i regularly ","i tend to ","i generally prefer ","i avoid ","i don't like ","i do not like "]){Some("preferencia")}
- else if starts(&["mi proyecto ","el proyecto ","nuestro proyecto ","mis proyectos ","my project ","my main project ","our project ","the project ","desarrollo ","actualmente desarrollo ","estoy desarrollando ","estamos desarrollando ","estoy construyendo ","estamos construyendo ","trabajo en el proyecto ","trabajo en un proyecto ","i work on a project ","i work on the project ","i am developing ","i'm developing ","i am working on ","i'm working on ","i am building ","i'm building ","we are developing ","we are building ","we're building "]){Some("proyecto")}
- else if starts(&["vivo en ","resido en ","trabajo como ","trabajo en ","soy ","tengo una ","tengo un ","tengo dos ","tengo tres ","tengo cuatro ","tengo cinco ","tengo varias ","tengo varios ","i live in ","i reside in ","i work as ","i work at ","i am a ","i am an ","i'm a ","i'm an ","i own ","i have a ","i have an ","i speak "])
-  || (starts(&["mi ","mis ","my "]) && [" se llama "," tiene "," es "," vive "," trabaja "," estudia "," usa "," utiliza "," is named "," is called "," is "," has "," lives "," works "," uses "," speaks "," teaches "].iter().any(|p|lower.contains(p))){Some("perfil")}
+ if starts(&["decidí ","he decidido ","ya decidí ","hemos decidido ","elegí ","elegimos ","acordamos ","acordé ","he acordado ","he elegido ","opté por ","optamos por ","usaremos ","vamos a usar ","i decided ","i have decided ","i chose ","i have chosen ","we decided ","we agreed ","we chose ","we settled on ","i settled on ","i opted for ","we will use "]){Some("decision")}
+ else if starts(&["prefiero ","me gusta ","no me gusta ","me encanta ","me encantan ","me gustan ","me interesa ","me interesan ","odio ","disfruto ","evito ","suelo ","siempre ","normalmente ","habitualmente ","i prefer ","i like ","i dislike ","i love ","i hate ","i enjoy ","i always ","i usually ","i regularly ","i tend to ","i generally prefer ","i avoid ","i don't like ","i do not like "]){Some("preferencia")}
+ else if starts(&["mi proyecto ","my research project ","mi proyecto de investigación ","el proyecto ","nuestro proyecto ","mis proyectos ","my project ","my main project ","our project ","the project ","desarrollo ","actualmente desarrollo ","estoy desarrollando ","estamos desarrollando ","estoy construyendo ","estamos construyendo ","estoy creando ","estamos creando ","estoy diseñando ","estamos diseñando ","trabajo en el proyecto ","trabajo en un proyecto ","trabajo en una aplicación ","trabajo en un programa ","i work on a project ","i work on an application ","i work on a program ","i work on the project ","i am developing ","i'm developing ","i am working on ","i'm working on ","i am building ","i'm building ","i am creating ","i'm creating ","i am designing ","i'm designing ","we are developing ","we are building ","we're building "]){Some("proyecto")}
+ else if starts(&["vivo en ","vivo cerca de ","resido en ","estudio ","enseño ","trabajo como ","trabajo en ","soy ","tengo una ","tengo un ","tengo dos ","tengo tres ","tengo cuatro ","tengo cinco ","tengo varias ","tengo varios ","i live in ","i live near ","i reside in ","i study ","i teach ","i work as ","i work at ","i am a ","i am an ","i'm a ","i'm an ","i own ","i have a ","i have an ","i speak "])
+  || (starts(&["mi ","mis ","my "]) && [" se llama "," tiene "," es "," vive "," trabaja "," estudia "," usa "," utiliza "," is named "," is called "," is "," has "," lives "," works "," uses "," speaks "," teaches "," repairs "," dispone de "," está hecho de "," está hecha de "," están hechos de "," están hechas de "].iter().any(|p|lower.contains(p))){Some("perfil")}
  else{None}
 }
 #[derive(Default,Debug,Serialize)]
@@ -388,6 +416,38 @@ mod tests{
   assert_eq!(r.action,"uncertain");
   let r=conservative_advisory(Review{action:"duplicate".into(),reason:"Idéntico".into()},"Me gusta el té.","Me gusta el té.");
   assert_eq!(r.action,"duplicate");
+ }
+ #[test]fn admission_bilingual_privacy_and_scope_rejects_new_general_classes(){
+  for bad in ["My seasonal allergies are severe.","I am allergic to bee stings.","My allergy test is private.","Mi portátil sigue transfiriendo archivos.","My scanner is currently transferring documents."]{
+   assert!(extraction_sources(bad).unwrap().is_empty(),"{bad}");
+   assert!(extraction_report(bad,&json!({"facts":[{"evidence":bad,"category":"perfil","importance":3,"confidence":5}]}).to_string()).unwrap().0.is_empty());
+  }
+  for (good,cat) in [
+   ("Evito los ruidos fuertes.","preferencia"),
+   ("Estudio oceanografía en la universidad.","perfil"),
+   ("I teach mathematics at a college.","perfil"),
+   ("My phone is made of aluminum.","perfil"),
+   ("Mi guitarra está hecha de nogal.","perfil"),
+   ("Estoy diseñando un archivo histórico.","proyecto"),
+   ("I am creating a reference manual.","proyecto"),
+   ("I have chosen a standard date format.","decision"),
+   ("He elegido un sistema de índices.","decision")
+  ]{
+   assert_eq!(extraction_sources(good).unwrap(),vec![good]);
+   assert_eq!(explicit_category(good),Some(cat));
+  }
+ }
+ #[test]fn literal_retraction_requires_same_value_and_scope(){
+  for (a,b) in [("Vivo en Mérida.","Ya no vivo en Mérida."),("I work at a bookstore.","I no longer work at a bookstore."),("Me gusta el té.","Ya no me gusta el té.")]{
+   assert_eq!(literal_retraction_review(a,b).unwrap().action,"revise");
+  }
+  for (a,b) in [
+   ("Vivo en Mérida.","Ya no vivo en Oaxaca."),
+   ("I work at a bookstore and a cafe.","I no longer work at a bookstore and a cafe."),
+   ("Me gusta el té.","Ya no me gusta el té cuando está frío."),
+   ("Uso Linux.","¿Ya no uso Linux?"),
+   ("I use Rust.","I no longer use Rust for testing."),
+   ("Vivo en Mérida.","Tal vez ya no vivo en Mérida.")]{assert!(literal_retraction_review(a,b).is_none(),"{a} / {b}");}
  }
  #[test]fn literal_polarity_review_does_not_infer_or_apply(){
   assert_eq!(explicit_polarity_review("Me gusta el café.","No me gusta el café.").unwrap().action,"contradict");

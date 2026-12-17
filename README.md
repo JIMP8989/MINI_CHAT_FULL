@@ -1,5 +1,9 @@
 # MINI CHAT FULL
 
+## Estado MEM-010 (16/12/2026)
+
+**IMPLEMENTED; diagnóstico real Linux; Windows exacta pendiente; 0/8, NO-GO.** Extracción v4 congelada (196 mensajes) detectó dos falsos positivos y pérdida de hechos; corregidas clases generales de privacidad, temporalidad y actos duraderos. Regresión corregida: 95/96 hechos, 95/95 categorías finales, 0/100 negativos, cero sensibles/evidencia inventada; v3 112/114 hechos, 0/100 negativos. No equivale a generalización. Los experimentos distribucionales, juez GGUF, reranker y NLI con GGUF real no cumplen criterios conjuntos; permanecen fuera de producción. Retractación literal sólo como propuesta revisable. EdgeDriver: reintento acotado de fallos de transporte sin reducir autenticación. [Trazabilidad y resultados](docs/TRACEABILITY.md#mcf-mem-010--respondibilidad-retractación-y-extracción-v4-16122026). No iniciar campaña física.
+
 ## Estado MEM-009 (16/12/2026)
 
 La CI MEM-008 verificó flujo funcional real, reinicio y aislamiento; fallaron sólo calidad E5 v2 y revisión GGUF cruda. MEM-009 corrige extracción en mensajes mixtos y estados transitorios, mantiene aprobación humana y trata duplicados no idénticos del modelo como inciertos. E5 sigue opcional y no se habilita si algún holdout falla; FTS5 continúa disponible. Se incorporó un tercer corpus congelado y mediciones diagnósticas sin afectar ranking de producción. Los experimentos k adaptativo, compuerta relativa y NLI no alcanzaron la calidad exigida y no se activan. [Estado y evidencia](docs/TRACEABILITY.md). 0/8 gates aceptados, NO-GO; no campaña física pendiente de la CI exacta. Extracción v3 corregida: 112/114 hechos, 0/100 negativos y clasificación final 112/112 (regresión Linux con GGUF real; Windows pendiente).

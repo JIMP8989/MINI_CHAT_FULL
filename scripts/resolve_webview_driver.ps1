@@ -45,8 +45,23 @@ if ($installed -and (Get-Item -LiteralPath $installed.Source).VersionInfo.Produc
 New-Item -ItemType Directory -Path $destination -ErrorAction Stop | Out-Null
 $archive = Join-Path $destination 'edgedriver_win64.zip'
 $url = "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip"
-& curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 50000000 --output $archive $url
-if ($LASTEXITCODE -ne 0) { throw 'Microsoft EdgeDriver download failed' }
+# Retry only acquisition, never version/signature verification or actual E2E.
+# Hosted runner connections can abort mid-transfer (curl 55/56). Fresh output
+# on each retry avoids treating a truncated ZIP as successfully downloaded.
+$downloaded = $false
+for ($attempt = 1; $attempt -le 3; $attempt++) {
+    if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force -ErrorAction Stop }
+    & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 120 --max-filesize 50000000 --output $archive $url
+    $code = $LASTEXITCODE
+    if ($code -eq 0 -and (Test-Path -LiteralPath $archive -PathType Leaf) -and (Get-Item -LiteralPath $archive).Length -gt 0) {
+        $downloaded = $true; break
+    }
+    Write-Warning "Microsoft EdgeDriver acquisition attempt $attempt/3 failed (curl=$code)"
+    # Do not retry permanent HTTP errors or size-limit violations.
+    if ($code -notin @(0,5,6,7,18,28,35,52,55,56,92)) { break }
+    if ($attempt -lt 3) { Start-Sleep -Seconds (3 * $attempt) }
+}
+if (-not $downloaded) { throw 'Microsoft EdgeDriver download failed; E2E not executed' }
 # Extract only the one expected executable, not arbitrary archive paths.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead($archive)
