@@ -1,5 +1,13 @@
 # MINI CHAT FULL
 
+## MCF-MEM-016 — evidencia conjunta y verificación de afirmaciones (17/12/2026)
+
+**IMPLEMENTED; NO-GO; 0/8 ACCEPTED; Rust y CI del nuevo candidato NOT RUN local.** Base exacta `d3cd409e3051fe67a2e52b90e9f18efeee86402b43f403dd28697aed0aa5f92c`, única rama main. [Candidate DIR-015](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704) FAIL, [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539542) SUCCESS, [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704/job/154099410191) funcional PASS (261 comprobaciones). Persisten los tres gates de calidad: `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. No transferir evidencia entre revisiones.
+
+El lookup estructurado LAB ahora requiere todas las obligaciones de hasta tres preguntas explícitas de su gramática existente, sin entregar evidencia parcial. Se integra un diagnóstico IPC real con el mismo GGUF conversacional: pregunta+valor candidato frente a afirmación declarativa+evidencia, ambos con tres veredictos JSON y salida inválida separada de abstención. Corpus de desarrollo sintético (8 pares, 16 casos); no modifica la recuperación productiva, SQLite v5 ni los requisitos comerciales. El valor y la afirmación vienen del corpus, no se acredita su generación automática. No se añade modelo, servicio ni dependencia.
+
+[Contrato y evidencia](docs/TRACEABILITY.md#mcf-mem-016--evidencia-conjunta-y-verificación-de-afirmaciones-17122026).
+
 ## MCF-DIR-015 — copia y recuperación de notas aprobadas (16/12/2026)
 
 **IMPLEMENTED; NO-GO, 0/8 ACCEPTED; Rust/Windows del incremento pendientes.** Base exacta `216d2056635e30965d059807f32ac24566aaf4848ec3ad7f74b3591b48126bf2`, única rama main. [Candidate DIR-014](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420523) FAIL global por las tres pruebas de calidad semántica, [job Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420523/job/154079457352) funcional PASS y [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420556) SUCCESS. No transferir estos resultados a DIR-015.

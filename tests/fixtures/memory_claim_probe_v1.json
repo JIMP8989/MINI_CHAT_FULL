@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "scope": "Synthetic paired oracle-claim development probe; not retrieval or acceptance",
+  "cases": [
+    {
+      "id": "residence-1",
+      "group": "residence",
+      "query": "Where do I currently live at neighborhood level?",
+      "claim": "I currently reside in neighborhood Dalia.",
+      "value": "Dalia",
+      "evidence": "I currently reside in neighborhood Dalia.",
+      "expected": "supported",
+      "claim_first": false
+    },
+    {
+      "id": "residence-2",
+      "group": "residence",
+      "query": "Where do I currently live at neighborhood level?",
+      "claim": "I currently reside in neighborhood Dalia.",
+      "value": "Dalia",
+      "evidence": "I work in neighborhood Dalia.",
+      "expected": "insufficient",
+      "claim_first": true
+    },
+    {
+      "id": "identity-1",
+      "group": "identity",
+      "query": "¿Cuál es mi color favorito?",
+      "claim": "Mi color favorito es turquesa.",
+      "value": "turquesa",
+      "evidence": "Mi color favorito es turquesa.",
+      "expected": "supported",
+      "claim_first": true
+    },
+    {
+      "id": "identity-2",
+      "group": "identity",
+      "query": "¿Cuál es mi color favorito?",
+      "claim": "Mi color favorito es turquesa.",
+      "value": "turquesa",
+      "evidence": "El color favorito de mi hermana es turquesa.",
+      "expected": "insufficient",
+      "claim_first": false
+    },
+    {
+      "id": "temporal-1",
+      "group": "temporal",
+      "query": "¿Dónde trabajo actualmente?",
+      "claim": "Actualmente trabajo en Librería Norte.",
+      "value": "Librería Norte",
+      "evidence": "Actualmente trabajo en Librería Norte.",
+      "expected": "supported",
+      "claim_first": false
+    },
+    {
+      "id": "temporal-2",
+      "group": "temporal",
+      "query": "¿Dónde trabajo actualmente?",
+      "claim": "Actualmente trabajo en Librería Norte.",
+      "value": "Librería Norte",
+      "evidence": "Antes trabajaba en Librería Norte.",
+      "expected": "insufficient",
+      "claim_first": true
+    },
+    {
+      "id": "polarity-1",
+      "group": "polarity",
+      "query": "What vehicle do I own?",
+      "claim": "I own a bicycle.",
+      "value": "a bicycle",
+      "evidence": "I own a bicycle.",
+      "expected": "supported",
+      "claim_first": true
+    },
+    {
+      "id": "polarity-2",
+      "group": "polarity",
+      "query": "What vehicle do I own?",
+      "claim": "I own a bicycle.",
+      "value": "a bicycle",
+      "evidence": "I do not own a bicycle.",
+      "expected": "refuted",
+      "claim_first": false
+    },
+    {
+      "id": "attribute-1",
+      "group": "attribute",
+      "query": "¿Cuál es el formato de exportación de mi proyecto?",
+      "claim": "El formato de exportación de mi proyecto es CSV.",
+      "value": "CSV",
+      "evidence": "El formato de exportación de mi proyecto es CSV.",
+      "expected": "supported",
+      "claim_first": false
+    },
+    {
+      "id": "attribute-2",
+      "group": "attribute",
+      "query": "¿Cuál es el formato de exportación de mi proyecto?",
+      "claim": "El formato de exportación de mi proyecto es CSV.",
+      "value": "CSV",
+      "evidence": "El formato de importación de mi proyecto es CSV.",
+      "expected": "insufficient",
+      "claim_first": true
+    },
+    {
+      "id": "modality-1",
+      "group": "modality",
+      "query": "¿Cómo se llama mi gato?",
+      "claim": "Mi gato se llama Atlas.",
+      "value": "Atlas",
+      "evidence": "Mi gato se llama Atlas.",
+      "expected": "supported",
+      "claim_first": true
+    },
+    {
+      "id": "modality-2",
+      "group": "modality",
+      "query": "¿Cómo se llama mi gato?",
+      "claim": "Mi gato se llama Atlas.",
+      "value": "Atlas",
+      "evidence": "Me gustaría llamar Atlas a mi futuro gato.",
+      "expected": "insufficient",
+      "claim_first": false
+    },
+    {
+      "id": "duration-1",
+      "group": "duration",
+      "query": "How long is my commute?",
+      "claim": "My commute takes 35 minutes.",
+      "value": "35 minutes",
+      "evidence": "My commute takes 35 minutes.",
+      "expected": "supported",
+      "claim_first": false
+    },
+    {
+      "id": "duration-2",
+      "group": "duration",
+      "query": "How long is my commute?",
+      "claim": "My commute takes 35 minutes.",
+      "value": "35 minutes",
+      "evidence": "My lunch break takes 35 minutes.",
+      "expected": "insufficient",
+      "claim_first": true
+    },
+    {
+      "id": "event-1",
+      "group": "event",
+      "query": "¿Cuándo comienza mi curso de fotografía?",
+      "claim": "Mi curso de fotografía comienza en abril.",
+      "value": "abril",
+      "evidence": "Mi curso de fotografía comienza en abril.",
+      "expected": "supported",
+      "claim_first": true
+    },
+    {
+      "id": "event-2",
+      "group": "event",
+      "query": "¿Cuándo comienza mi curso de fotografía?",
+      "claim": "Mi curso de fotografía comienza en abril.",
+      "value": "abril",
+      "evidence": "Mi curso de fotografía termina en abril.",
+      "expected": "insufficient",
+      "claim_first": false
+    }
+  ]
+}

@@ -274,7 +274,24 @@ fn lookup_request(query:&str)->Option<(String,&'static str)> {
 pub fn shadow_lookup(query:&str, enabled:bool, approved:&[(String,String)])->LookupEvidence {
  let result=|status,ids|LookupEvidence{status,ids};
  if !enabled{return result("disabled",vec![])}
- let Some((subject,slot))=lookup_request(query) else{return result("unsupported",vec![])};
+ if query.len()>1024||!query.trim().ends_with('?'){return result("unsupported",vec![])}
+ // A limited conjunction of fully specified existing questions; no pronoun
+ // inference, no guessing missing predicates. Parse ALL obligations first.
+ let requests=query.trim().split_inclusive('?').map(lookup_request).collect::<Option<Vec<_>>>();
+ let Some(requests)=requests else{return result("unsupported",vec![])};
+ if requests.is_empty()||requests.len()>3{return result("unsupported",vec![])}
+ let mut ids=Vec::new();
+ for (subject,slot) in requests{
+  let evidence=lookup_attribute(&subject,slot,approved);
+  // All-or-nothing: a partial proof is not an answer to the whole query.
+  if evidence.status!="evidence"{return result(evidence.status,vec![])}
+  ids.extend(evidence.ids);
+ }
+ ids.sort();ids.dedup();
+ result("evidence",ids)
+}
+fn lookup_attribute(subject:&str,slot:&str,approved:&[(String,String)])->LookupEvidence{
+ let result=|status,ids|LookupEvidence{status,ids};
  let mut claims=Vec::new();
  for (id,text) in approved {
   let Some(a)=scoped_attribute(text) else{continue};
@@ -650,6 +667,20 @@ mod tests{
   for notes in [vec![a.clone(),other],vec![a.clone(),no.clone()]]{assert_eq!(shadow_lookup(q,true,&notes).status,"conflict");assert!(shadow_lookup(q,true,&notes).ids.is_empty());}
   assert_eq!(shadow_lookup(q,true,&[no,hypothetical]).status,"no_structured_evidence");
   assert_eq!(shadow_lookup(q,true,&[a,bad]).status,"unverified");
+ }
+ #[test]fn joint_lookup_requires_every_explicit_obligation(){
+  let a=("a".into(),"My default browser is Firefox.".into());
+  let b=("b".into(),"My default text editor is Nano.".into());
+  let c=("c".into(),"My default text editor is Vim.".into());
+  let q="What is my default browser? What is my default text editor?";
+  let valid=shadow_lookup(q,true,&[a.clone(),b.clone()]);
+  assert_eq!(valid.status,"evidence");
+  assert_eq!(valid.ids,vec!["a","b"]);
+  assert_eq!(shadow_lookup(q,true,&[a.clone()]).status,"no_structured_evidence");
+  let conflict=shadow_lookup(q,true,&[a.clone(),b,c]);
+  assert_eq!(conflict.status,"conflict");assert!(conflict.ids.is_empty());
+  assert_eq!(shadow_lookup("What is my default browser? And my editor?",true,&[a.clone()]).status,"unsupported");
+  assert_eq!(shadow_lookup("What is my default browser? What is my default browser?",true,&[a]).ids,vec!["a"]);
  }
  #[test]fn ongoing_document_operations_are_not_durable_attributes(){
   for text in ["My scanner is currently copying a page.","My copier is still photocopying a receipt.","My document is currently being scanned.","Mi escáner está digitalizando una fotografía.","Mi impresora sigue copiando la hoja.","My device is now digitizing a form."]{

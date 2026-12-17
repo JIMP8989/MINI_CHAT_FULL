@@ -3,11 +3,12 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent/"e2e"))
-from memory_quality import load_holdout,load_durability_focus,score,wilson,verify_rank_report,reference_rank,fixture_bytes,verify_frozen_fixtures,candidate_coverage,retrieval_stage_counts
+from memory_quality import load_holdout,load_durability_focus,score,wilson,verify_rank_report,reference_rank,fixture_bytes,verify_frozen_fixtures,candidate_coverage,retrieval_stage_counts,load_claim_probe,score_claim_probe
 
 class MemoryQuality(unittest.TestCase):
     def test_all_frozen_manifests_are_versioned_and_match_reviewed_bytes(self):
         self.assertEqual(verify_frozen_fixtures(), {
+            "memory_claim_probe_v1.json": "fef9259dd9905e63806008666d75db4fecf873d4e9e36422917fd9f080ba21b0",
             "memory_policy_shadow_v1.json": "98567be79c6f344339f1f46681c6ace1cabae904c5334d9d74097cba903db6bd",
             "memory_durability_focus_v1.json": "8a49b4febb7667bfddfa7cef9b9fa9019bb89d890bc7af80a4d9b11a3894db7c",
             "memory_eval_holdout_v1.json": "eff871286d3ffa83fcabe7697841abef6d2bd01c00f1bf6e731c174781846c4b",
@@ -21,6 +22,29 @@ class MemoryQuality(unittest.TestCase):
             "memory_eval_holdout_v4.json": "57c525e995afaed46a9727f16f127d0ac8d0fc548eef74f74f6a54e26409f357",
             "memory_nli_holdout_v4.json": "28934a5a011417fd91d58de9de7cc22f8d0057a3cd607f497864f4fffb2b7709",
         })
+
+    def test_claim_paired_probe_denominators_and_invalid(self):
+        cases,digest=load_claim_probe()
+        self.assertEqual(len(cases),16)
+        self.assertEqual(len(digest),64)
+        rows=[{"id":c["id"],"question":None,"claim":c["expected"]} for c in cases]
+        report=score_claim_probe(cases,rows)
+        self.assertEqual(report["question"]["invalid"],16)
+        self.assertEqual(report["question"]["negative_rejected"],0)
+        self.assertEqual(report["question"]["positive"],8)
+        self.assertEqual(report["claim"]["negative"],8)
+        self.assertEqual(report["claim"]["hits"],8)
+        self.assertEqual(report["claim"]["negative_rejected"],8)
+        self.assertEqual(report["paired"],{"claim_only":16,"question_only":0})
+        rows[1]["question"]={"verdict":"insufficient"}
+        self.assertEqual(score_claim_probe(cases,rows)["question"]["negative_rejected"],0)
+
+    def test_claim_probe_rejects_missing_duplicate_reordered_results(self):
+        cases,_=load_claim_probe()
+        rows=[{"id":c["id"],"question":"supported","claim":"supported"} for c in cases]
+        for invalid in [rows[:-1],rows[:-1]+[rows[0]],list(reversed(rows))]:
+            with self.assertRaises(ValueError):
+                score_claim_probe(cases,invalid)
 
     def test_manifest_fails_closed_for_missing_and_changed_bytes(self):
         import hashlib

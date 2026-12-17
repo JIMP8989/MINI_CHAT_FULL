@@ -2,7 +2,7 @@
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
 import argparse,base64,hashlib,json,os,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
-from memory_quality import load_holdout, load_durability_focus, score as score_extraction, verify_rank_report, candidate_coverage,verify_gate_diagnostics,retrieval_stage_coverage
+from memory_quality import load_holdout, load_durability_focus, score as score_extraction, verify_rank_report, candidate_coverage,verify_gate_diagnostics,retrieval_stage_coverage,load_claim_probe,score_claim_probe
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -1308,7 +1308,7 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 policy=call("POST","/execute/async",{"script":"""
                   const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
                   (async()=>{
-                    const a=crypto.randomUUID(),b=crypto.randomUUID();
+                    const a=crypto.randomUUID(),b=crypto.randomUUID(),c=crypto.randomUUID();
                     const q='What is the only database of project McfPolicyProbe?';
                     const before=await invoke('memory_get');
                     if(!before.enabled)throw Error('memory must be enabled in native LAB');
@@ -1318,26 +1318,72 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                       const approved=await invoke('memory_get');
                       r.proof=await invoke('memory_lookup_diagnostic',{query:q});
                       r.unchanged=JSON.stringify(approved)===JSON.stringify(await invoke('memory_get'));
+                      const joint=q+' What is the default export format of project McfPolicyProbe?';
+                      r.incomplete=await invoke('memory_lookup_diagnostic',{query:joint});
+                      await invoke('memory_save',{id:c,text:'The default export format of project McfPolicyProbe is SVG.',relevantOnly:true});
+                      r.joint=await invoke('memory_lookup_diagnostic',{query:joint});
+                      r.jointExpected=[a,c].sort();
                       r.other=await invoke('memory_lookup_diagnostic',{query:'What is the only database of project McfPolicyAbsent?'});
                       r.history=await invoke('memory_lookup_diagnostic',{query:'What was the database of project McfPolicyProbe?'});
                       await invoke('memory_save',{id:b,text:'The only database of project McfPolicyProbe is DuckDB.',relevantOnly:true});
                       r.conflict=await invoke('memory_lookup_diagnostic',{query:q});
+                      r.jointConflict=await invoke('memory_lookup_diagnostic',{query:joint});
                       await invoke('memory_delete',{id:b});
                       r.afterDelete=await invoke('memory_lookup_diagnostic',{query:q});
                       await invoke('memory_delete',{id:a});
+                      await invoke('memory_delete',{id:c});
                       r.absent=await invoke('memory_lookup_diagnostic',{query:q});
                       r.final=JSON.stringify(before.notes)===JSON.stringify((await invoke('memory_get')).notes);
                       r.expected=a;
                     }finally{
                       const current=await invoke('memory_get');
-                      for(const n of current.notes.filter(n=>[a,b].includes(n.id)))await invoke('memory_delete',{id:n.id});
+                      for(const n of current.notes.filter(n=>[a,b,c].includes(n.id)))await invoke('memory_delete',{id:n.id});
                     }
                     return r;
                   })().then(done,e=>done({error:String(e)}));
                 ""","args":[]})
                 check("native_shadow_lookup_read_only",not policy.get("error") and policy.get("unchanged") is True and policy.get("final") is True)
                 check("native_shadow_lookup_scoped_conflict_delete",policy.get("proof")=={"status":"evidence","ids":[policy.get("expected")]} and policy.get("afterDelete")==policy.get("proof") and policy.get("conflict")=={"status":"conflict","ids":[]} and policy.get("other")=={"status":"no_structured_evidence","ids":[]} and policy.get("absent")==policy.get("other") and policy.get("history")=={"status":"unsupported","ids":[]})
+                check("native_shadow_joint_requires_all_obligations",policy.get("joint")=={"status":"evidence","ids":policy.get("jointExpected")} and policy.get("incomplete")=={"status":"no_structured_evidence","ids":[]} and policy.get("jointConflict")=={"status":"conflict","ids":[]})
                 measurements.append({"stage":"native_shadow_lookup","scope":"LAB-only current approved notes, no production routing change","receipt":policy})
+            if os.environ.get("MCF_CI_EMBEDDING_MODEL"):
+                stage="native paired claim support development probe"
+                claim_cases,claim_digest=load_claim_probe()
+                # Never pass gold labels, group identity or expected verdict to IPC.
+                claim_inputs=[{k:c[k] for k in ("id","query","claim","value","evidence","claim_first")} for c in claim_cases]
+                call("POST","/execute/sync",{"script":"""
+                  const cases=arguments[0],invoke=window.__TAURI__.core.invoke;
+                  window.__mcfClaimProbe=null;
+                  (async()=>{
+                    const before=await invoke('memory_get'),rows=[];
+                    if(!before.enabled)throw Error('memory paused');
+                    let deletedRejected=false;
+                    for(const c of cases){
+                      const id=crypto.randomUUID();
+                      await invoke('memory_save',{id,text:c.evidence,relevantOnly:true});
+                      try{
+                        const approved=await invoke('memory_get');
+                        const started=performance.now();
+                        const receipt=await invoke('memory_claim_diagnostic',{id,query:c.query,claim:c.claim,value:c.value,operationId:crypto.randomUUID(),claimFirst:c.claim_first});
+                        rows.push({id:c.id,question:receipt.question,claim:receipt.claim,elapsed_ms:Math.round(performance.now()-started),
+                          unchanged:JSON.stringify(approved)===JSON.stringify(await invoke('memory_get'))});
+                      }finally{await invoke('memory_delete',{id});}
+                      if(!deletedRejected){
+                        try{await invoke('memory_claim_diagnostic',{id,query:c.query,claim:c.claim,value:c.value,operationId:crypto.randomUUID(),claimFirst:false});}
+                        catch(e){deletedRejected=String(e).includes('Recuerdo no aprobado o eliminado');}
+                      }
+                    }
+                    const after=await invoke('memory_get');
+                    window.__mcfClaimProbe={rows,deletedRejected,unchanged:JSON.stringify(before.notes)===JSON.stringify(after.notes)};
+                  })().catch(e=>window.__mcfClaimProbe={failure:String(e)});
+                  return true;
+                ""","args":[claim_inputs]})
+                def claim_probe():return call("POST","/execute/sync",{"script":"return window.__mcfClaimProbe;","args":[]})
+                wait_for(lambda:claim_probe() is not None,"paired claim support development probe completed",420)
+                claim_result=claim_probe()
+                check("native_claim_probe_read_only_and_deleted_rejected",not claim_result.get("failure") and claim_result.get("unchanged") is True and claim_result.get("deletedRejected") is True and len(claim_result.get("rows",[]))==len(claim_cases) and all(r.get("unchanged") is True for r in claim_result["rows"]))
+                report=score_claim_probe(claim_cases,claim_result["rows"])
+                measurements.append({"stage":"native_claim_support_probe","fixture_sha256":claim_digest,"metrics":report,"rows":claim_result["rows"],"scope":"development only; supplied declarative claim and literal value, actual same GGUF; not retrieval or product acceptance"})
             # CI-only pinned encoder fixture; physical runs do not download or require it.
             embedding_path=os.environ.get("MCF_CI_EMBEDDING_MODEL")
             if embedding_path:

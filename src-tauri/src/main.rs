@@ -16,6 +16,7 @@ mod gpu_probe;
 mod lab_profile;
 mod long_memory;
 mod memory_intelligence;
+mod memory_claim;
 #[cfg(test)]
 mod memory_verifier_lab;
 mod memory_eval;
@@ -447,6 +448,40 @@ async fn memory_delete_revision(state:State<'_,App>,id:String)->Result<long_memo
     let db=long_memory::path(&state.db);
     tokio::task::spawn_blocking(move||long_memory::delete_revision(&db,&id)).await.map_err(|e|e.to_string())?
 }
+// Paired experiment over a literal approved LAB note. The same owned model
+// receives either a question + proposed answer or its declarative claim.
+// No output is used by chat; no model or gate is activated.
+#[tauri::command]
+async fn memory_claim_diagnostic(state:State<'_,App>,id:String,query:String,claim:String,value:String,operation_id:String,claim_first:bool)->Result<memory_claim::PairedReceipt,String>{
+    if !state.lab_verified{return Err("Diagnóstico de memoria sólo disponible en perfil LAB verificado".into())}
+    let mut guard=state.engine.try_lock().map_err(|_|"Motor ocupado".to_string())?;
+    let db=long_memory::path(&state.db);
+    let snapshot=tokio::task::spawn_blocking(move||long_memory::get(&db)).await.map_err(|e|e.to_string())??;
+    if !snapshot.enabled{return Err("Memoria pausada".into())}
+    let note=snapshot.notes.into_iter().find(|n|n.id==id).ok_or("Recuerdo no aprobado o eliminado")?;
+    if !memory_intelligence::eligible(&note.text){return Err("Recuerdo no elegible para prueba semántica".into())}
+    let (question_input,claim_input)=memory_claim::inputs(&query,&claim,&value,&note.text)?;
+    let operation=state.operations.begin(&operation_id)?;
+    let ordered=if claim_first{[&claim_input,&question_input]}else{[&question_input,&claim_input]};
+    let mut outputs=[None,None];
+    for (i,input) in ordered.into_iter().enumerate(){
+        let r=guard.as_mut().ok_or("Carga primero un modelo")?.structured(memory_claim::SYSTEM,input,memory_claim::schema(),32,&operation.flag).await;
+        match r{
+            Ok(raw)=>outputs[i]=memory_claim::parse(&raw),
+            Err(e) if e.recoverable()&&!operation.flag.load(Ordering::SeqCst)=>outputs[i]=None,
+            Err(e)=>{
+                if let Some(mut failed)=guard.take(){failed.stop().await?;}
+                return Err(e.message())
+            }
+        }
+    }
+    if operation.flag.load(Ordering::SeqCst){
+        if let Some(mut failed)=guard.take(){failed.stop().await?;}
+        return Err("Diagnóstico cancelado".into())
+    }
+    if claim_first{outputs.swap(0,1);}
+    Ok(memory_claim::PairedReceipt{question:outputs[0],claim:outputs[1]})
+}
 // Explicit lab-only shadow experiment: never intercept chat, apply changes,
 /// read historical/deleted notes or inject an unverified response.
 #[tauri::command]
@@ -572,6 +607,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), embedder:Mutex::new(None), operations: operations::Operations::default(), db, lab_verified:lab.is_some(), _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json,memory_get,memory_backup_create,memory_backup_list,memory_backup_preview,memory_backup_restore,memory_save,memory_delete,memory_clear,memory_set_enabled,memory_set_suggestions,memory_suggestion_allowed,memory_lookup_diagnostic,memory_search,memory_similar,memory_merge,memory_recent_usage,memory_set_intelligent,memory_extract,memory_review,memory_revise,memory_revisions,memory_delete_revision,memory_semantic_start,memory_semantic_stop,memory_semantic_status,memory_consolidation_candidates,memory_candidate_dismiss,memory_candidate_approve,memory_restore_revision,memory_review_neighbors])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json,memory_get,memory_backup_create,memory_backup_list,memory_backup_preview,memory_backup_restore,memory_save,memory_delete,memory_clear,memory_set_enabled,memory_set_suggestions,memory_suggestion_allowed,memory_lookup_diagnostic,memory_claim_diagnostic,memory_search,memory_similar,memory_merge,memory_recent_usage,memory_set_intelligent,memory_extract,memory_review,memory_revise,memory_revisions,memory_delete_revision,memory_semantic_start,memory_semantic_stop,memory_semantic_status,memory_consolidation_candidates,memory_candidate_dismiss,memory_candidate_approve,memory_restore_revision,memory_review_neighbors])
     .run(context).expect("No se pudo iniciar MINI CHAT FULL");
 }

@@ -28,7 +28,7 @@ def verify_frozen_fixtures():
             for name in ("memory_eval_holdout_v1.json", "memory_eval_holdout_v2.json", "memory_eval_holdout_v3.json",
                          "memory_extraction_holdout_v1.json", "memory_extraction_holdout_v2.json", "memory_extraction_holdout_v3.json", "memory_extraction_holdout_v4.json", "memory_extraction_holdout_v5.json",
                          "memory_eval_holdout_v4.json", "memory_nli_holdout_v4.json",
-                         "memory_policy_shadow_v1.json", "memory_durability_focus_v1.json")}
+                         "memory_policy_shadow_v1.json", "memory_durability_focus_v1.json", "memory_claim_probe_v1.json")}
 
 
 def load_holdout(version=1):
@@ -325,3 +325,58 @@ def retrieval_stage_coverage(receipt, fixture_name):
     fixture = FIXTURE.with_name(fixture_name)
     data = json.loads(fixture_bytes(fixture)[0] if fixture_name.endswith(("_v1.json", "_v2.json", "_v3.json")) else fixture.read_bytes())
     return retrieval_stage_counts(data["cases"], receipt["rankings"], receipt["diagnostics"])
+
+
+def load_claim_probe():
+    """Frozen development-only claim pairs; the expected class stays in Python."""
+    raw,digest=fixture_bytes(FIXTURE.with_name("memory_claim_probe_v1.json"))
+    data=json.loads(raw)
+    cases=data["cases"]
+    if data["schema"]!=1 or len(cases)!=16 or len({c["id"] for c in cases})!=16:
+        raise ValueError("invalid claim probe identity")
+    groups={}
+    for case in cases:
+        if set(case)!={"id","group","query","claim","value","evidence","expected","claim_first"}:
+            raise ValueError("invalid claim probe fields")
+        if case["expected"] not in {"supported","refuted","insufficient"} or type(case["claim_first"]) is not bool:
+            raise ValueError("invalid claim probe label")
+        if not case["value"] or case["value"] not in case["claim"] or case["value"] not in case["evidence"]:
+            raise ValueError("missing literal candidate")
+        groups.setdefault(case["group"],[]).append(case)
+    if len(groups)!=8 or any(len(g)!=2 or sum(c["expected"]=="supported" for c in g)!=1
+        or len({(c["query"],c["claim"],c["value"]) for c in g})!=1
+        or g[0]["evidence"]==g[1]["evidence"] for g in groups.values()):
+        raise ValueError("invalid paired contrast")
+    return cases,digest
+
+
+def score_claim_probe(cases,rows):
+    """Candidate support screening only. Parse failures remain in denominators."""
+    if len(cases)!=len(rows) or [c["id"] for c in cases]!=[r["id"] for r in rows]:
+        raise ValueError("missing, duplicate or reordered claim probe rows")
+    labels={"supported","refuted","insufficient"}
+    def valid(value):
+        return isinstance(value,str) and value in labels
+    def rejects(value):
+        return isinstance(value,str) and value in {"refuted","insufficient"}
+    result={}
+    for mode in ("question","claim"):
+        pos=[(c,r) for c,r in zip(cases,rows) if c["expected"]=="supported"]
+        neg=[(c,r) for c,r in zip(cases,rows) if c["expected"]!="supported"]
+        if not pos or not neg:
+            raise ValueError("both classes required")
+        hits=sum(r.get(mode)=="supported" for _,r in pos)
+        rejected=sum(rejects(r.get(mode)) for _,r in neg)
+        invalid=sum(not valid(r.get(mode)) for r in rows)
+        # NOT parse-fail = abstain; missing is never a successful rejection.
+        result[mode]={"positive":len(pos),"negative":len(neg),"hits":hits,"negative_rejected":rejected,
+            "positive_support":hits/len(pos),"negative_rejection":rejected/len(neg),
+            "exact_class":sum(c["expected"]==r.get(mode) for c,r in zip(cases,rows)),
+            "invalid":invalid,"positive_interval":wilson(hits,len(pos)),
+            "negative_interval":wilson(rejected,len(neg))}
+    def right(c,r,mode):
+        expected=c["expected"]
+        return r.get(mode)=="supported" if expected=="supported" else rejects(r.get(mode))
+    result["paired"]={"claim_only":sum(right(c,r,"claim") and not right(c,r,"question") for c,r in zip(cases,rows)),
+        "question_only":sum(right(c,r,"question") and not right(c,r,"claim") for c,r in zip(cases,rows))}
+    return result

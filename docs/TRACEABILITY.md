@@ -1,5 +1,25 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-MEM-016 — evidencia conjunta y verificación de afirmaciones (17/12/2026)
+
+**IMPLEMENTED; NO-GO; 0/8 ACCEPTED; Rust y CI del nuevo candidato NOT RUN local.** Base exacta `d3cd409e3051fe67a2e52b90e9f18efeee86402b43f403dd28697aed0aa5f92c`, única rama main. [Candidate DIR-015](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704) FAIL, [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539542) SUCCESS, [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704/job/154099410191) funcional PASS (261 comprobaciones). Persisten los tres gates de calidad: `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. No transferir evidencia entre revisiones.
+
+### Hipótesis, alcance y criterios
+
+La representación declarativa con candidato explícito podría ayudar a distinguir relación de soporte frente a pregunta directa, manteniendo modelo y evidencia constantes. No se aplica otro umbral sobre scores E5 observados. Es una comparación de REPRESENTACIÓN, no una demostración de retrieval ni de entrenamiento especializado.
+
+- `memory_intelligence.rs`: analiza todas las preguntas completas reconocidas, reúne IDs únicos sólo si todas las obligaciones tienen prueba en las notas actuales, y rechaza el conjunto ante ausencia/conflicto/no verificación. Gramática cerrada; no admite elipsis, fechas históricas ni relaciones arbitrarias. No intercepta chat.
+- `memory_claim.rs` y `memory_claim_diagnostic`: comando sólo en LAB verificado, bloqueo del motor y operación cancelable, lectura de nota aprobada actual, memoria habilitada, privacidad preexistente, límites de entrada, coincidencia literal única de valor en evidencia y afirmación. No hay mutaciones ni inyección en chat. Se conserva la ruta existente de JSON estructurado del motor. Salida malformada/rechazada es inválida, no abstención. No se filtra a inferencia la etiqueta esperada.
+- Fixture `tests/fixtures/memory_claim_probe_v1.json`, SHA-256 `fef9259dd9905e63806008666d75db4fecf873d4e9e36422917fd9f080ba21b0`. 8 positivos y 8 negativos contrastivos (sujeto, relación, tiempo, negación, atributo, modalidad); en positivos la afirmación es literal. Alternancia de orden de presentación. Sonda no ciega, con afirmación y valor preparados por autores; no prueba extracción, paráfrasis independiente, composición semántica libre ni suficiencia del corpus real.
+- Recibo de desktop smoke: métricas por condición y denominador, intervalos Wilson descriptivos, diferencias pareadas, tiempo total por caso y estado read-only y rechazo después de borrar. El control de integridad sí es regresión obligatoria; la calidad de esta sonda es diagnóstico y no sustituye gates. No interpretar 8/8 como garantía. Antes de continuar con esta representación, comprobar mejora en pares discordantes sin sacrificar negativos frente al control; si no mejora, detener esta vía. Si mejora, evaluar con construcción automática de afirmaciones, negativos del retriever real y conjuntos independientes antes de cualquier cambio productivo. Las fronteras canónicas permanecen intactas.
+
+### Verificación
+
+- `python -m unittest discover -s tests`: 309 pruebas, 306 PASS, 3 SKIP. Pruebas de denominadores y ausencia/duplicación/reordenamiento de recibos.
+- `node --test tests/*.cjs`: 136 PASS (DOM/IPC simulado; no WebView2 real).
+- `python tools/check_sdlc.py`: PASS estructural (19 requisitos, 16 familias); `git diff --check`: PASS.
+- Rust: tres unitarias del contrato de veredicto y una de lookup conjunto incorporadas; NOT RUN local (sin toolchain Rust). CI nativa ejecutará compilación, unitarias y WebView2 con inferencia real. Sin rendimiento ni calidad semántica medidos en el equipo físico. No iniciar PhysicalFull con candidato fallido.
+
 ## MCF-DIR-015 — copia y recuperación de notas aprobadas (16/12/2026)
 
 **IMPLEMENTED / CI del candidato pendiente / NO-GO / 0/8 ACCEPTED.** Base `216d2056635e30965d059807f32ac24566aaf4848ec3ad7f74b3591b48126bf2`: [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420523) FAIL, [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420556) SUCCESS. Job [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420523/job/154079457352) funcional PASS, 132 Rust PASS/2 ignored y la prueba ignorada específica ejecutada aparte PASS. Los tres fallos diferidos son `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`; no modificar criterios ni habilitar E5 en producción.
