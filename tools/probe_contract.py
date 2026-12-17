@@ -250,7 +250,7 @@ def repeat_probe(port,key,ctx,near_limit=False,samples=3,warmup=False,probe_fn=p
             "scope":"trusted localhost server; no GPU, hardware memory or power certification"}
 
 
-def run_cpu_lab(directory, model):
+def run_cpu_lab(directory, model, *, propositional_callback=None):
     """Start only the attested Windows CPU runtime in a disposable test account."""
     if os.name!="nt":raise OSError("Windows CPU LAB required")
     d=pathlib.Path(directory).resolve(strict=True)
@@ -288,7 +288,12 @@ def run_cpu_lab(directory, model):
             loaded=time.monotonic()-started
             short=probe(port,key,8192)
             near=probe(port,key,8192,near_limit=True)
-            return {"status":"CPU_LAB_PASS","model_sha256":model_sha,"model":lock["repository"],"license":lock["license"],
+            extra = {}
+            if propositional_callback is not None:
+                identity = {"model_sha256": model_sha, "runtime_manifest_sha256": hashlib.sha256(reference.read_bytes()).hexdigest(), "context": 8192, "backend": "CPU"}
+                report = propositional_callback(port, key, identity)
+                extra["propositional_lab"] = {"status": report["status"], "metrics": report["metrics"]}
+            return {**extra, "status":"CPU_LAB_PASS","model_sha256":model_sha,"model":lock["repository"],"license":lock["license"],
                     "load_seconds":loaded,"layout":layout,"short":short,"near_limit":near,"scope":"Windows CI LAB, not owner hardware or desktop E2E"}
         finally:
             if child.poll() is None:

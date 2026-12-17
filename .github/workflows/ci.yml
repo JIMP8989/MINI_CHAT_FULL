@@ -248,7 +248,7 @@ jobs:
           if ($second.repository -ne $lock.repository -or $second.revision -ne $lock.revision -or $second.file -notmatch '^[a-z0-9._-]+\.gguf$' -or $second.file -eq $lock.file -or $second.sha256 -notmatch '^[0-9a-f]{64}$' -or $second.sha256 -eq $lock.sha256 -or $second.license -ne 'Apache-2.0' -or $second.bytes -le 0 -or $second.bytes -gt 550000000) { throw 'Invalid reviewed second LAB model lock' }
           $modelB = Join-Path (Split-Path -Parent $model) $second.file
           $url = "https://huggingface.co/$($second.repository)/resolve/$($second.revision)/$($second.file)"
-          & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 1 --retry-max-time 180 --max-time 180 --max-filesize $second.bytes --output $modelB $url
+          & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 1 --retry-max-time 600 --max-time 600 --max-filesize $second.bytes --output $modelB $url
           if ($LASTEXITCODE -ne 0) { throw 'Reviewed second LAB model download failed' }
           if ((Get-Item -LiteralPath $modelB).Length -ne $second.bytes -or (Get-FileHash -LiteralPath $modelB -Algorithm SHA256).Hash.ToLowerInvariant() -ne $second.sha256) { throw 'Second LAB model identity mismatch' }
           # Synthetic encoder fixture only; never part of the package or downloaded by the app.
@@ -258,7 +258,7 @@ jobs:
           New-Item -ItemType Directory -Path $embeddingFolder -ErrorAction Stop | Out-Null
           $embeddingModel = Join-Path $embeddingFolder $embedding.file
           $embeddingUrl = "https://huggingface.co/$($embedding.repository)/resolve/$($embedding.revision)/$($embedding.file)"
-          & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 1 --retry-max-time 180 --max-time 180 --max-filesize $embedding.bytes --output $embeddingModel $embeddingUrl
+          & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 1 --retry-max-time 600 --max-time 600 --max-filesize $embedding.bytes --output $embeddingModel $embeddingUrl
           if ($LASTEXITCODE -ne 0) { throw 'Embedding LAB fixture download failed' }
           if ((Get-Item -LiteralPath $embeddingModel).Length -ne $embedding.bytes -or (Get-FileHash -LiteralPath $embeddingModel -Algorithm SHA256).Hash.ToLowerInvariant() -ne $embedding.sha256) { throw 'Embedding LAB fixture identity mismatch' }
           python tools/check_model.py $embeddingModel --encoder-lock config/lab_embedding.lock.json | Tee-Object -FilePath ci-evidence/desktop-encoder-metadata.json

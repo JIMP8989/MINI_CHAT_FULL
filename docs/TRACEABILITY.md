@@ -1,5 +1,17 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-MEM-019 — extracción proposicional automática en LAB y reparación de adquisición (17/12/2026)
+
+**IMPLEMENTED LAB; NO-GO; 0/8 ACCEPTED; ejecución GGUF nueva NOT RUN.** Base exacta `e26937d638fa5cfb3e6fc371175b3df44f9abe508d5bcaabc15b1cc642786fc4`. [Candidate 50134455404](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50134455404) FAIL por timeout de transferencia del segundo GGUF (311352044/428730208 bytes en 180 s); [job](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50134455404/job/154590143282) confirmó Python 314 tests ejecutados, Rust 145 PASS/2 ignored, build, Desktop sin modelo, CPU GGUF 8192 y aislamiento PASS. Desktop con GGUF y reinicio no ejecutados. [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50134455446) SUCCESS. Se amplían los límites de adquisición B y E5 de 180 a 600 s preservando SHA, tamaños, origen y resto de checks; no se relaja ningún gate.
+
+Nuevo `tools/memory_propositional_auto.py`: ejecuta el modelo CPU LAB ya aprobado mediante el mismo lanzador autenticado de `probe_contract.py`; 80 notas y 175 consultas v3 sintéticas, sin enviar etiquetas gold o anotaciones al modelo. Extracción JSON de claves/valores literales, análisis de obligaciones contra catálogo generado, selección conservadora (sin conflictos ni evidencia parcial) y segunda verificación literal. Reporte incremental con identidad de modelo/runtime/corpus/código, latencias, candidatos, métricas por familia, inválidos separados de abstenciones; no activa memoria productiva. 12 pruebas Python focales PASS (7 nuevas, 5 previas) en Linux con simulaciones explícitas y replay previo; byte SHA del fixture confirmado. YAML parseado, Python compilado. No se ejecutó inferencia nueva ni Windows local; no acredita calidad semántica, no es revisión ciega, no se cambia la aceptación comercial. No se añade modelo ni dependencia. El informe parcial se conserva ante fallo de transporte; no reanuda automáticamente.
+
+Reproducción local desde el repo, con rutas reales del runtime CPU atestado (incluye `trusted/cpu.json` hermano) y Qwen A fijado en `config/lab_model.lock.json`:
+```powershell
+python tools/memory_propositional_auto.py --runtime-dir "<ruta runtime/cpu>" --model "<ruta qwen2.5-0.5b-instruct-q4_k_m.gguf>" --out "MEM019-resultado.json"
+```
+Usar salida nueva; no se sobrescribe un informe anterior. Se ejecuta solo sintético en loopback, no lee la base de datos personal. Contrato CPU 8192 previo a la campaña. No usar PhysicalFull hasta resolver los tres gates existentes. El modelo de 0.5B puede no superar la tarea; no se atribuye el 97% exploratorio al modelo.
+
 ## MCF-MEM-018R-LAB — replay y anotación proposicional exploratoria (17/12/2026)
 
 **IMPLEMENTED (LAB solamente); NO-GO; 0/8 ACCEPTED.** Base exacta MEM-017 `2c9bae5c9fb7dae15214daec59acfea53304563193d9afa7568a57bee21f08fa`: [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50102107618), [Windows job](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50102107618/job/154476167280). Se recuperó el objeto prospective_v3 del recibo del job Windows (cuatro canales de 175 rankings, sin IDs duplicados); 73/100 positivos en top10, 38/75 negativos rechazados, MRR@10 0.7116666666666667; 19 abstenciones positivas y ocho selecciones erróneas. FTS5 45/100, 13/75, MRR 0.39392857142857146. No confundir con MEM-016 (37/75 negativos rechazados).
