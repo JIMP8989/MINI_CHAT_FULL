@@ -122,7 +122,7 @@ function memoryControls(){
  setDisabled(["memoryBackupMore"],locked);
  for(const input of $("memoryBackupNotes").querySelectorAll("input"))input.disabled=locked;
 
- setDisabled(["memoryToggle","memoryText","memoryCancelEdit","memoryScope","memorySearch","memoryCategory","memoryImportance","memoryFilter","memoryRankSearch","memorySuggestToggle","memoryIntelligentToggle","memoryUsageRefresh","memoryConsolidate"],locked||!personalMemory);
+ setDisabled(["memoryToggle","memoryText","memoryCancelEdit","memoryScope","memorySearch","memoryCategory","memoryImportance","memoryFilter","memoryRankSearch","memoryTypedSearch","memorySuggestToggle","memoryIntelligentToggle","memoryUsageRefresh","memoryConsolidate"],locked||!personalMemory);
  setDisabled(["memoryClear"],locked||(!personalMemory?.notes.length&&!personalMemory?.suggestions&&!personalMemory?.intelligent));
  setDisabled(["memorySimilar"],locked||!personalMemory||!$("memoryText").value.trim());
  setDisabled(["memorySuggestionReview","memorySuggestionDismiss","memoryPendingReview","memoryPendingDismiss","memoryMore"],locked);
@@ -330,6 +330,30 @@ $("memoryRankSearch").onclick=async()=>{
   if(epoch!==memoryEpoch||query!==$("memorySearch").value.trim()||category!==$("memoryFilter").value)return;
   memoryRanked=notes;memoryPage=50;renderPersonalMemory();memoryNotice("Coincidencias FTS5 por relevancia · hasta 64 resultados.");
  }catch(e){memoryNotice("Búsqueda no confirmada: "+String(e));}
+};
+
+$("memoryTypedSearch").onclick=async()=>{
+ if(busy||pendingSave||!api||!personalMemory)return;
+ const query=$("memorySearch").value.trim();
+ if(!query){memoryNotice("Escribe una pregunta completa, por ejemplo: ¿Cuál es mi editor predeterminado?");return;}
+ const epoch=++memoryEpoch;
+ // Conflict detection must consider all approved notes, not a chosen category.
+ $("memoryFilter").value="";memoryRanked=[];memoryPage=50;busy=true;controls();renderPersonalMemory();
+ memoryNotice("Consultando atributos explícitos de tus notas…");
+ try{
+  const result=await api.invoke("memory_lookup_typed",{query});
+  if(epoch!==memoryEpoch||query!==$("memorySearch").value.trim())return;
+  const messages={evidence:"Notas que coinciden con todos los atributos reconocidos. Verifica su contenido.",
+   no_structured_evidence:"No hay evidencia suficiente para todos los atributos solicitados.",
+   conflict:"Hay recuerdos incompatibles. Usa la búsqueda de notas para revisarlos.",
+   unverified:"No se pudo verificar el atributo. No se seleccionaron recuerdos.",
+   unsupported:"Esta consulta no está cubierta por la búsqueda de atributos. Puedes usar la búsqueda FTS5.",
+   disabled:"La memoria está pausada. No se consultaron atributos."};
+  if(!result||!Object.hasOwn(messages,result.status)||!Array.isArray(result.notes)||
+     (result.status==="evidence"?!result.notes.length:result.notes.length!==0))throw Error("Recibo de consulta inválido");
+  memoryRanked=result.status==="evidence"?result.notes:[];renderPersonalMemory();memoryNotice(messages[result.status]);
+ }catch(e){if(epoch===memoryEpoch){memoryRanked=[];renderPersonalMemory();memoryNotice("No se confirmó la consulta de atributos: "+String(e));}}
+ finally{busy=false;controls();}
 };
 
 $("memorySuggestToggle").onclick=()=>memoryAction("memory_set_suggestions",{enabled:!personalMemory.suggestions},"Preferencia de sugerencias guardada.");

@@ -68,6 +68,12 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  case 'memory_semantic_status':return null;
  case 'memory_semantic_start':throw Error("Encoder no supera aceptación");
  case 'memory_semantic_stop':return structuredClone(personal);
+ case 'memory_lookup_typed':{
+  if(!personal.enabled)return {status:'disabled',notes:[]};
+  if(args.query!=='¿En qué colonia vivo?')return {status:'unsupported',notes:[]};
+  const notes=personal.notes.filter(n=>n.text.startsWith('Vivo en la colonia '));
+  return {status:notes.length===1?'evidence':notes.length?'conflict':'no_structured_evidence',notes:notes.length===1?structuredClone(notes):[]};
+ }
  case 'memory_search':return structuredClone(personal.notes.filter(n=>n.text.toLowerCase().includes(args.query.toLowerCase())&&(!args.category||(n.category||'general')===args.category)));
  case 'memory_similar':return personal.notes.filter(n=>n.id!==args.excludeId&&n.text.includes('Rust')).map(note=>({note,similarity:0.8}));
  case 'memory_merge':{const keep=personal.notes.find(n=>n.id===args.keepId);keep.text=args.text;personal.notes=personal.notes.filter(n=>n.id!==args.removeId);return structuredClone(personal);}
@@ -380,6 +386,19 @@ test('FTS ranked search and manual consolidation use actual selected IDs',async(
  assert.equal(personal.notes.length,1);assert.equal(personal.notes[0].id,a.id);assert.equal(personal.notes[0].text,'Rust programación local avanzada');
 });
 
+test('explicit attribute lookup displays only the IPC proof and treats unsupported/conflict as empty',async()=>{
+ const city={id:randomUUID(),text:'Vivo en la ciudad de Puerto Claro.',category:'perfil'},neighborhood={id:randomUUID(),text:'Vivo en la colonia Río Claro.',category:'hecho'};
+ const personal={enabled:true,notes:[city,neighborhood]},e=environment({personal});await e.tick();await e.click('memoryOpen');
+ await e.change('memoryFilter','perfil');await e.change('memorySearch','¿En qué colonia vivo?','input');await e.click('memoryTypedSearch');
+ assert.equal(e.calls.at(-1),'memory_lookup_typed');assert.equal(e.$('memoryFilter').value,'');
+ assert.ok(e.$('memoryList').textContent.includes(neighborhood.text));assert.ok(!e.$('memoryList').textContent.includes(city.text));
+ await e.change('memorySearch','¿Dónde nació mi hermano?','input');await e.click('memoryTypedSearch');
+ assert.ok(!e.$('memoryList').textContent.includes(neighborhood.text));assert.equal(personal.notes.length,2);
+ personal.notes.push({id:randomUUID(),text:'Vivo en la colonia Lago Azul.'});
+ await e.change('memorySearch','¿En qué colonia vivo?','input');await e.click('memoryTypedSearch');
+ assert.ok(!e.$('memoryList').textContent.includes(neighborhood.text));assert.equal(personal.notes.length,3);
+});
+ 
 test('intelligent extraction presents evidence after persisted answer without writing memory',async()=>{
  const personal={enabled:true,notes:[]},e=environment({personal});await e.prepare();await e.click('memoryOpen');await e.click('memoryIntelligentToggle');await e.click('memoryBack');
  await e.send('Prefiero usar Rust para programar.');assert.equal(personal.notes.length,0);assert.equal(e.saved[0].messages.length,2);

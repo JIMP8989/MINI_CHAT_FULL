@@ -53,6 +53,7 @@ Snapshot añade candidates opcional; memory_extract devuelve candidates y stats 
 | memory_set_suggestions | enabled | MemorySnapshot confirmado |
 | memory_suggestion_allowed | text | Comprueba privacidad, estado y digest de olvido antes de sugerencia literal |
 | memory_claim_diagnostic | id,query,claim,value,operationId,claimFirst | Sólo LAB verificado: dos juicios JSON sobre nota aprobada, sin mutación; null = salida inválida, nunca abstención correcta |
+| memory_lookup_typed | query | Consulta explícita de atributos reconocidos contra notas actuales aprobadas; estado y notas verificadas, sin generación ni mutación |
 | memory_lookup_diagnostic | query | Sólo perfil LAB verificado: evidencia por atributo actual aprobado; IDs y estado, sin respuesta, sin mutación ni cambio de recuperación |
 | memory_search | query,category | primeros 64 resultados FTS5 ordenados |
 | memory_similar | text,excludeId | candidatos similares (sin guardar) |

@@ -725,6 +725,50 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("memory_sqlite_edit_and_pause",receipt.get("before",{}).get("enabled") is False and len(receipt["before"]["notes"])==1 and receipt["before"]["notes"][0]["text"]=="Preferencia LAB editada.")
         check("memory_sqlite_delete",receipt.get("deleted")==receipt.get("after")=={"enabled":False,"notes":[]} and receipt.get("resumed")=={"enabled":True,"notes":[]})
         check("memory_rule_suggestion_requires_commit_opt_in",receipt.get("pausedDenied") is True and receipt.get("optOutDenied") is True and receipt.get("final")==receipt.get("resumed")=={"enabled":True,"notes":[]})
+        stage="native explicit typed lookup and bilingual forgetting"
+        typed=call("POST","/execute/async",{"script":"""
+            const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+            (async()=>{
+              const ids=[],r={};const add=async(text)=>{const id=crypto.randomUUID();ids.push(id);await invoke('memory_save',{id,text,relevantOnly:true});return id;};
+              const q='¿En qué colonia vivo?';
+              try{
+                await add('Vivo en la ciudad de Puerto Claro.');
+                await add('Trabajo en la colonia Monte Azul.');
+                r.insufficient=await invoke('memory_lookup_typed',{query:q});
+                const n=await add('Vivo en la colonia Río Claro.');
+                r.expected=n;r.proof=await invoke('memory_lookup_typed',{query:q});
+                const conflict=await add('Vivo en la colonia Lago Azul.');
+                r.conflict=await invoke('memory_lookup_typed',{query:q});
+                await invoke('memory_delete',{id:conflict});
+                r.joint=await invoke('memory_lookup_typed',{query:q+' ¿Cuál es mi editor predeterminado?'});
+                await invoke('memory_set_enabled',{enabled:false});
+                r.paused=await invoke('memory_lookup_typed',{query:q});
+                await invoke('memory_set_enabled',{enabled:true});
+                const old=await add('My default operating system is Mac OS.');
+                await invoke('memory_delete',{id:old});
+                await invoke('memory_set_suggestions',{enabled:true});
+                const alias='Mi sistema operativo predeterminado es macOS.';
+                r.aliasDenied=false;
+                const attempted=crypto.randomUUID();ids.push(attempted);
+                try{await invoke('memory_save',{id:attempted,text:alias,source:'suggested'});}
+                catch(e){r.aliasDenied=String(e).includes('olvidado');}
+                const manual=await add(alias);
+                r.manual=(await invoke('memory_get')).notes.some(note=>note.id===manual);
+              }finally{
+                await invoke('memory_set_enabled',{enabled:true});
+                await invoke('memory_set_suggestions',{enabled:false});
+                for(const id of ids)await invoke('memory_delete',{id});
+                await invoke('memory_clear');await invoke('memory_set_enabled',{enabled:true});
+              }
+              done(r);
+            })().catch(error=>done({error:String(error)}));
+        ""","args":[]})
+        check("memory_typed_distinct_granularity",typed.get("insufficient")=={"status":"no_structured_evidence","notes":[]})
+        check("memory_typed_explicit_proof",typed.get("proof",{}).get("status")=="evidence" and [n["id"] for n in typed["proof"]["notes"]]==[typed.get("expected")])
+        check("memory_typed_conflict_closed",typed.get("conflict")=={"status":"conflict","notes":[]})
+        check("memory_typed_all_obligations_and_pause",typed.get("joint")=={"status":"no_structured_evidence","notes":[]} and typed.get("paused")=={"status":"disabled","notes":[]})
+        check("memory_typed_alias_forgetting_and_manual_recreation",typed.get("aliasDenied") is True and typed.get("manual") is True)
+
         stage="native FTS5 memory v2 metadata, duplicate and explicit fusion"
         v2=call("POST","/execute/async",{"script":"""
             const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;

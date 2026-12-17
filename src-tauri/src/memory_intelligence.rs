@@ -199,6 +199,8 @@ fn scoped_attribute(text:&str)->Option<ScopedAttribute>{
  };
  for (prefix,slot) in [
   ("mi residencia principal ","residence"),("my primary residence ","residence"),
+  ("mi ciudad de residencia ","residence_city"),("my city of residence ","residence_city"),
+  ("mi colonia de residencia ","residence_neighborhood"),("my residential neighborhood ","residence_neighborhood"),
   ("mi empleo principal ","employment"),("my primary job ","employment"),
   ("mi única mascota ","pet"),("my only pet ","pet"),
   ("mi editor predeterminado ","editor"),("my default text editor ","editor"),
@@ -208,6 +210,19 @@ fn scoped_attribute(text:&str)->Option<ScopedAttribute>{
   ("mi transporte habitual principal ","transport"),("my primary means of transport ","transport"),
  ]{
   if let Some(rest)=t.strip_prefix(prefix){let (positive,value)=split(rest)?;return Some(ScopedAttribute{subject:"self".into(),slot,value,positive,changed})}
+ }
+ // The location type must be explicitly present in the assertion.
+ for (prefix,slot,positive) in [
+  ("vivo en la ciudad de ","residence_city",true),("no vivo en la ciudad de ","residence_city",false),
+  ("vivo en la colonia ","residence_neighborhood",true),("no vivo en la colonia ","residence_neighborhood",false),
+  ("i live in the city of ","residence_city",true),("i do not live in the city of ","residence_city",false),
+  ("i live in the neighborhood of ","residence_neighborhood",true),("i do not live in the neighborhood of ","residence_neighborhood",false),
+ ]{
+  if let Some(rest)=t.strip_prefix(prefix){
+   let literal=format!("es {rest}");
+   let (_,value)=split(&literal)?;
+   return Some(ScopedAttribute{subject:"self".into(),slot,value,positive,changed})
+  }
  }
  for (prefix,slot) in [
   ("la única base de datos del proyecto ","database"),("the only database of project ","database"),
@@ -238,6 +253,15 @@ fn canonical_attribute(slot:&str,value:&str)->Option<&'static str>{
  };
  options.iter().find_map(|(name,aliases)|aliases.contains(&value).then_some(*name))
 }
+/// Stable identity for vetted bilingual aliases only. Free-text values, changed
+/// assertions and unrecognized scopes deliberately have no equivalent digest.
+pub fn typed_forget_key(text:&str)->Option<String>{
+ if !eligible(text){return None}
+ let a=scoped_attribute(text)?;
+ if a.changed{return None}
+ let value=canonical_attribute(a.slot,&a.value)?;
+ Some(format!("{}\0{}\0{}\0{}",a.subject,a.slot,if a.positive{"asserted"}else{"negated"},value))
+}
 /// Shadow lookup for a narrowly recognized *current* question. The result is
 /// evidence only, never a generated answer or a conclusion about all notes.
 /// This cannot read revisions, suggestions, or other profiles. The caller
@@ -253,6 +277,8 @@ fn lookup_request(query:&str)->Option<(String,&'static str)> {
  let q=q.trim_start_matches('¿').trim_end_matches('?').trim();
  let slot=match q {
   "cuál es mi residencia principal"|"cual es mi residencia principal"|"what is my primary residence"|"where is my primary residence"=>"residence",
+  "en qué ciudad vivo"|"en que ciudad vivo"|"cuál es mi ciudad de residencia"|"what city do i live in"|"what is my city of residence"=>"residence_city",
+  "en qué colonia vivo"|"en que colonia vivo"|"cuál es mi colonia de residencia"|"what neighborhood do i live in"|"what is my residential neighborhood"=>"residence_neighborhood",
   "cuál es mi empleo principal"|"cual es mi empleo principal"|"what is my primary job"=>"employment",
   "cuál es mi única mascota"|"cual es mi unica mascota"|"what is my only pet"=>"pet",
   "cuál es mi editor predeterminado"|"cual es mi editor predeterminado"|"qué editor uso por defecto"|"que editor uso por defecto"|"what is my default text editor"|"which text editor is my default"=>"editor",
@@ -296,11 +322,14 @@ fn lookup_attribute(subject:&str,slot:&str,approved:&[(String,String)])->LookupE
  for (id,text) in approved {
   let Some(a)=scoped_attribute(text) else{continue};
   if a.subject!=subject||a.slot!=slot{continue}
+  if !eligible(text){return result("unverified",vec![])}
   // Unknown values or ambiguous scope are not converted into definite answers.
   // For free text, exact repeated literal values are allowed but never resolve
   // differing values, historical qualifiers, or positive/negative conflicts.
   let canonical=canonical_attribute(slot,&a.value);
-  if canonical.is_none()&&!matches!(slot,"residence"|"employment"){return result("unverified",vec![])}
+  if canonical.is_none()&&!matches!(slot,"residence"|"employment"|"residence_city"|"residence_neighborhood"){return result("unverified",vec![])}
+  if matches!(slot,"residence_city"|"residence_neighborhood")&&
+      !a.value.chars().all(|c|c.is_alphabetic()||matches!(c,' '|'-')){return result("unverified",vec![])}
   let key=canonical.map(str::to_owned).unwrap_or(a.value);
   claims.push((id,key,a.positive));
  }
@@ -667,6 +696,31 @@ mod tests{
   for notes in [vec![a.clone(),other],vec![a.clone(),no.clone()]]{assert_eq!(shadow_lookup(q,true,&notes).status,"conflict");assert!(shadow_lookup(q,true,&notes).ids.is_empty());}
   assert_eq!(shadow_lookup(q,true,&[no,hypothetical]).status,"no_structured_evidence");
   assert_eq!(shadow_lookup(q,true,&[a,bad]).status,"unverified");
+ }
+ #[test]fn typed_location_requires_exact_scope_and_current_assertion(){
+  let query="¿En qué colonia vivo?";
+  let mut notes=vec![("city".into(),"Vivo en la ciudad de Río Claro.".into()),
+   ("other".into(),"Mi hermano vive en la colonia Roble.".into()),
+   ("work".into(),"Trabajo en la colonia Loma.".into()),
+   ("preference".into(),"Prefiero vivir en la colonia Prado.".into()),
+   ("ambiguous".into(),"Vivo en Río Claro.".into())];
+  assert_eq!(shadow_lookup(query,true,&notes).status,"no_structured_evidence");
+  assert_eq!(shadow_lookup("¿En qué ciudad vivo?",true,&notes).ids,vec!["city"]);
+  notes.push(("home".into(),"Vivo en la colonia Loma.".into()));
+  assert_eq!(shadow_lookup(query,true,&notes).ids,vec!["home"]);
+  notes.push(("neg".into(),"No vivo en la colonia Loma.".into()));
+  assert_eq!(shadow_lookup(query,true,&notes).status,"conflict");
+  assert_eq!(shadow_lookup("¿En qué ciudad vivo?",true,&notes).ids,vec!["city"]);
+ }
+ #[test]fn typed_forget_identity_is_scoped_and_polarized(){
+  let a=typed_forget_key("My default text editor is VS Code.").unwrap();
+  assert_eq!(typed_forget_key("Mi editor predeterminado es Visual Studio Code.").as_deref(),Some(a.as_str()));
+  assert_ne!(typed_forget_key("Mi editor predeterminado no es Visual Studio Code.").as_deref(),Some(a.as_str()));
+  assert_ne!(typed_forget_key("My default text editor is Vim.").as_deref(),Some(a.as_str()));
+  assert!(typed_forget_key("My primary residence is Río Claro.").is_none());
+  assert!(typed_forget_key("Now my default text editor is VS Code.").is_none());
+  assert!(typed_forget_key("My sister's default text editor is VS Code.").is_none());
+  assert_ne!(typed_forget_key("The only database of project Alba is SQLite."),typed_forget_key("The only database of project Albor is SQLite."));
  }
  #[test]fn joint_lookup_requires_every_explicit_obligation(){
   let a=("a".into(),"My default browser is Firefox.".into());

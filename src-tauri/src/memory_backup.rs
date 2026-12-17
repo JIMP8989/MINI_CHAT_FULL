@@ -191,6 +191,19 @@ mod tests{
         assert!(get(&p).unwrap().notes.is_empty());
         assert!(preview_backup(&p,"../personal-memory.sqlite3").is_err());
     }
+    #[test]fn typed_alias_in_old_backup_is_not_restorable(){
+        let f=Fixture::new();let p=f.db();
+        let alias=add(&p,"Mi editor predeterminado es Visual Studio Code.");
+        let literal=add(&p,"My default text editor is VS Code.");
+        let name=create_backup(&p).unwrap();
+        save(&p,alias.clone(),"Mi editor predeterminado es Vim.".into(),None,None,None,None).unwrap();
+        delete(&p,&literal).unwrap();
+        let preview=preview_backup(&p,&name).unwrap();
+        assert_eq!(preview.forgotten,2);
+        assert!(preview.notes.is_empty());
+        assert!(restore_backup(&p,&name,&preview.sha256,vec![alias]).is_err());
+        assert_eq!(get(&p).unwrap().notes.len(),1);
+    }
     #[test]fn forgotten_text_blocks_different_id_and_merge_blocks_old_backup(){
         let f=Fixture::new();let p=f.db();let a=add(&p,"Recuerdo de prueba");let b=add(&p,"Segundo recuerdo");
         let name=create_backup(&p).unwrap();merge(&p,&a,&b,"Recuerdo consolidado").unwrap();

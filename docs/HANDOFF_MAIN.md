@@ -1,5 +1,11 @@
 # Handoff vigente — 17/12/2026
 
+## MCF-MEM-017 — relevo operativo (17/12/2026)
+
+**IMPLEMENTED; NO-GO; 0/8 ACCEPTED; certificación física NOT RUN.** Base MEM-016 `76bf44bf59299eb9e18e75582b7d0c0081eb27d9a80d10d68a4faa5b58393249`: [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586496) FAIL, [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586496/job/154138810081) PASS funcional (263), [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586514) SUCCESS. Tres controles de calidad siguen abiertos. No transferir a MEM-017.
+
+Se expone búsqueda tipada explícita en memoria, no auto-inyección. Añade olvido de equivalencias cerradas bilingües y protección de UUID retirado, deduplicación de propuestas aprobables, chequeo de texto/evidencia dentro de transacción. No cambia versión de SQLite ni política de borrado total. Revisar resultados CI del commit exacto antes de decidir siguiente intervención. Auditoría v3: 65 errores observados, 40/46 falsas admisiones tienen desajuste conceptual de atributo, sujeto o selección; no equivale a cobertura de gramática. No se acredita C1-C3 de la propuesta externa; requiere anotación independiente, no reutilizar holdout como ciego. [Detalle](TRACEABILITY.md#mcf-mem-017--consulta-explícita-y-olvido-bilingüe-17122026).
+
 ## MCF-MEM-016 — evidencia conjunta y verificación de afirmaciones (17/12/2026)
 
 **IMPLEMENTED; NO-GO; 0/8 ACCEPTED; Rust y CI del nuevo candidato NOT RUN local.** Base exacta `d3cd409e3051fe67a2e52b90e9f18efeee86402b43f403dd28697aed0aa5f92c`, única rama main. [Candidate DIR-015](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704) FAIL, [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539542) SUCCESS, [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704/job/154099410191) funcional PASS (261 comprobaciones). Persisten los tres gates de calidad: `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. No transferir evidencia entre revisiones.

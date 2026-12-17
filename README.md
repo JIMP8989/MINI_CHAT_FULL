@@ -1,5 +1,11 @@
 # MINI CHAT FULL
 
+## MCF-MEM-017 — consulta explícita de atributos y olvido bilingüe (17/12/2026)
+
+**IMPLEMENTED; NO-GO; 0/8 ACCEPTED.** Base exacta MEM-016 `76bf44bf59299eb9e18e75582b7d0c0081eb27d9a80d10d68a4faa5b58393249`. [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586496) FAIL (263 comprobaciones funcionales Windows PASS, tres controles de calidad FAIL); [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586514) SUCCESS. Estos resultados no certifican MEM-017.
+
+La sección de memoria ofrece **Consultar atributo**: notas aprobadas con atributo explícito, sin inferencia ni inyección automática, y distinción ciudad/colonia sin inferir una ubicación de otra. Ante conflicto, pausa o falta de prueba, devuelve estado sin notas. El olvido reconoce equivalencias exactas de los dominios cerrados ya tipados (p. ej. VS Code / Visual Studio Code), con digests en el mismo SQLite v5 y verificación en propuesta, aprobación y restauración. No garantiza detectar todas las paráfrasis ni modifica el borrado total. No se añade DB, modelo ni dependencia. [Trazabilidad](docs/TRACEABILITY.md#mcf-mem-017--consulta-explícita-y-olvido-bilingüe-17122026).
+
 ## MCF-MEM-016 — evidencia conjunta y verificación de afirmaciones (17/12/2026)
 
 **IMPLEMENTED; NO-GO; 0/8 ACCEPTED; Rust y CI del nuevo candidato NOT RUN local.** Base exacta `d3cd409e3051fe67a2e52b90e9f18efeee86402b43f403dd28697aed0aa5f92c`, única rama main. [Candidate DIR-015](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704) FAIL, [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539542) SUCCESS, [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704/job/154099410191) funcional PASS (261 comprobaciones). Persisten los tres gates de calidad: `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. No transferir evidencia entre revisiones.

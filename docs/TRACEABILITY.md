@@ -1,5 +1,32 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-MEM-017 — consulta explícita y olvido bilingüe (17/12/2026)
+
+**IMPLEMENTED; NO-GO; 0/8 ACCEPTED.** Base MEM-016 `76bf44bf59299eb9e18e75582b7d0c0081eb27d9a80d10d68a4faa5b58393249`: [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586496) FAIL, [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586496/job/154138810081) 263 PASS funcionales, [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586514) SUCCESS. Fallan `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. No transferir a MEM-017.
+
+### Diagnóstico empírico, auditoría I-1 parcial
+
+MEM-016 exacto: canónico 125/160 recall (78.125%) y 36/40 negativos rechazados; v1 102/120 y 32/40; v2 74/100 y 80/100; v3 73/100 y 37/75 (49.33%). La variante v3 histórica de 38/75 no es esta ejecución. La representación interrogativa del diagnóstico GGUF acepta 8/8 positivos y 8/8 negativos; la declarativa rechaza todos (0/8 positivos y 8/8 negativos rechazados). No constituye señal útil de suficiencia en ese corte.
+
+En v3, 100/100 positivos disponían de evidencia en la ventana cruda inspeccionada; 27 excluidos por piso; 19 abstenciones positivas, 8 positivos con evidencia equivocada y 38 negativas admitidas. Referencia: fixture `tests/fixtures/memory_eval_holdout_v3.json`, SHA-256 `21481251fbc94805ccdc300bdb7750768fc97804508432e24fd022b527967a62`. Índices de consulta base cero; etiqueta manual inicial del análisis del recibo Windows, no anotación independiente:
+
+- negative_requested_attribute_missing (30): 4, 5, 10, 16, 22, 23, 29, 34, 35, 41, 46, 47, 52, 58, 64, 70, 76, 82, 83, 88, 89, 94, 100, 106, 107, 112, 119, 130, 136, 142.
+- positive_filtered_abstention (19): 8, 25, 26, 27, 37, 39, 43, 61, 74, 75, 86, 92, 97, 105, 110, 116, 129, 135, 140.
+- negative_thematic_or_uncertain (6): 17, 125, 167, 168, 169, 170.
+- positive_wrong_evidence (8): 31, 38, 44, 62, 121, 134, 139, 146.
+- negative_entity_or_scope (2): 53, 65.
+
+40/46 admisiones incorrectas presentan desajuste conceptual de atributo/entidad/selección; esta cifra no demuestra que un parser o extractor pueda tiparlas. En los 27 positivos perdidos, la gramática histórica no cubría esas familias abiertas (cobertura observada anterior 0/175); ampliación focal ciudad/colonia no pretende resolverlas. C1, C2, C3 de la propuesta externa NO ACREDITADOS; no hay segundo anotador ni kappa. No usar este corpus observado como ciego. MEM-012 v4 es otro protocolo, no combinar. Siguiente experimento semántico sólo sobre señal nueva (tipado generalizable o suficiencia discriminativa), datos difíciles reales, etiquetas independientes.
+
+Fuentes primarias: [LongMemEval](https://arxiv.org/abs/2410.10813) (claves enriquecidas por hechos y recuperación temporal); [RocketQA](https://arxiv.org/abs/2010.08191) (negativos difíciles revisados); [Learn then Test](https://arxiv.org/abs/2110.01052) (control de riesgo sujeto a supuestos); [SQLite aislamiento](https://www.sqlite.org/isolation.html) y [triggers](https://sqlite.org/lang_createtrigger.html). El control estadístico no aporta señal discriminativa. La simulación externa no acredita MCF. No se importa su SQL: trigger sólo UPDATE permite INSERT activo, el esquema v5 real difiere y usa DELETE/FULL, no WAL/NORMAL. Tampoco la compuerta de suma ponderada: admitía candidatos fuera de predicado y recorte conjunto parcial; la comprobación substring no prueba soporte ni negación.
+
+### Incremento productivo de alcance acotado
+
+- `memory_intelligence.rs`: reutiliza atributos cerrados existentes, distingue ciudad de residencia y colonia explícitas sin deducir nivel desde un nombre. Retorno por IDs de todas las obligaciones (máximo tres preguntas completas); incertidumbre/conflicto sin prueba, no lector ni modelo. Identidad de olvido sólo para alias canónicos cerrados, misma entidad, atributo, polaridad y valor; no clasifica nombres libres ni cambios temporales.
+- `long_memory.rs`: lookup de instantánea transaccional; digest tipado con dominio separado en tabla v5 preexistente; checks de olvido de texto y evidencia dentro de staging/aprobación atómicos, rechazo de UUID retirado y propuestas equivalentes a nota activa. Restauración hereda checks de tombstone. Las notas independientes manuales no se fusionan. Borrado total conserva política documentada de eliminar digests y pausar; backups anteriores sólo mediante selección expresa. Sin garantía de anonimización, paráfrasis arbitraria o equivalentes de borrados anteriores a esta versión.
+- `main.rs`, `frontend/index.html`, `frontend/app.js`: IPC real `memory_lookup_typed`, acción explícita de usuario, sin cambios en la ruta normal del chat, FTS5 permanece. Devuelve resultado sin notas si no acredita todos los atributos; no es una resolución general de verdad, temporalidad o relación. Ningún modelo, nueva tabla, migración ni dependencia.
+- Pruebas: JS 137 PASS (DOM/IPC simulado), IPC estático Python 3 PASS, contratos de evaluación de memoria Python 13 PASS y syntax desktop smoke PASS. Las nuevas pruebas Rust y desktop nativo no ejecutadas localmente (sin toolchain Rust/Windows). Gate semántico no modificado; inyección automática no activada; HP OMEN no certificado.
+
 ## MCF-MEM-016 — evidencia conjunta y verificación de afirmaciones (17/12/2026)
 
 **IMPLEMENTED; NO-GO; 0/8 ACCEPTED; Rust y CI del nuevo candidato NOT RUN local.** Base exacta `d3cd409e3051fe67a2e52b90e9f18efeee86402b43f403dd28697aed0aa5f92c`, única rama main. [Candidate DIR-015](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704) FAIL, [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539542) SUCCESS, [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49992539704/job/154099410191) funcional PASS (261 comprobaciones). Persisten los tres gates de calidad: `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. No transferir evidencia entre revisiones.

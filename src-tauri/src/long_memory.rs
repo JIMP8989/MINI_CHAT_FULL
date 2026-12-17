@@ -163,6 +163,23 @@ fn read(c:&Connection)->R<Snapshot> {
     validate(&s)?;Ok(s)
 }
 pub fn get(p:&Path)->R<Snapshot>{read(&connect(p)?)}
+/// Explicit user-initiated lookup against a single approved snapshot. No model,
+/// no automatic injection and no partial result when any obligation fails.
+#[derive(Serialize)]
+pub struct TypedLookup {pub status:&'static str,pub notes:Vec<Note>}
+pub fn lookup_typed(p:&Path,query:&str)->R<TypedLookup>{
+    let mut c=connect(p)?;
+    let tx=c.transaction_with_behavior(TransactionBehavior::Deferred).map_err(err)?;
+    let snapshot=read(&tx)?;
+    tx.commit().map_err(err)?;
+    let pairs=snapshot.notes.iter().map(|n|(n.id.clone(),n.text.clone())).collect::<Vec<_>>();
+    let evidence=crate::memory_intelligence::shadow_lookup(query,snapshot.enabled,&pairs);
+    let notes=if evidence.status=="evidence"{
+        snapshot.notes.into_iter().filter(|n|evidence.ids.contains(&n.id)).collect()
+    }else{vec![]};
+    Ok(TypedLookup{status:evidence.status,notes})
+}
+
 fn change(p:&Path,f:impl FnOnce(&Connection)->R<()>)->R<Snapshot>{
     let mut c=connect(p)?;let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
     f(&tx)?;let s=read(&tx)?;tx.commit().map_err(err)?;Ok(s)
@@ -183,8 +200,26 @@ fn save_note(c:&Connection,n:&Note,old:Option<&Note>)->R<()> {
         Ok(())
     }else{insert_note(c,n)}
 }
+// v5 stores SHA-256 digests only. Domain separation avoids aliasing the
+// existing raw-text and stable-ID domains. No second store, schema or model.
+fn typed_forget_hash(text:&str)->Option<String>{
+    crate::memory_intelligence::typed_forget_key(text).map(|key|
+        format!("{:x}",Sha256::digest(format!("MCF-typed-forget-v1\0{key}").as_bytes())))
+}
+/// Explicitly known equivalent propositions need not be proposed or saved
+/// twice by the assistant. Manual independent notes remain under user control.
+fn typed_active_equivalent(c:&Connection,text:&str,exclude:Option<&str>)->R<bool>{
+    let Some(key)=crate::memory_intelligence::typed_forget_key(text) else{return Ok(false)};
+    let mut stmt=c.prepare("SELECT id,text FROM memories").map_err(err)?;
+    let rows=stmt.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).map_err(err)?;
+    for row in rows{
+        let (id,stored)=row.map_err(err)?;
+        if Some(id.as_str())!=exclude&&crate::memory_intelligence::typed_forget_key(&stored).as_deref()==Some(key.as_str()){return Ok(true)}
+    }
+    Ok(false)
+}
 fn tombstoned(c:&Connection,text:&str)->R<bool>{
-    c.query_row("SELECT EXISTS(SELECT 1 FROM memory_tombstones WHERE norm_hash=?1)",[norm_hash(text)],|r|r.get(0)).map_err(err)
+    c.query_row("SELECT EXISTS(SELECT 1 FROM memory_tombstones WHERE norm_hash=?1 OR norm_hash=?2)",params![norm_hash(text),typed_forget_hash(text)],|r|r.get(0)).map_err(err)
 }
 // A removed stable ID must also block older backups containing pre-edit text.
 // Domain separation keeps this digest distinct from normalized text hashes.
@@ -200,6 +235,9 @@ fn forgotten_id(c:&Connection,id:&str)->R<bool>{
 }
 fn forget_text(c:&Connection,text:&str)->R<()>{
     c.execute("INSERT OR IGNORE INTO memory_tombstones(norm_hash,deleted_at) VALUES(?1,?2)",params![norm_hash(text),now()]).map_err(err)?;
+    if let Some(hash)=typed_forget_hash(text){
+        c.execute("INSERT OR IGNORE INTO memory_tombstones(norm_hash,deleted_at) VALUES(?1,?2)",params![hash,now()]).map_err(err)?;
+    }
     Ok(())
 }
 /// Legacy explicit-rule suggestions also respect forgetting before display.
@@ -212,6 +250,7 @@ pub fn save(p:&Path,id:String,text:String,relevant_only:Option<bool>,category:Op
     if !id_valid(&id)||text.len()>MAX_NOTE_BYTES{return Err("Nota inválida o demasiado larga".into())}
     change(p,|c|{
         let old=note_by_id(c,&id)?;
+        if old.is_none()&&forgotten_id(c,&id)?{return Err("Identidad de recuerdo eliminada: crea una nota con una identidad nueva.".into())}
         let n=Note{id,text:text.trim().into(),relevant_only:relevant_only.unwrap_or_else(||old.as_ref().is_some_and(|n|n.relevant_only)),category:category.unwrap_or_else(||old.as_ref().map(|n|n.category.clone()).unwrap_or_else(default_category)),importance:importance.unwrap_or_else(||old.as_ref().map(|n|n.importance).unwrap_or(3)),source:source.unwrap_or_else(||old.as_ref().map(|n|n.source.clone()).unwrap_or_else(default_source))};
         // A new legacy rule suggestion must still be authorized at commit time.
         // An existing approved note (even one originally suggested) remains
@@ -219,9 +258,10 @@ pub fn save(p:&Path,id:String,text:String,relevant_only:Option<bool>,category:Op
         if old.is_none() && n.source=="suggested" && (!meta(c,"enabled")? || !meta(c,"suggestions")?) {
             return Err("Sugerencias de memoria desactivadas; escribe una nota manualmente si deseas guardarla.".into())
         }
+        if old.is_none()&&n.source=="suggested"&&typed_active_equivalent(c,&n.text,None)?{return Err("Ya existe un recuerdo equivalente; revisa el actual.".into())}
         if tombstoned(c,&n.text)?{
             if n.source!="user"{return Err("Recuerdo olvidado: para volver a crearlo, escribe una nota manualmente.".into())}
-            c.execute("DELETE FROM memory_tombstones WHERE norm_hash=?1",[norm_hash(&n.text)]).map_err(err)?;
+            c.execute("DELETE FROM memory_tombstones WHERE norm_hash=?1 OR norm_hash=?2",params![norm_hash(&n.text),typed_forget_hash(&n.text)]).map_err(err)?;
         }
         save_note(c,&n,old.as_ref())
     })
@@ -303,8 +343,9 @@ pub fn stage_candidates(p:&Path,items:&[crate::memory_intelligence::Proposal],or
     let mut count=read_candidates(&tx)?.len();
     for item in items.iter().take(3){
         if count>=MAX_CANDIDATES{break}
+        if tombstoned(&tx,&item.text)?||tombstoned(&tx,&item.evidence)?||typed_active_equivalent(&tx,&item.text,None)?{continue}
         let hash=norm_hash(&item.text);
-        let exists:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE norm_hash=?1 UNION ALL SELECT 1 FROM memory_candidates WHERE norm_hash=?1 UNION ALL SELECT 1 FROM memory_tombstones WHERE norm_hash=?1)",[&hash],|r|r.get(0)).map_err(err)?;
+        let exists:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE norm_hash=?1 UNION ALL SELECT 1 FROM memory_candidates WHERE norm_hash=?1)",[&hash],|r|r.get(0)).map_err(err)?;
         if exists{continue}
         count+=tx.execute("INSERT INTO memory_candidates(id,text,evidence,category,importance,confidence,origin,norm_hash,created_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",params![uuid::Uuid::new_v4().to_string(),item.text,item.evidence,item.category,item.importance,item.confidence,origin,hash,now()]).map_err(err)?;
     }
@@ -319,8 +360,9 @@ pub fn approve_candidate(p:&Path,candidate:&str,target:Option<(&str,&str)>,text:
     if !id_valid(candidate)||text.len()>MAX_NOTE_BYTES{return Err("Propuesta inválida".into())}
     change(p,|c|{
         if !meta(c,"enabled")?||!meta(c,"intelligent")?{return Err("Análisis de memoria desactivado".into())}
-        let original:String=c.query_row("SELECT text FROM memory_candidates WHERE id=?1 AND created_at>?2",params![candidate,now()-CANDIDATE_TTL],|r|r.get(0)).optional().map_err(err)?.ok_or("Propuesta ausente, expirada o resuelta")?;
-        if tombstoned(c,&original)?||tombstoned(c,text)?{return Err("Recuerdo olvidado: sólo una nueva nota manual puede reintroducirlo.".into())}
+        let (original,evidence):(String,String)=c.query_row("SELECT text,evidence FROM memory_candidates WHERE id=?1 AND created_at>?2",params![candidate,now()-CANDIDATE_TTL],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(err)?.ok_or("Propuesta ausente, expirada o resuelta")?;
+        if tombstoned(c,&original)?||tombstoned(c,&evidence)?||tombstoned(c,text)?{return Err("Recuerdo olvidado: sólo una nueva nota manual puede reintroducirlo.".into())}
+        if typed_active_equivalent(c,text,target.map(|(id,_)|id))?{return Err("Ya existe un recuerdo equivalente; revisa el actual.".into())}
         if c.execute("DELETE FROM memory_candidates WHERE id=?1 AND created_at>?2",params![candidate,now()-CANDIDATE_TTL]).map_err(err)?!=1{return Err("Propuesta ausente, expirada o resuelta".into())}
         if let Some((id,expected))=target{
             if !id_valid(id){return Err("Identidad de nota inválida".into())}
@@ -664,6 +706,45 @@ mod tests {
         add(&p,uid(),text,true).unwrap();assert_eq!(get(&p).unwrap().notes.len(),1);
         clear(&p).unwrap();assert_eq!(connect(&p).unwrap().query_row("SELECT count(*) FROM memory_tombstones",[],|r|r.get::<_,i64>(0)).unwrap(),0);
         integrity(&p);
+    }
+    #[test]fn typed_equivalence_blocks_duplicate_proposals_without_resolving_conflicts(){
+        let f=Fixture::new();let p=f.db();
+        add(&p,uid(),"My default browser is Google Chrome.",true).unwrap();
+        intelligent(&p,true).unwrap();
+        assert!(stage_candidates(&p,&[proposal("Mi navegador predeterminado es Chrome.")],"gguf").unwrap().is_empty());
+        let candidates=stage_candidates(&p,&[proposal("Mi navegador predeterminado es Firefox.")],"gguf").unwrap();
+        assert_eq!(candidates.len(),1);
+        assert!(approve_candidate(&p,&candidates[0].id,None,"Mi navegador predeterminado es Chrome.","perfil".into(),3,true).is_err());
+        assert_eq!(get(&p).unwrap().notes.len(),1);
+        assert_eq!(get(&p).unwrap().candidates.len(),1);
+    }
+    #[test]fn typed_forget_blocks_bilingual_aliases_after_restart(){
+        let f=Fixture::new();let p=f.db();let id=uid();
+        let old="My default text editor is VS Code.";
+        let alias="Mi editor predeterminado es Visual Studio Code.";
+        add(&p,id.clone(),old,true).unwrap();
+        intelligent(&p,true).unwrap();suggestions(&p,true).unwrap();
+        delete(&p,&id).unwrap();
+        assert!(get(&p).unwrap().notes.is_empty());
+        assert!(save(&p,id.clone(),"Una nota nueva con un identificador borrado.".into(),None,None,None,None).is_err());
+        assert!(!suggestion_allowed(&p,alias).unwrap());
+        assert!(stage_candidates(&p,&[proposal(alias)],"gguf").unwrap().is_empty());
+        assert!(save(&p,uid(),alias.into(),None,None,None,Some("suggested".into())).is_err());
+        let c=connect(&p).unwrap();
+        assert!(tombstoned(&c,alias).unwrap());
+        assert!(!tombstoned(&c,"Mi editor predeterminado no es Visual Studio Code.").unwrap());
+        assert!(!tombstoned(&c,"Mi editor predeterminado es Vim.").unwrap());
+        drop(c);
+        let other=stage_candidates(&p,&[proposal("Me gusta el ajedrez.")],"gguf").unwrap();
+        assert_eq!(other.len(),1);
+        assert!(approve_candidate(&p,&other[0].id,None,alias,"perfil".into(),3,true).is_err());
+        assert_eq!(get(&p).unwrap().candidates.len(),1);
+        // Deliberate manual recreation is authorized; the old deleted UUID remains blocked.
+        add(&p,uid(),alias,true).unwrap();
+        let c=connect(&p).unwrap();
+        assert!(!tombstoned(&c,alias).unwrap());
+        assert!(forgotten_id(&c,&id).unwrap());
+        drop(c);integrity(&p);
     }
     #[test]fn deleted_revision_and_edited_candidate_cannot_resurrect(){
         let f=Fixture::new();let p=f.db();let id=uid();let text="Vivo cerca de un lago.";
