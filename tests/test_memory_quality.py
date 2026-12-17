@@ -15,6 +15,9 @@ class MemoryQuality(unittest.TestCase):
             "memory_extraction_holdout_v2.json": "42b291007c2a4eebf1847563229a407f1cbcc01d57648fa7354b3afc6e72e841",
             "memory_extraction_holdout_v3.json": "e940512e5743babd624147bc4246ca27566be2b39e3fdfd16f1bc0c4efaff7a3",
             "memory_extraction_holdout_v4.json": "cecae440b80747f38a0d10b86c4706ca94ac597a7ca6d8d35419f8965b4d88c9",
+            "memory_extraction_holdout_v5.json": "130ecfc6771a8e264e9fac123a6ef47dcbc55ea1ecf4fdbcd23bc0a2f6a3d86b",
+            "memory_eval_holdout_v4.json": "57c525e995afaed46a9727f16f127d0ac8d0fc548eef74f74f6a54e26409f357",
+            "memory_nli_holdout_v4.json": "28934a5a011417fd91d58de9de7cc22f8d0057a3cd607f497864f4fffb2b7709",
         })
 
     def test_manifest_fails_closed_for_missing_and_changed_bytes(self):
@@ -52,7 +55,10 @@ class MemoryQuality(unittest.TestCase):
         rows,digest=load_holdout(4)
         self.assertEqual((len(rows),sum(bool(c["expected"]) for c in rows)),(196,96))
         self.assertEqual(Counter(e["category"] for r in rows for e in r["expected"]),{"perfil":24,"preferencia":24,"proyecto":24,"decision":24})
-        with self.assertRaises(ValueError):load_holdout(5)
+        rows,digest=load_holdout(5)
+        self.assertEqual((len(rows),sum(bool(c["expected"]) for c in rows)),(196,96))
+        self.assertEqual(Counter(e["category"] for r in rows for e in r["expected"]),{"perfil":24,"preferencia":24,"proyecto":24,"decision":24})
+        with self.assertRaises(ValueError):load_holdout(6)
     def test_metric_counts_exact_grounded_positive_and_false_negative(self):
         cases=[{"id":"p","user":"I do not like noise.","expected":[{"evidence":"I do not like noise.","category":"preferencia"}]},
                {"id":"n","user":"Hello!","expected":[],"family":"greeting"}]

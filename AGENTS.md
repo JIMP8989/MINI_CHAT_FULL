@@ -1,5 +1,9 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+## Estado vigente — MCF-MEM-011 (16/12/2026)
+
+**NO-GO, 0/8.** MEM-010 [Windows CI](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49963794472) terminó: extracción v4 IPC real 95/96, 95/95 categorías, 0/100 negativos, cero sensibles/ungrounded/fallback; reinicio y aislamiento PASS, calidad E5 v2/v3 y NLI crudo FAIL. MEM-011: regresión logística con 5000 pares y scores GGUF reales no supera criterios; no activar. E5 v4 prospectivo .69 recall/.76 abstención/FAR .21 para el modelo escogido sólo en dev. NLI real 3B laboratorio 81/90, 28/30 contradicciones, tres falsos conflictos; nueva revisión estructurada advisory (cadena simbólica 24/30, 0/60 conflictos falsos). Extracción v5 primera evaluación focal Linux: 88/96, 1/100 negativo, FAIL. Se mantienen FTS5, SQLite, umbrales y aprobación humana. No se incorpora otro modelo al release ni se solicita campaña física. CI de MEM-011 pendiente. [Evidencia detallada](docs/TRACEABILITY.md#mcf-mem-011--verificador-supervisado-y-atributos-16122026).
+
 ## Continuación vigente — MCF-MEM-010 (16/12/2026)
 
 Conservar main única, SQLite v5, FTS5, piso E5 .82 y RRF de producción. MEM-010 mide con GGUF reales Gap/LSMV/NQC, reranker opcional de laboratorio y juez con evidencia literal: ninguno supera simultáneamente recall, abstención y presupuesto de falso rechazo en los datos observados. No activar. NLI contrastivo y ranuras crudos FAIL; sólo se añade retractación literal advisory (sin aplicación). Extracción v4 nueva 196 casos: primer corte FAIL; corrección de clases generales y regresión v4 95/96, 0/100, 95/95 categorías; v3 112/114, 0/100, sin fallback. No llamar ciego a v4 después del ajuste. Windows IPC de este incremento pendiente, no laptop todavía. 0/8, NO-GO. Consultar HANDOFF/TRACEABILITY y recibo exacto.

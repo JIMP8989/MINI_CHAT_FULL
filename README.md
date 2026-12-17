@@ -1,5 +1,9 @@
 # MINI CHAT FULL
 
+## Estado vigente — MCF-MEM-011 (16/12/2026)
+
+**NO-GO, 0/8.** MEM-010 [Windows CI](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49963794472) terminó: extracción v4 IPC real 95/96, 95/95 categorías, 0/100 negativos, cero sensibles/ungrounded/fallback; reinicio y aislamiento PASS, calidad E5 v2/v3 y NLI crudo FAIL. MEM-011: regresión logística con 5000 pares y scores GGUF reales no supera criterios; no activar. E5 v4 prospectivo .69 recall/.76 abstención/FAR .21 para el modelo escogido sólo en dev. NLI real 3B laboratorio 81/90, 28/30 contradicciones, tres falsos conflictos; nueva revisión estructurada advisory (cadena simbólica 24/30, 0/60 conflictos falsos). Extracción v5 primera evaluación focal Linux: 88/96, 1/100 negativo, FAIL. Se mantienen FTS5, SQLite, umbrales y aprobación humana. No se incorpora otro modelo al release ni se solicita campaña física. CI de MEM-011 pendiente. [Evidencia detallada](docs/TRACEABILITY.md#mcf-mem-011--verificador-supervisado-y-atributos-16122026).
+
 ## Estado MEM-010 (16/12/2026)
 
 **IMPLEMENTED; diagnóstico real Linux; Windows exacta pendiente; 0/8, NO-GO.** Extracción v4 congelada (196 mensajes) detectó dos falsos positivos y pérdida de hechos; corregidas clases generales de privacidad, temporalidad y actos duraderos. Regresión corregida: 95/96 hechos, 95/95 categorías finales, 0/100 negativos, cero sensibles/evidencia inventada; v3 112/114 hechos, 0/100 negativos. No equivale a generalización. Los experimentos distribucionales, juez GGUF, reranker y NLI con GGUF real no cumplen criterios conjuntos; permanecen fuera de producción. Retractación literal sólo como propuesta revisable. EdgeDriver: reintento acotado de fallos de transporte sin reducir autenticación. [Trazabilidad y resultados](docs/TRACEABILITY.md#mcf-mem-010--respondibilidad-retractación-y-extracción-v4-16122026). No iniciar campaña física.

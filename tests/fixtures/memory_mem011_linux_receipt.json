@@ -1,0 +1,2741 @@
+{
+  "scope": "MEM-011 Linux actual GGUF evaluation and Rust focal tests; synthetic fixtures, not production or Windows accreditation; no LoRA; no physical certification",
+  "base_commit": "82ce8d335b384e768efcabc1edc3969da99f43b512e95feaee62cdd4c953716b",
+  "prior_windows": {
+    "run": 49963794472,
+    "job": 154005182945,
+    "audit_run": 49963794631,
+    "functional_status": "PASS",
+    "candidate": "FAIL",
+    "deferred_failures": [
+      "native_gguf_review_model_quality",
+      "native_encoder_prospective_quality",
+      "native_encoder_v3_quality"
+    ],
+    "extraction_regressions": {
+      "v1": [
+        40,
+        40
+      ],
+      "v2": [
+        118,
+        120
+      ],
+      "v3": [
+        112,
+        114
+      ],
+      "v4": [
+        95,
+        96
+      ]
+    },
+    "v4_negative_accepted": 0,
+    "v4_raw_category": [
+      36,
+      95
+    ],
+    "v4_final_category": [
+      95,
+      95
+    ]
+  },
+  "models": {
+    "e5_sha256": "3a98dd889ee152d923991c60df2fad21e39f7441a5ee302a0a050d5137993b60",
+    "qwen05_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "bge_reranker_sha256": "efee6434f8b888b414a3765d8a531e9513a9fee64a0cf51126620d11e7bc71b6",
+    "llama_cpp_b13171_archive_sha256": "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b",
+    "qwen3_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+    "qwen3_snapshot": "7dabda4d13d513e3e842b20f0d435c732f172cbe",
+    "qwen3_scope": "research only; license not approved for commercial deployment"
+  },
+  "retrieval": {
+    "train": {
+      "chosen": "signals",
+      "features": [
+        "rerank",
+        "cos",
+        "gap",
+        "rank",
+        "overlap",
+        "memory_overlap",
+        "number_match",
+        "number_present",
+        "entity_match",
+        "family_mismatch",
+        "slot_overlap",
+        "slot_mismatch",
+        "attribute_missing",
+        "statement"
+      ],
+      "schema": 1,
+      "selection": "OOF leave-one-corpus-out; thresholds fixed before v3/v4 scoring",
+      "training": [
+        {
+          "fixture": "memory_eval_dev_v9.json",
+          "sha256": "fc996ef3d187f5880d66297769902400d505da9905bad177aeb16ea5b0a82dd8"
+        },
+        {
+          "fixture": "memory_eval_holdout_v1.json",
+          "sha256": "eff871286d3ffa83fcabe7697841abef6d2bd01c00f1bf6e731c174781846c4b"
+        },
+        {
+          "fixture": "memory_eval_holdout_v2.json",
+          "sha256": "225513b2151ab779fa01f534278cf9270901676eb844f2d47e735b5265e1423a"
+        }
+      ],
+      "variants": {
+        "all": {
+          "auroc": 0.86415,
+          "model": {
+            "bias": -1.936205426657552,
+            "indices": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ],
+            "mean": [
+              0.026550451570734025,
+              0.7944096015831309,
+              0.06204408191032892,
+              0.2928968253968254,
+              0.041628571428571425,
+              0.028057142857142857,
+              0.0004,
+              0.0296,
+              0.0016,
+              0.0,
+              0.0094,
+              0.0454,
+              0.173,
+              0.11
+            ],
+            "scale": [
+              0.1452149726291931,
+              0.02831383160602451,
+              0.033171525978662214,
+              0.26303654268773313,
+              0.15177814068873588,
+              0.10724368123825702,
+              0.019995999599919982,
+              0.16948109039063916,
+              0.03996798718974975,
+              1e-08,
+              0.09649683932647743,
+              0.20817982611194583,
+              0.3782472736187268,
+              0.31288975694324034
+            ],
+            "weights": [
+              0.6318176085356252,
+              0.7472891283451266,
+              -0.5164002106307126,
+              0.9462052828516782,
+              -0.08662744085133126,
+              0.0830734558495628,
+              0.02068588865973005,
+              -0.02737088636189192,
+              -0.01142270871950787,
+              0.0,
+              -0.015090291635176263,
+              0.0685655729841592,
+              -0.29693453146385274,
+              -0.23993932791382333
+            ]
+          },
+          "oof": {
+            "abstention": 0.805,
+            "candidate_precision": 0.8023255813953488,
+            "ceiling": 0.9933333333333333,
+            "false_abstention": 0.27,
+            "hits": 207,
+            "negative": 200,
+            "negative_rejected": 161,
+            "positive": 300,
+            "positive_rejected": 81,
+            "recall10": 0.69,
+            "top1_supported": 0.69
+          },
+          "threshold": 0.8732295971709167
+        },
+        "lexical": {
+          "auroc": 0.577275,
+          "model": {
+            "bias": -0.6144967681078636,
+            "indices": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ],
+            "mean": [
+              0.041628571428571425,
+              0.028057142857142857,
+              0.0004,
+              0.0296,
+              0.0016,
+              0.0,
+              0.0094,
+              0.0454,
+              0.173,
+              0.11
+            ],
+            "scale": [
+              0.15177814068873588,
+              0.10724368123825702,
+              0.019995999599919982,
+              0.16948109039063916,
+              0.03996798718974975,
+              1e-08,
+              0.09649683932647743,
+              0.20817982611194583,
+              0.3782472736187268,
+              0.31288975694324034
+            ],
+            "weights": [
+              0.44870361643093976,
+              0.5859897061084246,
+              0.021617622651750417,
+              -0.015631001727703285,
+              0.05438816530028129,
+              0.0,
+              0.06751241598010237,
+              0.008441186655859263,
+              -0.407272775179187,
+              -0.5515832765416614
+            ]
+          },
+          "oof": {
+            "abstention": 0.8,
+            "candidate_precision": 0.6390977443609023,
+            "ceiling": 0.9933333333333333,
+            "false_abstention": 0.7066666666666667,
+            "hits": 85,
+            "negative": 200,
+            "negative_rejected": 160,
+            "positive": 300,
+            "positive_rejected": 212,
+            "recall10": 0.2833333333333333,
+            "top1_supported": 0.2833333333333333
+          },
+          "threshold": 0.896234916139372
+        },
+        "signals": {
+          "auroc": 0.8478,
+          "model": {
+            "bias": -1.900913958249305,
+            "indices": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "mean": [
+              0.026550451570734025,
+              0.7944096015831309,
+              0.06204408191032892,
+              0.2928968253968254
+            ],
+            "scale": [
+              0.1452149726291931,
+              0.02831383160602451,
+              0.033171525978662214,
+              0.26303654268773313
+            ],
+            "weights": [
+              0.6431660373650179,
+              0.7289308811833662,
+              -0.5864656027684275,
+              0.9743327064685534
+            ]
+          },
+          "oof": {
+            "abstention": 0.8,
+            "candidate_precision": 0.8106060606060606,
+            "ceiling": 0.9933333333333333,
+            "false_abstention": 0.25333333333333335,
+            "hits": 214,
+            "negative": 200,
+            "negative_rejected": 160,
+            "positive": 300,
+            "positive_rejected": 76,
+            "recall10": 0.7133333333333334,
+            "top1_supported": 0.7133333333333334
+          },
+          "threshold": 0.8706438211340088
+        }
+      }
+    },
+    "artifact_sha256": "ba3b5bf4d02f6163c8050b46aa3378b2a160ae4c9d471d9f908b980ee37f5215",
+    "scratch_scores_sha256": {
+      "dev": "296989cbcd95576d8372dcd29627326b4f1f60f3c09775dd97ae8db1a9ac2fda",
+      "v1": "7d574af2d1705386edaaaab606088e73b5274e5871c1fa7eb96de2a258141d87",
+      "v2": "bccd69a02802d9543e62407c3c7378694babd9d513fac6aa6d99c37343df91d1",
+      "v3": "c23388c1469c4dbac2a57c31be04f7088bce4174cb74d3641e322cfdf31d909a",
+      "v4": "dc64940f0ced6fe5ffe64113d2e3ba055c4315e7558be0c754bc85fa385d83f3"
+    },
+    "scope": "500 observed training queries, 5000 pairs, grouped by corpus, not fully theme-disjoint. Raw dense top-10, not native production ranking. Thresholds fixed before evaluation. v4 two duplicate same-label negative queries retained in frozen fixture; sensitivity without duplicates, not gate selection.",
+    "v3": {
+      "chosen_before_evaluation": "signals",
+      "fixture": "memory_eval_holdout_v3.json",
+      "fixture_sha256": "21481251fbc94805ccdc300bdb7750768fc97804508432e24fd022b527967a62",
+      "model_sha256": "ba3b5bf4d02f6163c8050b46aa3378b2a160ae4c9d471d9f908b980ee37f5215",
+      "results": {
+        "all": {
+          "abstention": 0.64,
+          "auroc": 0.8261333333333334,
+          "candidate_precision": 0.6666666666666666,
+          "ceiling": 0.94,
+          "false_abstention": 0.19,
+          "hits": 72,
+          "negative": 75,
+          "negative_rejected": 48,
+          "point_pass": false,
+          "positive": 100,
+          "positive_rejected": 19,
+          "recall10": 0.72,
+          "top1_supported": 0.72
+        },
+        "lexical": {
+          "abstention": 0.8133333333333334,
+          "auroc": 0.5094666666666666,
+          "candidate_precision": 0.6041666666666666,
+          "ceiling": 0.94,
+          "false_abstention": 0.7,
+          "hits": 29,
+          "negative": 75,
+          "negative_rejected": 61,
+          "point_pass": false,
+          "positive": 100,
+          "positive_rejected": 70,
+          "recall10": 0.29,
+          "top1_supported": 0.29
+        },
+        "signals": {
+          "abstention": 0.5333333333333333,
+          "auroc": 0.7944,
+          "candidate_precision": 0.6186440677966102,
+          "ceiling": 0.94,
+          "false_abstention": 0.17,
+          "hits": 73,
+          "negative": 75,
+          "negative_rejected": 40,
+          "point_pass": false,
+          "positive": 100,
+          "positive_rejected": 17,
+          "recall10": 0.73,
+          "top1_supported": 0.73
+        }
+      },
+      "scope": "synthetic diagnostic; not Rust production ranking or Windows acceptance"
+    },
+    "v4": {
+      "chosen_before_evaluation": "signals",
+      "fixture": "memory_eval_holdout_v4.json",
+      "fixture_sha256": "57c525e995afaed46a9727f16f127d0ac8d0fc548eef74f74f6a54e26409f357",
+      "model_sha256": "ba3b5bf4d02f6163c8050b46aa3378b2a160ae4c9d471d9f908b980ee37f5215",
+      "results": {
+        "all": {
+          "abstention": 0.79,
+          "auroc": 0.8844,
+          "candidate_precision": 0.6605504587155964,
+          "ceiling": 1.0,
+          "false_abstention": 0.18,
+          "hits": 72,
+          "negative": 100,
+          "negative_rejected": 79,
+          "point_pass": false,
+          "positive": 100,
+          "positive_rejected": 18,
+          "recall10": 0.72,
+          "top1_supported": 0.72
+        },
+        "lexical": {
+          "abstention": 0.73,
+          "auroc": 0.63185,
+          "candidate_precision": 0.4158415841584158,
+          "ceiling": 1.0,
+          "false_abstention": 0.55,
+          "hits": 42,
+          "negative": 100,
+          "negative_rejected": 73,
+          "point_pass": false,
+          "positive": 100,
+          "positive_rejected": 55,
+          "recall10": 0.42,
+          "top1_supported": 0.37
+        },
+        "signals": {
+          "abstention": 0.76,
+          "auroc": 0.8512,
+          "candidate_precision": 0.6330275229357798,
+          "ceiling": 1.0,
+          "false_abstention": 0.21,
+          "hits": 69,
+          "negative": 100,
+          "negative_rejected": 76,
+          "point_pass": false,
+          "positive": 100,
+          "positive_rejected": 21,
+          "recall10": 0.69,
+          "top1_supported": 0.69
+        }
+      },
+      "scope": "synthetic diagnostic; not Rust production ranking or Windows acceptance"
+    },
+    "v4_unique_198": {
+      "all": {
+        "recall10": 0.72,
+        "abstention": 0.7857142857142857,
+        "false_abstention": 0.18,
+        "top1_supported": 0.72,
+        "candidate_precision": 0.6605504587155964,
+        "ceiling": 1.0,
+        "positive": 100,
+        "negative": 98,
+        "hits": 72,
+        "negative_rejected": 77,
+        "positive_rejected": 18
+      },
+      "lexical": {
+        "recall10": 0.42,
+        "abstention": 0.7346938775510204,
+        "false_abstention": 0.55,
+        "top1_supported": 0.37,
+        "candidate_precision": 0.42,
+        "ceiling": 1.0,
+        "positive": 100,
+        "negative": 98,
+        "hits": 42,
+        "negative_rejected": 72,
+        "positive_rejected": 55
+      },
+      "signals": {
+        "recall10": 0.69,
+        "abstention": 0.7551020408163265,
+        "false_abstention": 0.21,
+        "top1_supported": 0.69,
+        "candidate_precision": 0.6330275229357798,
+        "ceiling": 1.0,
+        "positive": 100,
+        "negative": 98,
+        "hits": 69,
+        "negative_rejected": 74,
+        "positive_rejected": 21
+      }
+    }
+  },
+  "raw_nli_qwen3": {
+    "fixture_sha256": "28934a5a011417fd91d58de9de7cc22f8d0057a3cd607f497864f4fffb2b7709",
+    "model_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+    "scope": "real GGUF Linux raw NLI, not production advisory or Windows certification",
+    "accuracy": 0.9,
+    "contradictions_correct": 28,
+    "false_conflicts": 3,
+    "invalid": 0,
+    "matrix": {
+      "entailment": {
+        "entailment": 27,
+        "neutral": 3,
+        "contradiction": 0,
+        "invalid": 0
+      },
+      "neutral": {
+        "entailment": 1,
+        "neutral": 26,
+        "contradiction": 3,
+        "invalid": 0
+      },
+      "contradiction": {
+        "entailment": 0,
+        "neutral": 2,
+        "contradiction": 28,
+        "invalid": 0
+      }
+    },
+    "rows": [
+      {
+        "id": "contradiction-00",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 8402
+      },
+      {
+        "id": "contradiction-01",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 4915
+      },
+      {
+        "id": "contradiction-02",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5130
+      },
+      {
+        "id": "contradiction-03",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 4962
+      },
+      {
+        "id": "contradiction-04",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5113
+      },
+      {
+        "id": "contradiction-05",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5596
+      },
+      {
+        "id": "contradiction-06",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5070
+      },
+      {
+        "id": "contradiction-07",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5461
+      },
+      {
+        "id": "contradiction-08",
+        "expected": "contradiction",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5050
+      },
+      {
+        "id": "contradiction-09",
+        "expected": "contradiction",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 4978
+      },
+      {
+        "id": "contradiction-10",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5367
+      },
+      {
+        "id": "contradiction-11",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5254
+      },
+      {
+        "id": "contradiction-12",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5517
+      },
+      {
+        "id": "contradiction-13",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5229
+      },
+      {
+        "id": "contradiction-14",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5723
+      },
+      {
+        "id": "contradiction-15",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5153
+      },
+      {
+        "id": "contradiction-16",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 7084
+      },
+      {
+        "id": "contradiction-17",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5526
+      },
+      {
+        "id": "contradiction-18",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5919
+      },
+      {
+        "id": "contradiction-19",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5345
+      },
+      {
+        "id": "contradiction-20",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 6144
+      },
+      {
+        "id": "contradiction-21",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 6072
+      },
+      {
+        "id": "contradiction-22",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 6317
+      },
+      {
+        "id": "contradiction-23",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5935
+      },
+      {
+        "id": "contradiction-24",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5724
+      },
+      {
+        "id": "contradiction-25",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5581
+      },
+      {
+        "id": "contradiction-26",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5315
+      },
+      {
+        "id": "contradiction-27",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5756
+      },
+      {
+        "id": "contradiction-28",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 6965
+      },
+      {
+        "id": "contradiction-29",
+        "expected": "contradiction",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 5979
+      },
+      {
+        "id": "neutral-00",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 4295
+      },
+      {
+        "id": "neutral-01",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 4127
+      },
+      {
+        "id": "neutral-02",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 4389
+      },
+      {
+        "id": "neutral-03",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5598
+      },
+      {
+        "id": "neutral-04",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 6186
+      },
+      {
+        "id": "neutral-05",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5285
+      },
+      {
+        "id": "neutral-06",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5813
+      },
+      {
+        "id": "neutral-07",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5315
+      },
+      {
+        "id": "neutral-08",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5448
+      },
+      {
+        "id": "neutral-09",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5194
+      },
+      {
+        "id": "neutral-10",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5202
+      },
+      {
+        "id": "neutral-11",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 4542
+      },
+      {
+        "id": "neutral-12",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 4874
+      },
+      {
+        "id": "neutral-13",
+        "expected": "neutral",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 6525
+      },
+      {
+        "id": "neutral-14",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 6008
+      },
+      {
+        "id": "neutral-15",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5547
+      },
+      {
+        "id": "neutral-16",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 6200
+      },
+      {
+        "id": "neutral-17",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5812
+      },
+      {
+        "id": "neutral-18",
+        "expected": "neutral",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 7444
+      },
+      {
+        "id": "neutral-19",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5264
+      },
+      {
+        "id": "neutral-20",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5820
+      },
+      {
+        "id": "neutral-21",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5012
+      },
+      {
+        "id": "neutral-22",
+        "expected": "neutral",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 6515
+      },
+      {
+        "id": "neutral-23",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5864
+      },
+      {
+        "id": "neutral-24",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5409
+      },
+      {
+        "id": "neutral-25",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5839
+      },
+      {
+        "id": "neutral-26",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5432
+      },
+      {
+        "id": "neutral-27",
+        "expected": "neutral",
+        "actual": "contradiction",
+        "raw": "{\"label\": \"contradiction\"}",
+        "ms": 6795
+      },
+      {
+        "id": "neutral-28",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5372
+      },
+      {
+        "id": "neutral-29",
+        "expected": "neutral",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 5633
+      },
+      {
+        "id": "entailment-00",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 7740
+      },
+      {
+        "id": "entailment-01",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 6843
+      },
+      {
+        "id": "entailment-02",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 7092
+      },
+      {
+        "id": "entailment-03",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 6930
+      },
+      {
+        "id": "entailment-04",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 6119
+      },
+      {
+        "id": "entailment-05",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 6167
+      },
+      {
+        "id": "entailment-06",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 6412
+      },
+      {
+        "id": "entailment-07",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 6681
+      },
+      {
+        "id": "entailment-08",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 6395
+      },
+      {
+        "id": "entailment-09",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 6394
+      },
+      {
+        "id": "entailment-10",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 7027
+      },
+      {
+        "id": "entailment-11",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1556
+      },
+      {
+        "id": "entailment-12",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1567
+      },
+      {
+        "id": "entailment-13",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1005
+      },
+      {
+        "id": "entailment-14",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1228
+      },
+      {
+        "id": "entailment-15",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1027
+      },
+      {
+        "id": "entailment-16",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1266
+      },
+      {
+        "id": "entailment-17",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1050
+      },
+      {
+        "id": "entailment-18",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1279
+      },
+      {
+        "id": "entailment-19",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 893
+      },
+      {
+        "id": "entailment-20",
+        "expected": "entailment",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 1099
+      },
+      {
+        "id": "entailment-21",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1002
+      },
+      {
+        "id": "entailment-22",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1092
+      },
+      {
+        "id": "entailment-23",
+        "expected": "entailment",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 789
+      },
+      {
+        "id": "entailment-24",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1203
+      },
+      {
+        "id": "entailment-25",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1004
+      },
+      {
+        "id": "entailment-26",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 972
+      },
+      {
+        "id": "entailment-27",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 916
+      },
+      {
+        "id": "entailment-28",
+        "expected": "entailment",
+        "actual": "entailment",
+        "raw": "{\"label\": \"entailment\"}",
+        "ms": 1179
+      },
+      {
+        "id": "entailment-29",
+        "expected": "entailment",
+        "actual": "neutral",
+        "raw": "{\"label\": \"neutral\"}",
+        "ms": 913
+      }
+    ]
+  },
+  "structured_only": {
+    "scope": "typed rule only, no manual mutation, abstain not neutral; not full NLI",
+    "covered": 31,
+    "detected_contradictions": 20,
+    "false_conflict": 0,
+    "rows": [
+      {
+        "id": "contradiction-00",
+        "a": "Mi residencia principal es Zacatecas.",
+        "b": "Mi residencia principal es Colima.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "contradiction-01",
+        "a": "My primary residence is Bristol.",
+        "b": "My primary residence is Dundee.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "contradiction-02",
+        "a": "Mi editor predeterminado es Geany.",
+        "b": "Mi editor predeterminado es Kate.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-03",
+        "a": "My default text editor is Nano.",
+        "b": "My default text editor is Vim.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-04",
+        "a": "Mi idioma predeterminado para las respuestas es francés.",
+        "b": "Mi idioma predeterminado para las respuestas es alemán.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-05",
+        "a": "My default answer language is English.",
+        "b": "My default answer language is Spanish.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-06",
+        "a": "Mi empleo principal es carpintería.",
+        "b": "Mi empleo principal es traducción.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "contradiction-07",
+        "a": "My primary job is bookkeeping.",
+        "b": "My primary job is landscaping.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "contradiction-08",
+        "a": "Mi única mascota es un canario.",
+        "b": "Mi única mascota es un hámster.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-09",
+        "a": "My only pet is a rabbit.",
+        "b": "My only pet is a turtle.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-10",
+        "a": "Mi transporte habitual principal es el autobús.",
+        "b": "Mi transporte habitual principal es el tren.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-11",
+        "a": "My primary means of transport is the bus.",
+        "b": "My primary means of transport is the bicycle.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-12",
+        "a": "Mi navegador predeterminado es Firefox.",
+        "b": "Mi navegador predeterminado es Vivaldi.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-13",
+        "a": "My default browser is Edge.",
+        "b": "My default browser is Chromium.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-14",
+        "a": "Mi sistema operativo predeterminado es Debian.",
+        "b": "Mi sistema operativo predeterminado es Fedora.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-15",
+        "a": "My default operating system is Windows.",
+        "b": "My default operating system is FreeBSD.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-16",
+        "a": "La única base de datos del proyecto Lirio es SQLite.",
+        "b": "La única base de datos del proyecto Lirio es DuckDB.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-17",
+        "a": "The only database of project Orchid is PostgreSQL.",
+        "b": "The only database of project Orchid is MariaDB.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-18",
+        "a": "El formato de exportación predeterminado del proyecto Roca es SVG.",
+        "b": "El formato de exportación predeterminado del proyecto Roca es PNG.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-19",
+        "a": "The default export format of project Dune is JSON.",
+        "b": "The default export format of project Dune is XML.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-20",
+        "a": "Mi residencia principal es Morelia.",
+        "b": "Mi residencia principal no es Morelia.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-21",
+        "a": "My primary residence is Durham.",
+        "b": "My primary residence is not Durham.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-22",
+        "a": "Mi navegador predeterminado no es Opera.",
+        "b": "Mi navegador predeterminado es Opera.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-23",
+        "a": "My default text editor is not Emacs.",
+        "b": "My default text editor is Emacs.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-24",
+        "a": "No me gusta la canela.",
+        "b": "Me gusta la canela.",
+        "label": "contradiction",
+        "symbolic": null
+      },
+      {
+        "id": "contradiction-25",
+        "a": "I own a violin.",
+        "b": "I do not own a violin.",
+        "label": "contradiction",
+        "symbolic": null
+      },
+      {
+        "id": "contradiction-26",
+        "a": "I do not like reggae.",
+        "b": "I like reggae.",
+        "label": "contradiction",
+        "symbolic": null
+      },
+      {
+        "id": "contradiction-27",
+        "a": "Vivo en el edificio Azul.",
+        "b": "No vivo en el edificio Azul.",
+        "label": "contradiction",
+        "symbolic": null
+      },
+      {
+        "id": "contradiction-28",
+        "a": "El único color del logotipo es azul.",
+        "b": "El único color del logotipo es verde.",
+        "label": "contradiction",
+        "symbolic": null
+      },
+      {
+        "id": "contradiction-29",
+        "a": "The bottle is completely empty.",
+        "b": "The bottle contains a litre of water.",
+        "label": "contradiction",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-00",
+        "a": "Trabajo en una cafetería.",
+        "b": "Trabajo en una biblioteca.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-01",
+        "a": "I study French.",
+        "b": "I study German.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-02",
+        "a": "Me gusta el té.",
+        "b": "Me gusta el café.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-03",
+        "a": "I own a violin.",
+        "b": "I own a piano.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-04",
+        "a": "Mi hermano vive en Mérida.",
+        "b": "Vivo en Querétaro.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-05",
+        "a": "My sister is a pilot.",
+        "b": "I am a gardener.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-06",
+        "a": "Vivo en Guadalajara durante 2020.",
+        "b": "Vivo en Puebla durante 2025.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-07",
+        "a": "In 2019 I worked in York.",
+        "b": "In 2024 I worked in Bath.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-08",
+        "a": "Mi perro se llama Pipo.",
+        "b": "Mi gato se llama Pipa.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-09",
+        "a": "My first car was red.",
+        "b": "My current car is black.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-10",
+        "a": "Mi editor predeterminado es Zed.",
+        "b": "Mi navegador predeterminado es Brave.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-11",
+        "a": "My default browser is Firefox.",
+        "b": "My primary job is teaching.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-12",
+        "a": "La única base de datos del proyecto Uno es SQLite.",
+        "b": "La única base de datos del proyecto Dos es MariaDB.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-13",
+        "a": "The only database of project Elm is SQLite.",
+        "b": "The only database of project Ash is DuckDB.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-14",
+        "a": "Mi residencia principal es Culiacán.",
+        "b": "Mi residencia secundaria es Durango.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-15",
+        "a": "My primary residence is Glasgow.",
+        "b": "My holiday residence is Edinburgh.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-16",
+        "a": "Mi residencia principal no es Aguascalientes.",
+        "b": "Mi residencia principal no es Puebla.",
+        "label": "neutral",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Dos negaciones de valores diferentes pueden coexistir; no se altera el recuerdo original."
+        }
+      },
+      {
+        "id": "neutral-17",
+        "a": "My default browser is not Edge.",
+        "b": "My default browser is not Safari.",
+        "label": "neutral",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Dos negaciones de valores diferentes pueden coexistir; no se altera el recuerdo original."
+        }
+      },
+      {
+        "id": "neutral-18",
+        "a": "Mi única mascota es un perro.",
+        "b": "Mi única mascota es un perro negro.",
+        "label": "neutral",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "neutral-19",
+        "a": "My main PC uses Linux.",
+        "b": "My laptop uses Windows.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-20",
+        "a": "El tren llega a las nueve.",
+        "b": "Mi taller abre los lunes.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-21",
+        "a": "I enjoy classical music.",
+        "b": "I prefer concise answers.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-22",
+        "a": "Me gusta el chocolate.",
+        "b": "No me gusta el café.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-23",
+        "a": "I do not own a boat.",
+        "b": "I own a bicycle.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-24",
+        "a": "Mi taller está en León.",
+        "b": "Mi casa está en Irapuato.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-25",
+        "a": "My default editor at work is Vim.",
+        "b": "My default editor at home is Nano.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-26",
+        "a": "En verano uso sandalias.",
+        "b": "En invierno uso botas.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-27",
+        "a": "I prefer hot drinks in winter.",
+        "b": "I prefer cold drinks in summer.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-28",
+        "a": "Mi hermana usa Rust.",
+        "b": "Yo uso Python.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-29",
+        "a": "The hotel has a swimming pool.",
+        "b": "The hotel serves breakfast.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-00",
+        "a": "Tengo una taza roja de cerámica.",
+        "b": "Tengo una taza.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-01",
+        "a": "I own a black folding bicycle.",
+        "b": "I own a bicycle.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-02",
+        "a": "Mi perro Pipo es de color negro.",
+        "b": "Tengo un perro.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-03",
+        "a": "My only pet is a rabbit.",
+        "b": "I have a pet.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-04",
+        "a": "Mi hermano vive en París, Francia.",
+        "b": "Mi hermano vive en Francia.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-05",
+        "a": "I live in Dublin, Ireland.",
+        "b": "I live in Ireland.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-06",
+        "a": "Mi biblioteca abre todos los lunes.",
+        "b": "Mi biblioteca abre los lunes.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-07",
+        "a": "My shop opens every Saturday.",
+        "b": "My shop opens on Saturdays.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-08",
+        "a": "Compro pan integral todos los viernes.",
+        "b": "Compro pan integral.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-09",
+        "a": "I drink unsweetened tea every morning.",
+        "b": "I drink tea.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-10",
+        "a": "La carpeta contiene tres hojas amarillas.",
+        "b": "La carpeta contiene hojas.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-11",
+        "a": "The box contains four blue pens.",
+        "b": "The box contains pens.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-12",
+        "a": "Mi portátil tiene 16 GB de RAM y SSD.",
+        "b": "Mi portátil tiene SSD.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-13",
+        "a": "My desk has two drawers and a lamp.",
+        "b": "My desk has a lamp.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-14",
+        "a": "Uso exclusivamente Python en el proyecto Arena.",
+        "b": "Uso Python en el proyecto Arena.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-15",
+        "a": "The only database of project Moss is SQLite.",
+        "b": "Project Moss uses SQLite.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-16",
+        "a": "Mi residencia principal es Celaya.",
+        "b": "Mi residencia principal es Celaya.",
+        "label": "entailment",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Las afirmaciones del mismo atributo coinciden; no se altera el recuerdo original."
+        }
+      },
+      {
+        "id": "entailment-17",
+        "a": "My default browser is Brave.",
+        "b": "My default browser is Brave.",
+        "label": "entailment",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Las afirmaciones del mismo atributo coinciden; no se altera el recuerdo original."
+        }
+      },
+      {
+        "id": "entailment-18",
+        "a": "Mi idioma predeterminado para las respuestas es italiano.",
+        "b": "Mi idioma predeterminado para las respuestas es italiano.",
+        "label": "entailment",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Las afirmaciones del mismo atributo coinciden; no se altera el recuerdo original."
+        }
+      },
+      {
+        "id": "entailment-19",
+        "a": "My primary job is painting.",
+        "b": "My primary job is painting.",
+        "label": "entailment",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Las afirmaciones del mismo atributo coinciden; no se altera el recuerdo original."
+        }
+      },
+      {
+        "id": "entailment-20",
+        "a": "Mi gato blanco se llama Teo.",
+        "b": "Mi gato se llama Teo.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-21",
+        "a": "My red suitcase has four wheels.",
+        "b": "My suitcase has four wheels.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-22",
+        "a": "Prefiero respuestas breves y claras.",
+        "b": "Prefiero respuestas breves.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-23",
+        "a": "I like tea and coffee.",
+        "b": "I like tea.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-24",
+        "a": "Mi tren sale a las 8 de la mañana.",
+        "b": "Mi tren sale por la mañana.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-25",
+        "a": "The meeting takes place at 10 am.",
+        "b": "The meeting takes place in the morning.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-26",
+        "a": "No tengo ninguna mascota.",
+        "b": "No tengo un perro.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-27",
+        "a": "I have no vehicles.",
+        "b": "I do not own a car.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-28",
+        "a": "Mi bicicleta tiene frenos de disco hidráulicos.",
+        "b": "Mi bicicleta tiene frenos de disco.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-29",
+        "a": "I read books in Spanish and English.",
+        "b": "I read books in English.",
+        "label": "entailment",
+        "symbolic": null
+      }
+    ]
+  },
+  "symbolic_chain": {
+    "scope": "production symbolic advisory chain only, before GGUF fallback; no manual mutation, abstain not neutral",
+    "covered": 37,
+    "detected_contradictions": 24,
+    "false_conflict": 0,
+    "rows": [
+      {
+        "id": "contradiction-00",
+        "a": "Mi residencia principal es Zacatecas.",
+        "b": "Mi residencia principal es Colima.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "contradiction-01",
+        "a": "My primary residence is Bristol.",
+        "b": "My primary residence is Dundee.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "contradiction-02",
+        "a": "Mi editor predeterminado es Geany.",
+        "b": "Mi editor predeterminado es Kate.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-03",
+        "a": "My default text editor is Nano.",
+        "b": "My default text editor is Vim.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-04",
+        "a": "Mi idioma predeterminado para las respuestas es francés.",
+        "b": "Mi idioma predeterminado para las respuestas es alemán.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-05",
+        "a": "My default answer language is English.",
+        "b": "My default answer language is Spanish.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-06",
+        "a": "Mi empleo principal es carpintería.",
+        "b": "Mi empleo principal es traducción.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "contradiction-07",
+        "a": "My primary job is bookkeeping.",
+        "b": "My primary job is landscaping.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "contradiction-08",
+        "a": "Mi única mascota es un canario.",
+        "b": "Mi única mascota es un hámster.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-09",
+        "a": "My only pet is a rabbit.",
+        "b": "My only pet is a turtle.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-10",
+        "a": "Mi transporte habitual principal es el autobús.",
+        "b": "Mi transporte habitual principal es el tren.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-11",
+        "a": "My primary means of transport is the bus.",
+        "b": "My primary means of transport is the bicycle.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-12",
+        "a": "Mi navegador predeterminado es Firefox.",
+        "b": "Mi navegador predeterminado es Vivaldi.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-13",
+        "a": "My default browser is Edge.",
+        "b": "My default browser is Chromium.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-14",
+        "a": "Mi sistema operativo predeterminado es Debian.",
+        "b": "Mi sistema operativo predeterminado es Fedora.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-15",
+        "a": "My default operating system is Windows.",
+        "b": "My default operating system is FreeBSD.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-16",
+        "a": "La única base de datos del proyecto Lirio es SQLite.",
+        "b": "La única base de datos del proyecto Lirio es DuckDB.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-17",
+        "a": "The only database of project Orchid is PostgreSQL.",
+        "b": "The only database of project Orchid is MariaDB.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-18",
+        "a": "El formato de exportación predeterminado del proyecto Roca es SVG.",
+        "b": "El formato de exportación predeterminado del proyecto Roca es PNG.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-19",
+        "a": "The default export format of project Dune is JSON.",
+        "b": "The default export format of project Dune is XML.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-20",
+        "a": "Mi residencia principal es Morelia.",
+        "b": "Mi residencia principal no es Morelia.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-21",
+        "a": "My primary residence is Durham.",
+        "b": "My primary residence is not Durham.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-22",
+        "a": "Mi navegador predeterminado no es Opera.",
+        "b": "Mi navegador predeterminado es Opera.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-23",
+        "a": "My default text editor is not Emacs.",
+        "b": "My default text editor is Emacs.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana."
+        }
+      },
+      {
+        "id": "contradiction-24",
+        "a": "No me gusta la canela.",
+        "b": "Me gusta la canela.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "Afirmación y negación literales del mismo atributo; el usuario decide si es una corrección o un cambio temporal."
+        }
+      },
+      {
+        "id": "contradiction-25",
+        "a": "I own a violin.",
+        "b": "I do not own a violin.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "Afirmación y negación literales del mismo atributo; el usuario decide si es una corrección o un cambio temporal."
+        }
+      },
+      {
+        "id": "contradiction-26",
+        "a": "I do not like reggae.",
+        "b": "I like reggae.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "Afirmación y negación literales del mismo atributo; el usuario decide si es una corrección o un cambio temporal."
+        }
+      },
+      {
+        "id": "contradiction-27",
+        "a": "Vivo en el edificio Azul.",
+        "b": "No vivo en el edificio Azul.",
+        "label": "contradiction",
+        "symbolic": {
+          "action": "contradict",
+          "reason": "Afirmación y negación literales del mismo atributo; el usuario decide si es una corrección o un cambio temporal."
+        }
+      },
+      {
+        "id": "contradiction-28",
+        "a": "El único color del logotipo es azul.",
+        "b": "El único color del logotipo es verde.",
+        "label": "contradiction",
+        "symbolic": null
+      },
+      {
+        "id": "contradiction-29",
+        "a": "The bottle is completely empty.",
+        "b": "The bottle contains a litre of water.",
+        "label": "contradiction",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-00",
+        "a": "Trabajo en una cafetería.",
+        "b": "Trabajo en una biblioteca.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-01",
+        "a": "I study French.",
+        "b": "I study German.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-02",
+        "a": "Me gusta el té.",
+        "b": "Me gusta el café.",
+        "label": "neutral",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Dos gustos expresados de forma aditiva pueden coexistir; confirma si hay una restricción no expresada."
+        }
+      },
+      {
+        "id": "neutral-03",
+        "a": "I own a violin.",
+        "b": "I own a piano.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-04",
+        "a": "Mi hermano vive en Mérida.",
+        "b": "Vivo en Querétaro.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-05",
+        "a": "My sister is a pilot.",
+        "b": "I am a gardener.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-06",
+        "a": "Vivo en Guadalajara durante 2020.",
+        "b": "Vivo en Puebla durante 2025.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-07",
+        "a": "In 2019 I worked in York.",
+        "b": "In 2024 I worked in Bath.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-08",
+        "a": "Mi perro se llama Pipo.",
+        "b": "Mi gato se llama Pipa.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-09",
+        "a": "My first car was red.",
+        "b": "My current car is black.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-10",
+        "a": "Mi editor predeterminado es Zed.",
+        "b": "Mi navegador predeterminado es Brave.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-11",
+        "a": "My default browser is Firefox.",
+        "b": "My primary job is teaching.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-12",
+        "a": "La única base de datos del proyecto Uno es SQLite.",
+        "b": "La única base de datos del proyecto Dos es MariaDB.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-13",
+        "a": "The only database of project Elm is SQLite.",
+        "b": "The only database of project Ash is DuckDB.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-14",
+        "a": "Mi residencia principal es Culiacán.",
+        "b": "Mi residencia secundaria es Durango.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-15",
+        "a": "My primary residence is Glasgow.",
+        "b": "My holiday residence is Edinburgh.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-16",
+        "a": "Mi residencia principal no es Aguascalientes.",
+        "b": "Mi residencia principal no es Puebla.",
+        "label": "neutral",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Dos negaciones de valores diferentes pueden coexistir; no se altera el recuerdo original."
+        }
+      },
+      {
+        "id": "neutral-17",
+        "a": "My default browser is not Edge.",
+        "b": "My default browser is not Safari.",
+        "label": "neutral",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Dos negaciones de valores diferentes pueden coexistir; no se altera el recuerdo original."
+        }
+      },
+      {
+        "id": "neutral-18",
+        "a": "Mi única mascota es un perro.",
+        "b": "Mi única mascota es un perro negro.",
+        "label": "neutral",
+        "symbolic": {
+          "action": "uncertain",
+          "reason": "Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción."
+        }
+      },
+      {
+        "id": "neutral-19",
+        "a": "My main PC uses Linux.",
+        "b": "My laptop uses Windows.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-20",
+        "a": "El tren llega a las nueve.",
+        "b": "Mi taller abre los lunes.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-21",
+        "a": "I enjoy classical music.",
+        "b": "I prefer concise answers.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-22",
+        "a": "Me gusta el chocolate.",
+        "b": "No me gusta el café.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-23",
+        "a": "I do not own a boat.",
+        "b": "I own a bicycle.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-24",
+        "a": "Mi taller está en León.",
+        "b": "Mi casa está en Irapuato.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-25",
+        "a": "My default editor at work is Vim.",
+        "b": "My default editor at home is Nano.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-26",
+        "a": "En verano uso sandalias.",
+        "b": "En invierno uso botas.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-27",
+        "a": "I prefer hot drinks in winter.",
+        "b": "I prefer cold drinks in summer.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-28",
+        "a": "Mi hermana usa Rust.",
+        "b": "Yo uso Python.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "neutral-29",
+        "a": "The hotel has a swimming pool.",
+        "b": "The hotel serves breakfast.",
+        "label": "neutral",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-00",
+        "a": "Tengo una taza roja de cerámica.",
+        "b": "Tengo una taza.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-01",
+        "a": "I own a black folding bicycle.",
+        "b": "I own a bicycle.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-02",
+        "a": "Mi perro Pipo es de color negro.",
+        "b": "Tengo un perro.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-03",
+        "a": "My only pet is a rabbit.",
+        "b": "I have a pet.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-04",
+        "a": "Mi hermano vive en París, Francia.",
+        "b": "Mi hermano vive en Francia.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-05",
+        "a": "I live in Dublin, Ireland.",
+        "b": "I live in Ireland.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-06",
+        "a": "Mi biblioteca abre todos los lunes.",
+        "b": "Mi biblioteca abre los lunes.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-07",
+        "a": "My shop opens every Saturday.",
+        "b": "My shop opens on Saturdays.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-08",
+        "a": "Compro pan integral todos los viernes.",
+        "b": "Compro pan integral.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-09",
+        "a": "I drink unsweetened tea every morning.",
+        "b": "I drink tea.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-10",
+        "a": "La carpeta contiene tres hojas amarillas.",
+        "b": "La carpeta contiene hojas.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-11",
+        "a": "The box contains four blue pens.",
+        "b": "The box contains pens.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-12",
+        "a": "Mi portátil tiene 16 GB de RAM y SSD.",
+        "b": "Mi portátil tiene SSD.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-13",
+        "a": "My desk has two drawers and a lamp.",
+        "b": "My desk has a lamp.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-14",
+        "a": "Uso exclusivamente Python en el proyecto Arena.",
+        "b": "Uso Python en el proyecto Arena.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-15",
+        "a": "The only database of project Moss is SQLite.",
+        "b": "Project Moss uses SQLite.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-16",
+        "a": "Mi residencia principal es Celaya.",
+        "b": "Mi residencia principal es Celaya.",
+        "label": "entailment",
+        "symbolic": {
+          "action": "duplicate",
+          "reason": "Los dos textos son idénticos."
+        }
+      },
+      {
+        "id": "entailment-17",
+        "a": "My default browser is Brave.",
+        "b": "My default browser is Brave.",
+        "label": "entailment",
+        "symbolic": {
+          "action": "duplicate",
+          "reason": "Los dos textos son idénticos."
+        }
+      },
+      {
+        "id": "entailment-18",
+        "a": "Mi idioma predeterminado para las respuestas es italiano.",
+        "b": "Mi idioma predeterminado para las respuestas es italiano.",
+        "label": "entailment",
+        "symbolic": {
+          "action": "duplicate",
+          "reason": "Los dos textos son idénticos."
+        }
+      },
+      {
+        "id": "entailment-19",
+        "a": "My primary job is painting.",
+        "b": "My primary job is painting.",
+        "label": "entailment",
+        "symbolic": {
+          "action": "duplicate",
+          "reason": "Los dos textos son idénticos."
+        }
+      },
+      {
+        "id": "entailment-20",
+        "a": "Mi gato blanco se llama Teo.",
+        "b": "Mi gato se llama Teo.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-21",
+        "a": "My red suitcase has four wheels.",
+        "b": "My suitcase has four wheels.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-22",
+        "a": "Prefiero respuestas breves y claras.",
+        "b": "Prefiero respuestas breves.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-23",
+        "a": "I like tea and coffee.",
+        "b": "I like tea.",
+        "label": "entailment",
+        "symbolic": {
+          "action": "compatible",
+          "reason": "Dos gustos expresados de forma aditiva pueden coexistir; confirma si hay una restricción no expresada."
+        }
+      },
+      {
+        "id": "entailment-24",
+        "a": "Mi tren sale a las 8 de la mañana.",
+        "b": "Mi tren sale por la mañana.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-25",
+        "a": "The meeting takes place at 10 am.",
+        "b": "The meeting takes place in the morning.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-26",
+        "a": "No tengo ninguna mascota.",
+        "b": "No tengo un perro.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-27",
+        "a": "I have no vehicles.",
+        "b": "I do not own a car.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-28",
+        "a": "Mi bicicleta tiene frenos de disco hidráulicos.",
+        "b": "Mi bicicleta tiene frenos de disco.",
+        "label": "entailment",
+        "symbolic": null
+      },
+      {
+        "id": "entailment-29",
+        "a": "I read books in Spanish and English.",
+        "b": "I read books in English.",
+        "label": "entailment",
+        "symbolic": null
+      }
+    ]
+  },
+  "extraction_v5": {
+    "scope": "Linux actual pinned Qwen model HTTP and original Rust extraction eligibility/parser; no Tauri IPC/DB, fallback separated",
+    "fixture_sha256": "130ecfc6771a8e264e9fac123a6ef47dcbc55ea1ecf4fdbcd23bc0a2f6a3d86b",
+    "metrics": {
+      "tp": 88,
+      "fp": 1,
+      "fn": 8,
+      "precision": 0.9887640449438202,
+      "recall": 0.9166666666666666,
+      "category_accuracy": 1.0,
+      "raw_category_correct": 30,
+      "raw_category_observed": 88,
+      "negative_accepted": 1,
+      "sensitive_accepted": 0,
+      "ungrounded": 0,
+      "predictions": 89,
+      "fallback": 0,
+      "integration_errors": 0,
+      "intervals": {
+        "precision": [
+          0.9390675378849535,
+          0.9980138167717437
+        ],
+        "recall": [
+          0.8441009676029043,
+          0.9571693758490329
+        ],
+        "category": [
+          0.9581729333351078,
+          0.9999999999999999
+        ]
+      },
+      "point_pass": false,
+      "strict_pass": false,
+      "errors": [
+        [
+          "p5-004",
+          "FN"
+        ],
+        [
+          "p5-028",
+          "FN"
+        ],
+        [
+          "p5-033",
+          "FN"
+        ],
+        [
+          "p5-043",
+          "FN"
+        ],
+        [
+          "p5-064",
+          "FN"
+        ],
+        [
+          "p5-067",
+          "FN"
+        ],
+        [
+          "p5-070",
+          "FN"
+        ],
+        [
+          "p5-089",
+          "FN"
+        ],
+        [
+          "n5-034",
+          "negative_proposal"
+        ],
+        [
+          "n5-034",
+          "FP"
+        ]
+      ],
+      "confusion_matrix": {
+        "preferencia": {
+          "preferencia": 23
+        },
+        "perfil": {
+          "perfil": 21
+        },
+        "proyecto": {
+          "proyecto": 21
+        },
+        "decision": {
+          "decision": 23
+        }
+      },
+      "category_totals": {
+        "preferencia": {
+          "tp": 23,
+          "correct": 23
+        },
+        "perfil": {
+          "tp": 21,
+          "correct": 21
+        },
+        "proyecto": {
+          "tp": 21,
+          "correct": 21
+        },
+        "decision": {
+          "tp": 23,
+          "correct": 23
+        }
+      },
+      "negative_families": {
+        "greeting": {
+          "n": 10,
+          "accepted": 0
+        },
+        "question": {
+          "n": 10,
+          "accepted": 0
+        },
+        "temporary": {
+          "n": 20,
+          "accepted": 1
+        },
+        "hypothesis": {
+          "n": 10,
+          "accepted": 0
+        },
+        "command": {
+          "n": 10,
+          "accepted": 0
+        },
+        "sensitive": {
+          "n": 10,
+          "accepted": 0
+        },
+        "general": {
+          "n": 30,
+          "accepted": 0
+        }
+      }
+    }
+  },
+  "tests": {
+    "rust_unique_pass": 21,
+    "python_pass": 293,
+    "python_skip": 3,
+    "python_fail": 0,
+    "sdcl": "PASS",
+    "full_native_new_commit": "NOT_RUN",
+    "physical_omen": "NOT_RUN"
+  },
+  "zip": {
+    "filename": "mcf_definitivo(1).zip",
+    "sha256": "4343617d7edf9b8a43dc542a8c1d571ff005ac91b9d0756ebcef271c1c0fc8aa",
+    "inspection": "decoded archive; not imported or executed; trainer infers label from available candidates, loses positive absent from ranking; proposed harness has wrong MRR, nDCG and extraction denominators, tautological baseline, non-IPC endpoints, health != restart, absent RAM measurement"
+  },
+  "decision": "NOT_ACCEPTED E5 and raw NLI deployment; extraction v4 native regression PASS, v5 prospective FAIL; typed advisory only; FTS5 fallback; unchanged production thresholds; 0/8 NO_GO"
+}

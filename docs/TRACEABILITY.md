@@ -1,5 +1,29 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-MEM-011 — verificador supervisado y atributos (16/12/2026)
+
+**IMPLEMENTED, diagnóstico Linux con GGUF reales. NO-GO, 0/8.** Base exacta `82ce8d335b384e768efcabc1edc3969da99f43b512e95feaee62cdd4c953716b`. [Candidate Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49963794472) FAIL únicamente por calidad E5 v2/v3 y revisión GGUF cruda; functional_status PASS, compilación Rust, WebView2, contexto 8192 CPU, extracción IPC, reinicio y aislamiento. [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49963794631) SUCCESS. V1 40/40, v2 118/120, v3 112/114, v4 95/96 hechos; v4 95/95 categorías finales, 36/95 crudas, 0/100 negativos, 0 sensibles, 0 evidencia no literal, 0 fallback. Esto acredita regresión v4 nativa de MEM-010; no independencia ni aceptación del SHA nuevo.
+
+### Respondibilidad supervisada (no activar)
+500 consultas/5000 pares de dev9, v1 y v2 observados; scores de E5 y BGE reales, top-10 denso sin piso, no ranking de producción. CV leave-one-corpus-out; puede haber similitud temática entre corpus. Logística balanceada con L2, tres ablaciones, modelo y umbral elegidos antes de evaluar v3 y prospectivo v4. Se conserva el gold de la consulta aunque falte en candidatos; filtrado individual. Los umbrales vigentes no cambian. FAR = falso rechazo de positivas.
+
+| Variante | OOF recall/abstención/FAR | v3 recall/abstención/FAR | v4 recall/abstención/FAR |
+|---|---|---|---|
+| Señales (seleccionada) | .7133/.80/.2533 | .73/.5333/.17 | .69/.76/.21 |
+| Todas | .69/.805/.27 | .72/.64/.19 | .72/.79/.18 |
+| Léxicas | .2833/.80/.7067 | .29/.8133/.70 | .42/.73/.55 |
+
+AUROC OOF seleccionada .8478, v3 .7944, v4 .8512 (todas .8844 v4). Ninguna variante satisface recall ≥.75, abstención ≥.80, FAR ≤.05 conjuntamente. Techo de recall denso v4 1.0. V4 congelado de 50 recuerdos sintéticos y 200 consultas (100/100); dos negativos repetidos con misma etiqueta se conservan; sensibilidad 198 únicas en recibo, no se seleccionan pesos a partir de ella. No se entrenó LoRA ni se presume un verificador especializado. Se incluye contrato Rust numérico de laboratorio y 78 vectores golden reales de desarrollo; no es paridad completa de features ni código de producción.
+
+### Contradicciones y extracción
+90 pares nuevos balanceados, congelados antes de inferencia (30 por clase), Qwen2.5-3B-Instruct Q4_K_M general, real: 81/90, 28/30 contradicciones, 3/60 falsos conflictos, 0 etiquetas inválidas. Modelo de laboratorio únicamente; licencia comercial no aprobada y carga OMEN no medida. Sin comparación directa contra el 0.5B sobre idéntico corpus. Atributos literales de sujeto/alcance/predicado, valores finitos, exclusivo/primario y oposición exacta; multiatributo y ambiguo conservadores. Sólo revisión advisory, no mutación. Typed-only 20/30 contradicciones, 0/60 falsos conflictos, cobertura 31/90; cadena simbólica 24/30, 0/60, cobertura 37/90 antes de fallback GGUF. Abstener no equivale a NEUTRAL ni precisión NLI total. Se conserva el gate de modelo crudo.
+
+Extracción v5 nueva, 196 mensajes (96 hechos, 100 negativos); no ajustar a corpus visto. Qwen0.5B real y lógica Rust focal originales: 88 TP, 1 FP, 8 FN; precisión 98.88%, recall 91.67%, categoría final 88/88, cruda 30/88, 1/100 negativo temporal, cero sensibles/ungrounded/fallback; Wilson inferiores .9391/.8441/.9582. **Strict FAIL**, no se oculta ni se cambia gate. Native IPC v5 y matriz advisory extendida en próxima CI; no equivalen aún a prueba Windows. El nuevo negativo identifica una clase de durabilidad a abordar con nuevos datos de desarrollo y confirmación independiente.
+
+### Verificación y decisiones
+21 pruebas Rust focales únicas PASS; Python 293 PASS/3 SKIP, SDLC PASS. [Recibo Linux, hashes, matrices y métricas](../tests/fixtures/memory_mem011_linux_receipt.json). El ZIP adjunto se inspeccionó sin importar ni ejecutar; el entrenador original pierde positivos ausentes del top-K y el harness propuesto no ofrece IPC real ni baselines independientes. No duplicar harness ni alterar arquitectura. Fuentes de interfaz: [E5](https://huggingface.co/intfloat/multilingual-e5-small), [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/master/tools/server), [Tauri WebDriver](https://v2.tauri.app/develop/tests/webdriver/), [Qwen 3B](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct). Próximo: CI exacta, corregir durabilidad sólo con nuevos dev, investigar verificador específicamente entrenado en pares contrastivos reales agrupados, y validar raw NLI y licencia/coste de ejecución antes de activar. No ejecutar campaña física hasta tener calidad remota.
+
+
 ## MCF-MEM-010 — respondibilidad, retractación y extracción v4 (16/12/2026)
 
 **IMPLEMENTED, diagnóstico real Linux; Windows exacta pendiente, 0/8, NO-GO.** Base `bf39f2858c6c0183ebe8b4960a564fad38d37a988fda68aa9614a278ccc91cbe`. CI [49922821939](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49922821939) primera ejecución FAIL por curl 55 previo a WebView2 E2E; Python 271 PASS/3 SKIP, JS 128 PASS, Rust 122 PASS/2 ignored, build CPU y 8192 PASS; [audit 49922822057](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49922822057) SUCCESS. Reintento job 153997120212: smoke WebView2 y contrato CPU PASS, E2E real in progress al corte. Añadidos 3 intentos acotados exclusivamente para transporte EdgeDriver (mismas verificaciones tamaño/firma/versión), artefacto CPU independiente del fallo de driver.

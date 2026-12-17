@@ -16,6 +16,8 @@ mod gpu_probe;
 mod lab_profile;
 mod long_memory;
 mod memory_intelligence;
+#[cfg(test)]
+mod memory_verifier_lab;
 mod memory_eval;
 mod memory_semantic;
 use engine::{Engine, Model, Profile, Message, ChatEvent, Ready};
@@ -359,7 +361,7 @@ async fn memory_review(state:State<'_,App>,id:String,expected:String,proposed:St
     let db=long_memory::path(&state.db);
     let previous=tokio::task::spawn_blocking(move||long_memory::current_note(&db,&id)).await.map_err(|e|e.to_string())??;
     if previous.text!=expected{return Err("El recuerdo cambió; vuelve a consultar".into())}
-    if !model_only{if let Some(review)=memory_intelligence::symbolic_review(&previous.text,&proposed).or_else(||memory_intelligence::explicit_polarity_review(&previous.text,&proposed)).or_else(||memory_intelligence::literal_retraction_review(&previous.text,&proposed)){return Ok(memory_intelligence::ReviewReceipt{review,origin:"symbolic"})}}
+    if !model_only{if let Some(review)=memory_intelligence::symbolic_review(&previous.text,&proposed).or_else(||memory_intelligence::explicit_polarity_review(&previous.text,&proposed)).or_else(||memory_intelligence::literal_retraction_review(&previous.text,&proposed)).or_else(||memory_intelligence::structured_attribute_review(&previous.text,&proposed)){return Ok(memory_intelligence::ReviewReceipt{review,origin:"symbolic"})}}
     let engine=guard.as_ref().ok_or("Carga primero un modelo")?;
     let data=serde_json::json!({"previous":previous.text,"proposed":proposed}).to_string();
     let result=engine.structured(memory_intelligence::REVIEW_SYSTEM,&data,memory_intelligence::review_schema(),memory_intelligence::REVIEW_TOKENS,&operation.flag).await;

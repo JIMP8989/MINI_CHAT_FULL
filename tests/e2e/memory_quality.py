@@ -23,17 +23,18 @@ def fixture_bytes(fixture):
 
 
 def verify_frozen_fixtures():
-    """Preflight all seven frozen acceptance fixtures before the expensive native tests."""
+    """Preflight all reviewed frozen acceptance fixtures before the expensive native tests."""
     return {name: fixture_bytes(FIXTURE.with_name(name))[1]
             for name in ("memory_eval_holdout_v1.json", "memory_eval_holdout_v2.json", "memory_eval_holdout_v3.json",
-                         "memory_extraction_holdout_v1.json", "memory_extraction_holdout_v2.json", "memory_extraction_holdout_v3.json", "memory_extraction_holdout_v4.json")}
+                         "memory_extraction_holdout_v1.json", "memory_extraction_holdout_v2.json", "memory_extraction_holdout_v3.json", "memory_extraction_holdout_v4.json", "memory_extraction_holdout_v5.json",
+                         "memory_eval_holdout_v4.json", "memory_nli_holdout_v4.json")}
 
 
 def load_holdout(version=1):
-    if version not in (1, 2, 3, 4):
+    if version not in (1, 2, 3, 4, 5):
         raise ValueError("unknown holdout version")
     fixture = FIXTURE.with_name(f"memory_extraction_holdout_v{version}.json")
-    positive, total = {1:(40,80),2:(120,220),3:(110,210),4:(96,196)}[version]
+    positive, total = {1:(40,80),2:(120,220),3:(110,210),4:(96,196),5:(96,196)}[version]
     raw, digest = fixture_bytes(fixture)
     data = json.loads(raw)
     cases = data["cases"]

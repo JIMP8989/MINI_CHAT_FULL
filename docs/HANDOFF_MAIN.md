@@ -1,5 +1,9 @@
 # Handoff vigente — 16/12/2026
 
+## Estado vigente — MCF-MEM-011 (16/12/2026)
+
+**NO-GO, 0/8.** MEM-010 [Windows CI](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49963794472) terminó: extracción v4 IPC real 95/96, 95/95 categorías, 0/100 negativos, cero sensibles/ungrounded/fallback; reinicio y aislamiento PASS, calidad E5 v2/v3 y NLI crudo FAIL. MEM-011: regresión logística con 5000 pares y scores GGUF reales no supera criterios; no activar. E5 v4 prospectivo .69 recall/.76 abstención/FAR .21 para el modelo escogido sólo en dev. NLI real 3B laboratorio 81/90, 28/30 contradicciones, tres falsos conflictos; nueva revisión estructurada advisory (cadena simbólica 24/30, 0/60 conflictos falsos). Extracción v5 primera evaluación focal Linux: 88/96, 1/100 negativo, FAIL. Se mantienen FTS5, SQLite, umbrales y aprobación humana. No se incorpora otro modelo al release ni se solicita campaña física. CI de MEM-011 pendiente. [Evidencia detallada](TRACEABILITY.md#mcf-mem-011--verificador-supervisado-y-atributos-16122026).
+
 ## MCF-MEM-010 — respondibilidad, retractación y extracción v4 (16/12/2026)
 
 **IMPLEMENTED; NO-GO, 0/8.** Base exacta MEM-009 [bf39f285](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/bf39f2858c6c0183ebe8b4960a564fad38d37a988fda68aa9614a278ccc91cbe). [Candidate 49922821939](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49922821939) primer intento FAIL por interrupción curl 55 en descarga EdgeDriver, tras 122 Rust PASS/2 ignored, CPU 8192 y build; audit 49922822057 SUCCESS. Reintento iniciado; al corte WebView2 y CPU GGUF 8192 PASS, desktop real en curso. No transferir evidencia de un SHA a otro.

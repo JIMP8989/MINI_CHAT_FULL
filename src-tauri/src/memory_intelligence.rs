@@ -178,6 +178,85 @@ pub fn literal_retraction_review(previous:&str,proposed:&str)->Option<Review>{
  }
  None
 }
+/// Narrow, typed single-valued attributes. Only mutually exclusive, enumerated
+/// values produce a contradiction from different values. Arbitrary strings may
+/// denote aliases or contain one another; a difference alone is not a proof.
+/// No dates inferred from clock time, no side effects, no LLM-generated triples.
+#[derive(Clone,Debug,PartialEq,Eq)]
+struct ScopedAttribute{subject:String,slot:&'static str,value:String,positive:bool,changed:bool}
+fn scoped_attribute(text:&str)->Option<ScopedAttribute>{
+ let t=text.trim().trim_end_matches(['.','!']).to_lowercase();
+ if t.is_empty()||t.len()>MAX_SOURCE_BYTES||t.contains(['?','¿',';',',',':','\n','\r','(',')','/','!'])||speculative(&t){return None}
+ let (t,changed)=if let Some(x)=t.strip_prefix("ahora ").or_else(||t.strip_prefix("now ")){(x,true)}else{(t.as_str(),false)};
+ let split=|value:&str|->Option<(bool,String)>{
+  let (value,positive)=if let Some(v)=value.strip_prefix("no es ").or_else(||value.strip_prefix("is not ")){(v,false)}
+   else if let Some(v)=value.strip_prefix("es ").or_else(||value.strip_prefix("is ")){(v,true)}else{return None};
+  let v=value.trim();
+  if v.is_empty()||v.len()>128||v.split_whitespace().count()>8||
+   [" y "," and "," o "," or "," pero "," but "," para "," for "," en lugar de "," instead of "," cuando "," when "," si "," if "," desde "," since "," hasta "," until "," antes "," before "," after "," además "," also "," ya no "," no longer "," a veces "," sometimes "," temporalmente"," temporarily"," en casa"," at home"," en el trabajo"," at work"," no "," not "," o quizá "].iter().any(|x|v.contains(x))||
+   v.starts_with("no ")||v.starts_with("not ")||v.ends_with(" por ahora")||v.ends_with(" for now")||v.chars().any(|c|c.is_ascii_digit()){return None}
+  Some((positive,v.to_string()))
+ };
+ for (prefix,slot) in [
+  ("mi residencia principal ","residence"),("my primary residence ","residence"),
+  ("mi empleo principal ","employment"),("my primary job ","employment"),
+  ("mi única mascota ","pet"),("my only pet ","pet"),
+  ("mi editor predeterminado ","editor"),("my default text editor ","editor"),
+  ("mi navegador predeterminado ","browser"),("my default browser ","browser"),
+  ("mi sistema operativo predeterminado ","os"),("my default operating system ","os"),
+  ("mi idioma predeterminado para las respuestas ","answer_language"),("my default answer language ","answer_language"),
+  ("mi transporte habitual principal ","transport"),("my primary means of transport ","transport"),
+ ]{
+  if let Some(rest)=t.strip_prefix(prefix){let (positive,value)=split(rest)?;return Some(ScopedAttribute{subject:"self".into(),slot,value,positive,changed})}
+ }
+ for (prefix,slot) in [
+  ("la única base de datos del proyecto ","database"),("the only database of project ","database"),
+  ("el formato de exportación predeterminado del proyecto ","export"),("the default export format of project ","export"),
+ ]{
+  if let Some(rest)=t.strip_prefix(prefix){
+   let (subject,rest)=rest.split_once(' ')?;
+   if subject.is_empty()||subject.len()>64||!subject.chars().all(|c|c.is_alphanumeric()||matches!(c,'-'|'_')){return None}
+   let (positive,value)=split(rest)?;
+   return Some(ScopedAttribute{subject:format!("project:{subject}"),slot,value,positive,changed})
+  }
+ }
+ None
+}
+/// Closed domains, normalized aliases only. Never apply a choice based on text
+/// similarity or claim that two free-text cities/job titles are disjoint.
+fn canonical_attribute(slot:&str,value:&str)->Option<&'static str>{
+ let options:&'static [(&'static str,&'static [&'static str])]=match slot{
+  "editor"=>&[("vim",&["vim"]),("nano",&["nano"]),("emacs",&["emacs"]),("geany",&["geany"]),("kate",&["kate"]),("zed",&["zed"]),("vscode",&["vs code","visual studio code","vscode"])],
+  "browser"=>&[("firefox",&["firefox"]),("chrome",&["chrome","google chrome"]),("edge",&["edge","microsoft edge"]),("brave",&["brave"]),("opera",&["opera"]),("vivaldi",&["vivaldi"]),("safari",&["safari"]),("chromium",&["chromium"])],
+  "os"=>&[("windows",&["windows"]),("macos",&["macos","mac os"]),("debian",&["debian"]),("fedora",&["fedora"]),("ubuntu",&["ubuntu"]),("freebsd",&["freebsd"])],
+  "answer_language"=>&[("es",&["español","spanish","castellano"]),("en",&["inglés","english"]),("fr",&["francés","french"]),("de",&["alemán","german"]),("it",&["italiano","italian"]),("pt",&["portugués","portuguese"])],
+  "pet"=>&[("dog",&["un perro","a dog"]),("cat",&["un gato","a cat"]),("rabbit",&["un conejo","a rabbit"]),("hamster",&["un hámster","un hamster","a hamster"]),("canary",&["un canario","a canary"]),("turtle",&["una tortuga","a turtle"])],
+  "transport"=>&[("bus",&["el autobús","the bus","bus"]),("train",&["el tren","the train","train"]),("bicycle",&["la bicicleta","the bicycle","bicycle"]),("car",&["el automóvil","the car","car"])],
+  "database"=>&[("sqlite",&["sqlite"]),("duckdb",&["duckdb"]),("postgresql",&["postgresql","postgres"]),("mariadb",&["mariadb"]),("mysql",&["mysql"])],
+  "export"=>&[("svg",&["svg"]),("png",&["png"]),("json",&["json"]),("xml",&["xml"]),("pdf",&["pdf"]),("csv",&["csv"])],
+  _=>return None
+ };
+ options.iter().find_map(|(name,aliases)|aliases.contains(&value).then_some(*name))
+}
+pub fn structured_attribute_review(previous:&str,proposed:&str)->Option<Review>{
+ let a=scoped_attribute(previous)?;let b=scoped_attribute(proposed)?;
+ if a.subject!=b.subject||a.slot!=b.slot||a.changed{return None}
+ let ca=canonical_attribute(a.slot,&a.value);let cb=canonical_attribute(b.slot,&b.value);
+ let same=a.value==b.value||(ca.is_some()&&ca==cb);
+ let opposite=same&&a.positive!=b.positive;
+ let disjoint=a.positive&&b.positive&&ca.is_some()&&cb.is_some()&&ca!=cb;
+ let (action,reason)=if opposite||disjoint{
+  if b.changed{("revise","Cambio explícito de un atributo singular identificado; confirma su vigencia antes de modificar nada.")}
+  else{("contradict","El mismo atributo singular tiene valores mutuamente excluyentes o una negación literal; requiere confirmación humana.")}
+ }else if same&&a.positive==b.positive{
+  ("compatible","Las afirmaciones del mismo atributo coinciden; no se altera el recuerdo original.")
+ }else if !a.positive&&!b.positive{
+  ("compatible","Dos negaciones de valores diferentes pueden coexistir; no se altera el recuerdo original.")
+ }else{
+  ("uncertain","Atributo y sujeto coinciden, pero los valores podrían solaparse o referirse a tiempos distintos. No se infiere contradicción.")
+ };
+ Some(Review{action:action.into(),reason:reason.into()})
+}
 #[derive(Serialize)]
 pub struct ReviewReceipt{
  #[serde(flatten)] pub review:Review,
@@ -547,5 +626,42 @@ mod tests{
   assert!(parse_extraction(source,&raw).unwrap().is_empty());
   assert!(parse_review(r#"{"action":"delete","reason":"x"}"#).is_err());
   assert_eq!(parse_review(r#"{"action":"uncertain","reason":"No hay suficiente evidencia"}"#).unwrap().action,"uncertain");
+ }
+}
+
+#[cfg(test)]
+mod scoped_attribute_tests {
+ use super::*;
+ #[test]
+ fn explicit_closed_attributes_are_advisory(){
+  for (a,b,expected) in [
+   ("Mi navegador predeterminado es Firefox.","Mi navegador predeterminado es Brave.","contradict"),
+   ("My default text editor is Nano.","Now my default text editor is Vim.","revise"),
+   ("My default answer language is English.","Mi idioma predeterminado para las respuestas es inglés.","compatible"),
+   ("Mi residencia principal es La Paz.","Mi residencia principal es Baja California Sur.","uncertain"),
+   ("My primary job is carpentry.","Mi empleo principal es carpintería.","uncertain"),
+   ("Mi residencia principal es León.","Mi residencia principal no es León.","contradict"),
+   ("The only database of project Elm is SQLite.","The only database of project Elm is DuckDB.","contradict"),
+   ("My default browser is not Edge.","My default browser is not Opera.","compatible"),
+   ("My only pet is a dog.","My only pet is a black dog.","uncertain"),
+   ("My default browser is Chrome.","Mi navegador predeterminado es Google Chrome.","compatible"),
+   ("La única base de datos del proyecto Alba es PostgreSQL.","The only database of project Alba is Postgres.","compatible"),
+   ("Mi navegador predeterminado es Firefox.","Mi navegador predeterminado no es Firefox.","contradict"),
+  ]{assert_eq!(structured_attribute_review(a,b).unwrap().action,expected,"{a} / {b}");}
+ }
+ #[test]
+ fn uncertain_scope_never_becomes_an_automatic_conflict(){
+  for (a,b) in [
+   ("I work in London.","I work in Bath."),
+   ("The only database of project Elm is SQLite.","The only database of project Ash is DuckDB."),
+   ("My default editor at work is Vim.","My default text editor is Nano."),
+   ("My default text editor is Vim.","My default text editor is Nano for scripts."),
+   ("My default browser is Chrome.","My default browser is Chrome and Firefox."),
+   ("Mi navegador predeterminado es Firefox.","Tal vez mi navegador predeterminado es Brave."),
+   ("My default browser is Firefox.","My default browser is Opera?"),
+   ("My primary residence is Oxford.","My primary residence is Bath since 2024."),
+   ("My default browser is Firefox.","Mi editor predeterminado es Kate."),
+   ("My default text editor is Vim.","My default text editor is not not Vim."),
+  ]{assert!(structured_attribute_review(a,b).is_none(),"{a} / {b}");}
  }
 }

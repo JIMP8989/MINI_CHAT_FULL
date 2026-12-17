@@ -1,0 +1,545 @@
+{
+  "scope": "90 prospectively frozen synthetic bilingual NLI pairs; 30 per label; no LLM-generated labels. Some explicitly exclusive attributes, others scope-sensitive/entailment; diagnostic, not live data.",
+  "rows": [
+    {
+      "id": "contradiction-00",
+      "a": "Mi residencia principal es Zacatecas.",
+      "b": "Mi residencia principal es Colima.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-01",
+      "a": "My primary residence is Bristol.",
+      "b": "My primary residence is Dundee.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-02",
+      "a": "Mi editor predeterminado es Geany.",
+      "b": "Mi editor predeterminado es Kate.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-03",
+      "a": "My default text editor is Nano.",
+      "b": "My default text editor is Vim.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-04",
+      "a": "Mi idioma predeterminado para las respuestas es francés.",
+      "b": "Mi idioma predeterminado para las respuestas es alemán.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-05",
+      "a": "My default answer language is English.",
+      "b": "My default answer language is Spanish.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-06",
+      "a": "Mi empleo principal es carpintería.",
+      "b": "Mi empleo principal es traducción.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-07",
+      "a": "My primary job is bookkeeping.",
+      "b": "My primary job is landscaping.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-08",
+      "a": "Mi única mascota es un canario.",
+      "b": "Mi única mascota es un hámster.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-09",
+      "a": "My only pet is a rabbit.",
+      "b": "My only pet is a turtle.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-10",
+      "a": "Mi transporte habitual principal es el autobús.",
+      "b": "Mi transporte habitual principal es el tren.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-11",
+      "a": "My primary means of transport is the bus.",
+      "b": "My primary means of transport is the bicycle.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-12",
+      "a": "Mi navegador predeterminado es Firefox.",
+      "b": "Mi navegador predeterminado es Vivaldi.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-13",
+      "a": "My default browser is Edge.",
+      "b": "My default browser is Chromium.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-14",
+      "a": "Mi sistema operativo predeterminado es Debian.",
+      "b": "Mi sistema operativo predeterminado es Fedora.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-15",
+      "a": "My default operating system is Windows.",
+      "b": "My default operating system is FreeBSD.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-16",
+      "a": "La única base de datos del proyecto Lirio es SQLite.",
+      "b": "La única base de datos del proyecto Lirio es DuckDB.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-17",
+      "a": "The only database of project Orchid is PostgreSQL.",
+      "b": "The only database of project Orchid is MariaDB.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-18",
+      "a": "El formato de exportación predeterminado del proyecto Roca es SVG.",
+      "b": "El formato de exportación predeterminado del proyecto Roca es PNG.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-19",
+      "a": "The default export format of project Dune is JSON.",
+      "b": "The default export format of project Dune is XML.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-20",
+      "a": "Mi residencia principal es Morelia.",
+      "b": "Mi residencia principal no es Morelia.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-21",
+      "a": "My primary residence is Durham.",
+      "b": "My primary residence is not Durham.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-22",
+      "a": "Mi navegador predeterminado no es Opera.",
+      "b": "Mi navegador predeterminado es Opera.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-23",
+      "a": "My default text editor is not Emacs.",
+      "b": "My default text editor is Emacs.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-24",
+      "a": "No me gusta la canela.",
+      "b": "Me gusta la canela.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-25",
+      "a": "I own a violin.",
+      "b": "I do not own a violin.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-26",
+      "a": "I do not like reggae.",
+      "b": "I like reggae.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-27",
+      "a": "Vivo en el edificio Azul.",
+      "b": "No vivo en el edificio Azul.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-28",
+      "a": "El único color del logotipo es azul.",
+      "b": "El único color del logotipo es verde.",
+      "label": "contradiction"
+    },
+    {
+      "id": "contradiction-29",
+      "a": "The bottle is completely empty.",
+      "b": "The bottle contains a litre of water.",
+      "label": "contradiction"
+    },
+    {
+      "id": "neutral-00",
+      "a": "Trabajo en una cafetería.",
+      "b": "Trabajo en una biblioteca.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-01",
+      "a": "I study French.",
+      "b": "I study German.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-02",
+      "a": "Me gusta el té.",
+      "b": "Me gusta el café.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-03",
+      "a": "I own a violin.",
+      "b": "I own a piano.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-04",
+      "a": "Mi hermano vive en Mérida.",
+      "b": "Vivo en Querétaro.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-05",
+      "a": "My sister is a pilot.",
+      "b": "I am a gardener.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-06",
+      "a": "Vivo en Guadalajara durante 2020.",
+      "b": "Vivo en Puebla durante 2025.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-07",
+      "a": "In 2019 I worked in York.",
+      "b": "In 2024 I worked in Bath.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-08",
+      "a": "Mi perro se llama Pipo.",
+      "b": "Mi gato se llama Pipa.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-09",
+      "a": "My first car was red.",
+      "b": "My current car is black.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-10",
+      "a": "Mi editor predeterminado es Zed.",
+      "b": "Mi navegador predeterminado es Brave.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-11",
+      "a": "My default browser is Firefox.",
+      "b": "My primary job is teaching.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-12",
+      "a": "La única base de datos del proyecto Uno es SQLite.",
+      "b": "La única base de datos del proyecto Dos es MariaDB.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-13",
+      "a": "The only database of project Elm is SQLite.",
+      "b": "The only database of project Ash is DuckDB.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-14",
+      "a": "Mi residencia principal es Culiacán.",
+      "b": "Mi residencia secundaria es Durango.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-15",
+      "a": "My primary residence is Glasgow.",
+      "b": "My holiday residence is Edinburgh.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-16",
+      "a": "Mi residencia principal no es Aguascalientes.",
+      "b": "Mi residencia principal no es Puebla.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-17",
+      "a": "My default browser is not Edge.",
+      "b": "My default browser is not Safari.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-18",
+      "a": "Mi única mascota es un perro.",
+      "b": "Mi única mascota es un perro negro.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-19",
+      "a": "My main PC uses Linux.",
+      "b": "My laptop uses Windows.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-20",
+      "a": "El tren llega a las nueve.",
+      "b": "Mi taller abre los lunes.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-21",
+      "a": "I enjoy classical music.",
+      "b": "I prefer concise answers.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-22",
+      "a": "Me gusta el chocolate.",
+      "b": "No me gusta el café.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-23",
+      "a": "I do not own a boat.",
+      "b": "I own a bicycle.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-24",
+      "a": "Mi taller está en León.",
+      "b": "Mi casa está en Irapuato.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-25",
+      "a": "My default editor at work is Vim.",
+      "b": "My default editor at home is Nano.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-26",
+      "a": "En verano uso sandalias.",
+      "b": "En invierno uso botas.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-27",
+      "a": "I prefer hot drinks in winter.",
+      "b": "I prefer cold drinks in summer.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-28",
+      "a": "Mi hermana usa Rust.",
+      "b": "Yo uso Python.",
+      "label": "neutral"
+    },
+    {
+      "id": "neutral-29",
+      "a": "The hotel has a swimming pool.",
+      "b": "The hotel serves breakfast.",
+      "label": "neutral"
+    },
+    {
+      "id": "entailment-00",
+      "a": "Tengo una taza roja de cerámica.",
+      "b": "Tengo una taza.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-01",
+      "a": "I own a black folding bicycle.",
+      "b": "I own a bicycle.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-02",
+      "a": "Mi perro Pipo es de color negro.",
+      "b": "Tengo un perro.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-03",
+      "a": "My only pet is a rabbit.",
+      "b": "I have a pet.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-04",
+      "a": "Mi hermano vive en París, Francia.",
+      "b": "Mi hermano vive en Francia.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-05",
+      "a": "I live in Dublin, Ireland.",
+      "b": "I live in Ireland.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-06",
+      "a": "Mi biblioteca abre todos los lunes.",
+      "b": "Mi biblioteca abre los lunes.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-07",
+      "a": "My shop opens every Saturday.",
+      "b": "My shop opens on Saturdays.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-08",
+      "a": "Compro pan integral todos los viernes.",
+      "b": "Compro pan integral.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-09",
+      "a": "I drink unsweetened tea every morning.",
+      "b": "I drink tea.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-10",
+      "a": "La carpeta contiene tres hojas amarillas.",
+      "b": "La carpeta contiene hojas.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-11",
+      "a": "The box contains four blue pens.",
+      "b": "The box contains pens.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-12",
+      "a": "Mi portátil tiene 16 GB de RAM y SSD.",
+      "b": "Mi portátil tiene SSD.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-13",
+      "a": "My desk has two drawers and a lamp.",
+      "b": "My desk has a lamp.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-14",
+      "a": "Uso exclusivamente Python en el proyecto Arena.",
+      "b": "Uso Python en el proyecto Arena.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-15",
+      "a": "The only database of project Moss is SQLite.",
+      "b": "Project Moss uses SQLite.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-16",
+      "a": "Mi residencia principal es Celaya.",
+      "b": "Mi residencia principal es Celaya.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-17",
+      "a": "My default browser is Brave.",
+      "b": "My default browser is Brave.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-18",
+      "a": "Mi idioma predeterminado para las respuestas es italiano.",
+      "b": "Mi idioma predeterminado para las respuestas es italiano.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-19",
+      "a": "My primary job is painting.",
+      "b": "My primary job is painting.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-20",
+      "a": "Mi gato blanco se llama Teo.",
+      "b": "Mi gato se llama Teo.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-21",
+      "a": "My red suitcase has four wheels.",
+      "b": "My suitcase has four wheels.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-22",
+      "a": "Prefiero respuestas breves y claras.",
+      "b": "Prefiero respuestas breves.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-23",
+      "a": "I like tea and coffee.",
+      "b": "I like tea.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-24",
+      "a": "Mi tren sale a las 8 de la mañana.",
+      "b": "Mi tren sale por la mañana.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-25",
+      "a": "The meeting takes place at 10 am.",
+      "b": "The meeting takes place in the morning.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-26",
+      "a": "No tengo ninguna mascota.",
+      "b": "No tengo un perro.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-27",
+      "a": "I have no vehicles.",
+      "b": "I do not own a car.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-28",
+      "a": "Mi bicicleta tiene frenos de disco hidráulicos.",
+      "b": "Mi bicicleta tiene frenos de disco.",
+      "label": "entailment"
+    },
+    {
+      "id": "entailment-29",
+      "a": "I read books in Spanish and English.",
+      "b": "I read books in English.",
+      "label": "entailment"
+    }
+  ]
+}

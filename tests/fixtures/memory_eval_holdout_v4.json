@@ -1,0 +1,1407 @@
+{
+  "scope": "Prospective hand-authored synthetic contrastive corpus, 25 topical groups, 50 notes, 100 positive and 100 near/cross-language unsupported queries. Frozen before any MEM-011 scoring. Not live data or external benchmark.",
+  "memories": [
+    {
+      "id": "new-000",
+      "text": "Mi clarinete de estudio tiene una boquilla de ebonita."
+    },
+    {
+      "id": "new-000-d",
+      "text": "El estuche de mi clarinete tiene correa acolchada."
+    },
+    {
+      "id": "new-001",
+      "text": "Mi portal Estuario guarda los bocetos como archivos SVG."
+    },
+    {
+      "id": "new-001-d",
+      "text": "Estuario fue diseñado para uso sin conexión."
+    },
+    {
+      "id": "new-002",
+      "text": "Para hacer pan de centeno uso una piedra refractaria en el horno."
+    },
+    {
+      "id": "new-002-d",
+      "text": "Guardo la harina en una caja hermética."
+    },
+    {
+      "id": "new-003",
+      "text": "Mi bicicleta de paseo tiene frenos de disco mecánicos."
+    },
+    {
+      "id": "new-003-d",
+      "text": "Mi bicicleta de paseo tiene un cesto delantero."
+    },
+    {
+      "id": "new-004",
+      "text": "El archivo de música de mi tía está organizado por compositor."
+    },
+    {
+      "id": "new-004-d",
+      "text": "Mi tía guarda sus discos en un mueble verde."
+    },
+    {
+      "id": "new-005",
+      "text": "En el club de cerámica uso barro de gres blanco."
+    },
+    {
+      "id": "new-005-d",
+      "text": "El club de cerámica tiene un torno eléctrico."
+    },
+    {
+      "id": "new-006",
+      "text": "Mi reloj de pared funciona con una pila AA."
+    },
+    {
+      "id": "new-006-d",
+      "text": "El reloj de pared está junto a una ventana."
+    },
+    {
+      "id": "new-007",
+      "text": "Para fotografiar luciérnagas empleo un trípode de aluminio."
+    },
+    {
+      "id": "new-007-d",
+      "text": "Mi mochila fotográfica tiene separadores de espuma."
+    },
+    {
+      "id": "new-008",
+      "text": "Mi hermana colecciona sellos de barcos mercantes."
+    },
+    {
+      "id": "new-008-d",
+      "text": "Mi hermana almacena su colección en un cajón azul."
+    },
+    {
+      "id": "new-009",
+      "text": "La lámpara de lectura del dormitorio emite luz cálida."
+    },
+    {
+      "id": "new-009-d",
+      "text": "La lámpara de lectura usa una pantalla de tela."
+    },
+    {
+      "id": "new-010",
+      "text": "Mi huida ficticia en el juego Bruma comienza en un faro."
+    },
+    {
+      "id": "new-010-d",
+      "text": "Bruma es un juego de tablero cooperativo."
+    },
+    {
+      "id": "new-011",
+      "text": "El cuaderno de astronomía contiene diagramas hechos con lápiz de grafito."
+    },
+    {
+      "id": "new-011-d",
+      "text": "El cuaderno de astronomía lleva una cubierta violeta."
+    },
+    {
+      "id": "new-012",
+      "text": "Mi cafetera de viaje prepara café mediante presión manual."
+    },
+    {
+      "id": "new-012-d",
+      "text": "La cafetera de viaje cabe en un bolsillo lateral."
+    },
+    {
+      "id": "new-013",
+      "text": "Mis patines recreativos tienen ruedas de poliuretano."
+    },
+    {
+      "id": "new-013-d",
+      "text": "Los patines recreativos tienen cordones negros."
+    },
+    {
+      "id": "new-014",
+      "text": "El calendario de la asociación cultural está publicado como un archivo ICS."
+    },
+    {
+      "id": "new-014-d",
+      "text": "La asociación cultural tiene una cartelera digital."
+    },
+    {
+      "id": "new-015",
+      "text": "Mi suéter favorito está tejido con lana merina."
+    },
+    {
+      "id": "new-015-d",
+      "text": "El suéter tiene botones de madera."
+    },
+    {
+      "id": "new-016",
+      "text": "El libro de cocina de mi abuelo está escrito en portugués."
+    },
+    {
+      "id": "new-016-d",
+      "text": "El libro de cocina tiene manchas de harina."
+    },
+    {
+      "id": "new-017",
+      "text": "Mi impresora de etiquetas utiliza papel térmico adhesivo."
+    },
+    {
+      "id": "new-017-d",
+      "text": "La impresora de etiquetas está al lado del archivador."
+    },
+    {
+      "id": "new-018",
+      "text": "Practico esgrima con un florete de entrenamiento."
+    },
+    {
+      "id": "new-018-d",
+      "text": "Mi bolsa de esgrima tiene una cremallera roja."
+    },
+    {
+      "id": "new-019",
+      "text": "La maqueta del tranvía de mi primo utiliza escala H0."
+    },
+    {
+      "id": "new-019-d",
+      "text": "Mi primo pinta edificios pequeños con acuarela."
+    },
+    {
+      "id": "new-020",
+      "text": "La aplicación Marea comprime notas con el algoritmo Zstandard."
+    },
+    {
+      "id": "new-020-d",
+      "text": "Marea presenta una interfaz en escala de grises."
+    },
+    {
+      "id": "new-021",
+      "text": "Para ordenar los tornillos de relojería uso bandejas magnéticas."
+    },
+    {
+      "id": "new-021-d",
+      "text": "El banco de relojería tiene una alfombrilla de goma."
+    },
+    {
+      "id": "new-022",
+      "text": "Mi patio tiene una cubierta de cañizo natural."
+    },
+    {
+      "id": "new-022-d",
+      "text": "El patio alberga dos macetas de terracota."
+    },
+    {
+      "id": "new-023",
+      "text": "El atlas de minerales de mi padre está encuadernado en tapa dura."
+    },
+    {
+      "id": "new-023-d",
+      "text": "Mi padre guarda el atlas en una repisa baja."
+    },
+    {
+      "id": "new-024",
+      "text": "Mi ventilador de escritorio está alimentado por USB-C."
+    },
+    {
+      "id": "new-024-d",
+      "text": "Mi ventilador de escritorio tiene una base antideslizante."
+    }
+  ],
+  "cases": [
+    {
+      "family": "exact",
+      "query": "¿De qué material es la boquilla de mi clarinete?",
+      "expected": "new-000",
+      "group": "topic-000"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué material uso para la pieza que soplo del clarinete?",
+      "expected": "new-000",
+      "group": "topic-000"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my clarinet mouthpiece made of?",
+      "expected": "new-000",
+      "group": "topic-000"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué composición tiene la embocadura de mi instrumento de viento?",
+      "expected": "new-000",
+      "group": "topic-000"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca es el clarinete?",
+      "expected": null,
+      "group": "topic-000"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántas llaves tiene mi clarinete?",
+      "expected": null,
+      "group": "topic-000"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto pesa su boquilla?",
+      "expected": null,
+      "group": "topic-000"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What reed strength do I use?",
+      "expected": null,
+      "group": "topic-000"
+    },
+    {
+      "family": "exact",
+      "query": "¿En qué formato guarda los bocetos Estuario?",
+      "expected": "new-001",
+      "group": "topic-001"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué extensión tienen los dibujos del portal?",
+      "expected": "new-001",
+      "group": "topic-001"
+    },
+    {
+      "family": "crosslang",
+      "query": "How does Estuario store vector sketches?",
+      "expected": "new-001",
+      "group": "topic-001"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de fichero almacena los diseños gráficos de Estuario?",
+      "expected": "new-001",
+      "group": "topic-001"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué base de datos usa Estuario?",
+      "expected": null,
+      "group": "topic-001"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos bocetos puede guardar?",
+      "expected": null,
+      "group": "topic-001"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Quién programa Estuario?",
+      "expected": null,
+      "group": "topic-001"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What license does Estuario use?",
+      "expected": null,
+      "group": "topic-001"
+    },
+    {
+      "family": "exact",
+      "query": "¿En qué apoyo horneo el pan de centeno?",
+      "expected": "new-002",
+      "group": "topic-002"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué superficie empleo para cocer ese pan?",
+      "expected": "new-002",
+      "group": "topic-002"
+    },
+    {
+      "family": "crosslang",
+      "query": "What baking surface do I use for rye bread?",
+      "expected": "new-002",
+      "group": "topic-002"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Con qué base resistente al calor preparo mi pan?",
+      "expected": "new-002",
+      "group": "topic-002"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿A qué temperatura horneo el centeno?",
+      "expected": null,
+      "group": "topic-002"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto tiempo fermenta la masa?",
+      "expected": null,
+      "group": "topic-002"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca tiene mi horno?",
+      "expected": null,
+      "group": "topic-002"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "How much yeast do I add?",
+      "expected": null,
+      "group": "topic-002"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué tipo de frenos tiene mi bicicleta de paseo?",
+      "expected": "new-003",
+      "group": "topic-003"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué sistema de frenado incorporó mi bici?",
+      "expected": "new-003",
+      "group": "topic-003"
+    },
+    {
+      "family": "crosslang",
+      "query": "What braking mechanism does my cruiser bike use?",
+      "expected": "new-003",
+      "group": "topic-003"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cómo están accionados sus discos de frenado?",
+      "expected": "new-003",
+      "group": "topic-003"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué diámetro tienen las ruedas?",
+      "expected": null,
+      "group": "topic-003"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántas velocidades tiene mi bici?",
+      "expected": null,
+      "group": "topic-003"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué marca son los frenos?",
+      "expected": null,
+      "group": "topic-003"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What is the bike frame size?",
+      "expected": null,
+      "group": "topic-003"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo ordena mi tía su archivo musical?",
+      "expected": "new-004",
+      "group": "topic-004"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué criterio usa para clasificar la colección de música?",
+      "expected": "new-004",
+      "group": "topic-004"
+    },
+    {
+      "family": "crosslang",
+      "query": "How is my aunt's music archive organized?",
+      "expected": "new-004",
+      "group": "topic-004"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Según qué autor se agrupan sus piezas?",
+      "expected": "new-004",
+      "group": "topic-004"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos discos posee mi tía?",
+      "expected": null,
+      "group": "topic-004"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué compositor prefiere mi tía?",
+      "expected": null,
+      "group": "topic-004"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Dónde compró sus discos?",
+      "expected": null,
+      "group": "topic-004"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What is my aunt's favorite genre?",
+      "expected": null,
+      "group": "topic-004"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué arcilla uso en el club de cerámica?",
+      "expected": "new-005",
+      "group": "topic-005"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿De qué material hago las piezas de alfarería?",
+      "expected": "new-005",
+      "group": "topic-005"
+    },
+    {
+      "family": "crosslang",
+      "query": "What clay do I use at the pottery club?",
+      "expected": "new-005",
+      "group": "topic-005"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es el tipo de pasta cerámica que empleo?",
+      "expected": "new-005",
+      "group": "topic-005"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿A qué temperatura cuezo el gres?",
+      "expected": null,
+      "group": "topic-005"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué esmalte utilizo?",
+      "expected": null,
+      "group": "topic-005"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta el torno?",
+      "expected": null,
+      "group": "topic-005"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "How many members are in the club?",
+      "expected": null,
+      "group": "topic-005"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué pila lleva mi reloj de pared?",
+      "expected": "new-006",
+      "group": "topic-006"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cuál es la fuente de energía de ese reloj?",
+      "expected": "new-006",
+      "group": "topic-006"
+    },
+    {
+      "family": "crosslang",
+      "query": "What battery size does my wall clock take?",
+      "expected": "new-006",
+      "group": "topic-006"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué formato de batería necesita mi reloj?",
+      "expected": "new-006",
+      "group": "topic-006"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué hora marca en este momento?",
+      "expected": null,
+      "group": "topic-006"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca es mi reloj?",
+      "expected": null,
+      "group": "topic-006"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto dura una pila en el reloj?",
+      "expected": null,
+      "group": "topic-006"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What diameter is the clock face?",
+      "expected": null,
+      "group": "topic-006"
+    },
+    {
+      "family": "exact",
+      "query": "¿Con qué estabilizo la cámara al fotografiar luciérnagas?",
+      "expected": "new-007",
+      "group": "topic-007"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿De qué material es el soporte de mis fotos nocturnas?",
+      "expected": "new-007",
+      "group": "topic-007"
+    },
+    {
+      "family": "crosslang",
+      "query": "What support do I use when photographing fireflies?",
+      "expected": "new-007",
+      "group": "topic-007"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de trípode uso para esas fotos?",
+      "expected": "new-007",
+      "group": "topic-007"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué abertura uso al fotografiar luciérnagas?",
+      "expected": null,
+      "group": "topic-007"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto mide el trípode?",
+      "expected": null,
+      "group": "topic-007"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es la sensibilidad ISO?",
+      "expected": null,
+      "group": "topic-007"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What focal length do I use?",
+      "expected": null,
+      "group": "topic-007"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué temática tienen los sellos de mi hermana?",
+      "expected": "new-008",
+      "group": "topic-008"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué motivos postales colecciona mi hermana?",
+      "expected": "new-008",
+      "group": "topic-008"
+    },
+    {
+      "family": "crosslang",
+      "query": "What stamps does my sister collect?",
+      "expected": "new-008",
+      "group": "topic-008"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué clase de embarcaciones aparecen en su colección filatélica?",
+      "expected": "new-008",
+      "group": "topic-008"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué edad tiene mi hermana?",
+      "expected": null,
+      "group": "topic-008"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos sellos tiene?",
+      "expected": null,
+      "group": "topic-008"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es el sello más caro?",
+      "expected": null,
+      "group": "topic-008"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What country issued her oldest stamp?",
+      "expected": null,
+      "group": "topic-008"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué tono de luz da mi lámpara de lectura?",
+      "expected": "new-009",
+      "group": "topic-009"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Cómo es la iluminación de mi lámpara del dormitorio?",
+      "expected": "new-009",
+      "group": "topic-009"
+    },
+    {
+      "family": "crosslang",
+      "query": "What color temperature characterizes my reading lamp?",
+      "expected": "new-009",
+      "group": "topic-009"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de luz emite la lámpara?",
+      "expected": "new-009",
+      "group": "topic-009"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos lúmenes emite?",
+      "expected": null,
+      "group": "topic-009"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos vatios consume?",
+      "expected": null,
+      "group": "topic-009"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué marca tiene la lámpara?",
+      "expected": null,
+      "group": "topic-009"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "Does my lamp have a dimmer switch?",
+      "expected": null,
+      "group": "topic-009"
+    },
+    {
+      "family": "exact",
+      "query": "¿Dónde comienza mi aventura en Bruma?",
+      "expected": "new-010",
+      "group": "topic-010"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿En qué lugar arranca la huida en el juego Bruma?",
+      "expected": "new-010",
+      "group": "topic-010"
+    },
+    {
+      "family": "crosslang",
+      "query": "Where does my escape start in Bruma?",
+      "expected": "new-010",
+      "group": "topic-010"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es el escenario inicial de esa partida?",
+      "expected": "new-010",
+      "group": "topic-010"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántas rondas tiene Bruma?",
+      "expected": null,
+      "group": "topic-010"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cómo se gana la partida?",
+      "expected": null,
+      "group": "topic-010"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Quién diseñó Bruma?",
+      "expected": null,
+      "group": "topic-010"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "How many cards are in Bruma?",
+      "expected": null,
+      "group": "topic-010"
+    },
+    {
+      "family": "exact",
+      "query": "¿Con qué dibujo los diagramas de astronomía?",
+      "expected": "new-011",
+      "group": "topic-011"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué instrumento uso para trazar esas figuras?",
+      "expected": "new-011",
+      "group": "topic-011"
+    },
+    {
+      "family": "crosslang",
+      "query": "What do I draw astronomy diagrams with?",
+      "expected": "new-011",
+      "group": "topic-011"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué material de dibujo empleo en mi cuaderno astronómico?",
+      "expected": "new-011",
+      "group": "topic-011"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántas páginas tiene mi cuaderno?",
+      "expected": null,
+      "group": "topic-011"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué telescopio empleo?",
+      "expected": null,
+      "group": "topic-011"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué constelación dibujé primero?",
+      "expected": null,
+      "group": "topic-011"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "How much did the notebook cost?",
+      "expected": null,
+      "group": "topic-011"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo funciona mi cafetera de viaje?",
+      "expected": "new-012",
+      "group": "topic-012"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué mecanismo utiliza para extraer café?",
+      "expected": "new-012",
+      "group": "topic-012"
+    },
+    {
+      "family": "crosslang",
+      "query": "What brewing mechanism does my travel coffee maker use?",
+      "expected": "new-012",
+      "group": "topic-012"
+    },
+    {
+      "family": "synonym",
+      "query": "¿De qué manera se acciona la extracción de mi café portátil?",
+      "expected": "new-012",
+      "group": "topic-012"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué capacidad tiene el depósito?",
+      "expected": null,
+      "group": "topic-012"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos bares genera la cafetera?",
+      "expected": null,
+      "group": "topic-012"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué mezcla de café bebo?",
+      "expected": null,
+      "group": "topic-012"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What brand is the coffee maker?",
+      "expected": null,
+      "group": "topic-012"
+    },
+    {
+      "family": "exact",
+      "query": "¿De qué material son las ruedas de mis patines?",
+      "expected": "new-013",
+      "group": "topic-013"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué polímero lleva el rodamiento exterior de los patines?",
+      "expected": "new-013",
+      "group": "topic-013"
+    },
+    {
+      "family": "crosslang",
+      "query": "What are my recreational skate wheels made of?",
+      "expected": "new-013",
+      "group": "topic-013"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es el compuesto de sus ruedas?",
+      "expected": "new-013",
+      "group": "topic-013"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué diámetro tienen las ruedas?",
+      "expected": null,
+      "group": "topic-013"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué dureza tienen las ruedas?",
+      "expected": null,
+      "group": "topic-013"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es mi talla de patines?",
+      "expected": null,
+      "group": "topic-013"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What brand are the bearings?",
+      "expected": null,
+      "group": "topic-013"
+    },
+    {
+      "family": "exact",
+      "query": "¿En qué formato publica el calendario la asociación?",
+      "expected": "new-014",
+      "group": "topic-014"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué tipo de archivo puedo importar para ver sus eventos?",
+      "expected": "new-014",
+      "group": "topic-014"
+    },
+    {
+      "family": "crosslang",
+      "query": "What file format is the association calendar published in?",
+      "expected": "new-014",
+      "group": "topic-014"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué extensión tiene el calendario de actividades?",
+      "expected": "new-014",
+      "group": "topic-014"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos eventos tiene este mes?",
+      "expected": null,
+      "group": "topic-014"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Quién administra la asociación?",
+      "expected": null,
+      "group": "topic-014"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué zona horaria usa el calendario?",
+      "expected": null,
+      "group": "topic-014"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "When is the next concert?",
+      "expected": null,
+      "group": "topic-014"
+    },
+    {
+      "family": "exact",
+      "query": "¿De qué fibra está hecho mi suéter favorito?",
+      "expected": "new-015",
+      "group": "topic-015"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué clase de lana se utilizó para tejerlo?",
+      "expected": "new-015",
+      "group": "topic-015"
+    },
+    {
+      "family": "crosslang",
+      "query": "What fiber is my favorite sweater knitted from?",
+      "expected": "new-015",
+      "group": "topic-015"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Cuál es el material textil del suéter que prefiero?",
+      "expected": "new-015",
+      "group": "topic-015"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué talla tiene mi suéter?",
+      "expected": null,
+      "group": "topic-015"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Quién lo tejió?",
+      "expected": null,
+      "group": "topic-015"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta el suéter?",
+      "expected": null,
+      "group": "topic-015"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What color is the sweater?",
+      "expected": null,
+      "group": "topic-015"
+    },
+    {
+      "family": "exact",
+      "query": "¿En qué idioma está escrito el recetario de mi abuelo?",
+      "expected": "new-016",
+      "group": "topic-016"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué lengua usa su libro de recetas?",
+      "expected": "new-016",
+      "group": "topic-016"
+    },
+    {
+      "family": "crosslang",
+      "query": "What language is my grandfather's cookbook written in?",
+      "expected": "new-016",
+      "group": "topic-016"
+    },
+    {
+      "family": "synonym",
+      "query": "¿En qué lengua se redactaron las recetas del abuelo?",
+      "expected": "new-016",
+      "group": "topic-016"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿En qué año se escribió el libro?",
+      "expected": null,
+      "group": "topic-016"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántas recetas contiene?",
+      "expected": null,
+      "group": "topic-016"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál fue su primera receta?",
+      "expected": null,
+      "group": "topic-016"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "Who published the cookbook?",
+      "expected": null,
+      "group": "topic-016"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué consumible usa mi impresora de etiquetas?",
+      "expected": "new-017",
+      "group": "topic-017"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Sobre qué soporte se imprimen mis rótulos?",
+      "expected": "new-017",
+      "group": "topic-017"
+    },
+    {
+      "family": "crosslang",
+      "query": "What type of paper does my label printer use?",
+      "expected": "new-017",
+      "group": "topic-017"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué material adhesivo necesita la impresora?",
+      "expected": "new-017",
+      "group": "topic-017"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué ancho máximo imprime?",
+      "expected": null,
+      "group": "topic-017"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué resolución tiene?",
+      "expected": null,
+      "group": "topic-017"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántas etiquetas imprime por minuto?",
+      "expected": null,
+      "group": "topic-017"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What is the printer's manufacturer?",
+      "expected": null,
+      "group": "topic-017"
+    },
+    {
+      "family": "exact",
+      "query": "¿Con qué arma deportiva practico esgrima?",
+      "expected": "new-018",
+      "group": "topic-018"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué modalidad de arma utilizo durante las prácticas?",
+      "expected": "new-018",
+      "group": "topic-018"
+    },
+    {
+      "family": "crosslang",
+      "query": "Which fencing weapon do I train with?",
+      "expected": "new-018",
+      "group": "topic-018"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de florete empleo?",
+      "expected": "new-018",
+      "group": "topic-018"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos años llevo practicando esgrima?",
+      "expected": null,
+      "group": "topic-018"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Quién es mi instructor?",
+      "expected": null,
+      "group": "topic-018"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto pesa el florete?",
+      "expected": null,
+      "group": "topic-018"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What size are my fencing gloves?",
+      "expected": null,
+      "group": "topic-018"
+    },
+    {
+      "family": "exact",
+      "query": "¿En qué escala construyó mi primo la maqueta del tranvía?",
+      "expected": "new-019",
+      "group": "topic-019"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué escala de modelismo usa el tranvía de mi primo?",
+      "expected": "new-019",
+      "group": "topic-019"
+    },
+    {
+      "family": "crosslang",
+      "query": "What scale is my cousin's model tram?",
+      "expected": "new-019",
+      "group": "topic-019"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué proporción de miniatura tiene su tranvía?",
+      "expected": "new-019",
+      "group": "topic-019"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos vagones tiene la maqueta?",
+      "expected": null,
+      "group": "topic-019"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuál es el fabricante del tranvía?",
+      "expected": null,
+      "group": "topic-019"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué voltaje alimenta la maqueta?",
+      "expected": null,
+      "group": "topic-019"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "Where does my cousin live?",
+      "expected": null,
+      "group": "topic-019"
+    },
+    {
+      "family": "exact",
+      "query": "¿Qué algoritmo usa Marea para comprimir notas?",
+      "expected": "new-020",
+      "group": "topic-020"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué método de compresión emplea la app Marea?",
+      "expected": "new-020",
+      "group": "topic-020"
+    },
+    {
+      "family": "crosslang",
+      "query": "What compression algorithm does Marea use?",
+      "expected": "new-020",
+      "group": "topic-020"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tecnología reduce el tamaño de sus apuntes?",
+      "expected": "new-020",
+      "group": "topic-020"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿En qué lenguaje está hecha Marea?",
+      "expected": null,
+      "group": "topic-020"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué versión de Zstandard usa?",
+      "expected": null,
+      "group": "topic-020"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué nivel de compresión está configurado?",
+      "expected": null,
+      "group": "topic-020"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What database does Marea use?",
+      "expected": null,
+      "group": "topic-020"
+    },
+    {
+      "family": "exact",
+      "query": "¿Dónde separo los tornillos de relojería?",
+      "expected": "new-021",
+      "group": "topic-021"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué tipo de bandeja uso para organizar esas piezas?",
+      "expected": "new-021",
+      "group": "topic-021"
+    },
+    {
+      "family": "crosslang",
+      "query": "How do I organize tiny watchmaking screws?",
+      "expected": "new-021",
+      "group": "topic-021"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué soporte impide que se dispersen los tornillos?",
+      "expected": "new-021",
+      "group": "topic-021"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos tamaños de tornillos tengo?",
+      "expected": null,
+      "group": "topic-021"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿De qué marca es mi destornillador?",
+      "expected": null,
+      "group": "topic-021"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuánto cuesta una reparación?",
+      "expected": null,
+      "group": "topic-021"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What thread pitch do the screws use?",
+      "expected": null,
+      "group": "topic-021"
+    },
+    {
+      "family": "exact",
+      "query": "¿De qué material es la cubierta del patio?",
+      "expected": "new-022",
+      "group": "topic-022"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué tipo de sombra instalé en el patio?",
+      "expected": "new-022",
+      "group": "topic-022"
+    },
+    {
+      "family": "crosslang",
+      "query": "What is my patio covering made from?",
+      "expected": "new-022",
+      "group": "topic-022"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué material forma el techo ligero del patio?",
+      "expected": "new-022",
+      "group": "topic-022"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos metros cuadrados tiene el patio?",
+      "expected": null,
+      "group": "topic-022"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué plantas hay en las macetas?",
+      "expected": null,
+      "group": "topic-022"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuándo instalé la cubierta?",
+      "expected": null,
+      "group": "topic-022"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "How tall is the patio roof?",
+      "expected": null,
+      "group": "topic-022"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo está encuadernado el atlas de minerales de mi padre?",
+      "expected": "new-023",
+      "group": "topic-023"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué tipo de cubierta tiene su atlas?",
+      "expected": "new-023",
+      "group": "topic-023"
+    },
+    {
+      "family": "crosslang",
+      "query": "How is my father's mineral atlas bound?",
+      "expected": "new-023",
+      "group": "topic-023"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué formato de encuadernación tiene ese libro?",
+      "expected": "new-023",
+      "group": "topic-023"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos minerales describe el atlas?",
+      "expected": null,
+      "group": "topic-023"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Quién escribió el atlas?",
+      "expected": null,
+      "group": "topic-023"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué edición tiene mi padre?",
+      "expected": null,
+      "group": "topic-023"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What year was the atlas published?",
+      "expected": null,
+      "group": "topic-023"
+    },
+    {
+      "family": "exact",
+      "query": "¿Cómo alimento el ventilador de escritorio?",
+      "expected": "new-024",
+      "group": "topic-024"
+    },
+    {
+      "family": "paraphrase",
+      "query": "¿Qué conector eléctrico requiere mi ventilador?",
+      "expected": "new-024",
+      "group": "topic-024"
+    },
+    {
+      "family": "crosslang",
+      "query": "How is my desk fan powered?",
+      "expected": "new-024",
+      "group": "topic-024"
+    },
+    {
+      "family": "synonym",
+      "query": "¿Qué tipo de puerto usa la alimentación del ventilador?",
+      "expected": "new-024",
+      "group": "topic-024"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántas aspas tiene mi ventilador?",
+      "expected": null,
+      "group": "topic-024"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Cuántos vatios consume?",
+      "expected": null,
+      "group": "topic-024"
+    },
+    {
+      "family": "no_hit_near",
+      "query": "¿Qué velocidad máxima alcanza?",
+      "expected": null,
+      "group": "topic-024"
+    },
+    {
+      "family": "no_hit_crosslang",
+      "query": "What brand is my desk fan?",
+      "expected": null,
+      "group": "topic-024"
+    }
+  ]
+}
