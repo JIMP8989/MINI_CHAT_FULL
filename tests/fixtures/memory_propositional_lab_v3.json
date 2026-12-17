@@ -1,0 +1,4313 @@
+{
+  "scope": "observed v3 exploratory single AI annotator; gold visible; NOT blind, NOT human-reviewed; fixed snapshot, open predicates manually assigned; ? unresolved references; no automated extraction",
+  "base_commit": "2c9bae5c9fb7dae15214daec59acfea53304563193d9afa7568a57bee21f08fa",
+  "fixture_sha256": "21481251fbc94805ccdc300bdb7750768fc97804508432e24fd022b527967a62",
+  "source_job": 154476167280,
+  "source_run": 50102107618,
+  "facts": {
+    "prospective-001": [
+      {
+        "key": "grandmother.photo.protection",
+        "value": "álbumes con fundas de poliéster"
+      }
+    ],
+    "prospective-002": [
+      {
+        "key": "user.podcast.microphone",
+        "value": "micrófono dinámico con conexión XLR"
+      }
+    ],
+    "prospective-003": [
+      {
+        "key": "user.book_repair.tools",
+        "value": "hilo de lino y plegadera de hueso"
+      }
+    ],
+    "prospective-004": [
+      {
+        "key": "aquarium.filter.type",
+        "value": "filtro exterior de esponja"
+      }
+    ],
+    "prospective-005": [
+      {
+        "key": "user.hike.navigation",
+        "value": "brújula magnética de placa transparente"
+      }
+    ],
+    "prospective-006": [
+      {
+        "key": "user.kitchen_cloth.wash_agent",
+        "value": "jabón neutro sin perfume"
+      }
+    ],
+    "prospective-007": [
+      {
+        "key": "drawing_desk.surface.feature",
+        "value": "superficie inclinable"
+      }
+    ],
+    "prospective-008": [
+      {
+        "key": "user.cello.rhythm_tool",
+        "value": "metrónomo de péndulo"
+      }
+    ],
+    "prospective-009": [
+      {
+        "key": "coral.invoice.output",
+        "value": "facturas de prueba en PDF"
+      }
+    ],
+    "prospective-010": [
+      {
+        "key": "rain_boots.material",
+        "value": "caucho natural"
+      }
+    ],
+    "prospective-011": [
+      {
+        "key": "cat_nube.feeding.vessel",
+        "value": "plato de cerámica"
+      },
+      {
+        "key": "cat_nube.feeding.food",
+        "value": "pienso seco"
+      }
+    ],
+    "prospective-012": [
+      {
+        "key": "user.travel_expense.tool",
+        "value": "hoja de cálculo offline"
+      }
+    ],
+    "prospective-013": [
+      {
+        "key": "user.mushroom.substrate",
+        "value": "troncos de roble"
+      }
+    ],
+    "prospective-014": [
+      {
+        "key": "hiking_thermos.material",
+        "value": "acero inoxidable"
+      },
+      {
+        "key": "hiking_thermos.construction",
+        "value": "doble pared de acero inoxidable"
+      }
+    ],
+    "prospective-015": [
+      {
+        "key": "user.workshop_cable.organizer",
+        "value": "etiquetas numeradas reutilizables"
+      }
+    ],
+    "prospective-016": [
+      {
+        "key": "user.task_planning.planner",
+        "value": "agenda de papel con planificación semanal"
+      }
+    ],
+    "prospective-017": [
+      {
+        "key": "user.calligraphy.tool",
+        "value": "pluma de punta flexible"
+      },
+      {
+        "key": "user.calligraphy.nib",
+        "value": "punta flexible"
+      }
+    ],
+    "prospective-018": [
+      {
+        "key": "small_oven.tray",
+        "value": "bandeja esmaltada extraíble"
+      }
+    ],
+    "prospective-019": [
+      {
+        "key": "user.seed_storage.container",
+        "value": "sobres de papel kraft"
+      }
+    ],
+    "prospective-020": [
+      {
+        "key": "user.shirt.preference",
+        "value": "camisetas de algodón orgánico sin estampados"
+      }
+    ],
+    "prospective-021": [
+      {
+        "key": "user.mosaic.cutting_tool",
+        "value": "tenaza de carburo"
+      }
+    ],
+    "prospective-022": [
+      {
+        "key": "vacuum.bag.type",
+        "value": "microfibra lavable"
+      }
+    ],
+    "prospective-023": [
+      {
+        "key": "workbench.vise.type",
+        "value": "tornillo de banco con mordazas blandas"
+      }
+    ],
+    "prospective-024": [
+      {
+        "key": "user.mystery_novel.format",
+        "value": "libro electrónico"
+      }
+    ],
+    "prospective-025": [
+      {
+        "key": "user.lens.cleaning_tool",
+        "value": "tela de microfibra sin líquido"
+      }
+    ],
+    "prospective-d000": [
+      {
+        "key": "brother.chess.club_schedule",
+        "value": "jueves"
+      }
+    ],
+    "prospective-d001": [
+      {
+        "key": "kitchen_clock.sync_frequency",
+        "value": "cada mes"
+      }
+    ],
+    "prospective-d002": [
+      {
+        "key": "user.bedroom.curtain_preference",
+        "value": "cortinas opacas"
+      }
+    ],
+    "prospective-d003": [
+      {
+        "key": "work.ticket_system.feature",
+        "value": "prioridades"
+      }
+    ],
+    "prospective-d004": [
+      {
+        "key": "user.craft_market.visit_day",
+        "value": "sábados"
+      }
+    ],
+    "prospective-d005": [
+      {
+        "key": "ski_helmet.visor",
+        "value": "visera polarizada"
+      }
+    ],
+    "prospective-d006": [
+      {
+        "key": "living_room.rug.material",
+        "value": "lana"
+      }
+    ],
+    "prospective-d007": [
+      {
+        "key": "cousin.furniture.material",
+        "value": "bambú"
+      }
+    ],
+    "prospective-d008": [
+      {
+        "key": "user.meeting.calendar",
+        "value": "calendario compartido"
+      }
+    ],
+    "prospective-d009": [
+      {
+        "key": "user.swimming.location",
+        "value": "piscina cubierta"
+      }
+    ],
+    "prospective-d010": [
+      {
+        "key": "workshop.saw.type",
+        "value": "sierra manual de dientes finos"
+      }
+    ],
+    "prospective-d011": [
+      {
+        "key": "user.keyboard.type",
+        "value": "teclado mecánico con interruptores táctiles"
+      }
+    ],
+    "prospective-d012": [
+      {
+        "key": "aurora.interface.type",
+        "value": "interfaz de calendario"
+      }
+    ],
+    "prospective-d013": [
+      {
+        "key": "user.breakfast.preference",
+        "value": "desayunos salados con pan integral"
+      }
+    ],
+    "prospective-d014": [
+      {
+        "key": "brother.coin.material",
+        "value": "cobre"
+      }
+    ],
+    "prospective-d015": [
+      {
+        "key": "family.recipe.storage",
+        "value": "cuaderno manuscrito"
+      }
+    ],
+    "prospective-d016": [
+      {
+        "key": "home.router.connection",
+        "value": "cable de fibra"
+      }
+    ],
+    "prospective-d017": [
+      {
+        "key": "garage.opening.tool",
+        "value": "mando portátil"
+      }
+    ],
+    "prospective-d018": [
+      {
+        "key": "umbrella.rod.material",
+        "value": "fibra de vidrio"
+      }
+    ],
+    "prospective-d019": [
+      {
+        "key": "hall.shelf.type",
+        "value": "estantes flotantes"
+      }
+    ],
+    "prospective-d020": [
+      {
+        "key": "user.sunday.activity",
+        "value": "visitar el museo"
+      }
+    ],
+    "prospective-d021": [
+      {
+        "key": "user.preserve.jar",
+        "value": "tarros con tapa hermética"
+      }
+    ],
+    "prospective-d022": [
+      {
+        "key": "bedroom.fan.feature",
+        "value": "ventilador silencioso"
+      }
+    ],
+    "prospective-d023": [
+      {
+        "key": "study.window.screen",
+        "value": "mosquitero corredizo"
+      }
+    ],
+    "prospective-d024": [
+      {
+        "key": "work_backpack.compartment",
+        "value": "compartimento acolchado"
+      }
+    ],
+    "prospective-d025": [
+      {
+        "key": "user.smoothie.preference",
+        "value": "batidos de plátano"
+      }
+    ],
+    "prospective-d026": [
+      {
+        "key": "office.chair.feature",
+        "value": "respaldo ajustable"
+      }
+    ],
+    "prospective-d027": [
+      {
+        "key": "user.magnet.collection",
+        "value": "imanes de ciudades costeras"
+      }
+    ],
+    "prospective-d028": [
+      {
+        "key": "entry.bench.material",
+        "value": "madera de pino"
+      }
+    ],
+    "prospective-d029": [
+      {
+        "key": "reading_lamp.feature",
+        "value": "regulador de intensidad"
+      }
+    ],
+    "prospective-d030": [
+      {
+        "key": "sister.study.subject",
+        "value": "diseño de patrones textiles"
+      }
+    ],
+    "prospective-d031": [
+      {
+        "key": "workshop.measure.scale",
+        "value": "escala milimétrica"
+      }
+    ],
+    "prospective-d032": [
+      {
+        "key": "user.stationery.storage",
+        "value": "cajones de plástico"
+      }
+    ],
+    "prospective-d033": [
+      {
+        "key": "editing_program.output",
+        "value": "PNG"
+      }
+    ],
+    "prospective-d034": [
+      {
+        "key": "music_group.meeting.schedule",
+        "value": "lunes por la tarde"
+      }
+    ],
+    "prospective-d035": [
+      {
+        "key": "first_aid.review.frequency",
+        "value": "cada trimestre"
+      }
+    ],
+    "prospective-d036": [
+      {
+        "key": "work_phone.case.feature",
+        "value": "funda antideslizante"
+      }
+    ],
+    "prospective-d037": [
+      {
+        "key": "house.eave.purpose",
+        "value": "protege la puerta principal"
+      }
+    ],
+    "prospective-d038": [
+      {
+        "key": "sport_backpack.compartment",
+        "value": "bolsa para ropa húmeda"
+      }
+    ],
+    "prospective-d039": [
+      {
+        "key": "user.figure.material",
+        "value": "arcilla de secado al aire"
+      }
+    ],
+    "prospective-d040": [
+      {
+        "key": "user.architecture.interest",
+        "value": "arquitectura tradicional de adobe"
+      }
+    ],
+    "prospective-d041": [
+      {
+        "key": "user.event_ticket.storage",
+        "value": "caja de madera"
+      }
+    ],
+    "prospective-d042": [
+      {
+        "key": "classroom.projector.control",
+        "value": "mando a distancia"
+      }
+    ],
+    "prospective-d043": [
+      {
+        "key": "bicycle.bell.material",
+        "value": "latón"
+      }
+    ],
+    "prospective-d044": [
+      {
+        "key": "user.reading.music_preference",
+        "value": "música instrumental"
+      }
+    ],
+    "prospective-d045": [
+      {
+        "key": "delivery.pickup.location",
+        "value": "casillero"
+      }
+    ],
+    "prospective-d046": [
+      {
+        "key": "neighbors.fair.frequency",
+        "value": "anual"
+      }
+    ],
+    "prospective-d047": [
+      {
+        "key": "workshop.emergency_switch.color",
+        "value": "rojo"
+      }
+    ],
+    "prospective-d048": [
+      {
+        "key": "course_certificate.archive.order",
+        "value": "fecha de emisión"
+      }
+    ],
+    "prospective-d049": [
+      {
+        "key": "living_room.humidifier.type",
+        "value": "humidificador de evaporación"
+      }
+    ],
+    "prospective-d050": [
+      {
+        "key": "user.history.study_resource",
+        "value": "atlas impresos"
+      }
+    ],
+    "prospective-d051": [
+      {
+        "key": "work_monitor.stand.feature",
+        "value": "soporte regulable en altura"
+      }
+    ],
+    "prospective-d052": [
+      {
+        "key": "team.meeting.table",
+        "value": "mesa plegable"
+      }
+    ],
+    "prospective-d053": [
+      {
+        "key": "ceramic_kiln.controller",
+        "value": "controlador digital"
+      }
+    ],
+    "prospective-d054": [
+      {
+        "key": "friend.orchid.location",
+        "value": "invernadero"
+      }
+    ]
+  },
+  "obligations": [
+    {
+      "index": 0,
+      "query": "¿En qué fundas guarda las fotografías mi abuela?",
+      "key": "grandmother.photo.protection"
+    },
+    {
+      "index": 1,
+      "query": "¿Cómo protege las imágenes familiares mi abuela?",
+      "key": "grandmother.photo.protection"
+    },
+    {
+      "index": 2,
+      "query": "¿Qué material tienen los protectores de sus fotos?",
+      "key": "?"
+    },
+    {
+      "index": 3,
+      "query": "How does my grandmother preserve her photographs?",
+      "key": "grandmother.photo.protection"
+    },
+    {
+      "index": 4,
+      "query": "¿En qué año tomó la foto más antigua mi abuela?",
+      "key": "grandmother.photo.oldest_year"
+    },
+    {
+      "index": 5,
+      "query": "¿Cuántos álbumes tiene mi abuela?",
+      "key": "grandmother.album.count"
+    },
+    {
+      "index": 6,
+      "query": "¿Qué micrófono uso para grabar podcasts?",
+      "key": "user.podcast.microphone"
+    },
+    {
+      "index": 7,
+      "query": "¿Cómo capto la voz cuando registro episodios de audio?",
+      "key": "user.podcast.microphone"
+    },
+    {
+      "index": 8,
+      "query": "¿Qué clase de transductor sonoro empleo en grabaciones habladas?",
+      "key": "user.podcast.microphone"
+    },
+    {
+      "index": 9,
+      "query": "Which microphone do I use for podcasts?",
+      "key": "user.podcast.microphone"
+    },
+    {
+      "index": 10,
+      "query": "¿Qué marca es mi micrófono de podcast?",
+      "key": "user.podcast.microphone_brand"
+    },
+    {
+      "index": 11,
+      "query": "¿Cuántos episodios tiene mi podcast?",
+      "key": "user.podcast.episode_count"
+    },
+    {
+      "index": 12,
+      "query": "¿Con qué reparo libros?",
+      "key": "user.book_repair.tools"
+    },
+    {
+      "index": 13,
+      "query": "¿Qué materiales empleo al restaurar encuadernaciones?",
+      "key": "user.book_repair.tools"
+    },
+    {
+      "index": 14,
+      "query": "¿Qué utensilios utilizo para componer volúmenes dañados?",
+      "key": "user.book_repair.tools"
+    },
+    {
+      "index": 15,
+      "query": "What tools and material do I use to repair books?",
+      "key": "user.book_repair.tools"
+    },
+    {
+      "index": 16,
+      "query": "¿Qué editorial publicó los libros que reparo?",
+      "key": "user.book_repair.publisher"
+    },
+    {
+      "index": 17,
+      "query": "¿Cuánto cobro por encuadernar un libro?",
+      "key": "user.book_repair.price"
+    },
+    {
+      "index": 18,
+      "query": "¿Qué filtro tiene mi acuario de agua dulce?",
+      "key": "aquarium.filter.type"
+    },
+    {
+      "index": 19,
+      "query": "¿Cómo limpio el agua del tanque de peces?",
+      "key": "aquarium.filter.type"
+    },
+    {
+      "index": 20,
+      "query": "¿Qué sistema de filtración uso en mi pecera?",
+      "key": "aquarium.filter.type"
+    },
+    {
+      "index": 21,
+      "query": "What filtering system does my freshwater aquarium have?",
+      "key": "aquarium.filter.type"
+    },
+    {
+      "index": 22,
+      "query": "¿Cuántos litros contiene mi acuario?",
+      "key": "aquarium.water.volume"
+    },
+    {
+      "index": 23,
+      "query": "¿Qué especies de peces tengo?",
+      "key": "aquarium.fish.species"
+    },
+    {
+      "index": 24,
+      "query": "¿Qué brújula llevo en las excursiones?",
+      "key": "user.hike.navigation"
+    },
+    {
+      "index": 25,
+      "query": "¿Con qué me oriento al caminar por el monte?",
+      "key": "user.hike.navigation"
+    },
+    {
+      "index": 26,
+      "query": "¿Qué instrumento de navegación uso en las rutas a pie?",
+      "key": "user.hike.navigation"
+    },
+    {
+      "index": 27,
+      "query": "What navigation tool do I bring on hikes?",
+      "key": "user.hike.navigation"
+    },
+    {
+      "index": 28,
+      "query": "¿Cuál es mi ruta de senderismo favorita?",
+      "key": "user.hike.favorite_route"
+    },
+    {
+      "index": 29,
+      "query": "¿Qué declinación magnética tiene mi brújula?",
+      "key": "compass.magnetic_declination"
+    },
+    {
+      "index": 30,
+      "query": "¿Con qué jabón lavo los paños de cocina?",
+      "key": "user.kitchen_cloth.wash_agent"
+    },
+    {
+      "index": 31,
+      "query": "¿Qué producto utilizo para limpiar los trapos del fogón?",
+      "key": "user.kitchen_cloth.wash_agent"
+    },
+    {
+      "index": 32,
+      "query": "¿Cómo lavo los textiles que empleo al cocinar?",
+      "key": "user.kitchen_cloth.wash_agent"
+    },
+    {
+      "index": 33,
+      "query": "What do I use to wash kitchen cloths?",
+      "key": "user.kitchen_cloth.wash_agent"
+    },
+    {
+      "index": 34,
+      "query": "¿Cuánto jabón uso por lavado?",
+      "key": "user.kitchen_cloth.soap_amount"
+    },
+    {
+      "index": 35,
+      "query": "¿De qué tejido son los paños de cocina?",
+      "key": "kitchen_cloth.fabric"
+    },
+    {
+      "index": 36,
+      "query": "¿Cómo es la superficie de mi escritorio de dibujo?",
+      "key": "drawing_desk.surface.feature"
+    },
+    {
+      "index": 37,
+      "query": "¿Qué ajuste tiene la mesa donde ilustro?",
+      "key": "drawing_desk.surface.feature"
+    },
+    {
+      "index": 38,
+      "query": "¿Qué característica posee mi tablero de bocetos?",
+      "key": "drawing_desk.surface.feature"
+    },
+    {
+      "index": 39,
+      "query": "What feature does my drawing desk have?",
+      "key": "drawing_desk.surface.feature"
+    },
+    {
+      "index": 40,
+      "query": "¿Qué marca es mi escritorio de dibujo?",
+      "key": "drawing_desk.brand"
+    },
+    {
+      "index": 41,
+      "query": "¿Cuánto mide el tablero de dibujo?",
+      "key": "drawing_desk.surface.dimensions"
+    },
+    {
+      "index": 42,
+      "query": "¿Qué metrónomo uso al tocar el violonchelo?",
+      "key": "user.cello.rhythm_tool"
+    },
+    {
+      "index": 43,
+      "query": "¿Cómo mantengo el ritmo durante mis prácticas de cuerda?",
+      "key": "user.cello.rhythm_tool"
+    },
+    {
+      "index": 44,
+      "query": "¿Qué dispositivo marca el compás de mis ensayos?",
+      "key": "?"
+    },
+    {
+      "index": 45,
+      "query": "What do I use to keep time when learning cello?",
+      "key": "user.cello.rhythm_tool"
+    },
+    {
+      "index": 46,
+      "query": "¿Qué compositor practico con el violonchelo?",
+      "key": "user.cello.composer"
+    },
+    {
+      "index": 47,
+      "query": "¿Qué tempo alcancé en el metrónomo?",
+      "key": "user.cello.tempo"
+    },
+    {
+      "index": 48,
+      "query": "¿Qué genera la aplicación Coral?",
+      "key": "coral.invoice.output"
+    },
+    {
+      "index": 49,
+      "query": "¿Qué formato tienen los comprobantes simulados de Coral?",
+      "key": "coral.invoice.output"
+    },
+    {
+      "index": 50,
+      "query": "¿En qué tipo de documento emite recibos de ensayo mi programa Coral?",
+      "key": "coral.invoice.output"
+    },
+    {
+      "index": 51,
+      "query": "What does application Coral generate locally?",
+      "key": "coral.invoice.output"
+    },
+    {
+      "index": 52,
+      "query": "¿Qué base de datos utiliza la aplicación Coral?",
+      "key": "coral.database.engine"
+    },
+    {
+      "index": 53,
+      "query": "¿Qué formato genera la aplicación Coralia?",
+      "key": "coralia.invoice.output"
+    },
+    {
+      "index": 54,
+      "query": "¿De qué material son mis botas de lluvia?",
+      "key": "rain_boots.material"
+    },
+    {
+      "index": 55,
+      "query": "¿De qué están fabricadas las botas impermeables que uso?",
+      "key": "rain_boots.material"
+    },
+    {
+      "index": 56,
+      "query": "¿Qué compuesto lleva mi calzado para días lluviosos?",
+      "key": "rain_boots.material"
+    },
+    {
+      "index": 57,
+      "query": "What material are my rain boots made from?",
+      "key": "rain_boots.material"
+    },
+    {
+      "index": 58,
+      "query": "¿Qué talla son mis botas para lluvia?",
+      "key": "rain_boots.size"
+    },
+    {
+      "index": 59,
+      "query": "¿Qué marca fabrica mis botas?",
+      "key": "rain_boots.brand"
+    },
+    {
+      "index": 60,
+      "query": "¿En qué plato come mi gata Nube?",
+      "key": "cat_nube.feeding.vessel"
+    },
+    {
+      "index": 61,
+      "query": "¿Qué recipiente usa mi felina para alimentarse?",
+      "key": "cat_nube.feeding.vessel"
+    },
+    {
+      "index": 62,
+      "query": "¿Dónde pongo el alimento sólido de mi mascota?",
+      "key": "?"
+    },
+    {
+      "index": 63,
+      "query": "What kind of bowl does my cat Nube eat from?",
+      "key": "cat_nube.feeding.vessel"
+    },
+    {
+      "index": 64,
+      "query": "¿Qué raza es mi gata Nube?",
+      "key": "cat_nube.breed"
+    },
+    {
+      "index": 65,
+      "query": "¿Cómo se alimenta mi gata Lluvia?",
+      "key": "cat_lluvia.feeding.food"
+    },
+    {
+      "index": 66,
+      "query": "¿Qué utilizo para registrar gastos de viaje?",
+      "key": "user.travel_expense.tool"
+    },
+    {
+      "index": 67,
+      "query": "¿Cómo anoto los desembolsos de mis desplazamientos?",
+      "key": "user.travel_expense.tool"
+    },
+    {
+      "index": 68,
+      "query": "¿Qué herramienta uso para llevar las cuentas cuando viajo?",
+      "key": "user.travel_expense.tool"
+    },
+    {
+      "index": 69,
+      "query": "How do I track my travel expenses?",
+      "key": "user.travel_expense.tool"
+    },
+    {
+      "index": 70,
+      "query": "¿Cuánto gasté en mi último viaje?",
+      "key": "user.last_trip.expense"
+    },
+    {
+      "index": 71,
+      "query": "¿Cuál es el destino de mi próximo viaje?",
+      "key": "user.next_trip.destination"
+    },
+    {
+      "index": 72,
+      "query": "¿Sobre qué troncos cultivo setas comestibles?",
+      "key": "user.mushroom.substrate"
+    },
+    {
+      "index": 73,
+      "query": "¿Qué sustrato uso para producir hongos para comer?",
+      "key": "user.mushroom.substrate"
+    },
+    {
+      "index": 74,
+      "query": "¿En qué madera hago crecer mis hongos culinarios?",
+      "key": "user.mushroom.substrate"
+    },
+    {
+      "index": 75,
+      "query": "What substrate do I grow edible mushrooms on?",
+      "key": "user.mushroom.substrate"
+    },
+    {
+      "index": 76,
+      "query": "¿Qué especie de seta cultivo?",
+      "key": "user.mushroom.species"
+    },
+    {
+      "index": 77,
+      "query": "¿Cuántos kilos produzco por cosecha?",
+      "key": "user.mushroom.harvest_weight"
+    },
+    {
+      "index": 78,
+      "query": "¿De qué material es el termo de montaña?",
+      "key": "hiking_thermos.material"
+    },
+    {
+      "index": 79,
+      "query": "¿Qué aislamiento tiene mi recipiente de bebidas para el monte?",
+      "key": "hiking_thermos.construction"
+    },
+    {
+      "index": 80,
+      "query": "¿Cómo está construido el frasco térmico que llevo a la montaña?",
+      "key": "hiking_thermos.construction"
+    },
+    {
+      "index": 81,
+      "query": "What is my hiking thermos made of?",
+      "key": "hiking_thermos.material"
+    },
+    {
+      "index": 82,
+      "query": "¿Qué capacidad tiene mi termo?",
+      "key": "hiking_thermos.capacity"
+    },
+    {
+      "index": 83,
+      "query": "¿Cuántas horas mantiene el calor mi termo?",
+      "key": "hiking_thermos.heat_duration"
+    },
+    {
+      "index": 84,
+      "query": "¿Cómo organizo los cables del taller?",
+      "key": "user.workshop_cable.organizer"
+    },
+    {
+      "index": 85,
+      "query": "¿Cómo distingo los conductores en mi espacio de trabajo?",
+      "key": "user.workshop_cable.organizer"
+    },
+    {
+      "index": 86,
+      "query": "¿Qué sistema uso para identificar los cordones eléctricos?",
+      "key": "user.workshop_cable.organizer"
+    },
+    {
+      "index": 87,
+      "query": "How do I label the workshop cables?",
+      "key": "user.workshop_cable.organizer"
+    },
+    {
+      "index": 88,
+      "query": "¿Cuántos cables tengo en el taller?",
+      "key": "workshop_cable.count"
+    },
+    {
+      "index": 89,
+      "query": "¿Qué calibre tienen los cables?",
+      "key": "workshop_cable.gauge"
+    },
+    {
+      "index": 90,
+      "query": "¿Qué agenda elijo para mis tareas?",
+      "key": "user.task_planning.planner"
+    },
+    {
+      "index": 91,
+      "query": "¿Cómo planifico mis actividades de cada semana?",
+      "key": "user.task_planning.planner"
+    },
+    {
+      "index": 92,
+      "query": "¿Qué organizador físico utilizo para gestionar pendientes?",
+      "key": "user.task_planning.planner"
+    },
+    {
+      "index": 93,
+      "query": "What kind of planner do I use for tasks?",
+      "key": "user.task_planning.planner"
+    },
+    {
+      "index": 94,
+      "query": "¿Qué día tengo más tareas?",
+      "key": "user.tasks.busiest_day"
+    },
+    {
+      "index": 95,
+      "query": "¿Qué marca es mi agenda?",
+      "key": "planner.brand"
+    },
+    {
+      "index": 96,
+      "query": "¿Qué pluma uso para la caligrafía?",
+      "key": "user.calligraphy.tool"
+    },
+    {
+      "index": 97,
+      "query": "¿Con qué instrumento escribo letras ornamentales?",
+      "key": "user.calligraphy.tool"
+    },
+    {
+      "index": 98,
+      "query": "¿Qué tipo de plumín empleo para ensayar escritura artística?",
+      "key": "user.calligraphy.nib"
+    },
+    {
+      "index": 99,
+      "query": "What writing instrument do I use for calligraphy?",
+      "key": "user.calligraphy.tool"
+    },
+    {
+      "index": 100,
+      "query": "¿Qué tinta uso para la caligrafía?",
+      "key": "user.calligraphy.ink"
+    },
+    {
+      "index": 101,
+      "query": "¿Qué estilo de letra estudio?",
+      "key": "user.calligraphy.letter_style"
+    },
+    {
+      "index": 102,
+      "query": "¿Qué bandeja tiene mi horno pequeño?",
+      "key": "small_oven.tray"
+    },
+    {
+      "index": 103,
+      "query": "¿Cómo es la placa para cocinar dentro de mi horno?",
+      "key": "small_oven.tray"
+    },
+    {
+      "index": 104,
+      "query": "¿Qué accesorio desmontable trae el horno?",
+      "key": "small_oven.tray"
+    },
+    {
+      "index": 105,
+      "query": "What type of tray does my small oven have?",
+      "key": "small_oven.tray"
+    },
+    {
+      "index": 106,
+      "query": "¿Qué potencia tiene mi horno?",
+      "key": "small_oven.power"
+    },
+    {
+      "index": 107,
+      "query": "¿Qué alimentos preparo en el horno?",
+      "key": "small_oven.food"
+    },
+    {
+      "index": 108,
+      "query": "¿Dónde guardo las semillas para el próximo año?",
+      "key": "user.seed_storage.container"
+    },
+    {
+      "index": 109,
+      "query": "¿Cómo conservo el material para sembrar la próxima temporada?",
+      "key": "user.seed_storage.container"
+    },
+    {
+      "index": 110,
+      "query": "¿Qué envoltorio uso para almacenar simientes?",
+      "key": "user.seed_storage.container"
+    },
+    {
+      "index": 111,
+      "query": "How do I store next year's seeds?",
+      "key": "user.seed_storage.container"
+    },
+    {
+      "index": 112,
+      "query": "¿Qué variedades de semillas guardo?",
+      "key": "user.seed_storage.variety"
+    },
+    {
+      "index": 113,
+      "query": "¿A qué temperatura las almaceno?",
+      "key": "user.seed_storage.temperature"
+    },
+    {
+      "index": 114,
+      "query": "¿Qué camisetas prefiero?",
+      "key": "user.shirt.preference"
+    },
+    {
+      "index": 115,
+      "query": "¿Cómo me gusta vestir prendas superiores informales?",
+      "key": "user.shirt.preference"
+    },
+    {
+      "index": 116,
+      "query": "¿Qué tejido y acabado busco en mis playeras?",
+      "key": "user.shirt.preference"
+    },
+    {
+      "index": 117,
+      "query": "What kind of T-shirts do I prefer?",
+      "key": "user.shirt.preference"
+    },
+    {
+      "index": 118,
+      "query": "¿Qué talla de camiseta llevo?",
+      "key": "user.shirt.size"
+    },
+    {
+      "index": 119,
+      "query": "¿Qué color de camiseta prefiero?",
+      "key": "user.shirt.color"
+    },
+    {
+      "index": 120,
+      "query": "¿Con qué corto las piezas de mosaico?",
+      "key": "user.mosaic.cutting_tool"
+    },
+    {
+      "index": 121,
+      "query": "¿Qué herramienta uso para trocear teselas?",
+      "key": "user.mosaic.cutting_tool"
+    },
+    {
+      "index": 122,
+      "query": "¿Con qué utensilio de corte preparo mis azulejos pequeños?",
+      "key": "user.mosaic.cutting_tool"
+    },
+    {
+      "index": 123,
+      "query": "What tool do I cut mosaic pieces with?",
+      "key": "user.mosaic.cutting_tool"
+    },
+    {
+      "index": 124,
+      "query": "¿Qué tamaño tienen las teselas?",
+      "key": "mosaic.tile.size"
+    },
+    {
+      "index": 125,
+      "query": "¿Qué dibujo representa mi mosaico?",
+      "key": "mosaic.design"
+    },
+    {
+      "index": 126,
+      "query": "¿De qué material es la bolsa de mi aspiradora?",
+      "key": "vacuum.bag.type"
+    },
+    {
+      "index": 127,
+      "query": "¿Cómo es el depósito textil del equipo de limpieza por succión?",
+      "key": "vacuum.bag.type"
+    },
+    {
+      "index": 128,
+      "query": "¿Qué tipo de saco usa mi aspirador?",
+      "key": "vacuum.bag.type"
+    },
+    {
+      "index": 129,
+      "query": "What kind of bag does my vacuum cleaner use?",
+      "key": "vacuum.bag.type"
+    },
+    {
+      "index": 130,
+      "query": "¿Qué potencia tiene mi aspiradora?",
+      "key": "vacuum.power"
+    },
+    {
+      "index": 131,
+      "query": "¿De qué marca es mi aspiradora?",
+      "key": "vacuum.brand"
+    },
+    {
+      "index": 132,
+      "query": "¿Qué tornillo de banco tiene mi mesa de trabajo?",
+      "key": "workbench.vise.type"
+    },
+    {
+      "index": 133,
+      "query": "¿Cómo sujeto las piezas delicadas en el banco?",
+      "key": "workbench.vise.type"
+    },
+    {
+      "index": 134,
+      "query": "¿Qué clase de prensa de taller utilizo?",
+      "key": "workbench.vise.type"
+    },
+    {
+      "index": 135,
+      "query": "What kind of vise does my workbench have?",
+      "key": "workbench.vise.type"
+    },
+    {
+      "index": 136,
+      "query": "¿Cuánto abre el tornillo de banco?",
+      "key": "workbench.vise.opening"
+    },
+    {
+      "index": 137,
+      "query": "¿Qué marca es el tornillo de banco?",
+      "key": "workbench.vise.brand"
+    },
+    {
+      "index": 138,
+      "query": "¿En qué formato leo novelas de misterio?",
+      "key": "user.mystery_novel.format"
+    },
+    {
+      "index": 139,
+      "query": "¿Cómo consumo historias de intriga literaria?",
+      "key": "user.mystery_novel.format"
+    },
+    {
+      "index": 140,
+      "query": "¿En qué soporte disfruto relatos detectivescos?",
+      "key": "user.mystery_novel.format"
+    },
+    {
+      "index": 141,
+      "query": "In what format do I read mystery novels?",
+      "key": "user.mystery_novel.format"
+    },
+    {
+      "index": 142,
+      "query": "¿Quién es mi autor favorito de misterio?",
+      "key": "user.mystery_novel.favorite_author"
+    },
+    {
+      "index": 143,
+      "query": "¿Cuál fue la última novela que leí?",
+      "key": "user.last_novel.title"
+    },
+    {
+      "index": 144,
+      "query": "¿Con qué limpio las lentes?",
+      "key": "user.lens.cleaning_tool"
+    },
+    {
+      "index": 145,
+      "query": "¿Cómo retiro la suciedad de las superficies ópticas?",
+      "key": "user.lens.cleaning_tool"
+    },
+    {
+      "index": 146,
+      "query": "¿Qué paño empleo para asear mis cristales?",
+      "key": "user.lens.cleaning_tool"
+    },
+    {
+      "index": 147,
+      "query": "How do I clean optical lenses?",
+      "key": "user.lens.cleaning_tool"
+    },
+    {
+      "index": 148,
+      "query": "¿Qué graduación tienen mis lentes?",
+      "key": "user.lens.prescription"
+    },
+    {
+      "index": 149,
+      "query": "¿Qué marca son mis gafas?",
+      "key": "user.glasses.brand"
+    },
+    {
+      "index": 150,
+      "query": "¿Qué club de baloncesto apoyo?",
+      "key": "user.basketball.supported_club"
+    },
+    {
+      "index": 151,
+      "query": "¿Qué tipo de seguro de vivienda contraté?",
+      "key": "user.home.insurance_type"
+    },
+    {
+      "index": 152,
+      "query": "¿Cuál es mi marca de motocicleta?",
+      "key": "user.motorcycle.brand"
+    },
+    {
+      "index": 153,
+      "query": "¿A qué país emigró mi abuelo?",
+      "key": "grandfather.emigration.country"
+    },
+    {
+      "index": 154,
+      "query": "¿Qué idioma extranjero enseño?",
+      "key": "user.language.teaching"
+    },
+    {
+      "index": 155,
+      "query": "¿Qué programa de radio escucho?",
+      "key": "user.radio.program"
+    },
+    {
+      "index": 156,
+      "query": "¿Cuántas habitaciones tiene el hotel que reservé?",
+      "key": "user.hotel.room_count"
+    },
+    {
+      "index": 157,
+      "query": "¿Qué fecha cumple años mi socio?",
+      "key": "partner.birthday"
+    },
+    {
+      "index": 158,
+      "query": "¿Qué tipo de queso me gusta?",
+      "key": "user.cheese.preference"
+    },
+    {
+      "index": 159,
+      "query": "¿Qué serie policial veo?",
+      "key": "user.police_series.title"
+    },
+    {
+      "index": 160,
+      "query": "¿Qué novela histórica escribí?",
+      "key": "user.historical_novel.title"
+    },
+    {
+      "index": 161,
+      "query": "¿Dónde hice mi servicio militar?",
+      "key": "user.military_service.location"
+    },
+    {
+      "index": 162,
+      "query": "¿Qué banco financia mi hipoteca?",
+      "key": "user.mortgage.bank"
+    },
+    {
+      "index": 163,
+      "query": "¿Qué flor le regalé a mi vecino?",
+      "key": "neighbor.gift.flower"
+    },
+    {
+      "index": 164,
+      "query": "¿Qué destino visité en mi viaje de graduación?",
+      "key": "user.graduation_trip.destination"
+    },
+    {
+      "index": 165,
+      "query": "¿Quién es mi director de cine preferido?",
+      "key": "user.film.favorite_director"
+    },
+    {
+      "index": 166,
+      "query": "¿Qué juego de mesa ganó mi sobrino?",
+      "key": "nephew.board_game.won"
+    },
+    {
+      "index": 167,
+      "query": "¿Qué museo visité en Roma?",
+      "key": "user.rome.museum"
+    },
+    {
+      "index": 168,
+      "query": "¿Cuándo empieza el curso de fotografía aérea?",
+      "key": "user.aerial_photo_course.start"
+    },
+    {
+      "index": 169,
+      "query": "¿Cuál es mi número de habitación del hotel?",
+      "key": "user.hotel.room_number"
+    },
+    {
+      "index": 170,
+      "query": "¿Qué instrumento de viento estoy aprendiendo?",
+      "key": "user.wind_instrument.learning"
+    },
+    {
+      "index": 171,
+      "query": "¿Qué revista de moda leo?",
+      "key": "user.fashion_magazine.title"
+    },
+    {
+      "index": 172,
+      "query": "¿Qué producto de repostería vendo?",
+      "key": "user.pastry.product"
+    },
+    {
+      "index": 173,
+      "query": "¿Qué montaña escalé en Nepal?",
+      "key": "user.nepal.mountain"
+    },
+    {
+      "index": 174,
+      "query": "¿Qué veterano del fútbol entrevisté?",
+      "key": "user.football.interviewee"
+    }
+  ],
+  "rankings": {
+    "baseline": [
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-d015",
+        "prospective-d033",
+        "prospective-001",
+        "prospective-d037"
+      ],
+      [
+        "prospective-d032"
+      ],
+      [
+        "prospective-d030",
+        "prospective-d021",
+        "prospective-d000",
+        "prospective-d014"
+      ],
+      [
+        "prospective-001",
+        "prospective-019"
+      ],
+      [
+        "prospective-001",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037"
+      ],
+      [
+        "prospective-002",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [],
+      [],
+      [
+        "prospective-002",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-002"
+      ],
+      [
+        "prospective-002",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037"
+      ],
+      [
+        "prospective-003"
+      ],
+      [],
+      [
+        "prospective-d021",
+        "prospective-017",
+        "prospective-012"
+      ],
+      [
+        "prospective-d032",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-003"
+      ],
+      [
+        "prospective-024",
+        "prospective-003"
+      ],
+      [
+        "prospective-004",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-d003",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-d022",
+        "prospective-d027",
+        "prospective-d006"
+      ],
+      [
+        "prospective-005"
+      ],
+      [
+        "prospective-d004",
+        "prospective-d011",
+        "prospective-d040",
+        "prospective-d044",
+        "prospective-d025",
+        "prospective-d045",
+        "prospective-008",
+        "prospective-d001",
+        "prospective-d031",
+        "prospective-d052"
+      ],
+      [
+        "prospective-d031",
+        "prospective-021",
+        "prospective-011",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [],
+      [
+        "prospective-005",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037"
+      ],
+      [
+        "prospective-006",
+        "prospective-d001"
+      ],
+      [
+        "prospective-025",
+        "prospective-d021",
+        "prospective-017",
+        "prospective-012"
+      ],
+      [
+        "prospective-d030",
+        "prospective-006"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-006",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-006",
+        "prospective-d001"
+      ],
+      [
+        "prospective-007"
+      ],
+      [
+        "prospective-023",
+        "prospective-d052",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018"
+      ],
+      [],
+      [],
+      [
+        "prospective-007"
+      ],
+      [
+        "prospective-007"
+      ],
+      [
+        "prospective-008",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [],
+      [],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-d009",
+        "prospective-008"
+      ],
+      [
+        "prospective-008"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009",
+        "prospective-024",
+        "prospective-d033"
+      ],
+      [
+        "prospective-d033",
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009",
+        "prospective-024",
+        "prospective-d033"
+      ],
+      [
+        "prospective-010",
+        "prospective-d032"
+      ],
+      [
+        "prospective-010",
+        "prospective-d019",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049"
+      ],
+      [],
+      [
+        "prospective-d032",
+        "prospective-d028",
+        "prospective-d041"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-011",
+        "prospective-013"
+      ],
+      [
+        "prospective-d026",
+        "prospective-d053",
+        "prospective-008",
+        "prospective-d003"
+      ],
+      [],
+      [
+        "prospective-011"
+      ],
+      [
+        "prospective-011"
+      ],
+      [
+        "prospective-010",
+        "prospective-011"
+      ],
+      [
+        "prospective-012",
+        "prospective-d021",
+        "prospective-017"
+      ],
+      [],
+      [
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-012"
+      ],
+      [
+        "prospective-012",
+        "prospective-019"
+      ],
+      [
+        "prospective-013"
+      ],
+      [
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d028",
+        "prospective-d041"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-013"
+      ],
+      [],
+      [
+        "prospective-014",
+        "prospective-d032"
+      ],
+      [
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038"
+      ],
+      [
+        "prospective-005",
+        "prospective-014"
+      ],
+      [
+        "prospective-d028",
+        "prospective-d041"
+      ],
+      [
+        "prospective-014",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038"
+      ],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-015",
+        "prospective-d032",
+        "prospective-d010",
+        "prospective-d031",
+        "prospective-d047"
+      ],
+      [
+        "prospective-d024",
+        "prospective-d036",
+        "prospective-d003",
+        "prospective-d051",
+        "prospective-023"
+      ],
+      [
+        "prospective-d003",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-015",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-015",
+        "prospective-d022",
+        "prospective-d027",
+        "prospective-d006",
+        "prospective-d010",
+        "prospective-d031",
+        "prospective-d047"
+      ],
+      [
+        "prospective-015"
+      ],
+      [
+        "prospective-016"
+      ],
+      [
+        "prospective-d009",
+        "prospective-d035",
+        "prospective-d001",
+        "prospective-016"
+      ],
+      [
+        "prospective-d021",
+        "prospective-017",
+        "prospective-012"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-016",
+        "prospective-d022",
+        "prospective-d027",
+        "prospective-d006"
+      ],
+      [
+        "prospective-016"
+      ],
+      [
+        "prospective-017",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d031"
+      ],
+      [],
+      [
+        "prospective-d044",
+        "prospective-d031",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-017",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d023"
+      ],
+      [
+        "prospective-018",
+        "prospective-d053",
+        "prospective-007",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037"
+      ],
+      [
+        "prospective-005",
+        "prospective-018",
+        "prospective-d053"
+      ],
+      [
+        "prospective-018",
+        "prospective-d053"
+      ],
+      [],
+      [
+        "prospective-018",
+        "prospective-d053",
+        "prospective-007",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037"
+      ],
+      [
+        "prospective-018",
+        "prospective-d053"
+      ],
+      [
+        "prospective-019"
+      ],
+      [
+        "prospective-d032",
+        "prospective-d041"
+      ],
+      [
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-019"
+      ],
+      [],
+      [
+        "prospective-020",
+        "prospective-d013",
+        "prospective-d002"
+      ],
+      [
+        "prospective-d044",
+        "prospective-d025",
+        "prospective-d004",
+        "prospective-d011",
+        "prospective-d040",
+        "prospective-d045",
+        "prospective-008",
+        "prospective-d001",
+        "prospective-d031",
+        "prospective-d052"
+      ],
+      [],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-020",
+        "prospective-005"
+      ],
+      [
+        "prospective-020",
+        "prospective-d047",
+        "prospective-d013",
+        "prospective-d002"
+      ],
+      [
+        "prospective-021"
+      ],
+      [
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [],
+      [
+        "prospective-021",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [],
+      [
+        "prospective-007",
+        "prospective-021"
+      ],
+      [
+        "prospective-022",
+        "prospective-d032",
+        "prospective-d038"
+      ],
+      [
+        "prospective-d030",
+        "prospective-d052"
+      ],
+      [
+        "prospective-022",
+        "prospective-d026",
+        "prospective-d053",
+        "prospective-008",
+        "prospective-d003"
+      ],
+      [],
+      [
+        "prospective-022",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037"
+      ],
+      [
+        "prospective-022"
+      ],
+      [
+        "prospective-023",
+        "prospective-d036",
+        "prospective-d051",
+        "prospective-d028",
+        "prospective-d052",
+        "prospective-d024",
+        "prospective-d003",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023"
+      ],
+      [
+        "prospective-021",
+        "prospective-d028",
+        "prospective-023"
+      ],
+      [
+        "prospective-d021",
+        "prospective-017",
+        "prospective-012",
+        "prospective-015",
+        "prospective-d010",
+        "prospective-d031",
+        "prospective-d047"
+      ],
+      [
+        "prospective-d005"
+      ],
+      [
+        "prospective-023",
+        "prospective-d017",
+        "prospective-d028"
+      ],
+      [
+        "prospective-023",
+        "prospective-d028"
+      ],
+      [
+        "prospective-024",
+        "prospective-d044",
+        "prospective-d033"
+      ],
+      [],
+      [
+        "prospective-d051"
+      ],
+      [
+        "prospective-024",
+        "prospective-d033",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-024"
+      ],
+      [
+        "prospective-024"
+      ],
+      [
+        "prospective-025"
+      ],
+      [],
+      [
+        "prospective-006"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-025"
+      ],
+      [],
+      [
+        "prospective-d000"
+      ],
+      [],
+      [],
+      [
+        "prospective-d014"
+      ],
+      [],
+      [
+        "prospective-d033"
+      ],
+      [
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038"
+      ],
+      [
+        "prospective-d048"
+      ],
+      [
+        "prospective-d044",
+        "prospective-d025",
+        "prospective-d004",
+        "prospective-d011",
+        "prospective-d040",
+        "prospective-d045",
+        "prospective-008",
+        "prospective-d001",
+        "prospective-d031",
+        "prospective-d052"
+      ],
+      [],
+      [
+        "prospective-024"
+      ],
+      [],
+      [
+        "prospective-d028",
+        "prospective-023"
+      ],
+      [
+        "prospective-d046",
+        "prospective-d044",
+        "prospective-024",
+        "prospective-d029",
+        "prospective-025"
+      ],
+      [
+        "prospective-012"
+      ],
+      [],
+      [
+        "prospective-d052",
+        "prospective-023"
+      ],
+      [
+        "prospective-d020"
+      ],
+      [
+        "prospective-001",
+        "prospective-d048"
+      ],
+      [
+        "prospective-d022"
+      ],
+      [
+        "prospective-d031"
+      ],
+      [
+        "prospective-d044",
+        "prospective-024"
+      ],
+      [],
+      [
+        "prospective-014"
+      ],
+      []
+    ],
+    "dense_candidates": [
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-001",
+        "prospective-d033",
+        "prospective-d007"
+      ],
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-002"
+      ],
+      [
+        "prospective-002"
+      ],
+      [],
+      [
+        "prospective-002"
+      ],
+      [
+        "prospective-002"
+      ],
+      [],
+      [
+        "prospective-003",
+        "prospective-d015",
+        "prospective-d021"
+      ],
+      [
+        "prospective-003"
+      ],
+      [
+        "prospective-d039",
+        "prospective-003",
+        "prospective-d021",
+        "prospective-008"
+      ],
+      [
+        "prospective-003"
+      ],
+      [
+        "prospective-003"
+      ],
+      [
+        "prospective-d015",
+        "prospective-009"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-005"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [
+        "prospective-005"
+      ],
+      [
+        "prospective-006"
+      ],
+      [
+        "prospective-025"
+      ],
+      [
+        "prospective-006",
+        "prospective-025"
+      ],
+      [
+        "prospective-006"
+      ],
+      [
+        "prospective-006",
+        "prospective-022"
+      ],
+      [
+        "prospective-006"
+      ],
+      [
+        "prospective-007",
+        "prospective-d010"
+      ],
+      [],
+      [
+        "prospective-010",
+        "prospective-d024"
+      ],
+      [],
+      [
+        "prospective-007"
+      ],
+      [
+        "prospective-d031",
+        "prospective-007"
+      ],
+      [
+        "prospective-008"
+      ],
+      [],
+      [
+        "prospective-d029",
+        "prospective-007",
+        "prospective-d042"
+      ],
+      [
+        "prospective-008"
+      ],
+      [
+        "prospective-008"
+      ],
+      [
+        "prospective-008",
+        "prospective-014"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009",
+        "prospective-d015",
+        "prospective-d048",
+        "prospective-d033"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-010",
+        "prospective-d038"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-010",
+        "prospective-d038"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-011"
+      ],
+      [],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-011"
+      ],
+      [
+        "prospective-011"
+      ],
+      [
+        "prospective-011",
+        "prospective-010"
+      ],
+      [
+        "prospective-012",
+        "prospective-d003",
+        "prospective-009"
+      ],
+      [
+        "prospective-012"
+      ],
+      [
+        "prospective-012",
+        "prospective-d003"
+      ],
+      [
+        "prospective-012"
+      ],
+      [
+        "prospective-012"
+      ],
+      [],
+      [
+        "prospective-013"
+      ],
+      [
+        "prospective-013"
+      ],
+      [],
+      [],
+      [
+        "prospective-013"
+      ],
+      [],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-014",
+        "prospective-004"
+      ],
+      [
+        "prospective-014",
+        "prospective-005"
+      ],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-015",
+        "prospective-d031",
+        "prospective-d032"
+      ],
+      [
+        "prospective-015",
+        "prospective-d003",
+        "prospective-d024",
+        "prospective-d042"
+      ],
+      [],
+      [
+        "prospective-015"
+      ],
+      [
+        "prospective-015",
+        "prospective-d031",
+        "prospective-d047",
+        "prospective-d010"
+      ],
+      [
+        "prospective-015"
+      ],
+      [
+        "prospective-016",
+        "prospective-d008",
+        "prospective-d012"
+      ],
+      [
+        "prospective-016",
+        "prospective-d008",
+        "prospective-d001",
+        "prospective-d009",
+        "prospective-012",
+        "prospective-d035",
+        "prospective-d012",
+        "prospective-d046",
+        "prospective-d020"
+      ],
+      [],
+      [
+        "prospective-016"
+      ],
+      [
+        "prospective-016"
+      ],
+      [
+        "prospective-016"
+      ],
+      [
+        "prospective-017"
+      ],
+      [],
+      [
+        "prospective-017",
+        "prospective-d039"
+      ],
+      [
+        "prospective-017"
+      ],
+      [
+        "prospective-017"
+      ],
+      [],
+      [
+        "prospective-018"
+      ],
+      [
+        "prospective-018",
+        "prospective-d001",
+        "prospective-d053",
+        "prospective-011",
+        "prospective-d021",
+        "prospective-005"
+      ],
+      [
+        "prospective-018",
+        "prospective-014",
+        "prospective-d053"
+      ],
+      [],
+      [
+        "prospective-018",
+        "prospective-d053"
+      ],
+      [
+        "prospective-011",
+        "prospective-018",
+        "prospective-d015",
+        "prospective-d013",
+        "prospective-d021"
+      ],
+      [
+        "prospective-019"
+      ],
+      [
+        "prospective-019",
+        "prospective-d021",
+        "prospective-013",
+        "prospective-d032"
+      ],
+      [],
+      [
+        "prospective-019",
+        "prospective-013",
+        "prospective-d054"
+      ],
+      [
+        "prospective-019"
+      ],
+      [],
+      [
+        "prospective-020"
+      ],
+      [
+        "prospective-020",
+        "prospective-d030"
+      ],
+      [],
+      [
+        "prospective-020",
+        "prospective-d040"
+      ],
+      [],
+      [
+        "prospective-020"
+      ],
+      [
+        "prospective-021"
+      ],
+      [
+        "prospective-025",
+        "prospective-d011"
+      ],
+      [
+        "prospective-021",
+        "prospective-d021",
+        "prospective-d010",
+        "prospective-d039"
+      ],
+      [
+        "prospective-021"
+      ],
+      [],
+      [
+        "prospective-007"
+      ],
+      [
+        "prospective-022",
+        "prospective-d038",
+        "prospective-d024"
+      ],
+      [
+        "prospective-022"
+      ],
+      [
+        "prospective-022"
+      ],
+      [],
+      [
+        "prospective-022"
+      ],
+      [
+        "prospective-022"
+      ],
+      [
+        "prospective-023",
+        "prospective-d051",
+        "prospective-d028"
+      ],
+      [
+        "prospective-023"
+      ],
+      [
+        "prospective-d031"
+      ],
+      [],
+      [
+        "prospective-023",
+        "prospective-d028"
+      ],
+      [
+        "prospective-023"
+      ],
+      [
+        "prospective-024"
+      ],
+      [
+        "prospective-d050"
+      ],
+      [],
+      [
+        "prospective-024"
+      ],
+      [
+        "prospective-024"
+      ],
+      [],
+      [
+        "prospective-025"
+      ],
+      [
+        "prospective-025"
+      ],
+      [
+        "prospective-d039"
+      ],
+      [
+        "prospective-025"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [
+        "prospective-d020"
+      ],
+      [],
+      [
+        "prospective-d022"
+      ],
+      [
+        "prospective-008",
+        "prospective-d031",
+        "prospective-017"
+      ],
+      [],
+      [],
+      [],
+      []
+    ],
+    "hybrid": [
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-001",
+        "prospective-d033",
+        "prospective-d007"
+      ],
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-002"
+      ],
+      [
+        "prospective-002"
+      ],
+      [],
+      [
+        "prospective-002"
+      ],
+      [
+        "prospective-002"
+      ],
+      [],
+      [
+        "prospective-003",
+        "prospective-d015",
+        "prospective-d021"
+      ],
+      [
+        "prospective-003"
+      ],
+      [
+        "prospective-d021",
+        "prospective-d039",
+        "prospective-003",
+        "prospective-008"
+      ],
+      [
+        "prospective-003"
+      ],
+      [
+        "prospective-003"
+      ],
+      [
+        "prospective-d015",
+        "prospective-009"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-005"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [
+        "prospective-005"
+      ],
+      [
+        "prospective-006"
+      ],
+      [
+        "prospective-025"
+      ],
+      [
+        "prospective-006",
+        "prospective-025"
+      ],
+      [
+        "prospective-006"
+      ],
+      [
+        "prospective-006",
+        "prospective-022"
+      ],
+      [
+        "prospective-006"
+      ],
+      [
+        "prospective-007",
+        "prospective-d010"
+      ],
+      [],
+      [
+        "prospective-010",
+        "prospective-d024"
+      ],
+      [],
+      [],
+      [
+        "prospective-007",
+        "prospective-d031"
+      ],
+      [
+        "prospective-008"
+      ],
+      [],
+      [
+        "prospective-d029",
+        "prospective-007",
+        "prospective-d042"
+      ],
+      [
+        "prospective-008"
+      ],
+      [
+        "prospective-008"
+      ],
+      [
+        "prospective-008",
+        "prospective-014"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009",
+        "prospective-d033",
+        "prospective-d015",
+        "prospective-d048"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-010",
+        "prospective-d038"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-010",
+        "prospective-d038"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-010"
+      ],
+      [],
+      [
+        "prospective-011"
+      ],
+      [],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-011"
+      ],
+      [
+        "prospective-011"
+      ],
+      [
+        "prospective-011",
+        "prospective-010"
+      ],
+      [
+        "prospective-012",
+        "prospective-d003",
+        "prospective-009"
+      ],
+      [
+        "prospective-012"
+      ],
+      [
+        "prospective-012",
+        "prospective-d003"
+      ],
+      [
+        "prospective-012"
+      ],
+      [
+        "prospective-012"
+      ],
+      [],
+      [
+        "prospective-013"
+      ],
+      [
+        "prospective-013"
+      ],
+      [],
+      [],
+      [
+        "prospective-013"
+      ],
+      [],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-014",
+        "prospective-004"
+      ],
+      [
+        "prospective-014",
+        "prospective-005"
+      ],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-015",
+        "prospective-d031",
+        "prospective-d032"
+      ],
+      [
+        "prospective-d003",
+        "prospective-d024",
+        "prospective-015",
+        "prospective-d042"
+      ],
+      [],
+      [
+        "prospective-015"
+      ],
+      [
+        "prospective-015",
+        "prospective-d031",
+        "prospective-d010",
+        "prospective-d047"
+      ],
+      [
+        "prospective-015"
+      ],
+      [
+        "prospective-016",
+        "prospective-d008",
+        "prospective-d012"
+      ],
+      [
+        "prospective-016",
+        "prospective-d009",
+        "prospective-d001",
+        "prospective-d035",
+        "prospective-d008",
+        "prospective-012",
+        "prospective-d012",
+        "prospective-d046",
+        "prospective-d020"
+      ],
+      [],
+      [
+        "prospective-016"
+      ],
+      [
+        "prospective-016"
+      ],
+      [],
+      [
+        "prospective-017"
+      ],
+      [],
+      [
+        "prospective-017",
+        "prospective-d039"
+      ],
+      [
+        "prospective-017"
+      ],
+      [
+        "prospective-017"
+      ],
+      [],
+      [
+        "prospective-018"
+      ],
+      [
+        "prospective-018",
+        "prospective-d053",
+        "prospective-005",
+        "prospective-d001",
+        "prospective-011",
+        "prospective-d021"
+      ],
+      [
+        "prospective-018",
+        "prospective-d053",
+        "prospective-014"
+      ],
+      [],
+      [
+        "prospective-018",
+        "prospective-d053"
+      ],
+      [
+        "prospective-018",
+        "prospective-011",
+        "prospective-d015",
+        "prospective-d013",
+        "prospective-d021"
+      ],
+      [
+        "prospective-019"
+      ],
+      [
+        "prospective-d032",
+        "prospective-019",
+        "prospective-d021",
+        "prospective-013"
+      ],
+      [],
+      [
+        "prospective-019",
+        "prospective-013",
+        "prospective-d054"
+      ],
+      [
+        "prospective-019"
+      ],
+      [],
+      [
+        "prospective-020"
+      ],
+      [
+        "prospective-020",
+        "prospective-d030"
+      ],
+      [],
+      [
+        "prospective-020",
+        "prospective-d040"
+      ],
+      [],
+      [
+        "prospective-020"
+      ],
+      [
+        "prospective-021"
+      ],
+      [
+        "prospective-025",
+        "prospective-d011"
+      ],
+      [
+        "prospective-021",
+        "prospective-d021",
+        "prospective-d010",
+        "prospective-d039"
+      ],
+      [
+        "prospective-021"
+      ],
+      [],
+      [
+        "prospective-007"
+      ],
+      [
+        "prospective-022",
+        "prospective-d038",
+        "prospective-d024"
+      ],
+      [
+        "prospective-022"
+      ],
+      [
+        "prospective-022"
+      ],
+      [],
+      [
+        "prospective-022"
+      ],
+      [],
+      [
+        "prospective-023",
+        "prospective-d051",
+        "prospective-d028"
+      ],
+      [
+        "prospective-023"
+      ],
+      [
+        "prospective-d031"
+      ],
+      [],
+      [
+        "prospective-023",
+        "prospective-d028"
+      ],
+      [],
+      [
+        "prospective-024"
+      ],
+      [
+        "prospective-d050"
+      ],
+      [],
+      [
+        "prospective-024"
+      ],
+      [
+        "prospective-024"
+      ],
+      [],
+      [
+        "prospective-025"
+      ],
+      [
+        "prospective-025"
+      ],
+      [
+        "prospective-d039"
+      ],
+      [
+        "prospective-025"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [
+        "prospective-d020"
+      ],
+      [],
+      [
+        "prospective-d022"
+      ],
+      [
+        "prospective-d031",
+        "prospective-008",
+        "prospective-017"
+      ],
+      [],
+      [],
+      [],
+      []
+    ],
+    "lexical_candidates": [
+      [
+        "prospective-001"
+      ],
+      [
+        "prospective-d015",
+        "prospective-d033",
+        "prospective-001",
+        "prospective-d037"
+      ],
+      [
+        "prospective-d032"
+      ],
+      [
+        "prospective-d030",
+        "prospective-d021",
+        "prospective-d000",
+        "prospective-d014"
+      ],
+      [
+        "prospective-001",
+        "prospective-019"
+      ],
+      [
+        "prospective-001",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004",
+        "prospective-023"
+      ],
+      [
+        "prospective-002",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [],
+      [],
+      [
+        "prospective-002",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-002"
+      ],
+      [
+        "prospective-002",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004",
+        "prospective-023"
+      ],
+      [
+        "prospective-003"
+      ],
+      [],
+      [
+        "prospective-d021",
+        "prospective-017",
+        "prospective-012"
+      ],
+      [
+        "prospective-d032",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-003"
+      ],
+      [
+        "prospective-024",
+        "prospective-003"
+      ],
+      [
+        "prospective-004",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-023"
+      ],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-d003",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [],
+      [
+        "prospective-004"
+      ],
+      [
+        "prospective-d022",
+        "prospective-d027",
+        "prospective-d006"
+      ],
+      [
+        "prospective-005"
+      ],
+      [
+        "prospective-d004",
+        "prospective-d011",
+        "prospective-d040",
+        "prospective-d044",
+        "prospective-d025",
+        "prospective-d045",
+        "prospective-008",
+        "prospective-d001",
+        "prospective-d031",
+        "prospective-d052",
+        "prospective-023"
+      ],
+      [
+        "prospective-d031",
+        "prospective-021",
+        "prospective-011",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [],
+      [
+        "prospective-005",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004",
+        "prospective-023"
+      ],
+      [
+        "prospective-006",
+        "prospective-d001"
+      ],
+      [
+        "prospective-025",
+        "prospective-d021",
+        "prospective-017",
+        "prospective-012"
+      ],
+      [
+        "prospective-d030",
+        "prospective-006"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-006",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-006",
+        "prospective-d001"
+      ],
+      [
+        "prospective-007"
+      ],
+      [
+        "prospective-023",
+        "prospective-d052",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004"
+      ],
+      [],
+      [],
+      [
+        "prospective-007"
+      ],
+      [
+        "prospective-007"
+      ],
+      [
+        "prospective-008",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [],
+      [],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-d009",
+        "prospective-008"
+      ],
+      [
+        "prospective-008"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009",
+        "prospective-024",
+        "prospective-d033"
+      ],
+      [
+        "prospective-d033",
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009"
+      ],
+      [
+        "prospective-009",
+        "prospective-024",
+        "prospective-d033"
+      ],
+      [
+        "prospective-010",
+        "prospective-d032"
+      ],
+      [
+        "prospective-010",
+        "prospective-d019",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [],
+      [
+        "prospective-d032",
+        "prospective-d028",
+        "prospective-d041"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-010"
+      ],
+      [
+        "prospective-011",
+        "prospective-013"
+      ],
+      [
+        "prospective-d026",
+        "prospective-d053",
+        "prospective-008",
+        "prospective-d003"
+      ],
+      [],
+      [
+        "prospective-011"
+      ],
+      [
+        "prospective-011"
+      ],
+      [
+        "prospective-010",
+        "prospective-011"
+      ],
+      [
+        "prospective-012",
+        "prospective-d021",
+        "prospective-017"
+      ],
+      [],
+      [
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-012"
+      ],
+      [
+        "prospective-012",
+        "prospective-019"
+      ],
+      [
+        "prospective-013"
+      ],
+      [
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d028",
+        "prospective-d041"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-013"
+      ],
+      [],
+      [
+        "prospective-014",
+        "prospective-d032"
+      ],
+      [
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004",
+        "prospective-023"
+      ],
+      [
+        "prospective-005",
+        "prospective-014"
+      ],
+      [
+        "prospective-d028",
+        "prospective-d041"
+      ],
+      [
+        "prospective-014",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004",
+        "prospective-023"
+      ],
+      [
+        "prospective-014"
+      ],
+      [
+        "prospective-015",
+        "prospective-d032",
+        "prospective-d010",
+        "prospective-d031",
+        "prospective-d047"
+      ],
+      [
+        "prospective-d024",
+        "prospective-d036",
+        "prospective-d003",
+        "prospective-d051",
+        "prospective-023"
+      ],
+      [
+        "prospective-d003",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-015",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-015",
+        "prospective-d022",
+        "prospective-d027",
+        "prospective-d006",
+        "prospective-d010",
+        "prospective-d031",
+        "prospective-d047"
+      ],
+      [
+        "prospective-015"
+      ],
+      [
+        "prospective-016"
+      ],
+      [
+        "prospective-d009",
+        "prospective-d035",
+        "prospective-d001",
+        "prospective-016"
+      ],
+      [
+        "prospective-d021",
+        "prospective-017",
+        "prospective-012"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-016",
+        "prospective-d022",
+        "prospective-d027",
+        "prospective-d006"
+      ],
+      [
+        "prospective-016"
+      ],
+      [
+        "prospective-017",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d031"
+      ],
+      [],
+      [
+        "prospective-d044",
+        "prospective-d031",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-017",
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d023"
+      ],
+      [
+        "prospective-018",
+        "prospective-d053",
+        "prospective-007",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004",
+        "prospective-023"
+      ],
+      [
+        "prospective-005",
+        "prospective-018",
+        "prospective-d053"
+      ],
+      [
+        "prospective-018",
+        "prospective-d053"
+      ],
+      [],
+      [
+        "prospective-018",
+        "prospective-d053",
+        "prospective-007",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004",
+        "prospective-023"
+      ],
+      [
+        "prospective-018",
+        "prospective-d053"
+      ],
+      [
+        "prospective-019"
+      ],
+      [
+        "prospective-d032",
+        "prospective-d041"
+      ],
+      [
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-019"
+      ],
+      [],
+      [
+        "prospective-020",
+        "prospective-d013",
+        "prospective-d002"
+      ],
+      [
+        "prospective-d044",
+        "prospective-d025",
+        "prospective-d004",
+        "prospective-d011",
+        "prospective-d040",
+        "prospective-d045",
+        "prospective-008",
+        "prospective-d001",
+        "prospective-d031",
+        "prospective-d052",
+        "prospective-023"
+      ],
+      [],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-020",
+        "prospective-005"
+      ],
+      [
+        "prospective-020",
+        "prospective-d047",
+        "prospective-d013",
+        "prospective-d002"
+      ],
+      [
+        "prospective-021"
+      ],
+      [
+        "prospective-d008",
+        "prospective-d011",
+        "prospective-d039",
+        "prospective-002",
+        "prospective-d016",
+        "prospective-d018",
+        "prospective-d042",
+        "prospective-d049",
+        "prospective-025"
+      ],
+      [],
+      [
+        "prospective-021",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [],
+      [
+        "prospective-007",
+        "prospective-021"
+      ],
+      [
+        "prospective-022",
+        "prospective-d032",
+        "prospective-d038"
+      ],
+      [
+        "prospective-d030",
+        "prospective-d052"
+      ],
+      [
+        "prospective-022",
+        "prospective-d026",
+        "prospective-d053",
+        "prospective-008",
+        "prospective-d003"
+      ],
+      [],
+      [
+        "prospective-022",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004",
+        "prospective-023"
+      ],
+      [
+        "prospective-022"
+      ],
+      [
+        "prospective-023",
+        "prospective-d036",
+        "prospective-d051",
+        "prospective-d028",
+        "prospective-d052",
+        "prospective-d024",
+        "prospective-d003",
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-004"
+      ],
+      [
+        "prospective-021",
+        "prospective-d028",
+        "prospective-023"
+      ],
+      [
+        "prospective-d021",
+        "prospective-017",
+        "prospective-012",
+        "prospective-015",
+        "prospective-d010",
+        "prospective-d031",
+        "prospective-d047"
+      ],
+      [
+        "prospective-d005"
+      ],
+      [
+        "prospective-023",
+        "prospective-d017",
+        "prospective-d028"
+      ],
+      [
+        "prospective-023",
+        "prospective-d028"
+      ],
+      [
+        "prospective-024",
+        "prospective-d044",
+        "prospective-d033"
+      ],
+      [],
+      [
+        "prospective-d051"
+      ],
+      [
+        "prospective-024",
+        "prospective-d033",
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-024"
+      ],
+      [
+        "prospective-024"
+      ],
+      [
+        "prospective-025"
+      ],
+      [],
+      [
+        "prospective-006"
+      ],
+      [
+        "prospective-d002",
+        "prospective-014",
+        "prospective-d020"
+      ],
+      [
+        "prospective-025"
+      ],
+      [],
+      [
+        "prospective-d000"
+      ],
+      [],
+      [],
+      [
+        "prospective-d014"
+      ],
+      [],
+      [
+        "prospective-d033"
+      ],
+      [
+        "prospective-007",
+        "prospective-018",
+        "prospective-d023",
+        "prospective-d036",
+        "prospective-d029",
+        "prospective-d043",
+        "prospective-014",
+        "prospective-d018",
+        "prospective-d037",
+        "prospective-d038",
+        "prospective-d051",
+        "prospective-004",
+        "prospective-023"
+      ],
+      [
+        "prospective-d048"
+      ],
+      [
+        "prospective-d044",
+        "prospective-d025",
+        "prospective-d004",
+        "prospective-d011",
+        "prospective-d040",
+        "prospective-d045",
+        "prospective-008",
+        "prospective-d001",
+        "prospective-d031",
+        "prospective-d052",
+        "prospective-023"
+      ],
+      [],
+      [
+        "prospective-024"
+      ],
+      [],
+      [
+        "prospective-d028",
+        "prospective-023"
+      ],
+      [
+        "prospective-d046",
+        "prospective-d044",
+        "prospective-024",
+        "prospective-d029",
+        "prospective-025"
+      ],
+      [
+        "prospective-012"
+      ],
+      [],
+      [
+        "prospective-d052",
+        "prospective-023"
+      ],
+      [
+        "prospective-d020"
+      ],
+      [
+        "prospective-001",
+        "prospective-d048"
+      ],
+      [
+        "prospective-d022"
+      ],
+      [
+        "prospective-d031"
+      ],
+      [
+        "prospective-d044",
+        "prospective-024"
+      ],
+      [],
+      [
+        "prospective-014"
+      ],
+      []
+    ]
+  },
+  "reported": {
+    "baseline": {
+      "by_family": {
+        "crosslang": {
+          "mrr10": 0.24,
+          "n": 25,
+          "ndcg10": 0.24,
+          "recall10": 0.24,
+          "recall5": 0.24,
+          "rejected": 0
+        },
+        "exact": {
+          "mrr10": 1,
+          "n": 25,
+          "ndcg10": 1,
+          "recall10": 1,
+          "recall5": 1,
+          "rejected": 0
+        },
+        "no_hit": {
+          "mrr10": 0,
+          "n": 75,
+          "ndcg10": 0,
+          "recall10": 0,
+          "recall5": 0,
+          "rejected": 13
+        },
+        "no_hit_distant": {
+          "mrr10": 0,
+          "n": 25,
+          "ndcg10": 0,
+          "recall10": 0,
+          "recall5": 0,
+          "rejected": 8
+        },
+        "no_hit_near": {
+          "mrr10": 0,
+          "n": 50,
+          "ndcg10": 0,
+          "recall10": 0,
+          "recall5": 0,
+          "rejected": 5
+        },
+        "paraphrase": {
+          "mrr10": 0.1957142857142857,
+          "n": 25,
+          "ndcg10": 0.23579758579912735,
+          "recall10": 0.36,
+          "recall5": 0.32,
+          "rejected": 0
+        },
+        "synonym": {
+          "mrr10": 0.14,
+          "n": 25,
+          "ndcg10": 0.1557115704285749,
+          "recall10": 0.2,
+          "recall5": 0.2,
+          "rejected": 0
+        }
+      },
+      "positive": {
+        "mrr10": 0.39392857142857146,
+        "n": 100,
+        "ndcg10": 0.4078772890569256,
+        "recall10": 0.45,
+        "recall5": 0.44,
+        "rejected": 0
+      }
+    },
+    "hybrid": {
+      "by_family": {
+        "crosslang": {
+          "mrr10": 0.76,
+          "n": 25,
+          "ndcg10": 0.76,
+          "recall10": 0.76,
+          "recall5": 0.76,
+          "rejected": 0
+        },
+        "exact": {
+          "mrr10": 1,
+          "n": 25,
+          "ndcg10": 1,
+          "recall10": 1,
+          "recall5": 1,
+          "rejected": 0
+        },
+        "no_hit": {
+          "mrr10": 0,
+          "n": 75,
+          "ndcg10": 0,
+          "recall10": 0,
+          "recall5": 0,
+          "rejected": 38
+        },
+        "no_hit_distant": {
+          "mrr10": 0,
+          "n": 25,
+          "ndcg10": 0,
+          "recall10": 0,
+          "recall5": 0,
+          "rejected": 22
+        },
+        "no_hit_near": {
+          "mrr10": 0,
+          "n": 50,
+          "ndcg10": 0,
+          "recall10": 0,
+          "recall5": 0,
+          "rejected": 16
+        },
+        "paraphrase": {
+          "mrr10": 0.6333333333333333,
+          "n": 25,
+          "ndcg10": 0.6452371901428583,
+          "recall10": 0.68,
+          "recall5": 0.68,
+          "rejected": 0
+        },
+        "synonym": {
+          "mrr10": 0.4533333333333333,
+          "n": 25,
+          "ndcg10": 0.46,
+          "recall10": 0.48,
+          "recall5": 0.48,
+          "rejected": 0
+        }
+      },
+      "positive": {
+        "mrr10": 0.7116666666666667,
+        "n": 100,
+        "ndcg10": 0.7163092975357145,
+        "recall10": 0.73,
+        "recall5": 0.73,
+        "rejected": 0
+      }
+    }
+  },
+  "exploratory_replay": {
+    "baseline": {
+      "p": 100,
+      "n": 75,
+      "hit": 45,
+      "rej": 13,
+      "mrr": 0.39392857142857146,
+      "wrong": 37,
+      "pa": 18
+    },
+    "hybrid": {
+      "p": 100,
+      "n": 75,
+      "hit": 73,
+      "rej": 38,
+      "mrr": 0.7116666666666667,
+      "wrong": 8,
+      "pa": 19
+    },
+    "admitted_only": {
+      "p": 100,
+      "n": 75,
+      "hit": 72,
+      "rej": 75,
+      "mrr": 0.72,
+      "wrong": 0,
+      "pa": 28
+    },
+    "hybrid_lexical_union": {
+      "p": 100,
+      "n": 75,
+      "hit": 73,
+      "rej": 75,
+      "mrr": 0.73,
+      "wrong": 0,
+      "pa": 27
+    },
+    "full_pool": {
+      "p": 100,
+      "n": 75,
+      "hit": 97,
+      "rej": 75,
+      "mrr": 0.97,
+      "wrong": 0,
+      "pa": 3
+    },
+    "unresolved": [
+      2,
+      44,
+      62
+    ]
+  }
+}

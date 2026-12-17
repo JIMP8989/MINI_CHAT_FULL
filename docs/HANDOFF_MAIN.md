@@ -1,5 +1,9 @@
 # Handoff vigente — 17/12/2026
 
+## MCF-MEM-018R-LAB — replay proposicional (17/12/2026)
+
+**IMPLEMENTED LAB; NO-GO; 0/8 ACCEPTED.** Recibo exacto de MEM-017 v3 reproducido: 73/100 y 38/75, MRR .71167. Anotación exploratoria de 80 notas/175 consultas por una IA con gold visible; claves sobre pool completo 97/100 y 75/75, no validación ciega ni inferencia automática. Nuevo reproductor Python offline, tres unitarias locales PASS, replay Python canónico y CI del nuevo commit NOT RUN local. Sin cambios productivos, gates ni dependencias. [Detalle y próximos pasos](TRACEABILITY.md#mcf-mem-018r-lab--replay-y-anotación-proposicional-exploratoria-17122026).
+
 ## MCF-MEM-017 — relevo operativo (17/12/2026)
 
 **IMPLEMENTED; NO-GO; 0/8 ACCEPTED; certificación física NOT RUN.** Base MEM-016 `76bf44bf59299eb9e18e75582b7d0c0081eb27d9a80d10d68a4faa5b58393249`: [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586496) FAIL, [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586496/job/154138810081) PASS funcional (263), [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50004586514) SUCCESS. Tres controles de calidad siguen abiertos. No transferir a MEM-017.
