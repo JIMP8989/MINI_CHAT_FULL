@@ -6,6 +6,9 @@ use sha2::{Digest, Sha256};
 use std::{collections::HashSet, path::{Path, PathBuf}, time::{Duration,SystemTime,UNIX_EPOCH}};
 
 type R<T> = Result<T, String>;
+#[path="memory_backup.rs"]
+mod backup;
+pub use backup::{create_backup,list_backups,preview_backup,restore_backup,BackupEntry,BackupPreview};
 pub const MAX_NOTES: usize = 2000;
 pub const MAX_NOTE_BYTES: usize = 1024;
 pub const MAX_TOTAL_BYTES: usize = 512*1024;
@@ -183,6 +186,18 @@ fn save_note(c:&Connection,n:&Note,old:Option<&Note>)->R<()> {
 fn tombstoned(c:&Connection,text:&str)->R<bool>{
     c.query_row("SELECT EXISTS(SELECT 1 FROM memory_tombstones WHERE norm_hash=?1)",[norm_hash(text)],|r|r.get(0)).map_err(err)
 }
+// A removed stable ID must also block older backups containing pre-edit text.
+// Domain separation keeps this digest distinct from normalized text hashes.
+fn removed_id_hash(id:&str)->String {
+    format!("{:x}",Sha256::digest(format!("MCF-removed-note-id-v1\0{id}").as_bytes()))
+}
+fn forget_id(c:&Connection,id:&str)->R<()>{
+    c.execute("INSERT OR IGNORE INTO memory_tombstones(norm_hash,deleted_at) VALUES(?1,?2)",params![removed_id_hash(id),now()]).map_err(err)?;
+    Ok(())
+}
+fn forgotten_id(c:&Connection,id:&str)->R<bool>{
+    c.query_row("SELECT EXISTS(SELECT 1 FROM memory_tombstones WHERE norm_hash=?1)",[removed_id_hash(id)],|r|r.get(0)).map_err(err)
+}
 fn forget_text(c:&Connection,text:&str)->R<()>{
     c.execute("INSERT OR IGNORE INTO memory_tombstones(norm_hash,deleted_at) VALUES(?1,?2)",params![norm_hash(text),now()]).map_err(err)?;
     Ok(())
@@ -215,7 +230,7 @@ pub fn delete(p:&Path,id:&str)->R<Snapshot>{
     if !id_valid(id){return Err("Identidad de nota inválida".into())}
     change(p,|c|{
         if let Some(note)=note_by_id(c,id)?{
-            forget_text(c,&note.text)?;
+            forget_text(c,&note.text)?;forget_id(c,id)?;
             let mut st=c.prepare("SELECT text FROM memory_revisions WHERE memory_id=?1").map_err(err)?;
             let previous=st.query_map([id],|r|r.get::<_,String>(0)).map_err(err)?.collect::<Result<Vec<_>,_>>().map_err(err)?;
             for text in previous{forget_text(c,&text)?;}
@@ -337,7 +352,7 @@ pub fn merge(p:&Path,keep:&str,remove:&str,text:&str)->R<Snapshot>{
         let mut n=old.clone();n.text=text.trim().into();validate_note(&n)?;
         // The user supplies the final text; both rows are preserved on any error.
         c.execute("UPDATE memory_revisions SET memory_id=?1 WHERE memory_id=?2",params![old.id,other.id]).map_err(err)?;
-        c.execute("DELETE FROM memories WHERE id=?1",[&other.id]).map_err(err)?;c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;
+        forget_id(c,&other.id)?;c.execute("DELETE FROM memories WHERE id=?1",[&other.id]).map_err(err)?;c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;
         save_note(c,&n,Some(&old))
     })
 }

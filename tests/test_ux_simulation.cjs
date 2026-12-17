@@ -22,7 +22,7 @@ function staticMarkup(source){
 const html=staticMarkup(fs.readFileSync(path.join(dir,'index.html'),'utf8'));
 function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,personal={enabled:true,notes:[]}}={}){
  let doc, clipboard='', activeModel=null, nextScan='normal', nextLoad='normal', nextChat='normal',failHistoryAt=null,historyCount=0,nextUnload='normal',cancelAck=null,persistWait=null,holdSaveAt=null,saveCount=0,failSaveAt=null,lostAckAt=null,readbackMode=null,pending=null,confirms=[],promptText='Edited question',zoom=1,memoryGetFailure=false;
- const calls=[],frames=new Map();let fid=0;
+ const calls=[],frames=new Map();let fid=0;const backupName='memory-fixture.json',backupNote={id:'backup-id',text:'Nota restaurable',category:'proyecto',importance:4,relevant_only:true};
  const toAttr=k=>k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());
  function matches(el,s){if(!el||el.tag==='#text')return false;const m=/^(?:([a-zA-Z0-9_-]+))?(?:#([\w-]+))?(?:\.([\w-]+))?(?:\[([\w-]+)(?:="?([\w-]+)"?)?\])?$/.exec(s);if(!m)throw Error('selector '+s);return(!m[1]||el.tag===m[1].toLowerCase())&&(!m[2]||el.id===m[2])&&(!m[3]||el.classList.contains(m[3]))&&(!m[4]||(el.hasAttribute(m[4])&&(m[5]===undefined||el.getAttribute(m[4])===m[5])));}
  class El{
@@ -44,6 +44,10 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  const model={path:'C:/GGUF/good.gguf',name:'Fixture 3B',bytes:2147483648,file_type:15,native_context:8192,metadata_status:'inspected',declared_license:'MIT',block_count:28,architecture:'fixture'},bad={...model,path:'C:/GGUF/bad.gguf',name:'Fixture 4K',native_context:4096};
  const response='## Respuesta de prueba\n\n**Texto**\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```js\nconst foo = 1;\n```';
  const backend={Channel:class{},invoke:async(command,args={})=>{calls.push(command);switch(command){
+ case 'memory_backup_create':return backupName;
+ case 'memory_backup_list':return [{name:backupName,modified_epoch:1}];
+ case 'memory_backup_preview':return {sha256:'a'.repeat(64),notes:[backupNote],existing:0,conflicts:0,forgotten:0,duplicates:0};
+ case 'memory_backup_restore':assert.deepEqual(Array.from(args.ids),[backupNote.id]);assert.equal(args.name,backupName);assert.equal(args.expectedSha256,'a'.repeat(64));personal.notes.push(backupNote);return structuredClone(personal);
  case 'memory_get':if(memoryGetFailure)throw Error('Memoria no disponible');return structuredClone(personal);
  case 'memory_save':{const note={id:args.id,text:args.text,...(args.relevantOnly?{relevant_only:true}:{}),...(args.category&&args.category!=="general"?{category:args.category}:{}),...(args.importance&&args.importance!==3?{importance:args.importance}:{}),...(args.source==="suggested"?{source:args.source}:{})};const i=personal.notes.findIndex(n=>n.id===args.id);if(i>=0)personal.notes[i]=note;else personal.notes.push(note);return structuredClone(personal);}
  case 'memory_delete':personal.notes=personal.notes.filter(n=>n.id!==args.id);return structuredClone(personal);
@@ -448,4 +452,23 @@ test('semantic gate failure leaves lexical memory and model intact',async()=>{
  const personal={enabled:true,notes:[{id:'x',text:'Prefiero café'}]},e=environment({personal});await e.prepare();await e.click('memoryOpen');
  await e.change('memoryEmbeddingPath','C:/GGUF/e5.gguf','input');await e.click('memorySemanticStart');
  assert.ok(e.$('memorySemanticStatus').textContent.includes('FTS5 sigue disponible'));assert.equal(personal.notes.length,1);assert.ok(e.state.ready);
+});
+
+
+test('memory backup restore requires explicit note selection before invoking mutation',async()=>{
+ const personal={enabled:false,notes:[]},e=environment({personal});await e.tick();await e.click('memoryOpen');
+ assert.ok(e.$('memoryBackupCreate'),'approved-note backup must be available in memory settings');
+ await e.click('memoryBackupCreate');assert.ok(e.calls.includes('memory_backup_create'));
+ await e.click('memoryBackupPreview');assert.equal(e.$('memoryBackupRestore').disabled,true);
+ const check=e.$('memoryBackupNotes').querySelectorAll('input')[0];assert.ok(check);assert.equal(check.checked,false);
+ assert.equal(e.calls.filter(c=>c==='memory_backup_restore').length,0);check.checked=true;await check.dispatch('change');
+ assert.equal(e.$('memoryBackupRestore').disabled,false);check.checked=false;await check.dispatch('change');assert.equal(e.$('memoryBackupRestore').disabled,true);check.checked=true;await check.dispatch('change');await e.click('memoryBackupRestore');
+ assert.equal(personal.notes.length,1);assert.equal(personal.enabled,false);assert.ok(e.calls.includes('memory_backup_restore'));
+});
+test('refreshing memory invalidates backup selection and removes its preview text',async()=>{
+ const personal={enabled:true,notes:[]},e=environment({personal});await e.tick();await e.click('memoryOpen');
+ await e.click('memoryBackupCreate');await e.click('memoryBackupPreview');
+ const check=e.$('memoryBackupNotes').querySelectorAll('input')[0];check.checked=true;await check.dispatch('change');
+ await e.click('memoryRefresh');assert.equal(e.$('memoryBackupRestore').disabled,true);assert.equal(e.$('memoryBackupNotes').textContent,'');
+ assert.equal(e.calls.filter(c=>c==='memory_backup_restore').length,0);
 });

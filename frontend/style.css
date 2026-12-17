@@ -336,6 +336,11 @@ textarea{width:100%;resize:vertical;min-height:48px;max-height:110px}
 .memory-note{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}
 .memory-note p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
 .memory-note .row{justify-content:flex-end}
+.memory-backup-note{grid-template-columns:24px minmax(0,1fr);align-items:start;cursor:pointer}
+.memory-backup-note input{width:20px;height:20px;min-height:0;margin:2px 0 0;accent-color:var(--accent)}
+.memory-backup-note span{white-space:pre-wrap;overflow-wrap:anywhere}
+.memory-backup-note small{grid-column:2}
+
 .memory-danger{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:12px}
 .memory-danger button{justify-self:start;color:var(--error);border-color:var(--error)}
 .memory-open .compose{display:none}

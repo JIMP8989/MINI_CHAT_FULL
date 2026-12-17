@@ -1,5 +1,30 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-DIR-015 — copia y recuperación de notas aprobadas (16/12/2026)
+
+**IMPLEMENTED / CI del candidato pendiente / NO-GO / 0/8 ACCEPTED.** Base `216d2056635e30965d059807f32ac24566aaf4848ec3ad7f74b3591b48126bf2`: [Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420523) FAIL, [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420556) SUCCESS. Job [Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420523/job/154079457352) funcional PASS, 132 Rust PASS/2 ignored y la prueba ignorada específica ejecutada aparte PASS. Los tres fallos diferidos son `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`; no modificar criterios ni habilitar E5 en producción.
+
+### Atribución de retrieval del DIR-014 exacto
+
+Conteos de los recibos del job Windows; positivos recuperados = evidencia correcta en top10 / total positivo; abstención negativa = consultas sin respuesta correctamente rechazadas / total negativo.
+
+| Corpus | Gold en ventana cruda | Excluidos por floor | Admitidos pero fuera de top10 | Recall@10 | Abstención negativa |
+|---|---:|---:|---:|---:|---:|
+| Canónico | 160/160 | 34 | 0 | 126/160 (78.75%) | 36/40 (90%) |
+| v1 | 120/120 | 18 | 0 | 102/120 (85%) | 32/40 (80%) |
+| v2 | 100/100 | 27 | 0 | 73/100 (73%) | 80/100 (80%) |
+| v3 | 100/100 | 27 | 0 | 73/100 (73%) | 38/75 (50.67%) |
+
+Ventana cruda completa en estos fixtures no implica cobertura poblacional. Para v3 los 27 fallos de positivos se dividen en 19 abstenciones y 8 aceptaciones incorrectas. Debe investigarse en desarrollo independiente la suficiencia conjunta consulta/evidencia antes del filtro; no recalibrar sobre holdout inspeccionado. No atribuir a ranking posterior una pérdida anterior.
+
+### R07/R10/R13, E27/E28/E25/E29 — recuperación explícita
+
+Causa: el comando de backup de historial trabaja sólo con history.sqlite3; la memoria personal estaba en un SQLite separado sin respaldo de notas por UI. El nuevo módulo `memory_backup.rs` toma un snapshot consistente en transacción de lectura; serializa exclusivamente notas aprobadas con metadatos explícitos (UUID, texto, categoría, importancia, alcance, origen) y checksum, hasta 8 MiB. Publica archivo temporal sincronizado y comprobado en `backups/memory-UUID.json`; no modifica la base activa ni elimina respaldos. Basenames validados; enlaces/reparse points y tamaños inválidos rechazados. Previsualiza notas aptas, no devuelve texto omitido; selección sin marcar por defecto. SHA del archivo exacto revisado, nueva validación de duplicados/tombstones/identidad en transacción inmediata y rollback si cualquiera de las notas seleccionadas dejó de ser apta o supera capacidad. Digest separado de UUID removido en tabla de lápidas v5 bloquea versiones previas a edición o fusión. Sin migración, nuevo motor, lockfile ni cambio de thresholds. FTS actualizado por triggers existentes. La configuración actual no cambia; un reset total preexistente elimina lápidas, así que recuperar de una copia antigua requiere selección humana expresa. No hay garantía de olvido de paráfrasis, borrado forense, recuperación completa de revisiones/configuración ni durabilidad ante pérdida de energía. SHA comprueba integridad y cambio entre revisión/escritura, no firma ni autenticidad. Los respaldos de notas son plaintext y manualmente copiables; no se eliminan al olvidar ni se mezclan con los de historial. Referencia: https://www.sqlite.org/lang_transaction.html y https://www.sqlite.org/backup.html.
+
+### Evidencia nueva de alcance limitado
+
+RED 2/2 fallaron por controles inexistentes; GREEN 2/2 con frontend real y DOM/IPC simulado. Suite JS 136 PASS/0 FAIL; Python 304 PASS/3 SKIP (307 casos registrados; 304 ejecutados), contrato IPC 3/3 dentro de Python, SDLC estructural PASS. Cuatro pruebas Rust implementadas sobre SQLite real (selección, FTS y estado pausado; bloqueo post-edición, fusión y coincidencia exacta; atomicidad, hash y archivo alterado); no ejecutables en LAB Linux sin Rust. Recorrido Windows WebView2 real agregado al E2E: crear/listar, omitir vigentes, rechazar borrado de UUID antiguo, revisar explícitamente luego de reset total, restaurar sólo selección con metadata y pausa, limpieza sintética. No se declara PASS hasta la CI del commit exacto. G0–G7 siguen sin aceptar; certificación física NOT RUN.
+
 ## MCF-DIR-014 — vigencia de propuestas y atribución de retrieval (16/12/2026)
 
 **IMPLEMENTED; verificación local de alcance limitado; NO-GO; 0/8 ACCEPTED.** Base exacta `b4c4b7038bfa5f28a4a299e55c431b491b108edf6b8f6ffe1d89f08a93d51c9f`, única rama main. [Audit del relevo](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49982896383) SUCCESS; [Candidate del relevo](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49982896230) en progreso al corte. No transferir esos resultados al código del incremento.

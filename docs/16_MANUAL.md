@@ -1,5 +1,9 @@
 # 16 · Manual de usuario y administrador — desde cero
 
+## MCF-DIR-015 — copia y recuperación de notas aprobadas (16/12/2026)
+
+En **Memoria personal → Copias de notas aprobadas**, pulsa Crear copia. Buscar copias lista las existentes; selecciona la deseada y pulsa Revisar notas recuperables. Marca únicamente las notas que deseas recuperar y pulsa Recuperar selección. Las notas vigentes/modificadas, duplicadas y olvidadas identificables se omiten. No se activa la memoria ni se alteran conversaciones. Una copia anterior al borrado total puede contener recuerdos eliminados; no los selecciones si deseas mantenerlos olvidados. Copias JSON de texto sin cifrar en el directorio de datos locales de la aplicación (normalmente `%LOCALAPPDATA%\io.nexusagent.minichat\backups` en Windows; el perfil LAB usa su directorio aislado), con nombres `memory-UUID.json`. Puedes copiar estos archivos a un medio privado y volver a colocarlos en esa carpeta; no incluyen revisiones, propuestas, modelos, configuración ni conversaciones. No se eliminan automáticamente al olvidar datos. Conserva tus archivos privados. Pendiente de CI nativa del incremento.
+
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
 Activar análisis local sólo si desea propuestas. Revisar pendiente, editar, comparar, guardar o descartar; Cancelar edición devuelve la propuesta a pendientes sin guardarla. Actualizar comprueba su vigencia; los borradores persistentes vencen después de siete días. Pausar o desactivar el origen de una propuesta retira su borrador no aprobado sin perder notas aprobadas. Usar Revisiones → Restaurar esta versión para intercambiar la activa y una anterior; eliminar para olvidar. La capa semántica sigue opcional. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).

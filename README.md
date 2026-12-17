@@ -1,5 +1,10 @@
 # MINI CHAT FULL
 
+## MCF-DIR-015 — copia y recuperación de notas aprobadas (16/12/2026)
+
+**IMPLEMENTED; NO-GO, 0/8 ACCEPTED; Rust/Windows del incremento pendientes.** Base exacta `216d2056635e30965d059807f32ac24566aaf4848ec3ad7f74b3591b48126bf2`, única rama main. [Candidate DIR-014](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420523) FAIL global por las tres pruebas de calidad semántica, [job Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420523/job/154079457352) funcional PASS y [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49986420556) SUCCESS. No transferir estos resultados a DIR-015.
+Nueva copia local JSON v1 de notas activas aprobadas y recuperación de selección explícita por la interfaz de memoria. No sustituye SQLite, no modifica configuración, no sobrescribe notas ni importa propuestas/revisiones/vectores/historial. SHA-256 de contenido y de archivo, límites y validación; comprueba identidad olvidada y colisiones dentro de transacción. El borrado total conserva su política de eliminar digests y pausar: las copias antiguas pueden contener notas eliminadas, que sólo se reintroducen por selección humana expresa. Las copias no se borran ni cifran automáticamente. [Evidencia y limitaciones](docs/TRACEABILITY.md#mcf-dir-015--copia-y-recuperación-de-notas-aprobadas-16122026). No iniciar certificación física ni distribuir aún.
+
 ## MCF-DIR-014 — vigencia de propuestas y atribución de retrieval (16/12/2026)
 
 **IMPLEMENTED; NO-GO; 0/8 aceptados; CI del incremento pendiente.** Fuente de entrada `b4c4b7038bfa5f28a4a299e55c431b491b108edf6b8f6ffe1d89f08a93d51c9f`. Se corrige el ciclo de revisión de propuestas y se impide alta nueva por la regla de sugerencias sin opt-in vigente; la memoria manual sigue disponible. No se cambian esquema, umbrales, motores, locks ni criterios de gates. Se amplía el diagnóstico de las cuatro evaluaciones de retrieval sin nuevas inferencias ni tuning. [Evidencia y alcance](docs/TRACEABILITY.md#mcf-dir-014--vigencia-de-propuestas-y-atribución-de-retrieval-16122026). No instalar ni certificar físicamente todavía.

@@ -486,5 +486,28 @@
       "exact_and_abstention_non_regression": true
     },
     "physical": "NOT_RUN"
+  },
+  "memory_backup": {
+    "status": "IMPLEMENTED_PENDING_EXACT_CI",
+    "baseline": "216d2056635e30965d059807f32ac24566aaf4848ec3ad7f74b3591b48126bf2",
+    "requirements": [
+      "R07",
+      "R10",
+      "R13"
+    ],
+    "scope": "Explicit, selective approved-note JSON copy and restore, not full memory DB backup",
+    "format_version": 1,
+    "max_file_bytes": 8388608,
+    "physical_certification": "NOT_RUN",
+    "excludes": [
+      "proposals",
+      "revisions",
+      "vectors",
+      "usage",
+      "settings",
+      "history"
+    ],
+    "automatic_restore": false,
+    "gate_accepted": false
   }
 }

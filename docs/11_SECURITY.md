@@ -1,5 +1,9 @@
 # 11 · Seguridad, privacidad y cumplimiento
 
+## MCF-DIR-015 — copia y recuperación de notas aprobadas (16/12/2026)
+
+La copia voluntaria de notas aprobadas es JSON local sin cifrar y no contiene propuestas, revisiones, embeddings, recibos ni flags de memoria. SHA-256 detecta cambios y corrupción accidental, no autentica el origen. La restauración valida versión, límites, basenames UUID, archivos regulares/no reparse, checksum y selección explícita, y vuelve a validar conflictos/digests en transacción atómica. Se agrega digest de UUID aleatorio removido exclusivamente para bloquear contenido de copias anteriores a edición/fusión. El reset total borra los digests conforme a la política vigente; no restablece nada automáticamente y deja memoria pausada. No promete olvido de paráfrasis, borrado forense, ni desaparición de copias históricas. No se elimina ningún backup sin autorización. CI nativa pendiente.
+
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
 Candidatos no indexados, no inyectados; borrado de pendientes al olvidar/pausar/desactivar, expiración de siete días al consultar. Filtro conservador de secretos y datos sensibles; no es DLP universal. No registrar salida cruda del GGUF. Revisión doble no constituye confianza independiente; toda escritura requiere decisión humana. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).

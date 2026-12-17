@@ -101,6 +101,7 @@ narrow.addEventListener("change",()=>{
 });
 setSidebar(!narrow.matches);
 let settingsReturnFocus="toggle";
+let memoryBackupPreview=null,memoryBackupSelected=new Set(),memoryBackupPage=50;
 let personalMemory=null,memoryEditId=null,memoryEpoch=0,memoryPage=50,memoryDraftSource="user",suggestedMemory=null,memoryRanked=null,memoryProposalQueue=[],memoryDraftCandidate=null,memoryDraftLegacy=null;
 const MEMORY_CAP=524288,MEMORY_COUNT=2000;
 const memoryFold=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase();
@@ -114,6 +115,13 @@ const memoryBytes=value=>new TextEncoder().encode(value).length;
 function memoryControls(){
  const locked=busy||pendingSave||!api;
  setDisabled(["memoryOpen","memoryBack","memoryRefresh"],locked);
+ setDisabled(["memoryBackupCreate"],locked||!personalMemory);
+ setDisabled(["memoryBackupList","memoryBackupChoice"],locked);
+ setDisabled(["memoryBackupPreview"],locked||!personalMemory||!$("memoryBackupChoice").value);
+ setDisabled(["memoryBackupRestore"],locked||!memoryBackupPreview||memoryBackupSelected.size===0);
+ setDisabled(["memoryBackupMore"],locked);
+ for(const input of $("memoryBackupNotes").querySelectorAll("input"))input.disabled=locked;
+
  setDisabled(["memoryToggle","memoryText","memoryCancelEdit","memoryScope","memorySearch","memoryCategory","memoryImportance","memoryFilter","memoryRankSearch","memorySuggestToggle","memoryIntelligentToggle","memoryUsageRefresh","memoryConsolidate"],locked||!personalMemory);
  setDisabled(["memoryClear"],locked||(!personalMemory?.notes.length&&!personalMemory?.suggestions&&!personalMemory?.intelligent));
  setDisabled(["memorySimilar"],locked||!personalMemory||!$("memoryText").value.trim());
@@ -203,12 +211,71 @@ function renderPersonalMemory(){
  }
  memoryControls();
 }
+function clearMemoryBackupPreview(){
+ memoryBackupPreview=null;memoryBackupSelected.clear();memoryBackupPage=50;
+ $("memoryBackupNotes").replaceChildren();$("memoryBackupReview").hidden=true;$("memoryBackupMore").hidden=true;
+ $("memoryBackupRestore").textContent="Recuperar selección";$("memoryBackupStatus").textContent="";
+}
+function paintMemoryBackupPreview(){
+ const result=memoryBackupPreview,list=$("memoryBackupNotes");list.replaceChildren();
+ if(!result)return;
+ $("memoryBackupReview").hidden=false;
+ $("memoryBackupMore").hidden=result.notes.length<=memoryBackupPage;
+ for(const note of result.notes.slice(0,memoryBackupPage)){
+  const row=document.createElement("label");row.className="memory-note memory-backup-note";
+  const check=document.createElement("input");check.type="checkbox";check.checked=memoryBackupSelected.has(note.id);
+  const text=document.createElement("span");text.textContent=note.text;
+  const detail=document.createElement("small");detail.className="model-description";detail.textContent=(memoryCategories[note.category]||"General")+" · importancia "+(note.importance||3)+" · "+(note.relevant_only?"Por coincidencia":"Prioritaria");
+  check.onchange=()=>{if(check.checked)memoryBackupSelected.add(note.id);else memoryBackupSelected.delete(note.id);$("memoryBackupRestore").textContent="Recuperar selección ("+memoryBackupSelected.size+")";memoryControls();};
+  row.append(check,text,detail);list.append(row);
+ }
+ $("memoryBackupRestore").textContent="Recuperar selección ("+memoryBackupSelected.size+")";memoryControls();
+}
+async function refreshMemoryBackupList(preferred){
+ const rows=await api.invoke("memory_backup_list");
+ const select=$("memoryBackupChoice"),selected=preferred||select.value;
+ select.replaceChildren();
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=rows.length?"Selecciona una copia":"No hay copias de notas";select.append(placeholder);
+ for(const entry of rows){
+  const option=document.createElement("option");option.value=entry.name;
+  const stamp=entry.modified_epoch?new Date(entry.modified_epoch*1000).toLocaleString():"Fecha no disponible";
+  option.textContent=stamp+" · "+entry.name.slice(7,15);select.append(option);
+ }
+ select.value=rows.some(r=>r.name===selected)?selected:"";
+}
+async function memoryBackupOperation(task){
+ if(busy||pendingSave||!api)return;
+ busy=true;controls();$("memoryBackupStatus").textContent="Consultando copias locales…";
+ try{await task();}
+ catch(e){clearMemoryBackupPreview();$("memoryBackupStatus").textContent="No se confirmó la operación: "+String(e);}
+ finally{busy=false;controls();}
+}
+$("memoryBackupChoice").onchange=()=>{clearMemoryBackupPreview();memoryControls();};
+$("memoryBackupList").onclick=()=>{clearMemoryBackupPreview();return memoryBackupOperation(async()=>{await refreshMemoryBackupList();$("memoryBackupStatus").textContent="Copias locales consultadas.";});};
+$("memoryBackupCreate").onclick=()=>{clearMemoryBackupPreview();return memoryBackupOperation(async()=>{
+ const name=await api.invoke("memory_backup_create");
+ try{await refreshMemoryBackupList(name);$("memoryBackupStatus").textContent="Copia creada: backups/"+name;}
+ catch(e){$("memoryBackupStatus").textContent="Copia creada: backups/"+name+". No se pudo actualizar la lista: "+String(e);}
+});};
+$("memoryBackupPreview").onclick=()=>{const name=$("memoryBackupChoice").value;if(!name)return;clearMemoryBackupPreview();return memoryBackupOperation(async()=>{
+ memoryBackupPreview=await api.invoke("memory_backup_preview",{name});
+ const r=memoryBackupPreview;
+ $("memoryBackupStatus").textContent=r.notes.length+" recuperables · "+r.existing+" ya guardadas · "+r.conflicts+" modificadas · "+r.forgotten+" olvidadas · "+r.duplicates+" duplicadas";
+ paintMemoryBackupPreview();
+});};
+$("memoryBackupMore").onclick=()=>{memoryBackupPage+=50;paintMemoryBackupPreview();};
+$("memoryBackupRestore").onclick=async()=>{
+ if(busy||pendingSave||!memoryBackupPreview||!memoryBackupSelected.size)return;
+ const ids=[...memoryBackupSelected],name=$("memoryBackupChoice").value,expectedSha256=memoryBackupPreview.sha256;
+ const ok=await memoryAction("memory_backup_restore",{name,expectedSha256,ids},"Notas seleccionadas recuperadas.");
+ $("memoryBackupStatus").textContent=ok?(ids.length===1?"1 nota recuperada.":ids.length+" notas recuperadas."):"No se confirmó la recuperación; vuelve a revisar la copia.";
+};
 async function memoryAction(command,args,message){
  if(busy||pendingSave||!api)return false;
- ++memoryEpoch;busy=true;controls();memoryNotice("Guardando o consultando memoria local…");
+ ++memoryEpoch;clearMemoryBackupPreview();busy=true;controls();memoryNotice("Guardando o consultando memoria local…");
  try{
   personalMemory=await api.invoke(command,args);memoryRanked=null;
-  if(["memory_delete","memory_clear","memory_merge","memory_save","memory_revise","memory_delete_revision","memory_restore_revision","memory_candidate_approve"].includes(command)){
+  if(["memory_delete","memory_clear","memory_merge","memory_save","memory_revise","memory_delete_revision","memory_restore_revision","memory_candidate_approve","memory_backup_restore"].includes(command)){
    if(["memory_delete","memory_clear","memory_merge","memory_delete_revision","memory_restore_revision"].includes(command)){
     clearMemorySuggestion();if(memoryDraftCandidate||memoryDraftLegacy)resetMemoryEdit();
    }
@@ -388,6 +455,7 @@ $("memoryClear").onclick=async()=>{
 };
 function setSettings(open,focus=false,source="toggle"){
  const wasOpen=!$("settings").hidden;
+ clearMemoryBackupPreview();
  $("memoryView").hidden=true;$("main").classList.toggle("memory-open",false);$("memoryOpen").setAttribute("aria-expanded","false");
  $("settings").hidden=!open;$("timeline").hidden=open;
   $("researchPanel").hidden=open;$("form").hidden=open;$("metricDetails").closest(".foot").hidden=open;

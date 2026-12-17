@@ -762,6 +762,55 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("memory_v4_restore_revision",len(v3.get("restoredHits",[]))==1 and v3.get("supersededHits")==[] and v3["restoredHits"][0]["text"]=="Prefiero café.")
         check("memory_v3_delete_cascades_revision",v3.get("removed")=={"enabled":True,"notes":[]} and v3.get("after")==[])
 
+        stage="native approved memory backup and selective recovery"
+        backup_fixture=call("POST","/execute/async",{"script":"""
+            const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+            (async()=>{
+              const a=crypto.randomUUID(),b=crypto.randomUUID();
+              await invoke('memory_save',{id:a,text:'Proyecto LAB copia anterior',category:'proyecto',importance:5,relevantOnly:true});
+              await invoke('memory_save',{id:b,text:'Proyecto LAB copia segunda',category:'proyecto',importance:4,relevantOnly:true});
+              done({a,b});
+            })().catch(error=>done({error:String(error)}));
+        ""","args":[]})
+        check("native_memory_backup_fixture",set(backup_fixture)=={"a","b"})
+        click("#memoryRefresh")
+        wait_for(lambda:"Proyecto LAB copia anterior" in text("#memoryList"),"backup fixture visible",15)
+        click("#memoryBackupPanel > summary")
+        click("#memoryBackupCreate")
+        wait_for(lambda:"Copia creada" in text("#memoryBackupStatus") and enabled("#memoryBackupPreview"),"native note backup created",15)
+        backup_name=call("GET",element("#memoryBackupChoice")+"/property/value")
+        check("native_memory_backup_listed",isinstance(backup_name,str) and backup_name.startswith("memory-") and backup_name.endswith(".json"))
+        click("#memoryBackupPreview")
+        wait_for(lambda:"2 ya guardadas" in text("#memoryBackupStatus"),"preview existing notes",15)
+        check("native_memory_backup_no_overwrite",not enabled("#memoryBackupRestore"))
+        forgotten=call("POST","/execute/async",{"script":"""
+            const [fixture,name]=arguments,done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+            (async()=>{
+              await invoke('memory_save',{id:fixture.a,text:'Proyecto LAB copia editada'});
+              await invoke('memory_delete',{id:fixture.a});
+              const preview=await invoke('memory_backup_preview',{name});
+              let rejected=false;
+              try{await invoke('memory_backup_restore',{name,expectedSha256:preview.sha256,ids:[fixture.a]});}catch(e){rejected=true;}
+              const snapshot=await invoke('memory_get');
+              await invoke('memory_clear');
+              done({forgotten:preview.forgotten,existing:preview.existing,eligible:preview.notes.length,rejected,snapshot});
+            })().catch(error=>done({error:String(error)}));
+        ""","args":[backup_fixture,backup_name]})
+        check("native_memory_backup_old_deleted_id_blocked",forgotten.get("forgotten")==1 and forgotten.get("existing")==1 and forgotten.get("eligible")==0 and forgotten.get("rejected") is True and [n["id"] for n in forgotten["snapshot"]["notes"]]==[backup_fixture["b"]])
+        click("#memoryRefresh")
+        wait_for(lambda:"Pausada" in text("#memoryState") and enabled("#memoryBackupPreview"),"cleared memory paused",15)
+        click("#memoryBackupPreview")
+        wait_for(lambda:"2 recuperables" in text("#memoryBackupStatus"),"explicit review after total reset",15)
+        check("native_memory_backup_explicit_selection",not enabled("#memoryBackupRestore") and "Proyecto LAB copia anterior" in text("#memoryBackupNotes"))
+        click("#memoryBackupNotes input")
+        check("native_memory_backup_selection_enables_restore",enabled("#memoryBackupRestore"))
+        click("#memoryBackupRestore")
+        wait_for(lambda:"1 nota recuperada" in text("#memoryBackupStatus"),"restore selected note",15)
+        restored=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];window.__TAURI__.core.invoke('memory_get').then(done,error=>done({error:String(error)}));","args":[]})
+        check("native_memory_backup_selected_only_paused",restored.get("enabled") is False and len(restored.get("notes",[]))==1 and restored["notes"][0].get("id")==backup_fixture["a"] and restored["notes"][0].get("category")=="proyecto" and restored["notes"][0].get("importance")==5 and restored["notes"][0].get("relevant_only") is True)
+        screenshot("memory-backup-restored")
+        cleanup=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;invoke('memory_clear').then(()=>invoke('memory_set_enabled',{enabled:true})).then(done,error=>done({error:String(error)}));","args":[]})
+        check("native_memory_backup_fixture_cleanup",cleanup=={"enabled":True,"notes":[]})
         click("#memoryRefresh")
         wait_for(lambda:"Todavía no hay notas" in text("#memoryList"),"memory deletion visible",15)
         click("#memoryBack")

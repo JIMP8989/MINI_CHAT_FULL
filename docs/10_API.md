@@ -42,6 +42,10 @@ Snapshot añade candidates opcional; memory_extract devuelve candidates y stats 
 | export_chat_json | id | string JSON v1 |
 | import_chat_json | raw | Chat UUID nuevo |
 | memory_get | ninguna | MemorySnapshot |
+| memory_backup_create | ninguna | Nombre de copia JSON local de notas aprobadas |
+| memory_backup_list | ninguna | Copias locales name/modified_epoch |
+| memory_backup_preview | name | SHA-256 de copia, notas recuperables y conteos omitidos |
+| memory_backup_restore | name,expectedSha256,ids | Inserción atómica de selección revisada; MemorySnapshot |
 | memory_save | id,text,relevantOnly,category,importance,source | MemorySnapshot confirmado |
 | memory_delete | id | MemorySnapshot confirmado |
 | memory_clear | ninguna | MemorySnapshot vacío, pausado |
