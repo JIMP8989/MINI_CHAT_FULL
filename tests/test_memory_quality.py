@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent/"e2e"))
-from memory_quality import load_holdout,load_durability_focus,score,wilson,verify_rank_report,reference_rank,fixture_bytes,verify_frozen_fixtures,candidate_coverage
+from memory_quality import load_holdout,load_durability_focus,score,wilson,verify_rank_report,reference_rank,fixture_bytes,verify_frozen_fixtures,candidate_coverage,retrieval_stage_counts
 
 class MemoryQuality(unittest.TestCase):
     def test_all_frozen_manifests_are_versioned_and_match_reviewed_bytes(self):
@@ -112,6 +112,19 @@ class MemoryQuality(unittest.TestCase):
         self.assertEqual(reference_rank("¿Uso Canon EOS 90D?",["a","b"],["b","a"],{"a":"Mi cámara Canon EOS 80D.","b":"Mi cámara Canon EOS 90D."}),["b"])
         arm["positive"]["recall10"]=.99
         with self.assertRaises(ValueError):verify_rank_report(receipt,"memory_eval.json")
+    def test_stage_counts_partition_all_positives_and_negatives(self):
+        cases=[{"expected":x} for x in ("gold","gold","gold","gold",None,None)]
+        raw_scores=[[["other",.9]], [["other",.9],["gold",.81]], [["gold",.91],["other",.9]],
+                    [["gold",.91]], [["other",.9]], [["other",.8]]]
+        ranks={"dense_candidates":[["other"],["other"],["gold","other"],["gold"],["other"],[]],
+               "hybrid":[[],["other"],["other"],["gold"],["other"],[]]}
+        got=retrieval_stage_counts(cases,ranks,{"raw_scores":raw_scores})
+        self.assertEqual(got,dict(positive=4,raw_window_missing=1,floor_excluded=1,
+                         admitted_not_in_top10=1,retrieved=1,positive_abstained=1,
+                         positive_wrong_top10=2,negative=2,negative_abstained=1,negative_accepted=1))
+        ranks["hybrid"][0]=["gold"]
+        with self.assertRaises(ValueError):retrieval_stage_counts(cases,ranks,{"raw_scores":raw_scores})
+        with self.assertRaises(ValueError):retrieval_stage_counts(cases,ranks,{"raw_scores":raw_scores[:-1]})
     def test_wilson_sample_size(self):
         self.assertGreater(wilson(40,40)[0],.9)
         self.assertLess(wilson(6,6)[0],.9)

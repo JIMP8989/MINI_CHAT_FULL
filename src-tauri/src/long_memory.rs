@@ -198,6 +198,12 @@ pub fn save(p:&Path,id:String,text:String,relevant_only:Option<bool>,category:Op
     change(p,|c|{
         let old=note_by_id(c,&id)?;
         let n=Note{id,text:text.trim().into(),relevant_only:relevant_only.unwrap_or_else(||old.as_ref().is_some_and(|n|n.relevant_only)),category:category.unwrap_or_else(||old.as_ref().map(|n|n.category.clone()).unwrap_or_else(default_category)),importance:importance.unwrap_or_else(||old.as_ref().map(|n|n.importance).unwrap_or(3)),source:source.unwrap_or_else(||old.as_ref().map(|n|n.source.clone()).unwrap_or_else(default_source))};
+        // A new legacy rule suggestion must still be authorized at commit time.
+        // An existing approved note (even one originally suggested) remains
+        // manually editable while paused. GGUF proposals use approve_candidate.
+        if old.is_none() && n.source=="suggested" && (!meta(c,"enabled")? || !meta(c,"suggestions")?) {
+            return Err("Sugerencias de memoria desactivadas; escribe una nota manualmente si deseas guardarla.".into())
+        }
         if tombstoned(c,&n.text)?{
             if n.source!="user"{return Err("Recuerdo olvidado: para volver a crearlo, escribe una nota manualmente.".into())}
             c.execute("DELETE FROM memory_tombstones WHERE norm_hash=?1",[norm_hash(&n.text)]).map_err(err)?;
@@ -607,6 +613,22 @@ mod tests {
         enabled(&p,false).unwrap();assert!(get(&p).unwrap().candidates.is_empty());
         enabled(&p,true).unwrap();stage_candidates(&p,&[proposal(text)],"gguf").unwrap();
         clear(&p).unwrap();assert!(!std::fs::read(&p).unwrap().windows(text.len()).any(|w|w==text.as_bytes()));
+    }
+    #[test]fn new_rule_suggestion_requires_current_opt_in_but_existing_note_remains_editable(){
+        let f=Fixture::new();let p=f.db();let id=uid();
+        let save_suggestion=|id:String,text:&str|save(&p,id,text.into(),Some(true),None,None,Some("suggested".into()));
+        assert!(save_suggestion(id.clone(),"Prefiero café").is_err());
+        assert!(get(&p).unwrap().notes.is_empty());
+        suggestions(&p,true).unwrap();
+        assert_eq!(save_suggestion(id.clone(),"Prefiero café").unwrap().notes[0].source,"suggested");
+        enabled(&p,false).unwrap();
+        assert!(save_suggestion(uid(),"Prefiero té").is_err());
+        assert_eq!(save_suggestion(id.clone(),"Prefiero café de grano").unwrap().notes.len(),1);
+        enabled(&p,true).unwrap();suggestions(&p,false).unwrap();
+        assert!(save_suggestion(uid(),"Prefiero agua").is_err());
+        assert_eq!(get(&p).unwrap().notes[0].text,"Prefiero café de grano");
+        assert_eq!(add(&p,uid(),"Nota escrita manualmente",true).unwrap().notes.len(),2);
+        integrity(&p);
     }
     #[test]fn v5_migration_and_exact_forget_survive_reopen_without_raw_text(){
         let f=Fixture::new();let p=f.db();

@@ -2,7 +2,7 @@
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
 import argparse,base64,hashlib,json,os,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
-from memory_quality import load_holdout, load_durability_focus, score as score_extraction, verify_rank_report, candidate_coverage,verify_gate_diagnostics
+from memory_quality import load_holdout, load_durability_focus, score as score_extraction, verify_rank_report, candidate_coverage,verify_gate_diagnostics,retrieval_stage_coverage
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -705,14 +705,26 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
             (async()=>{
               const before=await invoke('memory_get');
+              // Native IPC must deny new rule suggestions at commit time while
+              // paused, even if a stale UI retained an earlier suggestion.
+              await invoke('memory_set_suggestions',{enabled:true});
+              let pausedDenied=false;
+              try{await invoke('memory_save',{id:crypto.randomUUID(),text:'Preferencia LAB pausada.',source:'suggested'});}
+              catch(e){pausedDenied=String(e).includes('Sugerencias de memoria desactivadas');}
+              await invoke('memory_set_suggestions',{enabled:false});
               const deleted=await invoke('memory_delete',{id:before.notes[0].id});
               const after=await invoke('memory_get');
               const resumed=await invoke('memory_set_enabled',{enabled:true});
-              done({before,deleted,after,resumed});
+              let optOutDenied=false;
+              try{await invoke('memory_save',{id:crypto.randomUUID(),text:'Preferencia LAB desactivada.',source:'suggested'});}
+              catch(e){optOutDenied=String(e).includes('Sugerencias de memoria desactivadas');}
+              const final=await invoke('memory_get');
+              done({before,deleted,after,resumed,pausedDenied,optOutDenied,final});
             })().catch(error=>done({error:String(error)}));
         ""","args":[]})
         check("memory_sqlite_edit_and_pause",receipt.get("before",{}).get("enabled") is False and len(receipt["before"]["notes"])==1 and receipt["before"]["notes"][0]["text"]=="Preferencia LAB editada.")
         check("memory_sqlite_delete",receipt.get("deleted")==receipt.get("after")=={"enabled":False,"notes":[]} and receipt.get("resumed")=={"enabled":True,"notes":[]})
+        check("memory_rule_suggestion_requires_commit_opt_in",receipt.get("pausedDenied") is True and receipt.get("optOutDenied") is True and receipt.get("final")==receipt.get("resumed")=={"enabled":True,"notes":[]})
         stage="native FTS5 memory v2 metadata, duplicate and explicit fusion"
         v2=call("POST","/execute/async",{"script":"""
             const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
@@ -1363,16 +1375,20 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     prospective=report.get("prospective")
                     check("native_encoder_prospective_evaluation_completed",isinstance(prospective,dict) and all(prospective[r]["positive"]["n"]==100 and prospective[r]["by_family"]["no_hit"]["n"]==100 and prospective[r]["by_family"]["no_hit_near"]["n"]==75 and prospective[r]["by_family"]["no_hit_distant"]["n"]==25 for r in ("baseline","hybrid")))
                     check("native_prospective_rank_metric_parity",verify_rank_report(prospective,"memory_eval_holdout_v2.json"))
-                    measurements.append({"stage":"native_encoder_candidate_coverage","canonical":candidate_coverage(report,"memory_eval.json"),
-                                         "independent":candidate_coverage(independent,"memory_eval_holdout_v1.json"),
-                                         "prospective":candidate_coverage(prospective,"memory_eval_holdout_v2.json")})
                     if prospective.get("qualified") is True:check("native_encoder_prospective_quality",True)
                     else:deferred_quality.append("native_encoder_prospective_quality")
                     v3=report.get("prospective_v3")
                     check("native_encoder_v3_evaluation_completed",isinstance(v3,dict) and all(v3[r]["positive"]["n"]==100 and v3[r]["by_family"]["no_hit"]["n"]==75 for r in ("baseline","hybrid")))
                     check("native_v3_rank_metric_parity",verify_rank_report(v3,"memory_eval_holdout_v3.json"))
-                    for receipt_,name in ((report,"memory_eval.json"),(independent,"memory_eval_holdout_v1.json"),(prospective,"memory_eval_holdout_v2.json"),(v3,"memory_eval_holdout_v3.json")):
+                    suites=(("canonical",report,"memory_eval.json"),("independent",independent,"memory_eval_holdout_v1.json"),
+                            ("prospective",prospective,"memory_eval_holdout_v2.json"),("prospective_v3",v3,"memory_eval_holdout_v3.json"))
+                    for _,receipt_,name in suites:
                         check("native_raw_gate_parity_"+name,verify_gate_diagnostics(receipt_,name))
+                    measurements.append({"stage":"native_encoder_candidate_coverage",
+                                         **{key:candidate_coverage(value,name) for key,value,name in suites}})
+                    measurements.append({"stage":"native_encoder_retrieval_stages",
+                                         "scope":"synthetic native candidate IDs and raw score windows; not answer utilization",
+                                         **{key:retrieval_stage_coverage(value,name) for key,value,name in suites}})
                     prefix=report["prefix_contract"]
                     check("native_e5_prefix_pooling_contract",prefix["dimension"]==384 and prefix["cosine"]<.999 and abs(prefix["query_norm"]-1)<1e-5 and abs(prefix["passage_norm"]-1)<1e-5)
                     if v3.get("qualified") is True:check("native_encoder_v3_quality",True)

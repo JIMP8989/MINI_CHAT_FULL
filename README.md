@@ -1,5 +1,9 @@
 # MINI CHAT FULL
 
+## MCF-DIR-014 — vigencia de propuestas y atribución de retrieval (16/12/2026)
+
+**IMPLEMENTED; NO-GO; 0/8 aceptados; CI del incremento pendiente.** Fuente de entrada `b4c4b7038bfa5f28a4a299e55c431b491b108edf6b8f6ffe1d89f08a93d51c9f`. Se corrige el ciclo de revisión de propuestas y se impide alta nueva por la regla de sugerencias sin opt-in vigente; la memoria manual sigue disponible. No se cambian esquema, umbrales, motores, locks ni criterios de gates. Se amplía el diagnóstico de las cuatro evaluaciones de retrieval sin nuevas inferencias ni tuning. [Evidencia y alcance](docs/TRACEABILITY.md#mcf-dir-014--vigencia-de-propuestas-y-atribución-de-retrieval-16122026). No instalar ni certificar físicamente todavía.
+
 ## Estado vigente — MCF-DIR-RELEVO-013 (16/12/2026)
 
 **NO-GO comercial; 0/8 gates formalmente ACCEPTED.** Corte documental de relevo; no modifica código, requisitos, umbrales, modelos, lockfiles ni evaluación. Fuente de evidencia: [MEM-012, `08db388c375e15e5a5cb8eb3031a60b12dadbefd9716ead68e59101996af3051`](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/08db388c375e15e5a5cb8eb3031a60b12dadbefd9716ead68e59101996af3051); [Candidate 49970332576](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49970332576) **FAIL** y [Audit 49970332558](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49970332558) **SUCCESS**. El job Windows [154026729902](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49970332576/job/154026729902) concluyó con `functional_status: PASS` (252 comprobaciones registradas); los tres gates de calidad diferidos `native_gguf_review_model_quality`, `native_encoder_prospective_quality` y `native_encoder_v3_quality` mantienen el FAIL global. No confundir éxito funcional con aceptación del candidato. La evidencia pertenece al SHA MEM-012, no al nuevo commit documental.

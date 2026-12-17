@@ -21,7 +21,7 @@ function staticMarkup(source){
 }
 const html=staticMarkup(fs.readFileSync(path.join(dir,'index.html'),'utf8'));
 function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,personal={enabled:true,notes:[]}}={}){
- let doc, clipboard='', activeModel=null, nextScan='normal', nextLoad='normal', nextChat='normal',failHistoryAt=null,historyCount=0,nextUnload='normal',cancelAck=null,persistWait=null,holdSaveAt=null,saveCount=0,failSaveAt=null,lostAckAt=null,readbackMode=null,pending=null,confirms=[],promptText='Edited question',zoom=1;
+ let doc, clipboard='', activeModel=null, nextScan='normal', nextLoad='normal', nextChat='normal',failHistoryAt=null,historyCount=0,nextUnload='normal',cancelAck=null,persistWait=null,holdSaveAt=null,saveCount=0,failSaveAt=null,lostAckAt=null,readbackMode=null,pending=null,confirms=[],promptText='Edited question',zoom=1,memoryGetFailure=false;
  const calls=[],frames=new Map();let fid=0;
  const toAttr=k=>k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());
  function matches(el,s){if(!el||el.tag==='#text')return false;const m=/^(?:([a-zA-Z0-9_-]+))?(?:#([\w-]+))?(?:\.([\w-]+))?(?:\[([\w-]+)(?:="?([\w-]+)"?)?\])?$/.exec(s);if(!m)throw Error('selector '+s);return(!m[1]||el.tag===m[1].toLowerCase())&&(!m[2]||el.id===m[2])&&(!m[3]||el.classList.contains(m[3]))&&(!m[4]||(el.hasAttribute(m[4])&&(m[5]===undefined||el.getAttribute(m[4])===m[5])));}
@@ -44,7 +44,7 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  const model={path:'C:/GGUF/good.gguf',name:'Fixture 3B',bytes:2147483648,file_type:15,native_context:8192,metadata_status:'inspected',declared_license:'MIT',block_count:28,architecture:'fixture'},bad={...model,path:'C:/GGUF/bad.gguf',name:'Fixture 4K',native_context:4096};
  const response='## Respuesta de prueba\n\n**Texto**\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n```js\nconst foo = 1;\n```';
  const backend={Channel:class{},invoke:async(command,args={})=>{calls.push(command);switch(command){
- case 'memory_get':return structuredClone(personal);
+ case 'memory_get':if(memoryGetFailure)throw Error('Memoria no disponible');return structuredClone(personal);
  case 'memory_save':{const note={id:args.id,text:args.text,...(args.relevantOnly?{relevant_only:true}:{}),...(args.category&&args.category!=="general"?{category:args.category}:{}),...(args.importance&&args.importance!==3?{importance:args.importance}:{}),...(args.source==="suggested"?{source:args.source}:{})};const i=personal.notes.findIndex(n=>n.id===args.id);if(i>=0)personal.notes[i]=note;else personal.notes.push(note);return structuredClone(personal);}
  case 'memory_delete':personal.notes=personal.notes.filter(n=>n.id!==args.id);return structuredClone(personal);
  case 'memory_clear':personal.notes=[];personal.enabled=false;delete personal.suggestions;return structuredClone(personal);
@@ -100,7 +100,7 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  vm.createContext(globals);for(const file of ['conversation.js','renderer.js','stream.js','research.js','app.js'])vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),globals,{filename:file});
  const tick=()=>new Promise(r=>setTimeout(r,0));const wait=async(f)=>{for(let i=0;i<100;i++){if(f())return;await tick()}throw Error('state timeout: '+$('status').textContent)};
  const click=async(id)=>{const e=typeof id==='string'?$(id):id;if(e.disabled||e.hidden)throw Error('disabled/hidden '+e.id);await e.dispatch('click');await tick()};const change=async(id,v,event='change')=>{$(id).value=v;await $(id).dispatch(event);await tick()};
- const env={$,root,doc,db,calls,tick,wait,click,change,response,get clipboard(){return clipboard},get zoom(){return zoom},setScan:v=>nextScan=v,setLoad:v=>nextLoad=v,setChat:v=>nextChat=v,setUnload:v=>nextUnload=v,failHistory:n=>failHistoryAt=historyCount+n,holdSave:n=>holdSaveAt=saveCount+n,releaseChat:()=>{pending();pending=null},releaseCancel:()=>{cancelAck(true);cancelAck=null},releaseSave:()=>{persistWait();persistWait=null},failSave:n=>failSaveAt=saveCount+n,clearFailure:()=>failSaveAt=null,loseSaveAck:(n,mode=null)=>{lostAckAt=saveCount+n;readbackMode=mode},confirm:v=>confirms.push(v),setPrompt:v=>promptText=v,runFrames:()=>{for(const [id,fn] of frames){frames.delete(id);fn()}},get state(){return vm.runInContext('({current,ready,busy,phase,pendingSave})',globals)},get saved(){return [...db.values()]}};
+ const env={$,root,doc,db,calls,tick,wait,click,change,response,get clipboard(){return clipboard},get zoom(){return zoom},setScan:v=>nextScan=v,setLoad:v=>nextLoad=v,setChat:v=>nextChat=v,setUnload:v=>nextUnload=v,failHistory:n=>failHistoryAt=historyCount+n,holdSave:n=>holdSaveAt=saveCount+n,releaseChat:()=>{pending();pending=null},releaseCancel:()=>{cancelAck(true);cancelAck=null},releaseSave:()=>{persistWait();persistWait=null},failSave:n=>failSaveAt=saveCount+n,clearFailure:()=>failSaveAt=null,loseSaveAck:(n,mode=null)=>{lostAckAt=saveCount+n;readbackMode=mode},confirm:v=>confirms.push(v),setPrompt:v=>promptText=v,failMemoryGet:v=>memoryGetFailure=v,runFrames:()=>{for(const [id,fn] of frames){frames.delete(id);fn()}},get state(){return vm.runInContext('({current,ready,busy,phase,pendingSave})',globals)},get saved(){return [...db.values()]}};
  env.prepare=async()=>{await tick();if($('settings').hidden)await click('toggle');await change('folder','C:/GGUF','input');await click('scan');await change('models',model.path);await click('load');await wait(()=>!!env.state.ready&&!env.state.busy)};
  env.send=async(text,terminal=true)=>{await change('prompt',text,'input');const p=$('form').dispatch('submit');if(terminal){await p;await wait(()=>!env.state.busy)}return p};return env;
 }
@@ -382,6 +382,61 @@ test('intelligent extraction presents evidence after persisted answer without wr
  assert.ok(e.calls.includes('memory_extract'));assert.equal(e.$('memorySuggestion').hidden,false);
  await e.click('memorySuggestionReview');assert.ok(e.$('memoryDraftEvidence').textContent.includes('Prefiero usar Rust'));assert.equal(personal.notes.length,0);
  await e.click('memorySave');assert.equal(personal.notes.length,1);assert.ok(e.calls.includes("memory_candidate_approve"));assert.equal(personal.candidates.length,1);await e.click('memoryBack');assert.equal(e.$('memorySuggestion').hidden,false);assert.ok(e.$('memorySuggestionText').textContent.includes('Otra propuesta'));await e.click('memorySuggestionDismiss');assert.equal(e.$('memorySuggestion').hidden,true);
+});
+// Candidate lifecycle: exercise the real UI with an explicitly simulated IPC store.
+function pendingMemory(){
+ const candidate={id:randomUUID(),text:'Mi editor predeterminado es Vim.',evidence:'Mi editor predeterminado es Vim.',category:'preferencia',importance:4,confidence:5,origin:'gguf'};
+ return {enabled:true,notes:[],intelligent:true,candidates:[candidate]};
+}
+test('canceling a candidate review returns it to the pending queue without storing it',async()=>{
+ const personal=pendingMemory(),e=environment({personal});await e.tick();await e.click('memoryOpen');
+ await e.click('memoryPendingReview');
+ assert.equal(e.$('memoryCancelEdit').hidden,false,'review needs an explicit cancel action');
+ assert.equal(e.$('memoryPendingPanel').hidden,true,'draft must not also appear as pending');
+ await e.change('memoryText','Borrador editado','input');await e.click('memoryCancelEdit');
+ assert.equal(e.$('memoryText').value,'');assert.equal(e.$('memoryDraftEvidence').hidden,true);
+ assert.equal(e.$('memoryPendingPanel').hidden,false);assert.equal(personal.candidates.length,1);assert.equal(personal.notes.length,0);
+ assert.equal(e.calls.filter(c=>c==='memory_candidate_approve'||c==='memory_candidate_dismiss').length,0);
+});
+test('expired proposal is not displayed or copied when reopening review',async()=>{
+ const personal=pendingMemory(),e=environment({personal});await e.tick();await e.click('memoryOpen');
+ personal.candidates=[]; // SQLite TTL/authoritative snapshot removes the row.
+ await e.click('memoryPendingReview');
+ assert.equal(e.$('memoryText').value,'');assert.equal(e.$('memoryDraftEvidence').hidden,true);
+ assert.equal(e.$('memorySave').disabled,true);assert.equal(e.$('memoryPendingPanel').hidden,true);
+ assert.ok(e.$('memoryStatus').textContent.includes('ya no está disponible'));
+});
+test('failed memory refresh does not open an unconfirmed proposal or replace a manual draft',async()=>{
+ const personal=pendingMemory(),e=environment({personal});await e.tick();await e.click('memoryOpen');
+ await e.change('memoryText','Mi borrador manual','input');e.failMemoryGet(true);
+ await e.click('memoryPendingReview');
+ assert.equal(e.$('memoryText').value,'Mi borrador manual');assert.equal(e.$('memoryDraftEvidence').hidden,true);
+ assert.ok(e.$('memoryStatus').textContent.includes('No se confirmó'));
+ assert.equal(personal.notes.length,0);assert.equal(personal.candidates.length,1);
+});
+test('authoritative refresh of an expired open review clears candidate text and evidence',async()=>{
+ const personal=pendingMemory(),e=environment({personal});await e.tick();await e.click('memoryOpen');await e.click('memoryPendingReview');
+ assert.equal(e.$('memoryDraftEvidence').hidden,false);personal.candidates=[];
+ await e.click('memoryRefresh');
+ assert.equal(e.$('memoryText').value,'');assert.equal(e.$('memoryDraftEvidence').textContent,'');
+ assert.equal(e.$('memoryDraftEvidence').hidden,true);assert.equal(e.$('memorySave').disabled,true);
+ assert.ok(e.$('memoryStatus').textContent.includes('ya no está disponible'));
+ assert.equal(e.calls.filter(c=>c==='memory_candidate_approve').length,0);
+});
+test('disabling rule suggestions cancels the unapproved rule draft but not a manual note',async()=>{
+ const personal={enabled:true,notes:[],suggestions:true},e=environment({personal});
+ await e.prepare();await e.send('Prefiero respuestas en español.');await e.click('memorySuggestionReview');
+ assert.equal(e.$('memoryText').value,'Prefiero respuestas en español.');
+ await e.click('memorySuggestToggle');
+ assert.equal(e.$('memoryText').value,'');assert.equal(e.$('memorySave').disabled,true);
+ assert.equal(personal.notes.length,0);assert.equal(e.calls.filter(c=>c==='memory_save').length,0);
+ await e.change('memoryText','Nota manual','input');await e.click('memorySave');assert.equal(personal.notes[0].text,'Nota manual');
+});
+test('pausing memory cancels the unapproved rule draft without deleting approved notes',async()=>{
+ const personal={enabled:true,notes:[{id:randomUUID(),text:'Nota aprobada'}],suggestions:true},e=environment({personal});
+ await e.prepare();await e.send('Prefiero respuestas en español.');await e.click('memorySuggestionReview');
+ await e.click('memoryToggle');assert.equal(e.$('memoryText').value,'');assert.equal(e.$('memorySave').disabled,true);
+ assert.equal(personal.notes.length,1);assert.equal(personal.notes[0].text,'Nota aprobada');
 });
 test('review is a recommendation and explicit revision changes the stored note',async()=>{
  const personal={enabled:true,notes:[{id:'x',text:'Prefiero café',category:'preferencia'}]},e=environment({personal});await e.prepare();await e.click('memoryOpen');

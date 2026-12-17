@@ -2,7 +2,7 @@
 
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
-Activar análisis local sólo si desea propuestas. Revisar pendiente, editar, comparar, guardar o descartar; los borradores vencen después de siete días. Usar Revisiones → Restaurar esta versión para intercambiar la activa y una anterior; eliminar para olvidar. La capa semántica sigue opcional. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
+Activar análisis local sólo si desea propuestas. Revisar pendiente, editar, comparar, guardar o descartar; Cancelar edición devuelve la propuesta a pendientes sin guardarla. Actualizar comprueba su vigencia; los borradores persistentes vencen después de siete días. Pausar o desactivar el origen de una propuesta retira su borrador no aprobado sin perder notas aprobadas. Usar Revisiones → Restaurar esta versión para intercambiar la activa y una anterior; eliminar para olvidar. La capa semántica sigue opcional. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
 
  
 

@@ -2,7 +2,7 @@
 
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
-Panel de pendientes accesible desde memoria y chat: revisión, descarte, evidencia literal, origen de regla o GGUF, comparación y aprobación. Se ofrece restaurar versión previa con confirmación. La revisión automática no modifica recuerdos y la incertidumbre se muestra. Validación humana pendiente. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
+Panel de pendientes accesible desde memoria y chat: revisión, descarte, evidencia literal, origen de regla o GGUF, comparación y aprobación. MCF-DIR-014: el borrador sólo se abre tras confirmar su vigencia, tiene cancelación visible sin mutación y pierde el texto/evidencia si una actualización confirma que ya no está disponible. Los opt-ins de regla y análisis GGUF se tratan por separado. Se ofrece restaurar versión previa con confirmación. La revisión automática no modifica recuerdos y la incertidumbre se muestra. Validación humana pendiente. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).
 
  
 

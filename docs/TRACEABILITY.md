@@ -1,5 +1,33 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-DIR-014 — vigencia de propuestas y atribución de retrieval (16/12/2026)
+
+**IMPLEMENTED; verificación local de alcance limitado; NO-GO; 0/8 ACCEPTED.** Base exacta `b4c4b7038bfa5f28a4a299e55c431b491b108edf6b8f6ffe1d89f08a93d51c9f`, única rama main. [Audit del relevo](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49982896383) SUCCESS; [Candidate del relevo](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49982896230) en progreso al corte. No transferir esos resultados al código del incremento.
+
+### Corrección del producto
+
+En el frontend real, el borrador de propuesta se rellenaba antes de obtener un snapshot confirmado, no ofrecía cancelar revisión, conservaba evidencia expirada al actualizar y podía sobrevivir al opt-out de sugerencias literales. Seis pruebas de interfaz con IPC simulado reprodujeron esos defectos (0/6 PASS antes). Se confirma la vigencia desde SQLite vía IPC antes de cambiar el editor; si falla la consulta se conserva un borrador manual anterior; si la propuesta desaparece, no se muestra ni convierte en nota manual. Cancelar devuelve la propuesta pendiente sin aprobarla; desactivar el opt-in correspondiente retira el borrador no aprobado. La autorización para una **nueva** sugerencia de regla también se verifica dentro de la transacción de `long_memory::save`; las notas ya aprobadas pueden editarse aun estando pausadas. GGUF sigue usando `approve_candidate`. Se preservan SQLite v5, borrado total preexistente, revisión humana, FTS5 y contratos IPC; no hay cambio de schema ni dependencia.
+
+### Diagnóstico verificable de la ruta semántica
+
+Se descargó el log del [job real Windows MEM-012](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49970332576/job/154026729902), se extrajeron sus cuatro recibos de rankings, y se recalcularon sin inferencia ni modificación de corpus usando `verify_rank_report` y `candidate_coverage` del árbol exacto del relevo. Paridad 4/4; resultado atribuible a **MEM-012**, no a este incremento.
+
+| Corpus | Gold en top-10/positivos | Gold fuera de candidatos densos admitidos | De éstos, tampoco en FTS | Gold denso admitido pero no en top-10 | Negativos rechazados |
+|---|---:|---:|---:|---:|---:|
+| Canónico | 125/160 | 35 | 32 | 0 | 36/40 |
+| v1 | 102/120 | 18 | 13 | 0 | 32/40 |
+| v2 | 74/100 | 26 | 24 | 0 | 80/100 |
+| v3 | 73/100 | 27 | 26 | 0 | 37/75 |
+
+El techo con lista densa admitida actual es 73/100 en v3: un selector exclusivamente posterior no puede alcanzar 75/100 correctos. No confundir el piso vigente con la recuperación cruda sin piso: el contrafactual ya registrado v3 alcanzó 89/100, pero rechazó 0/75 negativos. No bajar umbrales por esta observación. La lista densa admitida incluye filtrado por score y límite; el log público no contiene la matriz cruda (está en artefacto separado), por lo que no se adjudica cada pérdida individual a uno de ambos. La siguiente CI computa partición íntegra raw window → floor → top-10, aceptación incorrecta positiva/abstención y negativos en las cuatro suites existentes, tras validar paridad de scores; no mide utilización de evidencia por el lector.
+
+### Verificación
+
+- JS del frontend real en arnés DOM/IPC simulado: 6/6 regresiones nuevas PASS después del cambio (6 FAIL antes); suite total 134/134 PASS. No acredita layout, WebView2, SQLite real ni usuario.
+- Python: suite de base 303 PASS/3 SKIP; suite final 304 PASS/3 SKIP (307 registradas, 304 ejecutadas y 3 omitidas); la nueva prueba independiente valida contabilidad de pérdidas, rechaza recibos truncados y rankings no anidados. `node --check frontend/app.js`, `python -m py_compile tests/e2e/desktop_smoke.py`, `git diff --check`, SDLC structural PASS.
+- Rust y Windows nativo: tests específicos añadidos en `long_memory.rs` y `desktop_smoke.py`; no ejecutados localmente (Linux sin toolchain Rust ni WebView2). Deben pasar en CI del SHA publicado. No se declara compilación ni certificación de estas modificaciones.
+- No se relajan requisitos semánticos; MEM-012 conserva FAIL global. G0–G7 no aceptados; HP OMEN no probado. Siguiente intervención: corregir cobertura y suficiencia conjuntamente con evidencia de consulta-candidato difícil, no repetir ajuste de umbrales sobre corpus observados. No iniciar PhysicalFull de candidato fallido.
+
 ## Estado vigente — MCF-DIR-RELEVO-013 (16/12/2026)
 
 **NO-GO comercial; 0/8 gates formalmente ACCEPTED.** Corte documental de relevo; no modifica código, requisitos, umbrales, modelos, lockfiles ni evaluación. Fuente de evidencia: [MEM-012, `08db388c375e15e5a5cb8eb3031a60b12dadbefd9716ead68e59101996af3051`](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/08db388c375e15e5a5cb8eb3031a60b12dadbefd9716ead68e59101996af3051); [Candidate 49970332576](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49970332576) **FAIL** y [Audit 49970332558](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49970332558) **SUCCESS**. El job Windows [154026729902](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49970332576/job/154026729902) concluyó con `functional_status: PASS` (252 comprobaciones registradas); los tres gates de calidad diferidos `native_gguf_review_model_quality`, `native_encoder_prospective_quality` y `native_encoder_v3_quality` mantienen el FAIL global. No confundir éxito funcional con aceptación del candidato. La evidencia pertenece al SHA MEM-012, no al nuevo commit documental.

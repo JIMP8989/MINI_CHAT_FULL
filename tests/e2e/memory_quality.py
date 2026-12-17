@@ -279,3 +279,49 @@ def candidate_coverage(receipt, fixture_name):
         else:
             out["dense_present_but_not_retrieved"] += 1
     return out
+
+
+def retrieval_stage_counts(cases, ranks, diagnostics):
+    """Partition every positive by its FIRST failed retrieval stage.
+
+    Raw cosine window, production floor, and final top-10 are separate.
+    The caller must first verify native/Python rank and raw-score parity.
+    This is evidence routing only: no inference, threshold choice or answer-quality claim.
+    """
+    raw = diagnostics["raw_scores"]
+    dense = ranks["dense_candidates"]
+    final = ranks["hybrid"]
+    if any(len(rows) != len(cases) for rows in (raw, dense, final)):
+        raise ValueError("retrieval stage receipts are incomplete")
+    result = dict(positive=0, raw_window_missing=0, floor_excluded=0,
+                  admitted_not_in_top10=0, retrieved=0,
+                  positive_abstained=0, positive_wrong_top10=0,
+                  negative=0, negative_abstained=0, negative_accepted=0)
+    for case, raw_row, admitted, hits in zip(cases, raw, dense, final):
+        gold = case["expected"]
+        raw_ids = {item[0] for item in raw_row[:CANDIDATE_WINDOW]}
+        if not set(hits) <= set(admitted) <= raw_ids:
+            raise ValueError("retrieval stage nesting is inconsistent")
+        if gold is None:
+            result["negative"] += 1
+            result["negative_accepted" if hits else "negative_abstained"] += 1
+            continue
+        result["positive"] += 1
+        if gold in hits:
+            result["retrieved"] += 1
+        else:
+            result["positive_wrong_top10" if hits else "positive_abstained"] += 1
+            if gold not in raw_ids:
+                result["raw_window_missing"] += 1
+            elif gold not in admitted:
+                result["floor_excluded"] += 1
+            else:
+                result["admitted_not_in_top10"] += 1
+    return result
+
+
+def retrieval_stage_coverage(receipt, fixture_name):
+    """Report stage counts for an existing frozen native evaluation."""
+    fixture = FIXTURE.with_name(fixture_name)
+    data = json.loads(fixture_bytes(fixture)[0] if fixture_name.endswith(("_v1.json", "_v2.json", "_v3.json")) else fixture.read_bytes())
+    return retrieval_stage_counts(data["cases"], receipt["rankings"], receipt["diagnostics"])
