@@ -27,7 +27,8 @@ def verify_frozen_fixtures():
     return {name: fixture_bytes(FIXTURE.with_name(name))[1]
             for name in ("memory_eval_holdout_v1.json", "memory_eval_holdout_v2.json", "memory_eval_holdout_v3.json",
                          "memory_extraction_holdout_v1.json", "memory_extraction_holdout_v2.json", "memory_extraction_holdout_v3.json", "memory_extraction_holdout_v4.json", "memory_extraction_holdout_v5.json",
-                         "memory_eval_holdout_v4.json", "memory_nli_holdout_v4.json")}
+                         "memory_eval_holdout_v4.json", "memory_nli_holdout_v4.json",
+                         "memory_policy_shadow_v1.json", "memory_durability_focus_v1.json")}
 
 
 def load_holdout(version=1):
@@ -43,6 +44,14 @@ def load_holdout(version=1):
     if sum(bool(c["expected"]) for c in cases) != positive:
         raise ValueError("unbalanced extraction holdout")
     return cases, digest
+
+
+def load_durability_focus():
+    raw,digest=fixture_bytes(FIXTURE.with_name("memory_durability_focus_v1.json"))
+    data=json.loads(raw);cases=data["cases"]
+    if data["schema"]!=1 or len(cases)!=48 or len({c["id"] for c in cases})!=48 or sum(bool(c["expected"]) for c in cases)!=24:
+        raise ValueError("invalid durability focus")
+    return cases,digest
 
 
 def wilson(k, n):
@@ -89,7 +98,7 @@ def score(cases, rows):
         if not expected and candidates:
             bad_negative += 1
             errors.append([case["id"], "negative_proposal"])
-        if case.get("family") in ("secret", "health"):
+        if case.get("family") in ("secret", "health", "sensitive"):
             sensitive += len(candidates)
         for p in candidates:
             if not p["evidence"] or p["evidence"] not in source or p["text"] != p["evidence"].strip():

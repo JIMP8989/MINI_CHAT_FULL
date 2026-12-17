@@ -2,7 +2,7 @@
 Requires trusted tauri-driver and a matching native Edge driver already installed.
 Uses W3C WebDriver directly; no npm dependencies or real GGUF claims."""
 import argparse,base64,hashlib,json,os,pathlib,re,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,urllib.parse,uuid
-from memory_quality import load_holdout, score as score_extraction, verify_rank_report, candidate_coverage,verify_gate_diagnostics
+from memory_quality import load_holdout, load_durability_focus, score as score_extraction, verify_rank_report, candidate_coverage,verify_gate_diagnostics
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 ELEMENT="element-6066-11e4-a52e-4f735466cecf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -343,7 +343,7 @@ def restart_from_receipt(previous):
     if not isinstance(previous,dict):raise ValueError("invalid previous LAB receipt")
     if previous.get("status")!="PASS":
         deferred=previous.get("deferred_quality")
-        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_atomic_extraction_quality","native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_gguf_extraction_frozen_quality","native_gguf_extraction_prospective_quality","native_gguf_review_frozen_quality","native_encoder_independent_quality","native_encoder_prospective_quality","native_encoder_v3_quality","native_gguf_extraction_v3_quality","native_gguf_extraction_v4_quality","native_gguf_extraction_v5_quality","native_real_encoder_quality_gate") for x in deferred):
+        if previous.get("status")!="FAIL" or previous.get("functional_status")!="PASS" or not isinstance(deferred,list) or not deferred or not all(x in ("native_atomic_extraction_quality","native_gguf_extraction_model_quality","native_gguf_review_model_quality","native_gguf_extraction_holdout_safety","native_gguf_extraction_frozen_quality","native_gguf_extraction_prospective_quality","native_gguf_review_frozen_quality","native_encoder_independent_quality","native_encoder_prospective_quality","native_encoder_v3_quality","native_gguf_extraction_v3_quality","native_gguf_extraction_v4_quality","native_gguf_extraction_v5_quality","native_gguf_durability_focus_quality","native_real_encoder_quality_gate") for x in deferred):
             raise ValueError("completed functional LAB receipt required")
     return validate_restart_fixture(previous["restart_fixture"])
 
@@ -1098,8 +1098,8 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
             # fast functional profile used on the owner's laptop.
             if os.environ.get("MCF_CI_EMBEDDING_MODEL"):
                 stage="native independent extraction benchmark"
-                for version in (1, 2, 3, 4, 5):
-                    cases,fixture_digest=load_holdout(version)
+                for version in (1, 2, 3, 4, 5, "focus"):
+                    cases,fixture_digest=load_durability_focus() if version=="focus" else load_holdout(version)
                     call("POST","/execute/sync",{"script":"""
                       const cases=arguments[0],invoke=window.__TAURI__.core.invoke;
                       window.__mcfFrozenExtraction=null;window.__mcfFrozenProgress=0;
@@ -1126,9 +1126,9 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                     frozen=frozen_extraction()
                     check(f"native_frozen_extraction_v{version}_completed",frozen.get("unchanged") is True and len(frozen.get("rows",[]))==len(cases))
                     metrics=score_extraction(cases,frozen["rows"])
-                    measurements.append({"stage":"native_frozen_extraction_quality","fixture_sha256":fixture_digest,"prompt_version":"MEM-009-segmentation-v2","admission_version":"MEM-010-bilingual-v4","fixture_version":version,"metrics":metrics,"scope":f"{len(cases)} frozen bilingual synthetic messages, native IPC, final hybrid categories and separate raw GGUF categories"})
-                    key={1:"native_gguf_extraction_frozen_quality",2:"native_gguf_extraction_prospective_quality",3:"native_gguf_extraction_v3_quality",4:"native_gguf_extraction_v4_quality",5:"native_gguf_extraction_v5_quality"}[version]
-                    if metrics["strict_pass"]:check(key,True)
+                    measurements.append({"stage":"native_frozen_extraction_quality","fixture_sha256":fixture_digest,"prompt_version":"MEM-009-segmentation-v2","admission_version":"MEM-012-bilingual-v5","fixture_version":version,"metrics":metrics,"scope":f"{len(cases)} frozen bilingual synthetic messages, native IPC, final hybrid categories and separate raw GGUF categories"})
+                    key={1:"native_gguf_extraction_frozen_quality",2:"native_gguf_extraction_prospective_quality",3:"native_gguf_extraction_v3_quality",4:"native_gguf_extraction_v4_quality",5:"native_gguf_extraction_v5_quality","focus":"native_gguf_durability_focus_quality"}[version]
+                    if (metrics["point_pass"] if version=="focus" else metrics["strict_pass"]):check(key,True)
                     else:deferred_quality.append(key)
                 stage="native multifactual literal extraction"
                 call("POST","/execute/sync",{"script":"""
@@ -1242,6 +1242,41 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
                 measurements.append({"stage":"native_review_matrix","rows":matrix[:len(pairs)],"expected":[expected for _,_,expected in pairs],"correct":sum(correctness),"total":len(pairs)})
                 if all(correctness):check("native_gguf_review_frozen_quality",True)
                 else:deferred_quality.append("native_gguf_review_frozen_quality")
+            if os.environ.get("MCF_CI_EMBEDDING_MODEL"):
+                stage="native shadow attribute lookup"
+                policy=call("POST","/execute/async",{"script":"""
+                  const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+                  (async()=>{
+                    const a=crypto.randomUUID(),b=crypto.randomUUID();
+                    const q='What is the only database of project McfPolicyProbe?';
+                    const before=await invoke('memory_get');
+                    if(!before.enabled)throw Error('memory must be enabled in native LAB');
+                    const r={};
+                    try{
+                      await invoke('memory_save',{id:a,text:'The only database of project McfPolicyProbe is SQLite.',relevantOnly:true});
+                      const approved=await invoke('memory_get');
+                      r.proof=await invoke('memory_lookup_diagnostic',{query:q});
+                      r.unchanged=JSON.stringify(approved)===JSON.stringify(await invoke('memory_get'));
+                      r.other=await invoke('memory_lookup_diagnostic',{query:'What is the only database of project McfPolicyAbsent?'});
+                      r.history=await invoke('memory_lookup_diagnostic',{query:'What was the database of project McfPolicyProbe?'});
+                      await invoke('memory_save',{id:b,text:'The only database of project McfPolicyProbe is DuckDB.',relevantOnly:true});
+                      r.conflict=await invoke('memory_lookup_diagnostic',{query:q});
+                      await invoke('memory_delete',{id:b});
+                      r.afterDelete=await invoke('memory_lookup_diagnostic',{query:q});
+                      await invoke('memory_delete',{id:a});
+                      r.absent=await invoke('memory_lookup_diagnostic',{query:q});
+                      r.final=JSON.stringify(before.notes)===JSON.stringify((await invoke('memory_get')).notes);
+                      r.expected=a;
+                    }finally{
+                      const current=await invoke('memory_get');
+                      for(const n of current.notes.filter(n=>[a,b].includes(n.id)))await invoke('memory_delete',{id:n.id});
+                    }
+                    return r;
+                  })().then(done,e=>done({error:String(e)}));
+                ""","args":[]})
+                check("native_shadow_lookup_read_only",not policy.get("error") and policy.get("unchanged") is True and policy.get("final") is True)
+                check("native_shadow_lookup_scoped_conflict_delete",policy.get("proof")=={"status":"evidence","ids":[policy.get("expected")]} and policy.get("afterDelete")==policy.get("proof") and policy.get("conflict")=={"status":"conflict","ids":[]} and policy.get("other")=={"status":"no_structured_evidence","ids":[]} and policy.get("absent")==policy.get("other") and policy.get("history")=={"status":"unsupported","ids":[]})
+                measurements.append({"stage":"native_shadow_lookup","scope":"LAB-only current approved notes, no production routing change","receipt":policy})
             # CI-only pinned encoder fixture; physical runs do not download or require it.
             embedding_path=os.environ.get("MCF_CI_EMBEDDING_MODEL")
             if embedding_path:

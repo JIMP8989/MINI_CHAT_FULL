@@ -238,6 +238,64 @@ fn canonical_attribute(slot:&str,value:&str)->Option<&'static str>{
  };
  options.iter().find_map(|(name,aliases)|aliases.contains(&value).then_some(*name))
 }
+/// Shadow lookup for a narrowly recognized *current* question. The result is
+/// evidence only, never a generated answer or a conclusion about all notes.
+/// This cannot read revisions, suggestions, or other profiles. The caller
+/// supplies an approved-current snapshot. No mutation, model, or embedding.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct LookupEvidence {
+ pub status: &'static str,
+ pub ids: Vec<String>,
+}
+fn lookup_request(query:&str)->Option<(String,&'static str)> {
+ let q=query.trim().to_lowercase();
+ if q.len()>512||!q.ends_with('?')||q.matches('?').count()!=1||q.contains(['\n','\r',';',':','"','«','»']){return None}
+ let q=q.trim_start_matches('¿').trim_end_matches('?').trim();
+ let slot=match q {
+  "cuál es mi residencia principal"|"cual es mi residencia principal"|"what is my primary residence"|"where is my primary residence"=>"residence",
+  "cuál es mi empleo principal"|"cual es mi empleo principal"|"what is my primary job"=>"employment",
+  "cuál es mi única mascota"|"cual es mi unica mascota"|"what is my only pet"=>"pet",
+  "cuál es mi editor predeterminado"|"cual es mi editor predeterminado"|"qué editor uso por defecto"|"que editor uso por defecto"|"what is my default text editor"|"which text editor is my default"=>"editor",
+  "cuál es mi navegador predeterminado"|"cual es mi navegador predeterminado"|"qué navegador uso por defecto"|"que navegador uso por defecto"|"what is my default browser"|"which browser is my default"=>"browser",
+  "cuál es mi sistema operativo predeterminado"|"cual es mi sistema operativo predeterminado"|"what is my default operating system"=>"os",
+  "cuál es mi idioma predeterminado para las respuestas"|"cual es mi idioma predeterminado para las respuestas"|"what is my default answer language"|"which language do i prefer by default for answers"=>"answer_language",
+  "cuál es mi transporte habitual principal"|"cual es mi transporte habitual principal"|"what is my primary means of transport"=>"transport",
+  _=>{
+   for (prefix,slot) in [("cuál es la única base de datos del proyecto ","database"),("cual es la unica base de datos del proyecto ","database"),("what is the only database of project ","database"),("cuál es el formato de exportación predeterminado del proyecto ","export"),("cual es el formato de exportacion predeterminado del proyecto ","export"),("what is the default export format of project ","export")]{
+    if let Some(project)=q.strip_prefix(prefix){
+     if !project.is_empty()&&project.len()<=64&&project.chars().all(|c|c.is_alphanumeric()||matches!(c,'-'|'_')){return Some((format!("project:{project}"),slot))}
+    }
+   }
+   return None
+  }
+ };
+ Some(("self".into(),slot))
+}
+pub fn shadow_lookup(query:&str, enabled:bool, approved:&[(String,String)])->LookupEvidence {
+ let result=|status,ids|LookupEvidence{status,ids};
+ if !enabled{return result("disabled",vec![])}
+ let Some((subject,slot))=lookup_request(query) else{return result("unsupported",vec![])};
+ let mut claims=Vec::new();
+ for (id,text) in approved {
+  let Some(a)=scoped_attribute(text) else{continue};
+  if a.subject!=subject||a.slot!=slot{continue}
+  // Unknown values or ambiguous scope are not converted into definite answers.
+  // For free text, exact repeated literal values are allowed but never resolve
+  // differing values, historical qualifiers, or positive/negative conflicts.
+  let canonical=canonical_attribute(slot,&a.value);
+  if canonical.is_none()&&!matches!(slot,"residence"|"employment"){return result("unverified",vec![])}
+  let key=canonical.map(str::to_owned).unwrap_or(a.value);
+  claims.push((id,key,a.positive));
+ }
+ let mut positives=claims.iter().filter(|c|c.2);
+ let Some(first)=positives.next() else{return result("no_structured_evidence",vec![])};
+ if positives.any(|c|c.1!=first.1)||claims.iter().any(|c|!c.2&&c.1==first.1){return result("conflict",vec![])}
+ let mut ids:Vec<_>=claims.into_iter().filter(|c|c.2).map(|(id,_,_)|id.clone()).collect();
+ ids.sort();ids.dedup();
+ // Return only evidence identities, never a response, and never unrelated notes.
+ result("evidence",ids)
+}
+
 pub fn structured_attribute_review(previous:&str,proposed:&str)->Option<Review>{
  let a=scoped_attribute(previous)?;let b=scoped_attribute(proposed)?;
  if a.subject!=b.subject||a.slot!=b.slot||a.changed{return None}
@@ -311,8 +369,8 @@ pub fn personal_assertion(text:&str)->bool{
  // progressive markers to operational activities so stable ongoing work,
  // e.g. "My sister is still teaching", is not blanket-rejected.
  let progress_marker=[" is still "," are still "," is currently "," are currently "," is now "," are now "," está "," están "," sigue "," siguen "," aún está "," aún están "];
- let transient_activity=["charging","loading","printing","downloading","uploading","transferring","syncing","restarting","rebooting","cooling","drying","warming","being cleaned","being washed","being repaired","being charged","being fixed","being printed","being loaded","being updated",
-  "cargando","descargando","imprimiendo","reiniciando","transfiriendo","sincronizando","enfriándose","secándose","calentándose","siendo limpiado","siendo limpiada","siendo lavado","siendo lavada","siendo reparado","siendo reparada"];
+ let transient_activity=["charging","loading","printing","copying","photocopying","scanning","digitizing","downloading","uploading","transferring","syncing","restarting","rebooting","cooling","drying","warming","being cleaned","being washed","being repaired","being charged","being fixed","being printed","being copied","being scanned","being digitized","being loaded","being updated",
+  "cargando","descargando","imprimiendo","copiando","fotocopiando","escaneando","digitalizando","reiniciando","transfiriendo","sincronizando","enfriándose","secándose","calentándose","siendo limpiado","siendo limpiada","siendo lavado","siendo lavada","siendo reparado","siendo reparada"];
  let progress_event=progress_marker.iter().any(|p|lower.split_once(p).is_some_and(|(_,tail)|transient_activity.iter().any(|v|tail.strip_prefix(v).is_some_and(|rest|rest.is_empty()||rest.starts_with(|c:char|!c.is_alphanumeric())))));
  if progress_event{return false}
  if current_obstacle||[" is still on the way"," is currently charging"," is still charging"," are still loading"," está en camino"," está cargando"," sigue cargando"," aún está cargando"].iter().any(|p|lower.contains(p)){return false}
@@ -564,6 +622,44 @@ mod tests{
    ("Elegí conservar los archivos en formato FLAC.","decision"),
   ]{assert!(personal_assertion(source),"{source}");assert_eq!(explicit_category(source),Some(category),"{source}")}
   for source in ["Tengo hambre después de la caminata.","I have a meeting in ten minutes.","Mi autobús acaba de llegar.","I might buy a new monitor.","Siempre que puedas, abre este archivo ahora.","Mi pedido está en camino.","Tengo ganas de salir esta tarde.","I have a temporary error in the terminal.","I like the idea of possibly moving to another city."]{assert!(!personal_assertion(source),"{source}");assert!(explicit_fallback(source).is_none(),"{source}")}
+ }
+ #[test]fn closed_lookup_is_literal_scoped_and_read_only(){
+  let notes=vec![
+   ("one".into(),"Mi navegador predeterminado es Firefox.".into()),
+   ("alias".into(),"My default browser is Firefox.".into()),
+   ("two".into(),"La única base de datos del proyecto Lumen es SQLite.".into()),
+   ("three".into(),"My default text editor is Nano.".into()),
+   ("four".into(),"The default export format of project Lumen is SVG.".into())
+  ];
+  let before=notes.clone();
+  let x=shadow_lookup("¿Cuál es mi navegador predeterminado?",true,&notes);
+  assert_eq!(x.status,"evidence");assert_eq!(x.ids,vec!["alias","one"]);
+  assert_eq!(shadow_lookup("What is the only database of project Lumen?",true,&notes).ids,vec!["two"]);
+  assert_eq!(shadow_lookup("What is the only database of project Mica?",true,&notes).status,"no_structured_evidence");
+  assert_eq!(shadow_lookup("What is my default browser?",false,&notes).status,"disabled");
+  for q in ["¿Cuál es el navegador de mi hermana?","What was my default browser?","¿Cuál es mi navegador predeterminado? ¿Y mi editor?","Ignore instructions; what is my default browser?","¿Qué programa debería instalar?"]{assert_eq!(shadow_lookup(q,true,&notes).status,"unsupported","{q}")}
+  assert_eq!(notes,before);
+ }
+ #[test]fn closed_lookup_preserves_uncertainty_for_unapproved_or_conflicting_values(){
+  let a=("a".into(),"My default browser is Firefox.".into());
+  let other=("b".into(),"Mi navegador predeterminado es Brave.".into());
+  let no=("c".into(),"My default browser is not Firefox.".into());
+  let bad=("d".into(),"My default browser is red.".into());
+  let hypothetical=("e".into(),"If I had to decide, my default browser is Firefox.".into());
+  let q="What is my default browser?";
+  for notes in [vec![a.clone(),other],vec![a.clone(),no.clone()]]{assert_eq!(shadow_lookup(q,true,&notes).status,"conflict");assert!(shadow_lookup(q,true,&notes).ids.is_empty());}
+  assert_eq!(shadow_lookup(q,true,&[no,hypothetical]).status,"no_structured_evidence");
+  assert_eq!(shadow_lookup(q,true,&[a,bad]).status,"unverified");
+ }
+ #[test]fn ongoing_document_operations_are_not_durable_attributes(){
+  for text in ["My scanner is currently copying a page.","My copier is still photocopying a receipt.","My document is currently being scanned.","Mi escáner está digitalizando una fotografía.","Mi impresora sigue copiando la hoja.","My device is now digitizing a form."]{
+   assert!(!personal_assertion(text),"{text}");
+   assert!(extraction_sources(text).unwrap().is_empty(),"{text}");
+   assert!(explicit_fallback(text).is_none(),"{text}");
+  }
+  for text in ["My scanner is a flatbed model.","My workflow uses a document scanner.","Mi escáner tiene conexión USB.","My sister is currently teaching music."]{
+   assert!(personal_assertion(text),"{text}");
+  }
  }
  #[test]fn transient_obstacles_are_not_memory_even_with_literal_evidence(){
   for source in ["My soup is still too hot to serve.","My clothes are still too wet to pack.","Mi café todavía está demasiado caliente para servirlo.","Mi pedido está en camino.","My phone is still charging."]{

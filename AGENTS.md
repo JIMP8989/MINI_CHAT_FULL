@@ -1,5 +1,12 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+## Estado vigente — MCF-MEM-012 (16/12/2026)
+
+**NO-GO, 0/8.** Corrección focal de durabilidad: v5 regresión Linux con GGUF real 88/96 hechos, 100% precisión, 0/100 negativos, cero sensibles/evidencia no literal/fallback/errores de integración; criterio estricto PASS. Nuevo diagnóstico congelado de operación en curso 24/24 positivos y 0/24 negativos; no basta para acreditación estadística estricta. La política estructurada experimental sólo devuelve IDs con evidencia, distingue ausencia de prueba/conflicto, y permanece fuera de la recuperación y del chat: 21/30 positivos, 30/30 negativos rechazados, FAR .30; cero cobertura v3/v4. Auditoría exhaustiva de umbrales de los tres verificadores previamente entrenados: ninguno cumple simultáneamente recall y abstención en v3 o v4, tampoco FAR. Mantener FTS5, SQLite v5, aprobación humana, E5 opcional no aceptado y thresholds originales. No se añade modelo obligatorio. Windows IPC del SHA exacto y OMEN físico no acreditados; no iniciar campaña física.
+
+[Resultados y reproducción](docs/TRACEABILITY.md#mcf-mem-012--durabilidad-y-política-de-evidencia-16122026).
+
+
 ## Estado vigente — MCF-MEM-011 (16/12/2026)
 
 **NO-GO, 0/8.** MEM-010 [Windows CI](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49963794472) terminó: extracción v4 IPC real 95/96, 95/95 categorías, 0/100 negativos, cero sensibles/ungrounded/fallback; reinicio y aislamiento PASS, calidad E5 v2/v3 y NLI crudo FAIL. MEM-011: regresión logística con 5000 pares y scores GGUF reales no supera criterios; no activar. E5 v4 prospectivo .69 recall/.76 abstención/FAR .21 para el modelo escogido sólo en dev. NLI real 3B laboratorio 81/90, 28/30 contradicciones, tres falsos conflictos; nueva revisión estructurada advisory (cadena simbólica 24/30, 0/60 conflictos falsos). Extracción v5 primera evaluación focal Linux: 88/96, 1/100 negativo, FAIL. Se mantienen FTS5, SQLite, umbrales y aprobación humana. No se incorpora otro modelo al release ni se solicita campaña física. CI de MEM-011 pendiente. [Evidencia detallada](docs/TRACEABILITY.md#mcf-mem-011--verificador-supervisado-y-atributos-16122026).

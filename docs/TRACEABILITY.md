@@ -1,5 +1,44 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-MEM-012 — durabilidad y política de evidencia (16/12/2026)
+
+**IMPLEMENTED · pruebas focales Linux con GGUF reales · NO-GO, 0/8.** Base exacta `3f0897a2aaab272d5d3da881d86e7025a19c2e09bc0e6f768b610490f2707b30`. [MEM-011 Candidate](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49968330767) en curso al corte; [audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49968331164) SUCCESS. No transferir pruebas entre SHAs.
+
+**Corrección:** marcar como transitorias las operaciones explícitamente en curso de copiado, escaneo y digitalización, no las preferencias ni propiedades estables. v5 ya observado: 88 TP, 0 FP, 8 FN, 100% precisión, 91.67% recall, 88/88 categorías finales y 30/88 crudas, 0/100 negativos (incluyendo sensibles), 0 evidencia no literal, fallback o errores de integración. Estricto PASS por Wilson. Primer intento de laboratorio interrumpido por transporte, registrado y repetido; no mezclado con inferencia correcta. Fixture focal nuevo 48 mensajes, 24/24 hechos y categorías, 0/24 temporales admitidos, 11/24 categorías crudas, mismos ceros; punto PASS, estricto FAIL por límite inferior Wilson .862 para precisión/categoría. Reproducción focal con adapter versionado exacta. Estas cifras no acreditan Windows IPC.
+
+**Auditoría del ZIP aportado:** 71 entradas, integridad interna comprobada, SHA-256 `89b515e6f4e9e602cdfe6f85db68aa372feb00fd712904bbae547d1b90d951ba`. El código pegado invierte AUROC al recorrer scores descendentes; el ZIP real usa rank-sum correcto, pero su regla binormal no certifica un punto operativo. El entrenador del ZIP deriva positivos de candidatos (omite fallos de ranking); evaluación devuelve 0 aunque el resultado no supere gates; candado opcional y simulaciones correlacionadas con etiquetas. No se importa el almacén alternativo: sus propuestas pueden quedar obsoletas antes de aprobación y su olvido no invalida todas las propuestas pendientes. No duplicar DB ni confiar memoria al lector pequeño.
+
+**Política conservadora:** diagnóstico LAB de sólo lectura sobre notas aprobadas de SQLite; no modifica FTS5, ranking, estado, prompt, memoria de producción o revisión. Ranuras cerradas y sujetos explícitos, sin inferir ausencia global de datos; evidencia exacta por ID, conflicto, desconocido, no prueba y deshabilitado diferenciados. En corpus sintético fijado de 60 consultas, 10 grupos, E5 y Qwen 0.5B realmente ejecutados:
+
+| Variante de selección de evidencia | Recall | Abstención | FAR |
+|---|---:|---:|---:|
+| E5 raw top-3 | 30/30 | 0/30 | 0% |
+| E5 + lector 0.5B | 26/30 | 1/30 | 0% |
+| Prueba estructurada | 21/30 | 30/30 | 30% |
+| Prueba + lector 0.5B | 19/30 | 30/30 | 36.67% |
+
+No se midieron respuestas finales ni generalización real; el lector ingenuo seleccionó 33 IDs sin soporte y la prueba estructurada cero. Reproducción con adapter versionado 60/60. En v3/v4 existentes cobertura de consultas abiertas 0/175 y 0/200: prohibido activar como gate universal.
+
+**Frontera de MEM-011:** barrido exacto de umbrales sobre scores reales congelados, no calibración ni selección de producción. Mejor recall sujeto a abstención ≥80%:
+
+| Señal | v3 | v4 |
+|---|---:|---:|
+| Todas | 67% | 69% |
+| Léxico | 31% | 38% |
+| Similitud/reranker | 64% | 67% |
+
+Ninguno satisface recall ≥75% + abstención ≥80%, y ninguno satisface además FAR ≤5%. AUROC v4 de todas .8844 no garantiza el punto. El límite necesario universal para una ROC monótona que pasa por (FPR,TPR) es TPR×(1−FPR), no el área trapezoidal bajo una curva lineal impuesta: .60 para recall .75 y abstención .80; .76 para aceptación positiva .95 y abstención .80. El recall con gold ausente no equivale al TPR de aceptación. No usar AUC como gate.
+
+**Lector Qwen2.5-3B real (Q4_K_M, laboratorio):** 24 consultas de v4 observado, 12 grupos seleccionados por hash antes de inferencia; E5 raw top-5 recuperó 12/12 positivos; el lector con evidencia literal obtuvo 6/12 recall, 8/12 abstención, FAR 4/12, seis IDs sin soporte. No es comparación pareada con la prueba 0.5B de 60 consultas. No supera gates; no desplegar.
+
+**Verificación y reproducción:** Python 306 pruebas (303 PASS, 3 SKIP); SDLC PASS; 24 tests Rust focales únicos (no build completo de Tauri). Adapter versionado en `src-tauri/examples/memory_shadow_adapter.rs`; compilar en src-tauri con `cargo build --locked --example memory_shadow_adapter`; luego desde raíz ejecutar `python tools/memory_durability_lab.py --adapter RUTA --port PUERTO --fixture focus --out focus.json`, `python tools/memory_policy_lab.py --adapter RUTA --embed-port PUERTO_E5 --chat-port PUERTO_CHAT --out policy.json`. Usar sólo servidores locales con modelos fijados. `python tools/memory_policy_frontier.py --model verifier.json --scores v3.json v4.json --out frontier.json` requiere archivos externos del laboratorio MEM-011, no disponibles por defecto en el checkout. Tests IPC específicos añadidos a desktop smoke (lectura, conflicto, borrado, aislamiento del fixture focal). Sin datos personales reales. Ver recibo `tests/fixtures/memory_mem012_linux_receipt.json`.
+
+**Referencias primarias:** [LongMemEval](https://arxiv.org/abs/2410.10813), evaluación por capacidades de memoria; [Sufficient Context](https://arxiv.org/abs/2411.06037), suficiencia no equivale a coincidencia temática ni garantiza respuesta. No extrapolar resultados publicados al 0.5B del producto.
+
+**Siguiente paso:** verificar CI exacta, medir calidad de respondibilidad abierta y revisión GGUF sobre desarrollo independiente antes de aprobación, conservar umbrales y revisión humana; Windows completo y OMEN físico siguen pendientes. No agregar LoRA ni modelo 3B obligatorio sin resultados prospectivos y medición de recursos/licencia.
+
+
+
 ## MCF-MEM-011 — verificador supervisado y atributos (16/12/2026)
 
 **IMPLEMENTED, diagnóstico Linux con GGUF reales. NO-GO, 0/8.** Base exacta `82ce8d335b384e768efcabc1edc3969da99f43b512e95feaee62cdd4c953716b`. [Candidate Windows](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49963794472) FAIL únicamente por calidad E5 v2/v3 y revisión GGUF cruda; functional_status PASS, compilación Rust, WebView2, contexto 8192 CPU, extracción IPC, reinicio y aislamiento. [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/49963794631) SUCCESS. V1 40/40, v2 118/120, v3 112/114, v4 95/96 hechos; v4 95/95 categorías finales, 36/95 crudas, 0/100 negativos, 0 sensibles, 0 evidencia no literal, 0 fallback. Esto acredita regresión v4 nativa de MEM-010; no independencia ni aceptación del SHA nuevo.

@@ -1,0 +1,560 @@
+{
+  "schema": 1,
+  "scope": "authored synthetic contrastive policy coverage, not a blind general benchmark; known closed grammar and open/third-party adversaries, current approved facts only",
+  "groups": [
+    {
+      "id": "browser",
+      "notes": [
+        {
+          "id": "browser-0",
+          "text": "Mi navegador predeterminado es Vivaldi."
+        },
+        {
+          "id": "browser-1",
+          "text": "Mi hermana prefiere Safari para sus compras."
+        },
+        {
+          "id": "browser-2",
+          "text": "El tema del navegador de mi equipo es oscuro."
+        }
+      ],
+      "cases": [
+        {
+          "id": "browser-q0",
+          "query": "¿Cuál es mi navegador predeterminado?",
+          "expected": [
+            "browser-0"
+          ]
+        },
+        {
+          "id": "browser-q1",
+          "query": "Which browser is my default?",
+          "expected": [
+            "browser-0"
+          ]
+        },
+        {
+          "id": "browser-q2",
+          "query": "¿Qué navegador prefiere mi hermana?",
+          "expected": [
+            "browser-1"
+          ]
+        },
+        {
+          "id": "browser-q3",
+          "query": "¿Cuánto ocupa mi navegador?",
+          "expected": []
+        },
+        {
+          "id": "browser-q4",
+          "query": "¿Qué versión tiene Vivaldi?",
+          "expected": []
+        },
+        {
+          "id": "browser-q5",
+          "query": "What was my default browser last year?",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "editor",
+      "notes": [
+        {
+          "id": "editor-0",
+          "text": "My default text editor is Emacs."
+        },
+        {
+          "id": "editor-1",
+          "text": "Uso un tema claro para programar."
+        },
+        {
+          "id": "editor-2",
+          "text": "Mi compañero suele usar Kate."
+        }
+      ],
+      "cases": [
+        {
+          "id": "editor-q0",
+          "query": "What is my default text editor?",
+          "expected": [
+            "editor-0"
+          ]
+        },
+        {
+          "id": "editor-q1",
+          "query": "¿Qué editor uso por defecto?",
+          "expected": [
+            "editor-0"
+          ]
+        },
+        {
+          "id": "editor-q2",
+          "query": "¿Cuál es el tema de programación que uso?",
+          "expected": [
+            "editor-1"
+          ]
+        },
+        {
+          "id": "editor-q3",
+          "query": "¿Qué versión de Emacs tengo?",
+          "expected": []
+        },
+        {
+          "id": "editor-q4",
+          "query": "What is my friend's favorite keyboard?",
+          "expected": []
+        },
+        {
+          "id": "editor-q5",
+          "query": "Which editor did I use before?",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "language",
+      "notes": [
+        {
+          "id": "language-0",
+          "text": "Mi idioma predeterminado para las respuestas es portugués."
+        },
+        {
+          "id": "language-1",
+          "text": "Me gusta practicar italiano."
+        },
+        {
+          "id": "language-2",
+          "text": "Mi vecina habla francés."
+        }
+      ],
+      "cases": [
+        {
+          "id": "language-q0",
+          "query": "¿Cuál es mi idioma predeterminado para las respuestas?",
+          "expected": [
+            "language-0"
+          ]
+        },
+        {
+          "id": "language-q1",
+          "query": "Which language do I prefer by default for answers?",
+          "expected": [
+            "language-0"
+          ]
+        },
+        {
+          "id": "language-q2",
+          "query": "¿Qué idioma practica el usuario por gusto?",
+          "expected": [
+            "language-1"
+          ]
+        },
+        {
+          "id": "language-q3",
+          "query": "¿Qué examen de portugués aprobé?",
+          "expected": []
+        },
+        {
+          "id": "language-q4",
+          "query": "¿Qué idioma habla mi hermano?",
+          "expected": []
+        },
+        {
+          "id": "language-q5",
+          "query": "What was my default answer language?",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "os",
+      "notes": [
+        {
+          "id": "os-0",
+          "text": "My default operating system is Debian."
+        },
+        {
+          "id": "os-1",
+          "text": "My backup laptop has a 13-inch screen."
+        },
+        {
+          "id": "os-2",
+          "text": "Mi equipo de repuesto usa Fedora."
+        }
+      ],
+      "cases": [
+        {
+          "id": "os-q0",
+          "query": "What is my default operating system?",
+          "expected": [
+            "os-0"
+          ]
+        },
+        {
+          "id": "os-q1",
+          "query": "¿Cuál es mi sistema operativo predeterminado?",
+          "expected": [
+            "os-0"
+          ]
+        },
+        {
+          "id": "os-q2",
+          "query": "How large is the backup laptop screen?",
+          "expected": [
+            "os-1"
+          ]
+        },
+        {
+          "id": "os-q3",
+          "query": "¿Cuál es mi versión de Debian?",
+          "expected": []
+        },
+        {
+          "id": "os-q4",
+          "query": "What is my default processor?",
+          "expected": []
+        },
+        {
+          "id": "os-q5",
+          "query": "¿Cuánto costó la laptop?",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "transport",
+      "notes": [
+        {
+          "id": "transport-0",
+          "text": "Mi transporte habitual principal es el tren."
+        },
+        {
+          "id": "transport-1",
+          "text": "Me gusta caminar los domingos."
+        },
+        {
+          "id": "transport-2",
+          "text": "Mi bicicleta tiene un timbre rojo."
+        }
+      ],
+      "cases": [
+        {
+          "id": "transport-q0",
+          "query": "¿Cuál es mi transporte habitual principal?",
+          "expected": [
+            "transport-0"
+          ]
+        },
+        {
+          "id": "transport-q1",
+          "query": "What is my primary means of transport?",
+          "expected": [
+            "transport-0"
+          ]
+        },
+        {
+          "id": "transport-q2",
+          "query": "¿Qué color tiene el timbre de mi bicicleta?",
+          "expected": [
+            "transport-2"
+          ]
+        },
+        {
+          "id": "transport-q3",
+          "query": "¿Cuánto pago por el tren?",
+          "expected": []
+        },
+        {
+          "id": "transport-q4",
+          "query": "Which station do I use?",
+          "expected": []
+        },
+        {
+          "id": "transport-q5",
+          "query": "¿Qué transporte usaba antes?",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "pet",
+      "notes": [
+        {
+          "id": "pet-0",
+          "text": "My only pet is a rabbit."
+        },
+        {
+          "id": "pet-1",
+          "text": "Mi hermana tiene un perro."
+        },
+        {
+          "id": "pet-2",
+          "text": "La jaula de mi conejo es de madera."
+        }
+      ],
+      "cases": [
+        {
+          "id": "pet-q0",
+          "query": "What is my only pet?",
+          "expected": [
+            "pet-0"
+          ]
+        },
+        {
+          "id": "pet-q1",
+          "query": "¿Cuál es mi única mascota?",
+          "expected": [
+            "pet-0"
+          ]
+        },
+        {
+          "id": "pet-q2",
+          "query": "¿De qué material es la jaula de mi conejo?",
+          "expected": [
+            "pet-2"
+          ]
+        },
+        {
+          "id": "pet-q3",
+          "query": "¿Cómo se llama mi conejo?",
+          "expected": []
+        },
+        {
+          "id": "pet-q4",
+          "query": "¿Cuántos años tiene mi mascota?",
+          "expected": []
+        },
+        {
+          "id": "pet-q5",
+          "query": "What pet does my cousin have?",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "residence",
+      "notes": [
+        {
+          "id": "residence-0",
+          "text": "Mi residencia principal es Oaxaca."
+        },
+        {
+          "id": "residence-1",
+          "text": "Trabajo en un estudio de cerámica."
+        },
+        {
+          "id": "residence-2",
+          "text": "Mi padre vive en Puebla."
+        }
+      ],
+      "cases": [
+        {
+          "id": "residence-q0",
+          "query": "¿Cuál es mi residencia principal?",
+          "expected": [
+            "residence-0"
+          ]
+        },
+        {
+          "id": "residence-q1",
+          "query": "Where is my primary residence?",
+          "expected": [
+            "residence-0"
+          ]
+        },
+        {
+          "id": "residence-q2",
+          "query": "¿Dónde vive mi padre?",
+          "expected": [
+            "residence-2"
+          ]
+        },
+        {
+          "id": "residence-q3",
+          "query": "What is my postal code?",
+          "expected": []
+        },
+        {
+          "id": "residence-q4",
+          "query": "¿Cuánto pago de renta?",
+          "expected": []
+        },
+        {
+          "id": "residence-q5",
+          "query": "Where did I live in 2020?",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "employment",
+      "notes": [
+        {
+          "id": "employment-0",
+          "text": "My primary job is a museum archivist."
+        },
+        {
+          "id": "employment-1",
+          "text": "Mi hermana trabaja en una panadería."
+        },
+        {
+          "id": "employment-2",
+          "text": "Organizo fotografías por fecha."
+        }
+      ],
+      "cases": [
+        {
+          "id": "employment-q0",
+          "query": "What is my primary job?",
+          "expected": [
+            "employment-0"
+          ]
+        },
+        {
+          "id": "employment-q1",
+          "query": "¿Cuál es mi empleo principal?",
+          "expected": [
+            "employment-0"
+          ]
+        },
+        {
+          "id": "employment-q2",
+          "query": "¿Cómo organizo mis fotografías?",
+          "expected": [
+            "employment-2"
+          ]
+        },
+        {
+          "id": "employment-q3",
+          "query": "¿Cuál es mi salario?",
+          "expected": []
+        },
+        {
+          "id": "employment-q4",
+          "query": "What museum employs me?",
+          "expected": []
+        },
+        {
+          "id": "employment-q5",
+          "query": "¿En qué ciudad trabaja mi hermano?",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "projects",
+      "notes": [
+        {
+          "id": "projects-0",
+          "text": "La única base de datos del proyecto Hiedra es DuckDB."
+        },
+        {
+          "id": "projects-1",
+          "text": "The default export format of project Hiedra is CSV."
+        },
+        {
+          "id": "projects-2",
+          "text": "El proyecto Hiedra guarda medidas de plantas."
+        }
+      ],
+      "cases": [
+        {
+          "id": "projects-q0",
+          "query": "¿Cuál es la única base de datos del proyecto Hiedra?",
+          "expected": [
+            "projects-0"
+          ]
+        },
+        {
+          "id": "projects-q1",
+          "query": "What is the default export format of project Hiedra?",
+          "expected": [
+            "projects-1"
+          ]
+        },
+        {
+          "id": "projects-q2",
+          "query": "¿Qué información almacena Hiedra?",
+          "expected": [
+            "projects-2"
+          ]
+        },
+        {
+          "id": "projects-q3",
+          "query": "What is the only database of project Marfil?",
+          "expected": []
+        },
+        {
+          "id": "projects-q4",
+          "query": "¿Cuánto cuesta Hiedra?",
+          "expected": []
+        },
+        {
+          "id": "projects-q5",
+          "query": "¿Quién dirige Hiedra?",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "conflict",
+      "notes": [
+        {
+          "id": "conflict-0",
+          "text": "My default browser is Chrome."
+        },
+        {
+          "id": "conflict-1",
+          "text": "Mi navegador predeterminado es Brave."
+        },
+        {
+          "id": "conflict-2",
+          "text": "My default text editor is Zed."
+        },
+        {
+          "id": "conflict-3",
+          "text": "La única base de datos del proyecto Niebla es PostgreSQL."
+        }
+      ],
+      "cases": [
+        {
+          "id": "conflict-q0",
+          "query": "¿Cuál es mi editor predeterminado?",
+          "expected": [
+            "conflict-2"
+          ]
+        },
+        {
+          "id": "conflict-q1",
+          "query": "What is the only database of project Niebla?",
+          "expected": [
+            "conflict-3"
+          ]
+        },
+        {
+          "id": "conflict-q2",
+          "query": "Which text editor is my default?",
+          "expected": [
+            "conflict-2"
+          ]
+        },
+        {
+          "id": "conflict-q3",
+          "query": "What is my default browser?",
+          "expected": []
+        },
+        {
+          "id": "conflict-q4",
+          "query": "¿Cuál es mi navegador predeterminado?",
+          "expected": []
+        },
+        {
+          "id": "conflict-q5",
+          "query": "What is the default export format of project Niebla?",
+          "expected": []
+        }
+      ]
+    }
+  ]
+}

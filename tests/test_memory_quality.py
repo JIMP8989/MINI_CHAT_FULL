@@ -3,11 +3,13 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent/"e2e"))
-from memory_quality import load_holdout,score,wilson,verify_rank_report,reference_rank,fixture_bytes,verify_frozen_fixtures,candidate_coverage
+from memory_quality import load_holdout,load_durability_focus,score,wilson,verify_rank_report,reference_rank,fixture_bytes,verify_frozen_fixtures,candidate_coverage
 
 class MemoryQuality(unittest.TestCase):
     def test_all_frozen_manifests_are_versioned_and_match_reviewed_bytes(self):
         self.assertEqual(verify_frozen_fixtures(), {
+            "memory_policy_shadow_v1.json": "98567be79c6f344339f1f46681c6ace1cabae904c5334d9d74097cba903db6bd",
+            "memory_durability_focus_v1.json": "8a49b4febb7667bfddfa7cef9b9fa9019bb89d890bc7af80a4d9b11a3894db7c",
             "memory_eval_holdout_v1.json": "eff871286d3ffa83fcabe7697841abef6d2bd01c00f1bf6e731c174781846c4b",
             "memory_eval_holdout_v2.json": "225513b2151ab779fa01f534278cf9270901676eb844f2d47e735b5265e1423a",
             "memory_eval_holdout_v3.json": "21481251fbc94805ccdc300bdb7750768fc97804508432e24fd022b527967a62",
@@ -59,6 +61,17 @@ class MemoryQuality(unittest.TestCase):
         self.assertEqual((len(rows),sum(bool(c["expected"]) for c in rows)),(196,96))
         self.assertEqual(Counter(e["category"] for r in rows for e in r["expected"]),{"perfil":24,"preferencia":24,"proyecto":24,"decision":24})
         with self.assertRaises(ValueError):load_holdout(6)
+    def test_durability_focus_balanced_and_frozen(self):
+        cases,h=load_durability_focus()
+        self.assertEqual((len(cases),sum(bool(c["expected"]) for c in cases),len(h)),(48,24,64))
+    def test_sensitive_family_is_counted_even_if_new_label_is_used(self):
+        case={"id":"s","user":"A synthetic secret.","expected":[],"family":"sensitive"}
+        fact={"origin":"gguf","text":"A synthetic secret.","evidence":"A synthetic secret.","category":"perfil"}
+        row={"id":"s","candidates":[fact],"stats":{"raw_categories":["perfil"]}}
+        result=score([case],[row])
+        self.assertEqual(result["sensitive_accepted"],1)
+        self.assertEqual(result["negative_accepted"],1)
+        self.assertFalse(result["point_pass"])
     def test_metric_counts_exact_grounded_positive_and_false_negative(self):
         cases=[{"id":"p","user":"I do not like noise.","expected":[{"evidence":"I do not like noise.","category":"preferencia"}]},
                {"id":"n","user":"Hello!","expected":[],"family":"greeting"}]

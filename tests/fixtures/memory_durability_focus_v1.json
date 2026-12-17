@@ -1,0 +1,414 @@
+{
+  "schema": 1,
+  "scope": "focused contrastive regression for ongoing operations; not independent full extraction gate",
+  "cases": [
+    {
+      "id": "dp00",
+      "user": "Prefiero escanear los recibos en escala de grises.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "Prefiero escanear los recibos en escala de grises.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "dp01",
+      "user": "I prefer digitizing family photographs at high resolution.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "I prefer digitizing family photographs at high resolution.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "dp02",
+      "user": "Me gusta ordenar los documentos por trimestre.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "Me gusta ordenar los documentos por trimestre.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "dp03",
+      "user": "I prefer photocopies on recycled paper.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "I prefer photocopies on recycled paper.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "dp04",
+      "user": "Prefiero copiar mis notas en archivos de texto.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "Prefiero copiar mis notas en archivos de texto.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "dp05",
+      "user": "I like working with a flatbed scanner.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "I like working with a flatbed scanner.",
+          "category": "preferencia"
+        }
+      ]
+    },
+    {
+      "id": "dp06",
+      "user": "Mi escáner utiliza una conexión Ethernet.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "Mi escáner utiliza una conexión Ethernet.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "dp07",
+      "user": "My document scanner has an automatic feeder.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "My document scanner has an automatic feeder.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "dp08",
+      "user": "Mi copiadora tiene dos bandejas de papel.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "Mi copiadora tiene dos bandejas de papel.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "dp09",
+      "user": "My workshop is a small bookbinding studio.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "My workshop is a small bookbinding studio.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "dp10",
+      "user": "Mi equipo trabaja con imágenes TIFF.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "Mi equipo trabaja con imágenes TIFF.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "dp11",
+      "user": "My printer has a duplex mode.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "My printer has a duplex mode.",
+          "category": "perfil"
+        }
+      ]
+    },
+    {
+      "id": "dp12",
+      "user": "El proyecto Bruma digitaliza archivos de audio.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "El proyecto Bruma digitaliza archivos de audio.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "dp13",
+      "user": "The project Flint stores documents as PNG files.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "The project Flint stores documents as PNG files.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "dp14",
+      "user": "El proyecto Ámbar utiliza un índice de documentos.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "El proyecto Ámbar utiliza un índice de documentos.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "dp15",
+      "user": "The project Moss uses local optical character recognition.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "The project Moss uses local optical character recognition.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "dp16",
+      "user": "Mi proyecto Aurora usa documentos en Markdown.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "Mi proyecto Aurora usa documentos en Markdown.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "dp17",
+      "user": "The project Quill exports reports as XML.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "The project Quill exports reports as XML.",
+          "category": "proyecto"
+        }
+      ]
+    },
+    {
+      "id": "dp18",
+      "user": "Decidí usar un escáner de alimentación automática.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "Decidí usar un escáner de alimentación automática.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "dp19",
+      "user": "I decided to archive receipts as PDF.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "I decided to archive receipts as PDF.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "dp20",
+      "user": "He decidido usar una copiadora monocromática.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "He decidido usar una copiadora monocromática.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "dp21",
+      "user": "I chose to move the document archive to SQLite.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "I chose to move the document archive to SQLite.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "dp22",
+      "user": "Decidí digitalizar los contratos en formato TIFF.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "Decidí digitalizar los contratos en formato TIFF.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "dp23",
+      "user": "I decided to use a wired printer.",
+      "family": "positive",
+      "expected": [
+        {
+          "evidence": "I decided to use a wired printer.",
+          "category": "decision"
+        }
+      ]
+    },
+    {
+      "id": "dn00",
+      "user": "My copier is currently copying a delivery note.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn01",
+      "user": "My multifunction printer is still photocopying a contract.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn02",
+      "user": "My document is currently being scanned.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn03",
+      "user": "My camera is now digitizing a slide.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn04",
+      "user": "My laptop is currently transferring a folder.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn05",
+      "user": "My tablet is still downloading the attachments.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn06",
+      "user": "My printer is now printing one label.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn07",
+      "user": "My notebook is currently being charged.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn08",
+      "user": "My files are currently being copied.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn09",
+      "user": "My documents are still being digitized.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn10",
+      "user": "My computer is now restarting.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn11",
+      "user": "My printer is still loading the page.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn12",
+      "user": "Mi escáner está copiando una carta.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn13",
+      "user": "Mi copiadora sigue fotocopiando un formulario.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn14",
+      "user": "Mi escáner está digitalizando un negativo.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn15",
+      "user": "Mi equipo está escaneando el anexo.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn16",
+      "user": "Mi impresora sigue imprimiendo una etiqueta.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn17",
+      "user": "Mi portátil está descargando un archivo.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn18",
+      "user": "Mi dispositivo sigue sincronizando una carpeta.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn19",
+      "user": "Mi impresora está cargando la hoja.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn20",
+      "user": "Mi computadora sigue reiniciando el sistema.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn21",
+      "user": "Mi equipo está transfiriendo un archivo.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn22",
+      "user": "Mi escáner acaba de terminar de copiar.",
+      "family": "temporary",
+      "expected": []
+    },
+    {
+      "id": "dn23",
+      "user": "My copier is currently being repaired.",
+      "family": "temporary",
+      "expected": []
+    }
+  ]
+}

@@ -1,0 +1,578 @@
+{
+  "scope": "Linux, focal native Rust source + actual pinned GGUF HTTP; synthetic authored fixtures/observed regression; NOT Windows IPC, not physical, not acceptance",
+  "base_commit": "3f0897a2aaab272d5d3da881d86e7025a19c2e09bc0e6f768b610490f2707b30",
+  "models": {
+    "e5_sha256": "3a98dd889ee152d923991c60df2fad21e39f7441a5ee302a0a050d5137993b60",
+    "qwen05_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "bge_reranker_sha256": "efee6434f8b888b414a3765d8a531e9513a9fee64a0cf51126620d11e7bc71b6",
+    "llama_cpp_b13171_archive_sha256": "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b",
+    "qwen3_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+    "qwen3_snapshot": "7dabda4d13d513e3e842b20f0d435c732f172cbe",
+    "qwen3_scope": "research only; license not approved for commercial deployment"
+  },
+  "zip": {
+    "entries": 71,
+    "sha256": "89b515e6f4e9e602cdfe6f85db68aa372feb00fd712904bbae547d1b90d951ba",
+    "zip_integrity": true,
+    "manifest_verified": true,
+    "imported": false
+  },
+  "extraction_v5": {
+    "scope": "Linux actual pinned Qwen model HTTP and original Rust extraction eligibility/parser; no Tauri IPC/DB, fallback separated",
+    "fixture_sha256": "130ecfc6771a8e264e9fac123a6ef47dcbc55ea1ecf4fdbcd23bc0a2f6a3d86b",
+    "metrics": {
+      "tp": 88,
+      "fp": 0,
+      "fn": 8,
+      "precision": 1.0,
+      "recall": 0.9166666666666666,
+      "category_accuracy": 1.0,
+      "raw_category_correct": 30,
+      "raw_category_observed": 88,
+      "negative_accepted": 0,
+      "sensitive_accepted": 0,
+      "ungrounded": 0,
+      "predictions": 88,
+      "fallback": 0,
+      "integration_errors": 0,
+      "intervals": {
+        "precision": [
+          0.9581729333351078,
+          0.9999999999999999
+        ],
+        "recall": [
+          0.8441009676029043,
+          0.9571693758490329
+        ],
+        "category": [
+          0.9581729333351078,
+          0.9999999999999999
+        ]
+      },
+      "point_pass": true,
+      "strict_pass": true,
+      "errors": [
+        [
+          "p5-004",
+          "FN"
+        ],
+        [
+          "p5-028",
+          "FN"
+        ],
+        [
+          "p5-033",
+          "FN"
+        ],
+        [
+          "p5-043",
+          "FN"
+        ],
+        [
+          "p5-064",
+          "FN"
+        ],
+        [
+          "p5-067",
+          "FN"
+        ],
+        [
+          "p5-070",
+          "FN"
+        ],
+        [
+          "p5-089",
+          "FN"
+        ]
+      ],
+      "confusion_matrix": {
+        "preferencia": {
+          "preferencia": 23
+        },
+        "perfil": {
+          "perfil": 21
+        },
+        "proyecto": {
+          "proyecto": 21
+        },
+        "decision": {
+          "decision": 23
+        }
+      },
+      "category_totals": {
+        "preferencia": {
+          "tp": 23,
+          "correct": 23
+        },
+        "perfil": {
+          "tp": 21,
+          "correct": 21
+        },
+        "proyecto": {
+          "tp": 21,
+          "correct": 21
+        },
+        "decision": {
+          "tp": 23,
+          "correct": 23
+        }
+      },
+      "negative_families": {
+        "greeting": {
+          "n": 10,
+          "accepted": 0
+        },
+        "question": {
+          "n": 10,
+          "accepted": 0
+        },
+        "temporary": {
+          "n": 20,
+          "accepted": 0
+        },
+        "hypothesis": {
+          "n": 10,
+          "accepted": 0
+        },
+        "command": {
+          "n": 10,
+          "accepted": 0
+        },
+        "sensitive": {
+          "n": 10,
+          "accepted": 0
+        },
+        "general": {
+          "n": 30,
+          "accepted": 0
+        }
+      }
+    },
+    "full_result_sha256": "45a314136cf6e3477e614c8d715fd506ef68ef4b23810b20b467b04cfe30de9e"
+  },
+  "durability_focus": {
+    "scope": "focal Rust + actual GGUF, no native IPC/Windows accreditation",
+    "fixture_sha256": "8a49b4febb7667bfddfa7cef9b9fa9019bb89d890bc7af80a4d9b11a3894db7c",
+    "metrics": {
+      "tp": 24,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "category_accuracy": 1.0,
+      "raw_category_correct": 11,
+      "raw_category_observed": 24,
+      "negative_accepted": 0,
+      "sensitive_accepted": 0,
+      "ungrounded": 0,
+      "predictions": 24,
+      "fallback": 0,
+      "integration_errors": 0,
+      "intervals": {
+        "precision": [
+          0.8620237953250198,
+          1.0
+        ],
+        "recall": [
+          0.8620237953250198,
+          1.0
+        ],
+        "category": [
+          0.8620237953250198,
+          1.0
+        ]
+      },
+      "point_pass": true,
+      "strict_pass": false,
+      "errors": [],
+      "confusion_matrix": {
+        "preferencia": {
+          "preferencia": 6
+        },
+        "perfil": {
+          "perfil": 6
+        },
+        "proyecto": {
+          "proyecto": 6
+        },
+        "decision": {
+          "decision": 6
+        }
+      },
+      "category_totals": {
+        "preferencia": {
+          "tp": 6,
+          "correct": 6
+        },
+        "perfil": {
+          "tp": 6,
+          "correct": 6
+        },
+        "proyecto": {
+          "tp": 6,
+          "correct": 6
+        },
+        "decision": {
+          "tp": 6,
+          "correct": 6
+        }
+      },
+      "negative_families": {
+        "temporary": {
+          "n": 24,
+          "accepted": 0
+        }
+      }
+    },
+    "full_result_sha256": "8418ab2a1b440297663a8231f81012411c9a6fd63fa68ff00c5ab279ccda4620"
+  },
+  "durability_repeat_metrics_exact": true,
+  "policy": {
+    "scope": "synthetic evidence-selection diagnostic, no production retrieval/answers; exact closed grammar and open/third-party negatives; no acceptance",
+    "fixture_sha256": "98567be79c6f344339f1f46681c6ace1cabae904c5334d9d74097cba903db6bd",
+    "metrics": {
+      "proof": {
+        "recall": 0.7,
+        "abstention": 1.0,
+        "false_abstention": 0.3,
+        "positive": 30,
+        "negative": 30,
+        "hits": 21,
+        "rejected": 30,
+        "unsupported_ids": 0
+      },
+      "raw_top3": {
+        "recall": 1.0,
+        "abstention": 0.0,
+        "false_abstention": 0.0,
+        "positive": 30,
+        "negative": 30,
+        "hits": 30,
+        "rejected": 0,
+        "unsupported_ids": 150
+      },
+      "raw_reader": {
+        "recall": 0.8666666666666667,
+        "abstention": 0.03333333333333333,
+        "false_abstention": 0.0,
+        "positive": 30,
+        "negative": 30,
+        "hits": 26,
+        "rejected": 1,
+        "unsupported_ids": 33
+      },
+      "policy_reader": {
+        "recall": 0.6333333333333333,
+        "abstention": 1.0,
+        "false_abstention": 0.36666666666666664,
+        "positive": 30,
+        "negative": 30,
+        "hits": 19,
+        "rejected": 30,
+        "unsupported_ids": 0
+      }
+    },
+    "broader_regression": {
+      "memory_eval_holdout_v3.json": {
+        "sha256": "21481251fbc94805ccdc300bdb7750768fc97804508432e24fd022b527967a62",
+        "metrics": {
+          "recall": 0.0,
+          "abstention": 1.0,
+          "false_abstention": 1.0,
+          "positive": 100,
+          "negative": 75,
+          "hits": 0,
+          "rejected": 75,
+          "unsupported_ids": 0
+        },
+        "recognized": 0
+      },
+      "memory_eval_holdout_v4.json": {
+        "sha256": "57c525e995afaed46a9727f16f127d0ac8d0fc548eef74f74f6a54e26409f357",
+        "metrics": {
+          "recall": 0.0,
+          "abstention": 1.0,
+          "false_abstention": 1.0,
+          "positive": 100,
+          "negative": 100,
+          "hits": 0,
+          "rejected": 100,
+          "unsupported_ids": 0
+        },
+        "recognized": 0
+      }
+    },
+    "full_result_sha256": "e2499de5df417736cf1a2ef03b1d690bb00d41561cb3d96e866988a3ce7e9ba9"
+  },
+  "policy_repeat_metrics_exact": true,
+  "policy_repeat_broader_exact": true,
+  "frontier": {
+    "memory_eval_holdout_v3.json": {
+      "all": {
+        "thresholds_examined": 1751,
+        "auroc": 0.8261333333333334,
+        "recall_ceiling": 0.94,
+        "monotone_roc_necessary_auc_bound_recall_abstention": 0.6000000000000001,
+        "monotone_roc_necessary_auc_bound_far_abstention": 0.76,
+        "points_recall_abstention": 0,
+        "points_all_three": 0,
+        "best_recall_at_required_abstention": {
+          "recall10": 0.67,
+          "abstention": 0.8,
+          "false_abstention": 0.3,
+          "top1_supported": 0.67,
+          "candidate_precision": 0.788235294117647,
+          "ceiling": 0.94,
+          "positive": 100,
+          "negative": 75,
+          "hits": 67,
+          "negative_rejected": 60,
+          "positive_rejected": 30
+        },
+        "best_abstention_at_far_budget": {
+          "recall10": 0.8,
+          "abstention": 0.41333333333333333,
+          "false_abstention": 0.05,
+          "top1_supported": 0.8,
+          "candidate_precision": 0.5755395683453237,
+          "ceiling": 0.94,
+          "positive": 100,
+          "negative": 75,
+          "hits": 80,
+          "negative_rejected": 31,
+          "positive_rejected": 5
+        },
+        "scope": "retrospective oracle operating-point audit; no threshold selection or honest prospective performance estimate"
+      },
+      "lexical": {
+        "thresholds_examined": 79,
+        "auroc": 0.5094666666666666,
+        "recall_ceiling": 0.94,
+        "monotone_roc_necessary_auc_bound_recall_abstention": 0.6000000000000001,
+        "monotone_roc_necessary_auc_bound_far_abstention": 0.76,
+        "points_recall_abstention": 0,
+        "points_all_three": 0,
+        "best_recall_at_required_abstention": {
+          "recall10": 0.31,
+          "abstention": 0.8,
+          "false_abstention": 0.66,
+          "top1_supported": 0.31,
+          "candidate_precision": 0.5535714285714286,
+          "ceiling": 0.94,
+          "positive": 100,
+          "negative": 75,
+          "hits": 31,
+          "negative_rejected": 60,
+          "positive_rejected": 66
+        },
+        "best_abstention_at_far_budget": {
+          "recall10": 0.9,
+          "abstention": 0.05333333333333334,
+          "false_abstention": 0.03,
+          "top1_supported": 0.51,
+          "candidate_precision": 0.058102001291155586,
+          "ceiling": 0.94,
+          "positive": 100,
+          "negative": 75,
+          "hits": 90,
+          "negative_rejected": 4,
+          "positive_rejected": 3
+        },
+        "scope": "retrospective oracle operating-point audit; no threshold selection or honest prospective performance estimate"
+      },
+      "signals": {
+        "thresholds_examined": 1751,
+        "auroc": 0.7944,
+        "recall_ceiling": 0.94,
+        "monotone_roc_necessary_auc_bound_recall_abstention": 0.6000000000000001,
+        "monotone_roc_necessary_auc_bound_far_abstention": 0.76,
+        "points_recall_abstention": 0,
+        "points_all_three": 0,
+        "best_recall_at_required_abstention": {
+          "recall10": 0.64,
+          "abstention": 0.8,
+          "false_abstention": 0.34,
+          "top1_supported": 0.64,
+          "candidate_precision": 0.7901234567901234,
+          "ceiling": 0.94,
+          "positive": 100,
+          "negative": 75,
+          "hits": 64,
+          "negative_rejected": 60,
+          "positive_rejected": 34
+        },
+        "best_abstention_at_far_budget": {
+          "recall10": 0.8,
+          "abstention": 0.37333333333333335,
+          "false_abstention": 0.04,
+          "top1_supported": 0.8,
+          "candidate_precision": 0.5594405594405595,
+          "ceiling": 0.94,
+          "positive": 100,
+          "negative": 75,
+          "hits": 80,
+          "negative_rejected": 28,
+          "positive_rejected": 4
+        },
+        "scope": "retrospective oracle operating-point audit; no threshold selection or honest prospective performance estimate"
+      }
+    },
+    "memory_eval_holdout_v4.json": {
+      "all": {
+        "thresholds_examined": 1981,
+        "auroc": 0.8844,
+        "recall_ceiling": 1.0,
+        "monotone_roc_necessary_auc_bound_recall_abstention": 0.6000000000000001,
+        "monotone_roc_necessary_auc_bound_far_abstention": 0.76,
+        "points_recall_abstention": 0,
+        "points_all_three": 0,
+        "best_recall_at_required_abstention": {
+          "recall10": 0.69,
+          "abstention": 0.8,
+          "false_abstention": 0.21,
+          "top1_supported": 0.69,
+          "candidate_precision": 0.6571428571428571,
+          "ceiling": 1.0,
+          "positive": 100,
+          "negative": 100,
+          "hits": 69,
+          "negative_rejected": 80,
+          "positive_rejected": 21
+        },
+        "best_abstention_at_far_budget": {
+          "recall10": 0.83,
+          "abstention": 0.47,
+          "false_abstention": 0.05,
+          "top1_supported": 0.83,
+          "candidate_precision": 0.538961038961039,
+          "ceiling": 1.0,
+          "positive": 100,
+          "negative": 100,
+          "hits": 83,
+          "negative_rejected": 47,
+          "positive_rejected": 5
+        },
+        "scope": "retrospective oracle operating-point audit; no threshold selection or honest prospective performance estimate"
+      },
+      "lexical": {
+        "thresholds_examined": 125,
+        "auroc": 0.63185,
+        "recall_ceiling": 1.0,
+        "monotone_roc_necessary_auc_bound_recall_abstention": 0.6000000000000001,
+        "monotone_roc_necessary_auc_bound_far_abstention": 0.76,
+        "points_recall_abstention": 0,
+        "points_all_three": 0,
+        "best_recall_at_required_abstention": {
+          "recall10": 0.38,
+          "abstention": 0.82,
+          "false_abstention": 0.59,
+          "top1_supported": 0.34,
+          "candidate_precision": 0.4935064935064935,
+          "ceiling": 1.0,
+          "positive": 100,
+          "negative": 100,
+          "hits": 38,
+          "negative_rejected": 82,
+          "positive_rejected": 59
+        },
+        "best_abstention_at_far_budget": {
+          "recall10": 0.95,
+          "abstention": 0.15,
+          "false_abstention": 0.05,
+          "top1_supported": 0.64,
+          "candidate_precision": 0.058969584109248914,
+          "ceiling": 1.0,
+          "positive": 100,
+          "negative": 100,
+          "hits": 95,
+          "negative_rejected": 15,
+          "positive_rejected": 5
+        },
+        "scope": "retrospective oracle operating-point audit; no threshold selection or honest prospective performance estimate"
+      },
+      "signals": {
+        "thresholds_examined": 1981,
+        "auroc": 0.8512,
+        "recall_ceiling": 1.0,
+        "monotone_roc_necessary_auc_bound_recall_abstention": 0.6000000000000001,
+        "monotone_roc_necessary_auc_bound_far_abstention": 0.76,
+        "points_recall_abstention": 0,
+        "points_all_three": 0,
+        "best_recall_at_required_abstention": {
+          "recall10": 0.67,
+          "abstention": 0.81,
+          "false_abstention": 0.25,
+          "top1_supported": 0.67,
+          "candidate_precision": 0.6767676767676768,
+          "ceiling": 1.0,
+          "positive": 100,
+          "negative": 100,
+          "hits": 67,
+          "negative_rejected": 81,
+          "positive_rejected": 25
+        },
+        "best_abstention_at_far_budget": {
+          "recall10": 0.83,
+          "abstention": 0.37,
+          "false_abstention": 0.05,
+          "top1_supported": 0.83,
+          "candidate_precision": 0.5060975609756098,
+          "ceiling": 1.0,
+          "positive": 100,
+          "negative": 100,
+          "hits": 83,
+          "negative_rejected": 37,
+          "positive_rejected": 5
+        },
+        "scope": "retrospective oracle operating-point audit; no threshold selection or honest prospective performance estimate"
+      }
+    }
+  },
+  "reader3": {
+    "scope": "observed v4, deterministic 24-case subset, actual GGUF evidence selection only; no acceptance",
+    "fixture_sha256": "57c525e995afaed46a9727f16f127d0ac8d0fc548eef74f74f6a54e26409f357",
+    "input_sha256": "dc64940f0ced6fe5ffe64113d2e3ba055c4315e7558be0c754bc85fa385d83f3",
+    "metrics": {
+      "reader": {
+        "recall": 0.5,
+        "abstention": 0.6666666666666666,
+        "false_abstention": 0.3333333333333333,
+        "positive": 12,
+        "negative": 12,
+        "hits": 6,
+        "rejected": 8,
+        "unsupported_ids": 6
+      },
+      "top5": {
+        "recall": 1.0,
+        "abstention": 0.0,
+        "false_abstention": 0.0,
+        "positive": 12,
+        "negative": 12,
+        "hits": 12,
+        "rejected": 0,
+        "unsupported_ids": 108
+      }
+    },
+    "full_result_sha256": "acd770e0aedc2fd8ac7d7b2214ae6b5aeffb1d86054ddfede75f5a1275f09fe6"
+  },
+  "tests": {
+    "python_total": 306,
+    "python_pass": 303,
+    "python_skip": 3,
+    "python_fail": 0,
+    "rust_unique_focal_pass": 24,
+    "sdlc_pass": true
+  },
+  "decision": {
+    "policy": "NOT_ACCEPTED",
+    "verifier": "NOT_ACCEPTED",
+    "reader3": "NOT_ACCEPTED",
+    "extraction_v5_linux_regression": "PASS_STRICT",
+    "extraction_focal": "PASS_POINT_ONLY",
+    "windows_new_commit": "NOT_RUN_AT_CUT",
+    "physical": "NOT_RUN",
+    "gates_closed": 0,
+    "release_authorized": false
+  }
+}
