@@ -1,0 +1,56 @@
+# MCF — Corte operativo y lecciones transferibles (18/12/2026)
+
+> **Registro de continuidad, no certificación ni sustituto de evidencia.** Fuente canónica: `JIMP8989/MINI_CHAT_FULL`, rama única `main`. HEAD de entrada verificado: `9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa` (N01). La documentación histórica sigue disponible; sus cortes antiguos no son el estado actual.
+
+## Evidencia exacta recuperada
+
+- [Candidate CI N01 — run 50226527104](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527104): **FAIL**. Job Windows 154906262556: checkout exacto, parser PowerShell, Python/SDLC, JavaScript, Rust toolchain/tests, build Tauri, herramientas nativas, C#, empaquetado, runtime CPU, smoke CLI, staging, smoke Desktop sin modelo, GGUF real CPU con 8192 y reinicio/aislamiento **PASS** en sus pasos respectivos. El paso **Desktop real GGUF multi-turn smoke FAIL**; salida del runner: `status: FAIL`, `functional_status: PASS`, `deferred_quality: [native_gguf_review_model_quality, native_encoder_prospective_quality, native_encoder_v3_quality]`. El mensaje final `Desktop smoke failed` es efecto del control estricto y no una causa raíz autónoma. **No reproducir como error de compilación, descarga o interfaz.**
+- [Dependency and license audit N01 — run 50226527120](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527120): **SUCCESS**. No transfiere aceptación a modelos experimentales que no formaban parte de ese paquete.
+- [N01 commit](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa). Motor formal `src-tauri/src/memory_formal.rs` reconoce un fragmento cerrado bilingüe, no comprensión universal; SQLite `memory_v6.sql` deriva proposiciones desde notas aprobadas; `memory_hybrid.rs` implementa RRF y código de PageRank; `memory_neural_contract.py` comprueba identidades/contratos LAB, **no es inferencia acreditada de los tres nuevos modelos**; `memory_neurosymbolic_campaign.py` es campaña incremental, **no certificación física ni E2E integral**.
+- Histórico del corpus v3: E5 73/100 positivos, 38/75 negativos rechazados, MRR ~0.7117; FTS 45/100 y 13/75. El estudio con anotación ideal 97/100 y 75/75 es exploratorio **no autónomo ni ciego**. Ninguna métrica nueva del HEAD acredita recall ≥95 %, rechazo ≥98 %, precisión factual ≥98 % y cobertura útil ≥95 % simultáneamente.
+- **G0–G7: 0/8 ACCEPTED; NO-GO comercial; HP OMEN físico NOT RUN para N01.**
+
+## Estado funcional: evitar inferencias incorrectas
+
+**Nativo existente y con verificaciones parciales en CI:** aplicación Tauri/WebView2; chat local GGUF CPU y contexto 8192; streaming y cancelación; historia SQLite; memoria manual aprobable/editable/borrable; FTS5; UX OBSIDIAN PREMIUM; revisión de procedencia; motor formal acotado, IPC de verificación y migración v6. El CI pasó pruebas funcionales; no confundirlo con certificación física, semántica general ni seguridad del borrado de todas las copias.
+
+**No acreditado como producto completo:** Qwen3-Embedding-0.6B real integrado, Qwen3-Reranker-0.6B real integrado, NLI multilingüe independiente real integrado; vectorización/índices y grafo/PageRank en la ruta normal; desambiguación de lenguaje abierto; suficiencia conjunta final después del packing; verificación posterior de *todas* las afirmaciones antes de publicar streaming; benchmark ciego independiente; ablaciones A–J; CUDA Pascal en el HP OMEN; eliminación física irreversible; aceptación humana.
+
+No hacer `PASS` de doctor/preflight, hash, mock, captura, compilación ni contrato sintético cuando se exige modelo o comportamiento real. No llamar «resurrección imposible» al borrado funcional sin considerar respaldos y restauración externa.
+
+## Lecciones transferibles verificadas en otros proyectos
+
+Estas lecciones **son patrones de ingeniería, no permiso para fusionar datos, código, dependencias, licencias ni requisitos entre proyectos**. Antes de reutilizar un módulo concreto inspeccionar HEAD donante, licencia, contrato, dependencias, pruebas y compatibilidad; portar sólo después de demostrar valor y regresión.
+
+**THUNDERSTORM** (consultado `JIMP8989/THUNDERSTORM`, README actual al corte):
+- Fallo del verificador de evidencia / oráculo: corroborar **manifest, nombre y bytes exactos, todos los casos/denominadores, salida, códigos y resultados**, no confiar en resumen sintético o «PASS» sin archivos. Una terminación con exit 1 es FAIL aunque etapas internas pasen.
+- Race de archivos Windows: distinguir stat/fstat, ctime y symlinks; no cambiar permisos para volver tests verdes. Mantener errores y SKIP de permisos explícitos.
+- RRF/PageRank de CodeRAG se probó en **LAB de THUNDERSTORM**; no deducir paridad con los contratos Rust de MCF ni anunciar integración de ese donante sin comparar implementación y licencia.
+- Fallo de arranque WinUI: diagnóstico por fase/PID/HRESULT y búsqueda UIA del **proceso propio**; no llamar a una pantalla vacía «app validada».
+
+**NEBULA** (consultado `JIMP8989/NEBULA`, README actual al corte):
+- Recolección de fuente: `git archive`/autocrlf puede cambiar bytes; usar identidad exacta con Git objects y hashes/manifest, sin presumir que un checkout equivale byte a byte a un artefacto reproducible.
+- CI/Windows TRX: aceptar **identidades de pruebas y filas realmente ejecutadas**, no sólo contador, resumen o nombre parcial. Cero tests debe fallar.
+- Antes de aprobar candidato inspeccionar instalable, recursos obligatorios (p. ej. PRI en el proyecto WinUI), W3C/UIA, render real, foco, clipping, viewport y reflow; un resultado Linux o test con stubs no reemplaza la GUI real.
+- Conservar bytes originales, evidencias parciales tras fallo y recuperabilidad sin borrar candidato; el supervisor debe tener lock, identidad de proceso y etapa, reanudación, límites y clasificación `PASS/FAIL/BLOCKED/NOT_RUN`. No reiniciar prueba exhaustiva histórica cuando la remediación es focal.
+- La distribución R8 de NEBULA **no acredita** la IA local, UX integral ni sus gates; evitar transferir porcentajes o certificaciones entre repositorios.
+
+**Lecciones de MCF y trabajos relacionados compartidas por el propietario:** no inventar usuarios de Windows ni rutas, no ejecutar bajo cuenta obligatoria ficticia; preservar localización confirmada del checkout `C:\Users\Javier Iván Moya\Desktop\MINI_CHAT_FULL` (ruta declarada, aún no accesible desde Chat). No instalar repetidamente dependencias; primero verificar que existan. Para descarga GGUF verificar tamaño, SHA, redirecciones HTTPS y deadline total; reintento/resume sólo si íntegro y no cambia artefacto. No tratar `TimeoutError` como fallo de modelo ni aumentar timeout ciegamente para ocultar rendimiento. No certificar GPU por detectar NVIDIA ni CPU 8192 por detectar `n_ctx`; medir y registrar ejecución real con mismo modelo exacto, capa y presupuesto. No exponer PII/secretos en logs, URL, proceso o paquetes de evidencias. Nunca borrar datos personales ni ejecutar `git reset --hard`, `clean -fdx`, `push --force` o SQL destructivo por rutina.
+
+## Criterios de aceptación del mandato MCF-NEUROSYMBOLIC-MASTER-001
+
+No compensatorios: recall evidencia ≥95 %, rechazo correcto ≥98 %, precisión factual aceptada ≥98 %, cobertura útil positivos ≥95 %, inferencias formalmente inválidas aceptadas 0 y fallos de rechazo ≤2 %, integridad determinista, borrado funcional sin resurrección de fuentes gestionadas y persistencia post-reinicio 100 % de casos. Disjuntar DEVELOPMENT/CALIBRATION/VALIDATION/HOLDOUT y no mostrar etiquetas gold a extractor/reranker/reader; errores de infraestructura ≠ abstención correcta; reportar numeradores/denominadores y confianza. No ajustar umbrales por el holdout. Diferenciar compatible simétrico de implicación/refutación dirigidas, `DESIRE` de `FACT`, `AMBIGUOUS` de Belnap UNKNOWN; veto a afirmaciones sin soporte final empaquetado.
+
+## Ruta crítica para agente local Codex: ejecutar, no documentar indefinidamente
+
+1. **Preflight protegido**: confirmar ruta local real, `git rev-parse --show-toplevel`, `git status --porcelain=v1`, `git branch --show-current`, `git rev-parse HEAD`, `git remote -v`, `git fetch` sin modificar el árbol, head remoto y estado de lock. Si hay diferencias, preservar y reconciliar; nunca descartar datos/ediciones locales. `main` única y fast-forward sin force. Mantener historial; una única distribución candidata oficial. Revisar `AGENTS.md`, este corte, `docs/DIRECTOR_MASTER_PROMPT.md`, `docs/requirements.json`, `docs/12_QA.md` y `docs/TRACEABILITY.md` antes de cambios.
+2. **P0 calidad semántica**: tomar recibo del CI exacto, clasificar casos y reproducir los tres gates (`native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`); buscar causa en flujo de extracción, identidad, evidencia, modalidad, ranking/admisión y suficiencia, no sólo tuning. Construir regresión RED/GREEN y corregir nativamente. Mantener E5 fuera de la ruta de producto mientras no pase.
+3. **P1 integración real**: completar runtime de Qwen3 embedding/reranker y NLI real sin sustitutos ficticios; verificar identidad de pesos, pooling, tokens, scores, dimensiones, memoria y CPU/Pascal; secuenciar modelos según recursos. Integrar canales a Rust/SQLite/UI, filtros antes de ranking, RRF con desempate y PageRank con permisos; verificadores pre/post generación y buffering factual del streaming.
+4. **P2 cierre**: memoria/backup/revocación/olvido/restauración/índices/multihop/temporales y UX accesible; test unitario, integración, carreras, negativo, regresión, UIA/W3C, performance y benchmark ciego. Una campaña física unificada sólo cuando candidato remoto no tenga gates semánticos FAIL, sin repetir comandos ya probados. Contratos de calidad inalterables, 0 MXN adicional.
+5. Emitir evidencia por SHA/fecha/OS/runtime/modelo/comando/caso/resultado/limitación y actualizar README/HANDOFF/TRACEABILITY/QA existentes. **Ningún reporte de proyecto donante es prueba sobre MCF.** Nunca publicar secrets o datos personales. Cambios verificables, commits revisables en main, CI posterior e informes del estado del nuevo HEAD. Propietario conserva autorización de gastos, borrados destructivos, publicación final y aceptación.
+
+## Operación inmediata de continuidad
+
+La fuente `main` de GitHub es el canon remoto; el checkout Windows **puede estar atrasado o contener cambios valiosos**. Un agente local debe comprobar antes de actualizar; no ejecutar `git pull --rebase` sobre árbol sucio, `reset` ni copias paralelas. No afirmar que Codex está instalado o que el usuario ha ejecutado el agente: no se ha verificado acceso desde esta conversación. Usar el orquestador existente `tools/memory_neurosymbolic_campaign.py` para verificación incremental cuando corresponda; **no equipararlo** a certificación comercial.
+
+**Dictamen a 18/12/2026:** N01 verificado publicado, CI funcional PASS y CI global FAIL por tres pruebas de calidad. Auditoría de dependencias SUCCESS. Sin ejecución nueva de modelos neuronales obligatorios ni laptop desde este corte. Riesgos principales: memoria semántica incorrectamente admitida, revocación incompleta en copias, enlace inexistente al pipeline de componentes LAB, requisitos estadísticos fuera de objetivo, consumo real desconocido. **NO-GO, 0/8 ACCEPTED**.
