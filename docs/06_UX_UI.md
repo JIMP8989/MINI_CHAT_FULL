@@ -1,5 +1,10 @@
 # 06 · UX/UI — OBSIDIAN PREMIUM
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+Memoria > Verificar una afirmación: campo independiente, estado accesible aria-live y mensajes diferenciados. El resultado se invalida al editar la consulta o refrescar/modificar memoria. No se publica como respuesta de chat. El aviso de borrado explica revocaciones y copias históricas.
+
+
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
 Panel de pendientes accesible desde memoria y chat: revisión, descarte, evidencia literal, origen de regla o GGUF, comparación y aprobación. MCF-DIR-014: el borrador sólo se abre tras confirmar su vigencia, tiene cancelación visible sin mutación y pierde el texto/evidencia si una actualización confirma que ya no está disponible. Los opt-ins de regla y análisis GGUF se tratan por separado. Se ofrece restaurar versión previa con confirmación. La revisión automática no modifica recuerdos y la incertidumbre se muestra. Validación humana pendiente. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).

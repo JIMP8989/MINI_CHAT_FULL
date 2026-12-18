@@ -1,5 +1,10 @@
 # 03 · PRD — Requisitos de producto
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+El usuario puede verificar una afirmación literal contra notas actuales aprobadas, ver soporte/refutación/conflicto/insuficiencia y gestionar notas. No se promete respuesta abierta verificada ni reconocimiento universal.
+
+
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
 Los borradores GGUF no son recuerdos: máximo 30, expiración de siete días, aprobación o descarte explícitos. Revisión de dato vigente muestra comparación y permite restaurar versiones; el archivado no sustituye el borrado. Encoder opcional sujeto a calidad; cero descargas obligatorias. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).

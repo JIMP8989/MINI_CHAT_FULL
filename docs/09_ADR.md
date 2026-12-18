@@ -1,5 +1,10 @@
 # 09 · ADR — Registro de decisiones arquitectónicas
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+Decisión N01: integrar en los módulos canónicos y separar consulta formal de generación; migración v6 aditiva sobre v5 real, sin sumar puntuaciones como verdad. Conservar la revocación tras vaciado para evitar resurrección en restauración portable. Los hashes pueden seguir siendo sensibles; se acepta esa limitación frente a resurrección.
+
+
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
 Se conserva SQLite BLOB y llama.cpp CPU E5, sin ONNX/sqlite-vec/NLI/WebdriverIO adicionales. Para revisión, se opta por UUID estable y archivo no indexado; aprobación y restauración transaccionales, borrado explícito prevalece sobre conservación de versiones. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).

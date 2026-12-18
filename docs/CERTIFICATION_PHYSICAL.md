@@ -1,5 +1,10 @@
 # MCF-CLOSE-003 — physical certification campaign
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+N01 no modifica ni acredita campaña física. El host actual es Linux sin Rust, modelos ni Pascal; verificaciones SQL/JS/Python no sustituyen Windows nativo, prueba de contexto, inferencia, RAM/VRAM y reinicio.
+
+
 ## Diferencia operativa vigente — LAB funcional vs certificación
 
 Para uso funcional en la cuenta Windows normal, usar [perfil funcional R8](R8_FUNCTIONAL_PROFILE.md) con candidato exacto y datos LAB; no exige MCF-LAB-R8. No crea recibos G0–G7 ni presume GPU. PhysicalFull sigue separado y exige los controles de su campaña (incluido LAB de cuenta desechable), inferencia física, red/offline, recuperación y aceptación. La prueba funcional no reemplaza esos controles ni obliga a recompilar antes de probar un candidato CPU existente.

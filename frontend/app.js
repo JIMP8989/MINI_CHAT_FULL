@@ -122,7 +122,7 @@ function memoryControls(){
  setDisabled(["memoryBackupMore"],locked);
  for(const input of $("memoryBackupNotes").querySelectorAll("input"))input.disabled=locked;
 
- setDisabled(["memoryToggle","memoryText","memoryCancelEdit","memoryScope","memorySearch","memoryCategory","memoryImportance","memoryFilter","memoryRankSearch","memoryTypedSearch","memorySuggestToggle","memoryIntelligentToggle","memoryUsageRefresh","memoryConsolidate"],locked||!personalMemory);
+ setDisabled(["memoryToggle","memoryText","memoryCancelEdit","memoryScope","memorySearch","memoryCategory","memoryImportance","memoryFilter","memoryRankSearch","memoryTypedSearch","memoryFormalInput","memoryFormalVerify","memorySuggestToggle","memoryIntelligentToggle","memoryUsageRefresh","memoryConsolidate"],locked||!personalMemory);
  setDisabled(["memoryClear"],locked||(!personalMemory?.notes.length&&!personalMemory?.suggestions&&!personalMemory?.intelligent));
  setDisabled(["memorySimilar"],locked||!personalMemory||!$("memoryText").value.trim());
  setDisabled(["memorySuggestionReview","memorySuggestionDismiss","memoryPendingReview","memoryPendingDismiss","memoryMore"],locked);
@@ -175,6 +175,7 @@ function resetMemoryEdit(){
  memoryEditId=null;memoryDraftSource="user";memoryDraftCandidate=null;memoryDraftLegacy=null;$("memoryText").value="";$("memoryScope").value="always";$("memoryCategory").value="general";$("memoryImportance").value="3";$("memorySimilarResults").replaceChildren();$("memoryEditHeading").textContent="Nueva nota";$("memoryCancelEdit").hidden=true;
 }
 function renderPersonalMemory(){
+ $("memoryFormalResult").textContent="";
  const m=personalMemory;
  $("memoryBadge").textContent=m?(m.enabled?String(m.notes.length):"Pausada"):"Local";
  $("memoryState").textContent=!m?"Estado sin confirmar":m.enabled?"Activa · según el alcance de cada nota":"Pausada · las notas se conservan";
@@ -272,7 +273,7 @@ $("memoryBackupRestore").onclick=async()=>{
 };
 async function memoryAction(command,args,message){
  if(busy||pendingSave||!api)return false;
- ++memoryEpoch;clearMemoryBackupPreview();busy=true;controls();memoryNotice("Guardando o consultando memoria local…");
+ ++memoryEpoch;$("memoryFormalResult").textContent="";clearMemoryBackupPreview();busy=true;controls();memoryNotice("Guardando o consultando memoria local…");
  try{
   personalMemory=await api.invoke(command,args);memoryRanked=null;
   if(["memory_delete","memory_clear","memory_merge","memory_save","memory_revise","memory_delete_revision","memory_restore_revision","memory_candidate_approve","memory_backup_restore"].includes(command)){
@@ -356,6 +357,28 @@ $("memoryTypedSearch").onclick=async()=>{
  finally{busy=false;controls();}
 };
 
+
+// No generated prose or untrusted markup: display the backend's explicit
+// epistemic state only, and invalidate it on changes to the evidence snapshot.
+$("memoryFormalInput").oninput=()=>{$("memoryFormalResult").textContent="";};
+$("memoryFormalVerify").onclick=async()=>{
+ if(busy||pendingSave||!api||!personalMemory)return;
+ const hypothesis=$("memoryFormalInput").value.trim(),out=$("memoryFormalResult");
+ if(!hypothesis){out.textContent="Escribe una afirmación completa.";return;}
+ const epoch=++memoryEpoch;busy=true;controls();out.textContent="Verificando notas aprobadas…";
+ try{
+  const r=await api.invoke("memory_formal_assess",{hypothesis});
+  if(epoch!==memoryEpoch||hypothesis!==$("memoryFormalInput").value.trim())return;
+  const epistemic={SUPPORTED:"Respaldada por tus notas.",REFUTED:"Refutada por tus notas.",CONTRADICTORY:"Conflicto: hay soporte y refutación.",UNKNOWN:"Evidencia insuficiente."};
+  const other={AMBIGUOUS:"Afirmación ambigua: aclara la entidad o expresión.",UNRESOLVED:"Afirmación fuera del dominio formal admitido.",SYSTEM_ERROR:"Error técnico de verificación.",INVALID_INPUT:"Afirmación no válida.",NON_FACTUAL_MODAL:"La afirmación no expresa un hecho actual.",DISABLED:"La memoria está pausada."};
+  if(!r||!Array.isArray(r.support_ids)||!Array.isArray(r.refute_ids)||!r.support_ids.concat(r.refute_ids).every(x=>typeof x==="string"))throw Error("Recibo inválido");
+  if(r.status==="EVALUATED"&&Object.hasOwn(epistemic,r.epistemic)){
+   out.textContent=epistemic[r.epistemic]+" Soportes: "+r.support_ids.length+" · refutaciones: "+r.refute_ids.length+".";
+  }else if(Object.hasOwn(other,r.status)&&r.epistemic==null)out.textContent=other[r.status];
+  else throw Error("Estado de verificación inválido");
+ }catch(e){if(epoch===memoryEpoch)out.textContent="No se confirmó la verificación: "+String(e);}
+ finally{busy=false;controls();}
+};
 $("memorySuggestToggle").onclick=()=>memoryAction("memory_set_suggestions",{enabled:!personalMemory.suggestions},"Preferencia de sugerencias guardada.");
 $("memoryIntelligentToggle").onclick=()=>memoryAction("memory_set_intelligent",{enabled:!personalMemory.intelligent},"Preferencia de análisis local guardada.");
 async function showMemoryRevisions(id){
@@ -474,7 +497,7 @@ $("memorySave").onclick=async()=>{
  if(await memoryAction("memory_save",{id:memoryEditId,text:$("memoryText").value.trim(),relevantOnly:$("memoryScope").value==="relevant",category:$("memoryCategory").value,importance:Number($("memoryImportance").value),source:memoryDraftSource},"Nota guardada.")){resetMemoryEdit();memoryControls();$("memoryText").focus();}
 };
 $("memoryClear").onclick=async()=>{
- if(!confirm("¿Borrar todas las notas y pausar la memoria? Esta operación no borra el historial."))return;
+ if(!confirm("¿Borrar todas las notas y pausar la memoria? Se bloqueará recuperar notas olvidadas desde copias anteriores. No se borrarán el historial ni los archivos de respaldo."))return;
  if(await memoryAction("memory_clear",{},"Memoria vacía y pausada.")){resetMemoryEdit();memoryControls();}
 };
 function setSettings(open,focus=false,source="toggle"){

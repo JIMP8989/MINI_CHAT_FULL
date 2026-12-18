@@ -18,6 +18,7 @@ const SCHEMA: &str = include_str!("memory_v2.sql");
 const REVISION_SCHEMA: &str = include_str!("memory_v3.sql");
 const CANDIDATE_SCHEMA: &str = include_str!("memory_v4.sql");
 const TOMBSTONE_SCHEMA:&str=include_str!("memory_v5.sql");
+const FORMAL_SCHEMA:&str=include_str!("memory_v6.sql");
 const MAX_CANDIDATES:usize=30;
 const CANDIDATE_TTL:i64=7*86400;
 fn err(e: rusqlite::Error) -> String { format!("Memoria local: {e}") }
@@ -98,7 +99,7 @@ fn insert_note(c:&Connection,n:&Note)->R<()> {
     Ok(())
 }
 fn verify_schema(c:&Connection)->R<()> {
-    for (name,kind) in [("memory_meta","table"),("memories","table"),("memories_fts","virtual"),("memory_usage","table"),("memory_revisions","table"),("memory_vectors","table"),("memory_candidates","table"),("memory_tombstones","table")] {
+    for (name,kind) in [("memory_meta","table"),("memories","table"),("memories_fts","virtual"),("memory_usage","table"),("memory_revisions","table"),("memory_vectors","table"),("memory_candidates","table"),("memory_tombstones","table"),("memory_schema_migrations","table"),("memory_formal_current","table"),("memory_formal_history","table")] {
         let actual:String=c.query_row("SELECT type FROM pragma_table_list WHERE schema='main' AND name=?1",[name],|r|r.get(0)).map_err(err)?;
         if actual!=kind{return Err("Esquema de memoria incompatible; se conserva el archivo".into())}
     }
@@ -106,7 +107,12 @@ fn verify_schema(c:&Connection)->R<()> {
     let all:i64=c.query_row("SELECT count(*) FROM sqlite_schema WHERE type='trigger'",[],|r|r.get(0)).map_err(err)?;
     if triggers!=3||all!=3{return Err("Triggers de memoria incompatibles".into())}
     let sec:i64=c.query_row("SELECT v FROM memories_fts_config WHERE k='secure-delete'",[],|r|r.get(0)).map_err(err)?;
-    if sec!=1{return Err("Borrado seguro FTS no confirmado".into())} Ok(())
+    if sec!=1{return Err("Borrado seguro FTS no confirmado".into())}
+    let keys:i64=c.pragma_query_value(None,"foreign_keys",|r|r.get(0)).map_err(err)?;
+    if keys!=1{return Err("Claves foráneas de memoria no activadas".into())}
+    let sha:String=c.query_row("SELECT sha256 FROM memory_schema_migrations WHERE version=6",[],|r|r.get(0)).map_err(err)?;
+    if sha!=formal_schema_checksum(){return Err("Checksum de migración formal incompatible".into())}
+    Ok(())
 }
 fn connect(p:&Path)->R<Connection> {
     if rusqlite::version_number()<3_054_000{return Err("SQLite embebido no compatible".into())}
@@ -115,7 +121,7 @@ fn connect(p:&Path)->R<Connection> {
     for (k,v) in [("trusted_schema","OFF"),("secure_delete","ON"),("synchronous","FULL"),("foreign_keys","ON")] {c.pragma_update(None,k,v).map_err(err)?;}
     // Refuse unknown versions before changing journal mode or schema.
     let v:i64=c.pragma_query_value(None,"user_version",|r|r.get(0)).map_err(err)?;
-    if !(0..=5).contains(&v){return Err("Memoria: versión desconocida; se conserva el archivo".into())}
+    if !(0..=6).contains(&v){return Err("Memoria: versión desconocida; se conserva el archivo".into())}
     let mode:String=c.query_row("PRAGMA journal_mode=DELETE",[],|r|r.get(0)).map_err(err)?;
     if !mode.eq_ignore_ascii_case("delete"){return Err("Memoria: no se confirmó el diario DELETE".into())}
     let tx=c.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
@@ -139,12 +145,24 @@ fn connect(p:&Path)->R<Connection> {
           tx.execute("DROP TABLE personal_memory",[]).map_err(err)?;
           tx.pragma_update(None,"user_version",2).map_err(err)?;
        }
-       2|3|4|5=>{},
+       2|3|4|5|6=>{},
        _=>return Err("Memoria: versión desconocida; se conserva el archivo".into())
     }
     if version<3 {tx.execute_batch(REVISION_SCHEMA).map_err(err)?;tx.pragma_update(None,"user_version",3).map_err(err)?;}
     if version<4 {tx.execute_batch(CANDIDATE_SCHEMA).map_err(err)?;tx.pragma_update(None,"user_version",4).map_err(err)?;}
     if version<5 {tx.execute_batch(TOMBSTONE_SCHEMA).map_err(err)?;tx.pragma_update(None,"user_version",5).map_err(err)?;}
+    if version<6 {
+        tx.execute_batch(FORMAL_SCHEMA).map_err(err)?;
+        let ts=formal_clock()?;
+        tx.execute("INSERT INTO memory_schema_migrations(version,sha256,applied_at) VALUES(6,?1,?2)",params![formal_schema_checksum(),ts]).map_err(err)?;
+        // Backfill only approved live notes. Legacy revision timestamps cannot
+        // establish formal knowledge before this migration; do not invent it.
+        let notes=read(&tx)?.notes;
+        for note in notes {formal_insert(&tx,&note,ts)?;}
+        let integrity:Option<String>=tx.query_row("SELECT \"table\" FROM pragma_foreign_key_check LIMIT 1",[],|r|r.get(0)).optional().map_err(err)?;
+        if integrity.is_some(){return Err("Integridad referencial no confirmada después de migrar memoria".into())}
+        tx.pragma_update(None,"user_version",6).map_err(err)?;
+    }
     verify_schema(&tx)?;
     tx.execute("DELETE FROM memory_candidates WHERE created_at<=?1",[now()-CANDIDATE_TTL]).map_err(err)?;
     tx.commit().map_err(err)?;Ok(c)
@@ -163,6 +181,72 @@ fn read(c:&Connection)->R<Snapshot> {
     validate(&s)?;Ok(s)
 }
 pub fn get(p:&Path)->R<Snapshot>{read(&connect(p)?)}
+/// Exact-source SHA-256, deliberately separate from the normalization hash
+/// used for deduplication. A changed byte invalidates the formal observation.
+fn exact_sha(text:&str)->String {format!("{:x}",Sha256::digest(text.as_bytes()))}
+// Git checkout line endings can vary between Linux and Windows; canonicalize
+// migration source to LF before computing the stored script checksum.
+fn formal_schema_checksum()->String {exact_sha(&FORMAL_SCHEMA.replace("\r\n","\n"))}
+fn formal_clock()->R<i64>{
+    let elapsed=SystemTime::now().duration_since(UNIX_EPOCH).map_err(|_|"Reloj fuera de rango")?;
+    i64::try_from(elapsed.as_micros()).map_err(|_|"Reloj fuera de rango".into())
+}
+/// Only this bounded native extractor can supply an encoded claim. Ambiguous
+/// and unsupported source notes stay approved notes, never invented facts.
+fn formal_payload(text:&str)->R<Option<String>>{
+    use crate::memory_formal::{compile_literal,Resolution};
+    match compile_literal(text){
+        Resolution::Resolved(claim)=>serde_json::to_string(&claim).map(Some).map_err(|_|"No se pudo codificar proposición formal".into()),
+        _=>Ok(None),
+    }
+}
+fn formal_insert(c:&Connection,n:&Note,known_from:i64)->R<()> {
+    // All callers operate in the same IMMEDIATE transaction as the canonical
+    // approved-note insertion, revision, recovery, or schema migration.
+    c.execute("INSERT INTO memory_formal_current(memory_id,source_sha256,claim_json,extractor,schema_version,known_from,valid_from,valid_to) VALUES(?1,?2,?3,'mcf-literal-formal-v1',1,?4,NULL,NULL)",
+        params![n.id,exact_sha(&n.text),formal_payload(&n.text)?,known_from]).map_err(err)?;
+    Ok(())
+}
+fn formal_verify_current(c:&Connection,n:&Note)->R<i64>{
+    let row:(String,Option<String>,String,i64,i64,Option<i64>,Option<i64>)=c.query_row(
+        "SELECT source_sha256,claim_json,extractor,schema_version,known_from,valid_from,valid_to FROM memory_formal_current WHERE memory_id=?1",
+        [&n.id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?))).map_err(err)?;
+    // Recompile and compare canonical encoding; deserialization alone cannot
+    // prove that the saved proposition corresponds to this exact evidence.
+    if row.0!=exact_sha(&n.text)||row.1!=formal_payload(&n.text)?||row.2!="mcf-literal-formal-v1"||row.3!=1||row.4<0||row.5.is_some()||row.6.is_some(){
+        return Err("Integridad de observación formal no confirmada".into())
+    }
+    Ok(row.4)
+}
+fn formal_archive(c:&Connection,old:&Note,revision_id:&str)->R<i64>{
+    let from=formal_verify_current(c,old)?;
+    let end=formal_clock()?.max(from.checked_add(1).ok_or("Tiempo formal fuera de rango")?);
+    // A single boundary closes the old known interval and opens its successor.
+    // History depends on the canonical revision and disappears on its deletion.
+    let changed=c.execute("INSERT INTO memory_formal_history(revision_id,source_sha256,claim_json,extractor,schema_version,known_from,known_to,valid_from,valid_to)
+        SELECT ?1,source_sha256,claim_json,extractor,schema_version,known_from,?2,valid_from,valid_to FROM memory_formal_current WHERE memory_id=?3",
+        params![revision_id,end,old.id]).map_err(err)?;
+    if changed!=1{return Err("No se pudo archivar observación formal".into())}
+    Ok(end)
+}
+/// Formal query of approved *current* observations only. Never promotes a
+/// hypothesis. The read snapshot and all source-binding checks execute together;
+/// a disabled memory or corrupt source fails closed. Historical or unqualified
+/// validity is not represented as proof about a different world-time point.
+pub fn formal_assess(p:&Path,hypothesis:&str)->R<crate::memory_formal::Assessment>{
+    let mut c=connect(p)?;
+    let tx=c.transaction_with_behavior(TransactionBehavior::Deferred).map_err(err)?;
+    let snapshot=read(&tx)?;
+    if !snapshot.enabled{return Ok(crate::memory_formal::Assessment::disabled())}
+    let mut notes=Vec::with_capacity(snapshot.notes.len());
+    for n in snapshot.notes {
+        formal_verify_current(&tx,&n)?;
+        notes.push((n.id,n.text));
+    }
+    let assessment=crate::memory_formal::assess_notes(&notes,hypothesis);
+    tx.commit().map_err(err)?;
+    Ok(assessment)
+}
 /// Explicit user-initiated lookup against a single approved snapshot. No model,
 /// no automatic injection and no partial result when any obligation fails.
 #[derive(Serialize)]
@@ -188,17 +272,37 @@ fn note_by_id(c:&Connection,id:&str)->R<Option<Note>>{
     c.query_row(&format!("SELECT {COLS} FROM memories WHERE id=?1"),[id],row_note).optional().map_err(err)
 }
 fn save_note(c:&Connection,n:&Note,old:Option<&Note>)->R<()> {
+    save_note_at(c,n,old,None)
+}
+fn save_note_at(c:&Connection,n:&Note,old:Option<&Note>,boundary:Option<i64>)->R<()> {
     validate_note(n)?;
     if old.is_none_or(|x|x.text!=n.text) {
         let exists:bool=c.query_row("SELECT EXISTS(SELECT 1 FROM memories WHERE norm_hash=?1 AND id<>?2)",params![norm_hash(&n.text),n.id],|r|r.get(0)).map_err(err)?;
         if exists{return Err("Nota duplicada: revisa la existente; no se sobrescribió nada".into())}
     }
-    if old.is_some(){
+    if let Some(prior)=old {
+        formal_verify_current(c,prior)?;
         c.execute("UPDATE memories SET text=?2,category=?3,importance=?4,relevant_only=?5,norm_hash=?6,source=?7,updated_at=?8 WHERE id=?1",params![n.id,n.text,n.category,n.importance,n.relevant_only,norm_hash(&n.text),n.source,now()]).map_err(err)?;
         // Historical receipts refer to the former contents; don't misattribute edited text.
         if old.is_some_and(|x|x.text!=n.text){c.execute("DELETE FROM memory_usage WHERE memory_id=?1",[&n.id]).map_err(err)?;c.execute("DELETE FROM memory_vectors WHERE memory_id=?1",[&n.id]).map_err(err)?;}
+        if old.is_some_and(|x|x.text!=n.text) {
+            // Ordinary direct edits do not archive old text. Revision operations
+            // explicitly copy its derived observation before reaching this path.
+            let prior:i64=c.query_row("SELECT known_from FROM memory_formal_current WHERE memory_id=?1",[&n.id],|r|r.get(0)).map_err(err)?;
+            c.execute("DELETE FROM memory_formal_current WHERE memory_id=?1",[&n.id]).map_err(err)?;
+            let minimum=prior.checked_add(1).ok_or("Tiempo formal fuera de rango")?;
+            let start=match boundary {
+                Some(at) if at>=minimum=>at,
+                Some(_)=>return Err("Intervalo formal no monotónico".into()),
+                None=>formal_clock()?.max(minimum),
+            };
+            formal_insert(c,n,start)?;
+        }
         Ok(())
-    }else{insert_note(c,n)}
+    }else{
+        insert_note(c,n)?;
+        formal_insert(c,n,formal_clock()?)
+    }
 }
 // v5 stores SHA-256 digests only. Domain separation avoids aliasing the
 // existing raw-text and stable-ID domains. No second store, schema or model.
@@ -218,8 +322,14 @@ fn typed_active_equivalent(c:&Connection,text:&str,exclude:Option<&str>)->R<bool
     }
     Ok(false)
 }
+/// Equivalent literal syntax, languages and exact unit quantities share this
+/// domain-separated digest. Keeps modality, polarity, entity and predicate
+/// distinct. No plaintext claim is retained in the tombstone table.
+fn formal_forget_hash(text:&str)->R<Option<String>>{
+    Ok(formal_payload(text)?.map(|json|exact_sha(&format!("MCF-formal-forget-v1\0{json}"))))
+}
 fn tombstoned(c:&Connection,text:&str)->R<bool>{
-    c.query_row("SELECT EXISTS(SELECT 1 FROM memory_tombstones WHERE norm_hash=?1 OR norm_hash=?2)",params![norm_hash(text),typed_forget_hash(text)],|r|r.get(0)).map_err(err)
+    c.query_row("SELECT EXISTS(SELECT 1 FROM memory_tombstones WHERE norm_hash IN (?1,?2,?3))",params![norm_hash(text),typed_forget_hash(text),formal_forget_hash(text)?],|r|r.get(0)).map_err(err)
 }
 // A removed stable ID must also block older backups containing pre-edit text.
 // Domain separation keeps this digest distinct from normalized text hashes.
@@ -235,7 +345,7 @@ fn forgotten_id(c:&Connection,id:&str)->R<bool>{
 }
 fn forget_text(c:&Connection,text:&str)->R<()>{
     c.execute("INSERT OR IGNORE INTO memory_tombstones(norm_hash,deleted_at) VALUES(?1,?2)",params![norm_hash(text),now()]).map_err(err)?;
-    if let Some(hash)=typed_forget_hash(text){
+    for hash in [typed_forget_hash(text),formal_forget_hash(text)?].into_iter().flatten(){
         c.execute("INSERT OR IGNORE INTO memory_tombstones(norm_hash,deleted_at) VALUES(?1,?2)",params![hash,now()]).map_err(err)?;
     }
     Ok(())
@@ -261,7 +371,7 @@ pub fn save(p:&Path,id:String,text:String,relevant_only:Option<bool>,category:Op
         if old.is_none()&&n.source=="suggested"&&typed_active_equivalent(c,&n.text,None)?{return Err("Ya existe un recuerdo equivalente; revisa el actual.".into())}
         if tombstoned(c,&n.text)?{
             if n.source!="user"{return Err("Recuerdo olvidado: para volver a crearlo, escribe una nota manualmente.".into())}
-            c.execute("DELETE FROM memory_tombstones WHERE norm_hash=?1 OR norm_hash=?2",params![norm_hash(&n.text),typed_forget_hash(&n.text)]).map_err(err)?;
+            c.execute("DELETE FROM memory_tombstones WHERE norm_hash IN (?1,?2,?3)",params![norm_hash(&n.text),typed_forget_hash(&n.text),formal_forget_hash(&n.text)?]).map_err(err)?;
         }
         save_note(c,&n,old.as_ref())
     })
@@ -280,7 +390,19 @@ pub fn delete(p:&Path,id:&str)->R<Snapshot>{
     })
 }
 pub fn clear(p:&Path)->R<Snapshot>{
-    change(p,|c|{c.execute_batch("DELETE FROM memory_usage; DELETE FROM memory_candidates; DELETE FROM memories; DELETE FROM memory_tombstones; UPDATE memory_meta SET v=0; INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1);").map_err(err)?;Ok(())})
+    change(p,|c|{
+        // Revocation survives clearing the live database. Older portable
+        // backups and automated extraction cannot silently resurrect content.
+        // Digests are sensitive metadata, not anonymization or physical erasure.
+        // Record current and archived sources in the same transaction as deletion.
+        {
+            let mut stmt=c.prepare("SELECT id,text FROM memories UNION ALL SELECT revision_id,text FROM memory_revisions").map_err(err)?;
+            let rows=stmt.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).map_err(err)?;
+            for row in rows {let (id,text)=row.map_err(err)?;forget_id(c,&id)?;forget_text(c,&text)?;}
+        }
+        c.execute_batch("DELETE FROM memory_usage; DELETE FROM memory_candidates; DELETE FROM memories; UPDATE memory_meta SET v=0; INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1);").map_err(err)?;
+        Ok(())
+    })
 }
 pub fn enabled(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='enabled'",[value]).map_err(err)?;if !value{c.execute("DELETE FROM memory_candidates",[]).map_err(err)?;}Ok(())})}
 pub fn suggestions(p:&Path,value:bool)->R<Snapshot>{change(p,|c|{c.execute("UPDATE memory_meta SET v=?1 WHERE k='suggestions'",[value]).map_err(err)?;Ok(())})}
@@ -315,8 +437,10 @@ fn revise_note(c:&Connection,id:&str,expected:&str,text:&str,category:String,imp
         if old.text==n.text{return Err("No hay cambio de texto que revisar".into())}
         let (count,bytes):(i64,i64)=c.query_row("SELECT count(*),coalesce(sum(length(CAST(text AS BLOB))),0) FROM memory_revisions",[],|r|Ok((r.get(0)?,r.get(1)?))).map_err(err)?;
         if count>=MAX_NOTES as i64||bytes+old.text.len() as i64>MAX_TOTAL_BYTES as i64{return Err("Historial de revisiones lleno; elimina revisiones antes de continuar".into())}
-        c.execute("INSERT INTO memory_revisions(revision_id,memory_id,text,category,importance,relevant_only,revised_at) VALUES(?1,?2,?3,?4,?5,?6,?7)",params![uuid::Uuid::new_v4().to_string(),old.id,old.text,old.category,old.importance,old.relevant_only,now()]).map_err(err)?;
-        save_note(c,&n,Some(&old))
+        let revision_id=uuid::Uuid::new_v4().to_string();
+        c.execute("INSERT INTO memory_revisions(revision_id,memory_id,text,category,importance,relevant_only,revised_at) VALUES(?1,?2,?3,?4,?5,?6,?7)",params![revision_id,old.id,old.text,old.category,old.importance,old.relevant_only,now()]).map_err(err)?;
+        let boundary=formal_archive(c,&old,&revision_id)?;
+        save_note_at(c,&n,Some(&old),Some(boundary))
 }
 /// Restore one explicitly selected archived version; archive the current text,
 /// consume the restored entry, and invalidate retrieval receipts in one transaction.
@@ -614,6 +738,61 @@ mod tests {
         clear(&p).unwrap();assert!(!get(&p).unwrap().intelligent);
     }
 
+    #[test]fn v6_formal_observations_reopen_revise_and_delete_atomically(){
+        let f=Fixture::new();let p=f.db();let id=uid();
+        let old="Mi laptop tiene 16 GB de RAM";
+        let newer="Mi laptop tiene 32 GB de RAM";
+        add(&p,id.clone(),old,true).unwrap();
+        {
+            let c=connect(&p).unwrap();
+            let stored:String=c.query_row("SELECT claim_json FROM memory_formal_current WHERE memory_id=?1",[&id],|r|r.get(0)).unwrap();
+            assert_eq!(Some(stored),formal_payload(old).unwrap());
+            assert!(formal_payload("¿Mi laptop tiene 16 GB de RAM?").unwrap().is_none());
+        }
+        revise(&p,&id,old,newer,"hecho".into(),4,true).unwrap();
+        let revision=revisions(&p,&id).unwrap()[0].revision_id.clone();
+        {
+            let c=connect(&p).unwrap();
+            let row:(String,i64,i64)=c.query_row("SELECT h.source_sha256,h.known_to,n.known_from FROM memory_formal_history h JOIN memory_formal_current n ON n.memory_id=?1 WHERE h.revision_id=?2",params![id,revision],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
+            assert_eq!(row.0,exact_sha(old));assert_eq!(row.1,row.2);
+            assert_eq!(formal_verify_current(&c,&note_by_id(&c,&id).unwrap().unwrap()).unwrap(),row.2);
+        }
+        let supported=formal_assess(&p,newer).unwrap();
+        assert_eq!(supported.epistemic,Some(crate::memory_formal::Belnap::Supported));
+        assert_eq!(supported.support_ids,vec![id.clone()]);
+        assert_eq!(formal_assess(&p,old).unwrap().epistemic,Some(crate::memory_formal::Belnap::Refuted));
+        delete_revision(&p,&revision).unwrap();
+        assert_eq!(connect(&p).unwrap().query_row("SELECT count(*) FROM memory_formal_history",[],|r|r.get::<_,i64>(0)).unwrap(),0);
+        delete(&p,&id).unwrap();
+        let c=connect(&p).unwrap();
+        assert_eq!(c.query_row("SELECT count(*) FROM memory_formal_current",[],|r|r.get::<_,i64>(0)).unwrap(),0);
+        assert!(tombstoned(&c,newer).unwrap());
+        assert!(tombstoned(&c,"My laptop has 32000 MB of RAM").unwrap());
+        assert!(!tombstoned(&c,"My laptop has 32 GiB of RAM").unwrap());
+        assert_eq!(formal_assess(&p,newer).unwrap().epistemic,Some(crate::memory_formal::Belnap::Unknown));
+    }
+    #[test]fn v6_corrupt_binding_and_disabled_memory_fail_closed(){
+        let f=Fixture::new();let p=f.db();let id=uid();let text="Mi laptop tiene 16 GB de RAM";
+        add(&p,id.clone(),text,true).unwrap();
+        enabled(&p,false).unwrap();
+        assert_eq!(formal_assess(&p,text).unwrap().status,crate::memory_formal::AssessmentStatus::Disabled);
+        enabled(&p,true).unwrap();
+        let c=connect(&p).unwrap();
+        c.execute("UPDATE memory_formal_current SET source_sha256=?1 WHERE memory_id=?2",params!["a".repeat(64),id]).unwrap();
+        drop(c);
+        assert!(formal_assess(&p,text).is_err());
+        assert!(save(&p,id,"Mi laptop tiene 32 GB de RAM".into(),None,None,None,None).is_err());
+        assert_eq!(get(&p).unwrap().notes[0].text,text);
+    }
+    #[test]fn v6_bad_checksum_cannot_open_or_rewrite_live_notes(){
+        let f=Fixture::new();let p=f.db();let id=uid();
+        add(&p,id,"Mi laptop tiene 16 GB de RAM",true).unwrap();
+        let c=connect(&p).unwrap();
+        c.execute("UPDATE memory_schema_migrations SET sha256=?1 WHERE version=6",["a".repeat(64)]).unwrap();
+        assert!(get(&p).is_err());
+        assert_eq!(c.query_row("SELECT count(*) FROM memories",[],|r|r.get::<_,i64>(0)).unwrap(),1);
+    }
+
     #[test]fn fixed_corpus_bm25_report(){
         let corpus=crate::memory_eval::corpus().unwrap();let ranks=benchmark_lex(&corpus).unwrap();let mut ranks=ranks.into_iter();
         let report=crate::memory_eval::evaluate(&corpus.cases,|_|Ok(ranks.next().unwrap())).unwrap();
@@ -693,7 +872,7 @@ mod tests {
         let c=Connection::open(&p).unwrap();c.execute_batch(SCHEMA).unwrap();c.execute_batch(REVISION_SCHEMA).unwrap();c.execute_batch(CANDIDATE_SCHEMA).unwrap();c.pragma_update(None,"user_version",4).unwrap();
         insert_note(&c,&Note{id:id.clone(),text:text.into(),category:"general".into(),importance:3,relevant_only:true,source:"user".into()}).unwrap();drop(c);
         assert_eq!(get(&p).unwrap().notes[0].id,id);
-        assert_eq!(connect(&p).unwrap().pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),5);
+        assert_eq!(connect(&p).unwrap().pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).unwrap(),6);
         intelligent(&p,true).unwrap();
         delete(&p,&id).unwrap();
         assert!(retrieve(&p,"ZEBRAFORGET2026").unwrap().is_empty());
@@ -703,8 +882,14 @@ mod tests {
         assert!(save(&p,uid(),text.into(),None,None,None,Some("suggested".into())).is_err());
         assert!(!std::fs::read(&p).unwrap().windows(text.len()).any(|w|w==text.as_bytes()));
         // Direct, deliberate manual recreation is allowed, not an AI proposal.
-        add(&p,uid(),text,true).unwrap();assert_eq!(get(&p).unwrap().notes.len(),1);
-        clear(&p).unwrap();assert_eq!(connect(&p).unwrap().query_row("SELECT count(*) FROM memory_tombstones",[],|r|r.get::<_,i64>(0)).unwrap(),0);
+        let recreated=uid();add(&p,recreated.clone(),text,true).unwrap();assert_eq!(get(&p).unwrap().notes.len(),1);
+        clear(&p).unwrap();
+        assert!(get(&p).unwrap().notes.is_empty());
+        enabled(&p,true).unwrap();intelligent(&p,true).unwrap();suggestions(&p,true).unwrap();
+        assert!(stage_candidates(&p,&[proposal(text)],"gguf").unwrap().is_empty());
+        assert!(save(&p,uid(),text.into(),None,None,None,Some("suggested".into())).is_err());
+        let c=connect(&p).unwrap();
+        assert!(forgotten_id(&c,&id).unwrap()&&forgotten_id(&c,&recreated).unwrap()&&tombstoned(&c,text).unwrap());
         integrity(&p);
     }
     #[test]fn typed_equivalence_blocks_duplicate_proposals_without_resolving_conflicts(){
@@ -775,3 +960,4 @@ mod tests {
     }
 
 }
+

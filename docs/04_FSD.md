@@ -1,5 +1,10 @@
 # 04 · FSD — Especificación funcional vigente
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+Entrada explícita de afirmación controlada; salida de resolución o estado Belnap con IDs de fuentes aprobadas. El usuario debe revisar su evidencia. El borrado masivo bloquea restauraciones de notas conocidas sin eliminar los archivos históricos.
+
+
 **14/12/2026 · MINI CHAT FULL.** El código fuente de main y los contratos en 10_API.md son autoridad de comportamiento implementado; las condiciones de cierre no se declaran completas por diseño.
 
 ## 1. Flujos funcionales

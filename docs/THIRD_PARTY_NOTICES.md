@@ -1,5 +1,10 @@
 # Third-party notices — reviewed RC07 license blockers
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+Patrones RRF y PageRank revisados en THUNDERSTORM (MIT, Javier Ivan Moya Perez) y NEBULA (MIT, JIMP8989); implementación Rust propia, sin binarios donantes. Qwen3 embedding/reranker Apache-2.0 y mDeBERTa NLI MIT son candidatos externos, no se distribuyen los pesos ni se alteran locks. Referencias y commits en TRACEABILITY.
+
+
 The MINI CHAT FULL application license does not replace third-party licenses.
 The following exact versions are used unmodified from crates.io, as resolved by Cargo.
 

@@ -48,12 +48,13 @@ Snapshot añade candidates opcional; memory_extract devuelve candidates y stats 
 | memory_backup_restore | name,expectedSha256,ids | Inserción atómica de selección revisada; MemorySnapshot |
 | memory_save | id,text,relevantOnly,category,importance,source | MemorySnapshot confirmado |
 | memory_delete | id | MemorySnapshot confirmado |
-| memory_clear | ninguna | MemorySnapshot vacío, pausado |
+| memory_clear | ninguna | MemorySnapshot vacío, pausado; conserva revocaciones conocidas para copias anteriores |
 | memory_set_enabled | enabled | MemorySnapshot confirmado |
 | memory_set_suggestions | enabled | MemorySnapshot confirmado |
 | memory_suggestion_allowed | text | Comprueba privacidad, estado y digest de olvido antes de sugerencia literal |
 | memory_claim_diagnostic | id,query,claim,value,operationId,claimFirst | Sólo LAB verificado: dos juicios JSON sobre nota aprobada, sin mutación; null = salida inválida, nunca abstención correcta |
 | memory_lookup_typed | query | Consulta explícita de atributos reconocidos contra notas actuales aprobadas; estado y notas verificadas, sin generación ni mutación |
+| memory_formal_assess | hypothesis | Verificación explícita de afirmación formal acotada; solo notas aprobadas actuales; resolución separada, estado Belnap e identidades de evidencia; no generación ni promoción |
 | memory_lookup_diagnostic | query | Sólo perfil LAB verificado: evidencia por atributo actual aprobado; IDs y estado, sin respuesta, sin mutación ni cambio de recuperación |
 | memory_search | query,category | primeros 64 resultados FTS5 ordenados |
 | memory_similar | text,excludeId | candidatos similares (sin guardar) |

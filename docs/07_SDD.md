@@ -1,5 +1,10 @@
 # 07 · SDD/TDD — Diseño técnico y de sistema
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+`memory_formal.rs`: compilador estricto, predicados registrados, valores exactos, modalidad, polaridad, provenance, Belnap y fórmulas acotadas. `memory_v6.sql`: observaciones por nota aprobada (FK cascade), revisiones con tiempos de conocimiento y checksum; validez real desconocida se conserva NULL. `memory_hybrid.rs`: RRF conectado al ranking actual; PageRank y coseno con identidad de espacio no conectados. Sin nuevo crate ni dependencia productiva.
+
+
 **Vigente 14/12/2026.** Una aplicación desktop local, no microservicios ni infraestructura distribuida. Inventario de todas las rutas/versiones en ARCHITECTURE_INVENTORY.md.
 
 ## 1. Arquitectura canónica

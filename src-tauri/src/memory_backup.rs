@@ -167,7 +167,10 @@ mod tests{
         let f=Fixture::new();let p=f.db();let id=add(&p,"Proyecto Azul");let second=add(&p,"Proyecto Rojo");
         let expected=get(&p).unwrap().notes[0].clone();let name=create_backup(&p).unwrap();
         assert_eq!(list_backups(&p).unwrap()[0].name,name);
-        clear(&p).unwrap();let other=add(&p,"Proyecto Verde");
+        // A fresh, independent destination has no revocations. Clearing a
+        // destination is no longer a valid way to prepare a restore.
+        let p=f.0.join("recovery.sqlite3");enabled(&p,false).unwrap();
+        let other=add(&p,"Proyecto Verde");
         let preview=preview_backup(&p,&name).unwrap();assert_eq!(preview.notes.len(),2);
         assert!(restore_backup(&p,&name,&preview.sha256,vec![]).is_err());
         let result=restore_backup(&p,&name,&preview.sha256,vec![id.clone()]).unwrap();
@@ -179,6 +182,25 @@ mod tests{
         assert!(retrieve(&p,"Azul").unwrap().is_empty());
         assert!(restore_backup(&p,&name,&preview.sha256,vec![id]).is_err());
         connect(&p).unwrap().execute("INSERT INTO memories_fts(memories_fts,rank) VALUES('integrity-check',1)",[]).unwrap();
+    }
+    #[test]fn clear_revokes_live_and_archived_sources_against_older_backup(){
+        let f=Fixture::new();let p=f.db();
+        let id=add(&p,"Mi laptop tiene 16 GB de RAM");
+        let name=create_backup(&p).unwrap();
+        revise(&p,&id,"Mi laptop tiene 16 GB de RAM","Mi laptop tiene 32 GB de RAM","hecho".into(),4,true).unwrap();
+        let other=add(&p,"Otro recuerdo vigente");let latest=create_backup(&p).unwrap();
+        assert_eq!(get(&p).unwrap().notes.len(),2);
+        clear(&p).unwrap();
+        let earlier=preview_backup(&p,&name).unwrap();
+        assert_eq!(earlier.forgotten,1);assert!(earlier.notes.is_empty());
+        assert!(restore_backup(&p,&name,&earlier.sha256,vec![id.clone()]).is_err());
+        let later=preview_backup(&p,&latest).unwrap();
+        assert_eq!(later.forgotten,2);assert!(later.notes.is_empty());
+        assert!(restore_backup(&p,&latest,&later.sha256,vec![id,other]).is_err());
+        assert!(get(&p).unwrap().notes.is_empty());
+        let c=connect(&p).unwrap();
+        assert!(tombstoned(&c,"My laptop has 16000 MB of RAM").unwrap());
+        assert!(tombstoned(&c,"My laptop has 32000 MB of RAM").unwrap());
     }
     #[test]fn forgotten_id_blocks_pre_edit_content_and_exact_deleted_text(){
         let f=Fixture::new();let p=f.db();let id=add(&p,"Proyecto original");let other=add(&p,"Proyecto olvidado");
@@ -213,7 +235,8 @@ mod tests{
     }
     #[test]fn stale_selection_and_changed_file_do_not_partially_restore(){
         let f=Fixture::new();let p=f.db();let a=add(&p,"Proyecto A");let b=add(&p,"Proyecto B");
-        let name=create_backup(&p).unwrap();clear(&p).unwrap();let preview=preview_backup(&p,&name).unwrap();
+        let name=create_backup(&p).unwrap();let p=f.0.join("recovery.sqlite3");
+        let preview=preview_backup(&p,&name).unwrap();assert_eq!(preview.notes.len(),2);
         add(&p,"Proyecto B");
         assert!(restore_backup(&p,&name,&preview.sha256,vec![a.clone(),b]).is_err());
         assert_eq!(get(&p).unwrap().notes.len(),1);
@@ -224,3 +247,4 @@ mod tests{
         assert!(preview_backup(&p,&name).is_err());
     }
 }
+

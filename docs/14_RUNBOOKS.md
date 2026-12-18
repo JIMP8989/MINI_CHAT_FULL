@@ -1,5 +1,10 @@
 # 14 · Runbooks y Playbooks operativos
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+Campaña incremental desde checkout limpio: `python tools/memory_neurosymbolic_campaign.py --out <directorio_nuevo_externo>`. Opcionalmente pasar --runtime-dir, --embedding, --reranker, --reranker-sha256, --nli-dir y --nli-config-sha256 con rutas y hashes reales. El informe no certifica E2E ni físico; no ejecutar perfil PhysicalFull hasta gates de calidad.
+
+
 **Vigente 15/12/2026 · candidato no comercial.** No ejecutar con historial personal; preservar archivos originales y datos. No asumir acceso a HP OMEN desde CI. Toda intervención física debe estar autorizada.
 
 ## Sincronización segura de main

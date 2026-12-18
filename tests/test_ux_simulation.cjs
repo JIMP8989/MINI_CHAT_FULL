@@ -68,6 +68,11 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  case 'memory_semantic_status':return null;
  case 'memory_semantic_start':throw Error("Encoder no supera aceptación");
  case 'memory_semantic_stop':return structuredClone(personal);
+ case 'memory_formal_assess':{
+  if(!personal.enabled)return {status:'DISABLED',epistemic:null,support_ids:[],refute_ids:[]};
+  const support_ids=personal.notes.filter(n=>n.text===args.hypothesis).map(n=>n.id);
+  return {status:'EVALUATED',epistemic:support_ids.length?'SUPPORTED':'UNKNOWN',support_ids,refute_ids:[]};
+ }
  case 'memory_lookup_typed':{
   if(!personal.enabled)return {status:'disabled',notes:[]};
   if(args.query!=='¿En qué colonia vivo?')return {status:'unsupported',notes:[]};
@@ -490,4 +495,17 @@ test('refreshing memory invalidates backup selection and removes its preview tex
  const check=e.$('memoryBackupNotes').querySelectorAll('input')[0];check.checked=true;await check.dispatch('change');
  await e.click('memoryRefresh');assert.equal(e.$('memoryBackupRestore').disabled,true);assert.equal(e.$('memoryBackupNotes').textContent,'');
  assert.equal(e.calls.filter(c=>c==='memory_backup_restore').length,0);
+});
+
+test('formal verification renders bounded status without promotion and invalidates stale receipts',async()=>{
+ const note={id:randomUUID(),text:'Mi laptop tiene 16 GB de RAM.'};
+ const personal={enabled:true,notes:[note]},e=environment({personal});await e.tick();await e.click('memoryOpen');
+ await e.change('memoryFormalInput',note.text,'input');await e.click('memoryFormalVerify');
+ assert.equal(e.calls.at(-1),'memory_formal_assess');assert.match(e.$('memoryFormalResult').textContent,/Respaldada/);
+ assert.equal(personal.notes.length,1);
+ await e.change('memoryFormalInput','Mi laptop tiene 32 GB de RAM.','input');
+ assert.equal(e.$('memoryFormalResult').textContent,'');
+ await e.click('memoryFormalVerify');assert.match(e.$('memoryFormalResult').textContent,/insuficiente/);
+ await e.click('memoryToggle');assert.equal(e.$('memoryFormalResult').textContent,'');
+ await e.click('memoryFormalVerify');assert.match(e.$('memoryFormalResult').textContent,/pausada/);
 });

@@ -1,5 +1,10 @@
 # 16 · Manual de usuario y administrador — desde cero
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+En Memoria, guardar una nota manual aprobada como «Mi laptop tiene 16 GB de RAM.»; abrir Verificar una afirmación y escribir una afirmación de gramática reconocida. Soporte es evidencia de las notas, no verdad del mundo. UNKNOWN no es refutación. El vaciado conserva digests y bloquea restauración de notas olvidadas. Copias y conversaciones siguen en disco.
+
+
 ## MCF-DIR-015 — copia y recuperación de notas aprobadas (16/12/2026)
 
 En **Memoria personal → Copias de notas aprobadas**, pulsa Crear copia. Buscar copias lista las existentes; selecciona la deseada y pulsa Revisar notas recuperables. Marca únicamente las notas que deseas recuperar y pulsa Recuperar selección. Las notas vigentes/modificadas, duplicadas y olvidadas identificables se omiten. No se activa la memoria ni se alteran conversaciones. Una copia anterior al borrado total puede contener recuerdos eliminados; no los selecciones si deseas mantenerlos olvidados. Copias JSON de texto sin cifrar en el directorio de datos locales de la aplicación (normalmente `%LOCALAPPDATA%\io.nexusagent.minichat\backups` en Windows; el perfil LAB usa su directorio aislado), con nombres `memory-UUID.json`. Puedes copiar estos archivos a un medio privado y volver a colocarlos en esa carpeta; no incluyen revisiones, propuestas, modelos, configuración ni conversaciones. No se eliminan automáticamente al olvidar datos. Conserva tus archivos privados. Pendiente de CI nativa del incremento.

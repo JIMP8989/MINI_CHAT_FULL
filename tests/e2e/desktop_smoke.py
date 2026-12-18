@@ -769,6 +769,35 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         check("memory_typed_all_obligations_and_pause",typed.get("joint")=={"status":"no_structured_evidence","notes":[]} and typed.get("paused")=={"status":"disabled","notes":[]})
         check("memory_typed_alias_forgetting_and_manual_recreation",typed.get("aliasDenied") is True and typed.get("manual") is True)
 
+        stage="native formal memory proof and forgetting"
+        formal=call("POST","/execute/async",{"script":"""
+            const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+            (async()=>{
+              const a=crypto.randomUUID(),b=crypto.randomUUID();
+              const h='Mi laptop tiene 16 GB de RAM.';
+              const assess=hypothesis=>invoke('memory_formal_assess',{hypothesis});
+              const r={};
+              try{
+                r.empty=await assess(h);
+                await invoke('memory_save',{id:a,text:h});
+                r.yes=await assess(h);
+                r.no=await assess('Mi laptop tiene 32 GB de RAM.');
+                await invoke('memory_save',{id:b,text:'Mi laptop tiene 32 GB de RAM.'});
+                r.conflict=await assess(h);
+                r.modal=await assess('Quiero ampliar mi laptop a 32 GB de RAM.');
+                await invoke('memory_delete',{id:b});
+                r.after=await assess(h);
+                await invoke('memory_delete',{id:a});
+                r.deleted=await assess(h);
+                r.final=await invoke('memory_get');
+              }finally{for(const id of [a,b])await invoke('memory_delete',{id});}
+              done(r);
+            })().catch(error=>done({error:String(error)}));
+        ""","args":[]})
+        check("formal_native_unknown_before_and_after_delete",formal.get("empty",{}).get("epistemic")=="UNKNOWN" and formal.get("deleted",{}).get("epistemic")=="UNKNOWN" and formal.get("final",{}).get("notes")==[])
+        check("formal_native_supported_refuted",formal.get("yes",{}).get("epistemic")=="SUPPORTED" and len(formal["yes"]["support_ids"])==1 and formal.get("no",{}).get("epistemic")=="REFUTED" and len(formal["no"]["refute_ids"])==1)
+        check("formal_native_conflict_modal_and_recovery",formal.get("conflict",{}).get("epistemic")=="CONTRADICTORY" and formal.get("modal",{}).get("status")=="NON_FACTUAL_MODAL" and formal["modal"].get("epistemic") is None and formal.get("after",{}).get("epistemic")=="SUPPORTED")
+
         stage="native FTS5 memory v2 metadata, duplicate and explicit fusion"
         v2=call("POST","/execute/async",{"script":"""
             const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
@@ -844,15 +873,23 @@ def run(exe,driver,native,model=None,profile="cpu",layers=0,quant_kv=False,evide
         click("#memoryRefresh")
         wait_for(lambda:"Pausada" in text("#memoryState") and enabled("#memoryBackupPreview"),"cleared memory paused",15)
         click("#memoryBackupPreview")
-        wait_for(lambda:"2 recuperables" in text("#memoryBackupStatus"),"explicit review after total reset",15)
-        check("native_memory_backup_explicit_selection",not enabled("#memoryBackupRestore") and "Proyecto LAB copia anterior" in text("#memoryBackupNotes"))
-        click("#memoryBackupNotes input")
-        check("native_memory_backup_selection_enables_restore",enabled("#memoryBackupRestore"))
-        click("#memoryBackupRestore")
-        wait_for(lambda:"1 nota recuperada" in text("#memoryBackupStatus"),"restore selected note",15)
-        restored=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1];window.__TAURI__.core.invoke('memory_get').then(done,error=>done({error:String(error)}));","args":[]})
-        check("native_memory_backup_selected_only_paused",restored.get("enabled") is False and len(restored.get("notes",[]))==1 and restored["notes"][0].get("id")==backup_fixture["a"] and restored["notes"][0].get("category")=="proyecto" and restored["notes"][0].get("importance")==5 and restored["notes"][0].get("relevant_only") is True)
-        screenshot("memory-backup-restored")
+        # The revised policy intentionally retains revocation digests after a
+        # total clear; a historical backup must not reintroduce either note.
+        wait_for(lambda:"2 olvidadas" in text("#memoryBackupStatus"),"forgotten notes blocked after total clear",15)
+        check("native_memory_backup_clear_blocks_selection",not enabled("#memoryBackupRestore") and "0 recuperables" in text("#memoryBackupStatus") and "Proyecto LAB copia anterior" not in text("#memoryBackupNotes"))
+        restored=call("POST","/execute/async",{"script":"""
+            const [fixture,name]=arguments,done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;
+            (async()=>{
+              const preview=await invoke('memory_backup_preview',{name});let denied=0;
+              for(const id of [fixture.a,fixture.b]){
+                try{await invoke('memory_backup_restore',{name,expectedSha256:preview.sha256,ids:[id]});}
+                catch(e){if(String(e).includes("Alguna nota ya no es recuperable"))denied++;}
+              }
+              done({denied,preview,snapshot:await invoke('memory_get')});
+            })().catch(error=>done({error:String(error)}));
+        ""","args":[backup_fixture,backup_name]})
+        check("native_memory_backup_clear_prevents_resurrection",restored.get("denied")==2 and restored.get("preview",{}).get("forgotten")==2 and restored.get("preview",{}).get("notes")==[] and restored.get("snapshot")=={"enabled":False,"notes":[]})
+        screenshot("memory-backup-forgotten")
         cleanup=call("POST","/execute/async",{"script":"const done=arguments[arguments.length-1],invoke=window.__TAURI__.core.invoke;invoke('memory_clear').then(()=>invoke('memory_set_enabled',{enabled:true})).then(done,error=>done({error:String(error)}));","args":[]})
         check("native_memory_backup_fixture_cleanup",cleanup=={"enabled":True,"notes":[]})
         click("#memoryRefresh")

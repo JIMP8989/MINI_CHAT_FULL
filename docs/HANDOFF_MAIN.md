@@ -1,5 +1,14 @@
 # Handoff vigente — 17/12/2026
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+**IMPLEMENTED parcial; NO-GO; 0/8 ACCEPTED; sin certificación física.** Base exacta `00e3622181e567861cf7ad9274b3ea48a3d252630829f8a028d999250afcfb77`. [Candidate 50187723970](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50187723970) FAIL por `native_gguf_review_model_quality`, `native_encoder_prospective_quality` y `native_encoder_v3_quality`; [audit 50187723978](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50187723978) SUCCESS. No se relajan los gates ni se atribuyen resultados históricos al incremento actual.
+
+Se integra un núcleo formal Rust de gramática bilingüe cerrada (RAM, VRAM, posesión de dispositivos y preferencias específicas), cantidades enteras exactas, modalidad, negación, cardinalidad, inferencia dirigida y Belnap; verificación explícita desde la interfaz, nunca inyección automática. SQLite v6 es derivado de notas aprobadas, con SHA-256 de migración y de fuente, historial de conocimiento de revisiones, eliminación en cascada y revocaciones que sobreviven al borrado total. El contexto actual no demuestra verdad del mundo ni vigencia histórica. RRF productivo deduplica y conserva k, pesos y filtros; PageRank multisemilla y espacio vectorial estricto están codificados, aún sin conectar al pipeline. Las sondas Qwen3 embedding/reranker y mDeBERTa ONNX reales son opt-in LAB, sin pesos disponibles ni inferencia ejecutada en este entorno.
+
+Verificación local Linux: 78/78 JS UX (IPC simulado), 12/12 SQL SQLite 3.55.0, 9/9 contratos neuronales (validación y transporte localhost de prueba), 3/3 paridad IPC. Total 102 comprobaciones, no incluye el Rust nuevo, Desktop nativo, GGUF, ONNX real ni benchmark ciego. Los tres modelos requeridos, calibración y generación verificada permanecen abiertos. No se ha recalculado madurez. [Trazabilidad](TRACEABILITY.md#mcf-neurosymbolic-master-001--incremento-n01-17122026).
+
+
 ## MCF-MEM-019 — extracción proposicional automática en LAB y reparación de adquisición (17/12/2026)
 
 **IMPLEMENTED LAB; NO-GO; 0/8 ACCEPTED; ejecución GGUF nueva NOT RUN.** Base exacta `e26937d638fa5cfb3e6fc371175b3df44f9abe508d5bcaabc15b1cc642786fc4`. [Candidate 50134455404](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50134455404) FAIL por timeout de transferencia del segundo GGUF (311352044/428730208 bytes en 180 s); [job](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50134455404/job/154590143282) confirmó Python 314 tests ejecutados, Rust 145 PASS/2 ignored, build, Desktop sin modelo, CPU GGUF 8192 y aislamiento PASS. Desktop con GGUF y reinicio no ejecutados. [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50134455446) SUCCESS. Se amplían los límites de adquisición B y E5 de 180 a 600 s preservando SHA, tamaños, origen y resto de checks; no se relaja ningún gate.

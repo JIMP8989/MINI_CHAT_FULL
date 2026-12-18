@@ -1,8 +1,13 @@
 # 11 · Seguridad, privacidad y cumplimiento
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+La migración v6 hereda DELETE/FULL, secure_delete y foreign_keys. Recalcula fuente y payload, no confía en JSON guardado. Hashes de texto/ID/forma canónica permanecen tras vaciado y pueden sufrir ataques de diccionario; no son anonimización. La revocación no se propaga a copias completas externas del perfil, otros dispositivos ni historial de chat. No se afirma borrado forense SSD ni prevención universal de paráfrasis. La sonda neuronal usa loopback, límite de respuesta, deadlines y SHA.
+
+
 ## MCF-DIR-015 — copia y recuperación de notas aprobadas (16/12/2026)
 
-La copia voluntaria de notas aprobadas es JSON local sin cifrar y no contiene propuestas, revisiones, embeddings, recibos ni flags de memoria. SHA-256 detecta cambios y corrupción accidental, no autentica el origen. La restauración valida versión, límites, basenames UUID, archivos regulares/no reparse, checksum y selección explícita, y vuelve a validar conflictos/digests en transacción atómica. Se agrega digest de UUID aleatorio removido exclusivamente para bloquear contenido de copias anteriores a edición/fusión. El reset total borra los digests conforme a la política vigente; no restablece nada automáticamente y deja memoria pausada. No promete olvido de paráfrasis, borrado forense, ni desaparición de copias históricas. No se elimina ningún backup sin autorización. CI nativa pendiente.
+La copia voluntaria de notas aprobadas es JSON local sin cifrar y no contiene propuestas, revisiones, embeddings, recibos ni flags de memoria. SHA-256 detecta cambios y corrupción accidental, no autentica el origen. La restauración valida versión, límites, basenames UUID, archivos regulares/no reparse, checksum y selección explícita, y vuelve a validar conflictos/digests en transacción atómica. Se agrega digest de UUID aleatorio removido exclusivamente para bloquear contenido de copias anteriores a edición/fusión. Desde N01 el reset total conserva los digests de revocación; no restablece recuerdos olvidados y deja memoria pausada. No promete olvido de paráfrasis, borrado forense, ni desaparición de copias históricas. No se elimina ningún backup sin autorización. CI nativa pendiente.
 
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 

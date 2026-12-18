@@ -1,5 +1,10 @@
 # 15 · Changelog — corte vigente
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+N01: núcleo formal, consulta IPC/UI, persistencia aditiva v6, retención de revocaciones tras clear, RRF robusto, contratos neuronales LAB y campaña incremental. Sin aceptación comercial ni inferencia nueva.
+
+
 ## MCF-MEM-004 — incremento de memoria (16/12/2026)
 
 Añade borradores v4, aprobaciones idempotentes, revisión restaurable, filtro de datos sensibles y benchmark 200. Ajusta búsqueda híbrida para rechazar candidatos vectoriales débiles y endurece puerta exacta/paráfrasis/sinónimos/abstención. CI nueva pendiente. [Evidencia y criterios](TRACEABILITY.md#mcf-mem-004--aprobación-durable-reversión-y-evaluación-ampliada-16122026).

@@ -1,5 +1,10 @@
 # Inventario canónico — arquitectura, carpetas, archivos y software
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+Módulos nuevos `src-tauri/src/memory_formal.rs`, `memory_hybrid.rs`, `memory_v6.sql`, `tools/memory_neural_contract.py`, `tools/memory_neurosymbolic_campaign.py`. IPC explícito `memory_formal_assess`. Los modelos nuevos son sondas diagnósticas, no parte del runtime distribuido.
+
+
 ## MCF-KCP-006
 | Ruta | Lenguaje | Función |
 |---|---|---|

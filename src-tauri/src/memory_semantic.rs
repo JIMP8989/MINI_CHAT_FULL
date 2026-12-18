@@ -145,7 +145,7 @@ impl EvidenceGate{
 /// Apply evidence vetoes to both arms (including an unindexed FTS result).
 /// Keep the original cosine floor and RRF unchanged.
 pub struct VerifiedRanking{pub hits:Vec<String>,pub dense_candidates:Vec<String>}
-fn rank_from_raw(query:&str,raw:&[(String,f64)],lex:&[String],texts:&HashMap<String,String>,floor:bool,k:f64)->VerifiedRanking{
+fn rank_from_raw(query:&str,raw:&[(String,f64)],lex:&[String],texts:&HashMap<String,String>,floor:bool,k:f64)->R<VerifiedRanking>{
  let gate=EvidenceGate::from_query(query);
  let permitted=|id:&String|texts.get(id).is_some_and(|text|gate.permits(text));
  let lex=lex.iter().filter(|id|permitted(id)).cloned().collect::<Vec<_>>();
@@ -154,10 +154,10 @@ fn rank_from_raw(query:&str,raw:&[(String,f64)],lex:&[String],texts:&HashMap<Str
  // Indexed notes absent from the accepted dense arm must not bypass admission
  // through FTS5. Unindexed notes keep the existing lexical fallback.
  let lex=lex.into_iter().filter(|id|!raw.iter().any(|(key,_)|key==id)||accepted.contains(id)).collect::<Vec<_>>();
- VerifiedRanking{hits:fuse_with_k(&lex,&accepted,k),dense_candidates}
+ Ok(VerifiedRanking{hits:fuse_with_k(&lex,&accepted,k)?,dense_candidates})
 }
 pub fn rank_verified(query:&str,vector:&[f32],lex:&[String],indexed:&[(String,Vec<f32>)],texts:&HashMap<String,String>)->R<VerifiedRanking>{
- Ok(rank_from_raw(query,&raw_dense(vector,indexed)?,lex,texts,true,60.0))
+ rank_from_raw(query,&raw_dense(vector,indexed)?,lex,texts,true,60.0)
 }
 /// Counterfactual ablations using the same scores and evidence veto. No raw
 /// rankings can enter the conversational prompt or influence qualification.
@@ -165,19 +165,20 @@ pub struct RankDiagnostic{pub production:VerifiedRanking,pub raw_scores:Vec<(Str
 pub fn rank_diagnostic(query:&str,vector:&[f32],lex:&[String],indexed:&[(String,Vec<f32>)],texts:&HashMap<String,String>)->R<RankDiagnostic>{
  let raw=raw_dense(vector,indexed)?;
  let k=if raw.len()>=1000{60.0}else{(raw.len() as f64/10.0).max(1.0)};
- let production=rank_from_raw(query,&raw,lex,texts,true,60.0);
- let no_floor=rank_from_raw(query,&raw,lex,texts,false,60.0).hits;
- let adaptive=rank_from_raw(query,&raw,lex,texts,true,k).hits;
+ let production=rank_from_raw(query,&raw,lex,texts,true,60.0)?;
+ let no_floor=rank_from_raw(query,&raw,lex,texts,false,60.0)?.hits;
+ let adaptive=rank_from_raw(query,&raw,lex,texts,true,k)?.hits;
  Ok(RankDiagnostic{production,raw_scores:raw,no_floor,adaptive})
 }
 /// RRF ranks only accepted candidates; rank alone cannot establish relevance.
 #[cfg(test)]
-pub fn fuse(lex:&[String],dense:&[String])->Vec<String>{fuse_with_k(lex,dense,60.0)}
-fn fuse_with_k(lex:&[String],dense:&[String],k:f64)->Vec<String>{
- let mut scores:HashMap<String,f64>=HashMap::new();
- for (i,id) in lex.iter().enumerate(){*scores.entry(id.clone()).or_default()+=0.4/(k+i as f64+1.0)}
- for (i,id) in dense.iter().enumerate(){*scores.entry(id.clone()).or_default()+=0.6/(k+i as f64+1.0)}
- let mut rows:Vec<_>=scores.into_iter().collect();rows.sort_by(|a,b|b.1.total_cmp(&a.1).then_with(||a.0.cmp(&b.0)));rows.into_iter().map(|(id,_)|id).collect()
+pub fn fuse(lex:&[String],dense:&[String])->Vec<String>{fuse_with_k(lex,dense,60.0).expect("valid fixture")}
+fn fuse_with_k(lex:&[String],dense:&[String],k:f64)->R<Vec<String>>{
+ // This set contains only the candidates that passed the existing evidence gate.
+ // Preserve weights and k; deduplicate before assigning ranks to prevent inflation.
+ use crate::memory_hybrid::{rrf,RankChannel};
+ let admissible=lex.iter().chain(dense).cloned().collect::<std::collections::BTreeSet<_>>();
+ Ok(rrf(&[RankChannel{name:"fts5",weight:0.4,ids:lex},RankChannel{name:"dense",weight:0.6,ids:dense}],&admissible,k,admissible.len())?.into_iter().map(|(id,_)|id).collect())
 }
 #[cfg(test)]
 mod tests{

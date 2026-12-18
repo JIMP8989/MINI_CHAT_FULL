@@ -1,5 +1,10 @@
 # 13 · Deployment y CI/CD — Windows local
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+No activar modelos opcionales nuevos en release hasta ejecutar sondas reales, luego benchmark ciego y pruebas físicas. No requiere Docker, WSL ni servicios externos. El esquema v6 exige validar migración/restore en LAB antes de distribución.
+
+
 **14/12/2026.** Sólo main. Versión 0.1.0 portable de ingeniería, no MSI/NSIS ni publicación comercial. Candidato Windows ya compilado en CI. No utilizar datos reales. Revisión vigente del avance: TRACEABILITY.md; campaña física: CERTIFICATION_PHYSICAL.md.
 
 ## 1. Entornos y herramientas

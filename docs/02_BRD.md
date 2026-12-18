@@ -1,5 +1,10 @@
 # 02 · BRD — Negocio, gobernanza y viabilidad
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+Objetivo N01: memoria abstencionista y verificable en el dominio medido. La entrega incremental no satisface aún aceptación comercial ni elimina alucinaciones universales; mantener simultáneamente los objetivos del mandato maestro.
+
+
 **Vigente 14/12/2026 · MINI CHAT FULL.** Objetivo: propiedad y operación local de una IA conversacional Windows, intuitiva y recuperable, sin costo adicional obligatorio de licencia. Visión: herramienta personal confiable en hardware existente, con evidencia objetiva de utilidad. No se presume monetización, ventas o ROI positivo.
 
 ## 1. Reglas de negocio vinculantes

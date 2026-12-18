@@ -1,5 +1,35 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
+
+**IMPLEMENTED parcial; NO-GO; 0/8 ACCEPTED; sin certificación física.** Base exacta `00e3622181e567861cf7ad9274b3ea48a3d252630829f8a028d999250afcfb77`. [Candidate 50187723970](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50187723970) FAIL por `native_gguf_review_model_quality`, `native_encoder_prospective_quality` y `native_encoder_v3_quality`; [audit 50187723978](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50187723978) SUCCESS. No se relajan los gates ni se atribuyen resultados históricos al incremento actual.
+
+Se integra un núcleo formal Rust de gramática bilingüe cerrada (RAM, VRAM, posesión de dispositivos y preferencias específicas), cantidades enteras exactas, modalidad, negación, cardinalidad, inferencia dirigida y Belnap; verificación explícita desde la interfaz, nunca inyección automática. SQLite v6 es derivado de notas aprobadas, con SHA-256 de migración y de fuente, historial de conocimiento de revisiones, eliminación en cascada y revocaciones que sobreviven al borrado total. El contexto actual no demuestra verdad del mundo ni vigencia histórica. RRF productivo deduplica y conserva k, pesos y filtros; PageRank multisemilla y espacio vectorial estricto están codificados, aún sin conectar al pipeline. Las sondas Qwen3 embedding/reranker y mDeBERTa ONNX reales son opt-in LAB, sin pesos disponibles ni inferencia ejecutada en este entorno.
+
+Verificación local Linux: 78/78 JS UX (IPC simulado), 12/12 SQL SQLite 3.55.0, 9/9 contratos neuronales (validación y transporte localhost de prueba), 3/3 paridad IPC. Total 102 comprobaciones, no incluye el Rust nuevo, Desktop nativo, GGUF, ONNX real ni benchmark ciego. Los tres modelos requeridos, calibración y generación verificada permanecen abiertos. No se ha recalculado madurez. 
+
+### Contratos y aceptación
+
+| Contrato | Estado N01 | Evidencia / límite |
+|---|---|---|
+| Núcleo formal / Belnap / ambigüedad | IMPLEMENTED | 13 pruebas Rust nuevas; NOT RUN |
+| Persistencia v6 | IMPLEMENTED | 12 SQL PASS v2-v6; Rust y migración real Windows NOT RUN |
+| Revocación en vaciado | IMPLEMENTED | pruebas Rust/E2E nuevas; NOT RUN; no borra respaldos externos |
+| IPC / UI | IMPLEMENTED | 3 IPC PASS, 78 UX simuladas PASS; Windows NOT RUN |
+| RRF autorizado | IMPLEMENTED | conectado a ranking existente; 11 pruebas Rust de recuperación NOT RUN |
+| PageRank, identidad vectorial | IMPLEMENTED | APIs aisladas del ranking productivo por ahora |
+| Qwen3 embedding/reranker y NLI | BLOCKED | sonda ejecutable con modelos reales; 9 pruebas de contrato PASS, pesos ausentes |
+| Benchmark ciego, ablaciones A-J, generación verificada, streaming con compuerta, físico | NOT RUN | no se traslada calidad histórica; no cambiar gates |
+
+Objetivos no compensatorios: recall >=95%, rechazo >=98%, precisión >=98%, cobertura >=95%, falsos rechazos <=2%, inválidas aceptadas 0, integridad, borrado y persistencia 100% del dominio evaluado. MEM-017 v3 histórico: 73/100 recall, 38/75 rechazo, MRR .71167. El resultado anotado de MEM-018R es exploratorio, no rendimiento autónomo. Ningún objetivo queda aceptado por N01.
+
+### Donantes y fuentes
+
+NEBULA main `944adcaeafbb4620337747ab3863e396922a6a40` MIT: [PageRank](https://github.com/JIMP8989/NEBULA/blob/944adcaeafbb4620337747ab3863e396922a6a40/NEBULA_PRIME/native/reasoning/experiments/leiden/src/graph_search.rs), [ranking vectorial](https://github.com/JIMP8989/NEBULA/blob/944adcaeafbb4620337747ab3863e396922a6a40/NEBULA_PRIME/native/fabric/src/retrieval_rank.hpp) y ONNX. THUNDERSTORM main `ca3b7961ae75cad0d33df7d23067957166f35984` MIT: [RRF](https://github.com/JIMP8989/THUNDERSTORM/blob/ca3b7961ae75cad0d33df7d23067957166f35984/src/Thunderstorm.Core/ReciprocalRankFusion.cs), transporte HTTP. Patrones adaptados nativamente, sin transferir estados de aceptación. Ambos HEAD sin ejecuciones push observadas.
+
+[Qwen embedding oficial](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF), [Qwen reranker](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B), [llama.cpp server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), [mDeBERTa NLI ONNX](https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-mnli-xnli/tree/main/onnx), [SQLite PRAGMA](https://sqlite.org/pragma.html), [ONNX Runtime CPU](https://onnxruntime.ai/docs/execution-providers/CPU-ExecutionProvider.html), [NVIDIA CUDA matriz](https://docs.nvidia.com/datacenter/tesla/drivers/latest/cuda-toolkit-driver-and-architecture-matrix.html). El runtime b13171 tiene contrato rank Qwen yes/no; no se ha confirmado un GGUF reranker oficial ni su calidad, y Pascal exige ejecución real con runtime compatible.
+
+
 ## MCF-MEM-019 — extracción proposicional automática en LAB y reparación de adquisición (17/12/2026)
 
 **IMPLEMENTED LAB; NO-GO; 0/8 ACCEPTED; ejecución GGUF nueva NOT RUN.** Base exacta `e26937d638fa5cfb3e6fc371175b3df44f9abe508d5bcaabc15b1cc642786fc4`. [Candidate 50134455404](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50134455404) FAIL por timeout de transferencia del segundo GGUF (311352044/428730208 bytes en 180 s); [job](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50134455404/job/154590143282) confirmó Python 314 tests ejecutados, Rust 145 PASS/2 ignored, build, Desktop sin modelo, CPU GGUF 8192 y aislamiento PASS. Desktop con GGUF y reinicio no ejecutados. [Audit](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50134455446) SUCCESS. Se amplían los límites de adquisición B y E5 de 180 a 600 s preservando SHA, tamaños, origen y resto de checks; no se relaja ningún gate.
