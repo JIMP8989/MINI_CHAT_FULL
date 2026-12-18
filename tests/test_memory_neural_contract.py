@@ -16,6 +16,31 @@ import memory_neural_contract as neural
 
 
 class NeuralValidationTests(unittest.TestCase):
+    def test_v4_regression_keeps_denominators_and_surfaces_errors(self):
+        result = neural.evaluate_nli_v4(lambda a,b: ("contradiction", {}))
+        self.assertEqual((result["total"], result["correct"], result["false_conflicts"]), (90,30,60))
+        self.assertEqual(len(result["records"]), 90)
+        with self.assertRaises(neural.ContractError):
+            neural.evaluate_nli_v4(lambda a,b: ("invalid", {}))
+        with self.assertRaises(TimeoutError):
+            neural.evaluate_nli_v4(lambda a,b: self.fail_predict())
+
+    @staticmethod
+    def fail_predict():
+        raise TimeoutError()
+
+    def test_explicit_reviewed_gguf_revisions(self):
+        self.assertEqual(neural.gguf_reference("embedding",None)[:2],
+                         (neural.EMBEDDING_SHA256,neural.EMBEDDING_SOURCE))
+        for sha,source in neural.EMBEDDING_SOURCES.items():
+            self.assertEqual(neural.gguf_reference("embedding",sha)[:2],(sha,source))
+        with self.assertRaises(neural.ContractError):
+            neural.gguf_reference("embedding",neural.GGML_RERANKER_SHA256)
+        with self.assertRaises(neural.Blocked):
+            neural.gguf_reference("reranker",None)
+        self.assertEqual(neural.gguf_reference("reranker",neural.GGML_RERANKER_SHA256)[1],
+                         neural.GGML_RERANKER_SOURCE)
+
     def test_embedding_contract(self):
         unit = [1.0]+[0.0]*(neural.DIMENSION-1)
         payload = {"model":"fixture","data":[{"index":1,"embedding":unit},{"index":0,"embedding":unit}]}
@@ -100,6 +125,10 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self.do_GET()
+
     def do_GET(self):
         if self.path == "/props" and self.headers.get("Authorization") != "Bearer temporary":
             self.send_response(401)
@@ -135,6 +164,20 @@ class LocalTransportTests(unittest.TestCase):
             neural.local_json(port,"/props","incorrect",time.monotonic()+5)
         with self.assertRaises(ValueError):
             neural.local_json(port,"/unapproved",None,time.monotonic()+5)
+
+    def test_inference_header_wait_uses_remaining_budget(self):
+        from unittest.mock import patch
+        from http.client import HTTPConnection
+        original = HTTPConnection.getresponse
+        observed = []
+        def measure(connection):
+            observed.append(connection.sock.gettimeout())
+            return original(connection)
+        with patch.object(HTTPConnection, "getresponse", measure):
+            neural.local_json(self.server.server_address[1],"/v1/rerank","temporary",
+                              time.monotonic()+60,{"query":"test"})
+        self.assertGreater(observed[0],5)
+        self.assertLessEqual(observed[0],60)
 
     def test_expired_deadline_fails_prior_to_request(self):
         with self.assertRaises(TimeoutError):

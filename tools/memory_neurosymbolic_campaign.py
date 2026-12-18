@@ -22,6 +22,7 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--runtime-dir")
     p.add_argument("--embedding")
+    p.add_argument("--embedding-sha256")
     p.add_argument("--reranker")
     p.add_argument("--reranker-sha256")
     p.add_argument("--nli-dir")
@@ -40,8 +41,9 @@ def main():
         os.replace(tmp, out / "report.json")
 
     def step(name, cmd, timeout=600, blocked_code=None):
-        item = {"name": name, "status": "BLOCKED", "elapsed_seconds": 0}
+        item = {"name": name, "status": "RUNNING", "elapsed_seconds": 0}
         report["steps"].append(item)
+        save()
         start = time.monotonic()
         path = out / (name + ".log")
         try:
@@ -52,7 +54,9 @@ def main():
             item["status"] = ("PASS" if completed.returncode == 0 else
                               "BLOCKED" if completed.returncode == blocked_code else "FAIL")
         except FileNotFoundError:
-            item["reason"] = "Executable unavailable"
+            item.update(status="BLOCKED", reason="Executable unavailable")
+        except OSError as exc:
+            item.update(status="FAIL", reason=type(exc).__name__)
         except subprocess.TimeoutExpired:
             item.update(status="FAIL", reason="Deadline exceeded")
         finally:
@@ -82,7 +86,8 @@ def main():
     step("rust", ["cargo", "test", "--locked", "--manifest-path", "src-tauri/Cargo.toml"], 1800)
     tool = [sys.executable, "tools/memory_neural_contract.py"]
     for mode, values in (
-        ("embedding", [("--runtime-dir", args.runtime_dir), ("--model", args.embedding)]),
+        ("embedding", [("--runtime-dir", args.runtime_dir), ("--model", args.embedding),
+                       ("--model-sha256", args.embedding_sha256)]),
         ("reranker", [("--runtime-dir", args.runtime_dir), ("--model", args.reranker),
                        ("--model-sha256", args.reranker_sha256)]),
         ("nli", [("--nli-dir", args.nli_dir), ("--config-sha256", args.nli_config_sha256)])):

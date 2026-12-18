@@ -24,6 +24,15 @@ import time
 EMBEDDING_SHA256 = "a0e820fb3f8f448d3582862f9161bfaf58a63f89b46353f061e017597655821c"
 EMBEDDING_SOURCE = ("https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/blob/"
                     "71a379860247873620c83349673f4bcbdbc24922/Qwen3-Embedding-0.6B-Q8_0.gguf")
+EMBEDDING_SOURCES = {
+    EMBEDDING_SHA256: EMBEDDING_SOURCE,
+    "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439":
+        "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/blob/"
+        "370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf",
+}
+GGML_RERANKER_SHA256 = "22c9979ce4fbcdc5acdc310c6641c32797eff1aa980b8f7a2db8a8ea23429a48"
+GGML_RERANKER_SOURCE = ("https://huggingface.co/ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF/blob/"
+                        "a02f48bb4f057028298c21fa033da2b30d7742d5/qwen3-reranker-0.6b-q8_0.gguf")
 RERANKER_SOURCE = "https://huggingface.co/Qwen/Qwen3-Reranker-0.6B"
 NLI_SOURCE = "https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-mnli-xnli"
 # The author repo includes a 339 MB quantized ONNX export and tokenizer.
@@ -216,7 +225,9 @@ def local_json(port, path, key, deadline, body=None, expected=200):
         watchdog.start()
         peer.settimeout(min(5, remaining(deadline)))
         conn.request("POST" if body is not None else "GET", path, body=data, headers=headers)
-        peer.settimeout(min(5, remaining(deadline)))
+        # Inference runs before response headers. Keep the absolute watchdog
+        # active without imposing the connection timeout on model computation.
+        peer.settimeout(remaining(deadline) if body is not None else min(5, remaining(deadline)))
         response = conn.getresponse()
         with response:
             if response.status != expected:
@@ -261,6 +272,20 @@ def validate_gguf_metadata(metadata, mode):
         raise ContractError("wrong GGUF layer count or mandatory pooling mode")
 
 
+def gguf_reference(mode, requested):
+    if mode == "embedding":
+        sha = EMBEDDING_SHA256 if requested is None else checked_sha(requested)
+        if sha not in EMBEDDING_SOURCES:
+            raise ContractError("unreviewed embedding revision")
+        return sha, EMBEDDING_SOURCES[sha], "publisher file SHA"
+    if mode != "reranker" or not requested:
+        raise Blocked("reranker requires independently reviewed conversion SHA-256")
+    sha = checked_sha(requested)
+    if sha == GGML_RERANKER_SHA256:
+        return sha, GGML_RERANKER_SOURCE, "ggml-org conversion file SHA"
+    return sha, RERANKER_SOURCE, "caller-reviewed candidate conversion SHA; upstream lineage not proven"
+
+
 def run_gguf(args):
     if os.name != "nt":
         raise Blocked("this MCF pinned-runtime probe requires Windows CPU LAB")
@@ -281,9 +306,7 @@ def run_gguf(args):
         raise ContractError("runtime manifest/reference disagreement")
     verify(runtime, load_reference(ref))
     runtime_sha = hashlib.sha256(ref.read_bytes()).hexdigest()
-    sha = EMBEDDING_SHA256 if args.mode == "embedding" else args.model_sha256
-    if not sha:
-        raise Blocked("reranker requires independently reviewed conversion SHA-256")
+    sha, source, provenance = gguf_reference(args.mode, args.model_sha256)
     model = check_file(args.model, sha)
     layout = inspect_layout(model, include_metadata=True)
     validate_gguf_metadata(layout.get("metadata"), args.mode)
@@ -339,8 +362,8 @@ def run_gguf(args):
         check_file(model, sha)
         return {"status":"PASS","scope":"synthetic neural contract smoke test only",
                 "mode":args.mode,"model_sha256":sha,"runtime_reference_sha256":runtime_sha,
-                "candidate_upstream_source":EMBEDDING_SOURCE if args.mode=="embedding" else RERANKER_SOURCE,
-                "weight_provenance":"publisher file SHA" if args.mode=="embedding" else "caller-reviewed candidate conversion SHA; upstream lineage not proven",
+                "candidate_upstream_source":source,
+                "weight_provenance":provenance,
                 "publisher_authentication":False,"runtime_profile":"CPU","load_seconds":loaded-started,
                 "total_seconds":time.monotonic()-started,"scores":scores,
                 "dimension":DIMENSION if args.mode=="embedding" else None}
@@ -354,11 +377,35 @@ def run_gguf(args):
                 child.wait(timeout=5)
 
 
+def evaluate_nli_v4(predict):
+    """Observed bilingual regression only. No gold label or ID reaches the predictor."""
+    from memory_nli_v4_lab import load
+    cases, digest = load()
+    labels = tuple(NLI_LABELS.values())
+    matrix = {gold: dict.fromkeys(labels, 0) for gold in labels}
+    records = []
+    for case in cases:
+        actual, _ = predict(case["a"], case["b"])
+        gold = case["label"]
+        if actual not in labels or gold not in labels:
+            raise ContractError("invalid NLI regression class")
+        matrix[gold][actual] += 1
+        records.append({"id": case["id"], "expected": gold, "actual": actual})
+    if len(records) != 90 or any(sum(row.values()) != 30 for row in matrix.values()):
+        raise ContractError("invalid NLI regression denominators")
+    return {"scope": "observed v4 regression only, no acceptance decision",
+            "fixture_sha256": digest, "matrix": matrix, "total": len(records),
+            "correct": sum(matrix[label][label] for label in labels),
+            "false_conflicts": matrix["neutral"]["contradiction"] + matrix["entailment"]["contradiction"],
+            "records": records}
+
+
 def run_nli(args):
     """Real independent paired classification; only reviewed local bytes."""
     try:
         import numpy as np
         import onnxruntime as ort
+        import tokenizers
         from tokenizers import Tokenizer
     except ImportError as exc:
         raise Blocked("optional local ONNX Runtime/tokenizers/numpy not installed") from exc
@@ -392,6 +439,8 @@ def run_nli(args):
     if session.get_providers() != ["CPUExecutionProvider"]:
         raise ContractError("unexpected NLI execution provider")
     tokenizer = Tokenizer.from_file(str(tokenizer_path))
+    if not all(callable(getattr(tokenizer, name, None)) for name in ("encode","no_padding","no_truncation")):
+        raise Blocked("incompatible tokenizer API; LAB verified with tokenizers 0.22.2")
     tokenizer.no_truncation()
     tokenizer.no_padding()
     names = {x.name for x in session.get_inputs()}
@@ -399,8 +448,7 @@ def run_nli(args):
         raise ContractError("unsupported NLI ONNX input contract")
     if "logits" not in {x.name for x in session.get_outputs()}:
         raise ContractError("NLI logits output missing")
-    rows = []
-    for premise, hypothesis, expected in NLI_CASES:
+    def predict(premise, hypothesis):
         encoded = tokenizer.encode(premise, hypothesis)
         if not 1 <= len(encoded.ids) <= 512:
             raise ContractError("NLI paired sequence outside token budget")
@@ -413,10 +461,17 @@ def run_nli(args):
             raise ContractError("unexpected NLI output shape")
         probabilities = validate_nli(logits[0].tolist(), labels)
         selected = max(probabilities, key=probabilities.get)
+        return selected, probabilities
+
+    rows = []
+    for premise, hypothesis, expected in NLI_CASES:
+        selected, probabilities = predict(premise, hypothesis)
         if selected != expected:
             raise ContractError("NLI synthetic class expectation failed: "+expected)
         rows.append({"expected":expected,"classification":selected,"probabilities":probabilities})
+    regression = evaluate_nli_v4(predict) if args.nli_regression else None
     return {"status":"PASS","scope":"synthetic neural contract smoke test only","mode":"nli",
+            "tokenizers":tokenizers.__version__, "regression":regression,
             "candidate_upstream_source":NLI_SOURCE,"model_revision":NLI_REVISION,
             "weight_provenance":"publisher repository quantized ONNX file SHA","model_sha256":NLI_MODEL_SHA256,
             "tokenizer_sha256":NLI_TOKENIZER_SHA256,"config_sha256":args.config_sha256,
@@ -435,8 +490,11 @@ def main(argv=None):
     parser.add_argument("--nli-dir")
     parser.add_argument("--timeout",type=int,default=300)
     parser.add_argument("--isolated-lab",action="store_true")
+    parser.add_argument("--nli-regression",action="store_true",help="Measure frozen v4 pairs separately from smoke status")
     parser.add_argument("--nli-worker",action="store_true",help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.nli_regression and args.mode != "nli":
+        parser.error("--nli-regression requires nli mode")
     if not args.isolated_lab or not 1 <= args.timeout <= 900:
         parser.error("explicit disposable LAB and timeout 1..900 seconds required")
     try:
@@ -450,6 +508,8 @@ def main(argv=None):
                 # that an in-process elapsed-time check cancels inference.
                 command = [sys.executable,str(Path(__file__).resolve()),"nli","--isolated-lab",
                            "--nli-worker","--nli-dir",args.nli_dir]
+                if args.nli_regression:
+                    command.append("--nli-regression")
                 for flag in ("model_sha256","tokenizer_sha256","config_sha256"):
                     if getattr(args,flag):
                         command.extend(["--"+flag.replace("_","-"),getattr(args,flag)])
