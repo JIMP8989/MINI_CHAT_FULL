@@ -24,3 +24,8 @@ strip = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+# Debug builds still verify entire GGUF files. Keep the SHA-256 compression
+# loop optimized without changing release settings or disabling verification.
+[profile.dev.package."sha2:0.10.9"]
+opt-level = 3
