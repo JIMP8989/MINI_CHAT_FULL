@@ -1,5 +1,10 @@
 # Handoff vigente — 17/12/2026
 
+## Relevo vigente confirmado — 18/12/2026
+
+**La sección inmediatamente siguiente (N01) relata la implementación, pero no el resultado final de su CI.** Último HEAD de código observado: `9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa`. [Candidate N01 50226527104](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527104) **FAIL** por `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. El mismo Windows job pasó Rust/build/CPU GGUF 8192/desktop funcional/reinicio/aislamiento; no confundir `functional_status: PASS` con aprobación. [Audit 50226527120](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527120) **SUCCESS**. HP OMEN físico no validado y 0/8 gates ACCEPTED. Documentación de continuidad actualizada para trabajo directo local en [OPERATIVE_CONTINUITY.md](OPERATIVE_CONTINUITY.md); conserva mandatos de seguridad y contratos cuantitativos, y resume lecciones verificadas de THUNDERSTORM y NEBULA sin incorporar código ajeno. Los cortes inferiores permanecen históricos. **El agente local debe verificar la revisión documental nueva antes de cualquier actualización, ya que el checkout del propietario puede contener ediciones sin sincronizar.**
+
+
 ## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
 
 **IMPLEMENTED parcial; NO-GO; 0/8 ACCEPTED; sin certificación física.** Base exacta `00e3622181e567861cf7ad9274b3ea48a3d252630829f8a028d999250afcfb77`. [Candidate 50187723970](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50187723970) FAIL por `native_gguf_review_model_quality`, `native_encoder_prospective_quality` y `native_encoder_v3_quality`; [audit 50187723978](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50187723978) SUCCESS. No se relajan los gates ni se atribuyen resultados históricos al incremento actual.
