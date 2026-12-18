@@ -1,7 +1,7 @@
 //! Bounded GGUF v2/v3 metadata reader and selected-file tensor directory screening.
 //! Common layouts follow GGML b13171 gguf.cpp / ggml_type_traits; upstream remains
 //! authoritative for unknown supported quantizations and actual tensor decoding.
-use std::{collections::{HashMap,HashSet},fs::File,io::{Read,Seek,SeekFrom},path::Path};
+use std::{collections::{HashMap,HashSet},fs::File,io::{BufReader,Read},path::Path};
 const LIMIT:u64=128*1024*1024;
 const MAX_KEYS:u64=65536;
 const MAX_ARRAY:u64=2_000_000;
@@ -19,11 +19,11 @@ impl Metadata {
   }
  }
 }
-struct Reader {f:File,pos:u64,end:u64}
+struct Reader {f:BufReader<File>,pos:u64,end:u64}
 impl Reader {
  fn take<const N:usize>(&mut self)->R<[u8;N]>{self.bound(N as u64)?;let mut b=[0;N];self.f.read_exact(&mut b).map_err(|e|e.to_string())?;self.pos+=N as u64;Ok(b)}
  fn bound(&self,n:u64)->R<()>{if n>self.end.saturating_sub(self.pos){Err("Metadatos truncados o fuera del límite".into())}else{Ok(())}}
- fn skip(&mut self,n:u64)->R<()>{self.bound(n)?;self.pos+=n;self.f.seek(SeekFrom::Start(self.pos)).map_err(|e|e.to_string())?;Ok(())}
+ fn skip(&mut self,n:u64)->R<()>{self.bound(n)?;self.f.seek_relative(n as i64).map_err(|e|e.to_string())?;self.pos+=n;Ok(())}
  fn u32(&mut self)->R<u32>{Ok(u32::from_le_bytes(self.take()?))}
  fn u64(&mut self)->R<u64>{Ok(u64::from_le_bytes(self.take()?))}
  fn string(&mut self,capture:bool)->R<Option<String>>{let n=self.u64()?;if !capture{self.skip(n)?;return Ok(None)}if n>4096{return Err("Cadena de metadatos demasiado larga".into())}self.bound(n)?;let mut b=vec![0;n as usize];self.f.read_exact(&mut b).map_err(|e|e.to_string())?;self.pos+=n;Ok(Some(String::from_utf8(b).map_err(|_|"Metadatos UTF-8 inválidos")?))}
@@ -40,7 +40,9 @@ impl Reader {
 fn width(t:u32)->Option<u64>{match t{0|1|7=>Some(1),2|3=>Some(2),4|5|6=>Some(4),10|11|12=>Some(8),_=>None}}
 fn read_metadata(path:&Path)->R<(Metadata,Reader,u64,u64,u64)>{
  let f=File::open(path).map_err(|e|e.to_string())?;let file_size=f.metadata().map_err(|e|e.to_string())?.len();let end=file_size.min(LIMIT);
- let mut r=Reader{f,pos:0,end};
+ // Tokenizer arrays contain many small strings. Skip within the buffer while
+ // preserving the original directory bound and logical position.
+ let mut r=Reader{f:BufReader::with_capacity(64*1024,f),pos:0,end};
  if &r.take::<4>()?!=b"GGUF"||![2,3].contains(&r.u32()?){return Err("Cabecera GGUF inválida".into())}
  let tensors=r.u64()?;let count=r.u64()?;
  if tensors==0||tensors>MAX_KEYS||count==0||count>MAX_KEYS{return Err("Conteos GGUF no admitidos".into())}
@@ -185,6 +187,22 @@ mod tests{
   }
   let encoder=Metadata{architecture:Some("gemma-embedding".into()),..Default::default()};
   assert!(encoder.chat_issue().is_some());
+ }
+ #[test]
+ fn skips_strings_across_buffer_boundaries(){
+  let mut b=fixture(8192,false);
+  b[16..24].copy_from_slice(&4u64.to_le_bytes());
+  string(&mut b,"tokenizer.ggml.tokens");
+  b.extend(9u32.to_le_bytes());
+  b.extend(8u32.to_le_bytes());
+  b.extend(3u64.to_le_bytes());
+  for n in [10,65536,3]{string(&mut b,&"a".repeat(n));}
+  string(&mut b,"llama.pooling_type");
+  b.extend(4u32.to_le_bytes());
+  b.extend(4u32.to_le_bytes());
+  assert_eq!(inspect_bytes(&b).unwrap().pooling_type,Some(4));
+  b.pop();
+  assert!(inspect_bytes(&b).is_err());
  }
  #[test]fn native_context(){let m=inspect_bytes(&fixture(8192,false)).unwrap();assert_eq!(m.native_context,Some(8192));assert!(admit(m.native_context,8192).is_ok());assert!(admit(m.native_context,16384).is_err());}
  #[test]fn geometry_uses_exact_architecture(){
