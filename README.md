@@ -1,5 +1,10 @@
 # MINI CHAT FULL
 
+## Estado operativo confirmado — 18/12/2026
+
+**NO-GO; G0–G7 0/8 ACCEPTED.** El último N01 `9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa` está publicado. [Candidate CI 50226527104](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527104) **FAIL** sólo en el paso agregado de Desktop GGUF por tres comprobaciones de calidad semántica; **Python/SDLC, JavaScript, Rust, build, runtime CPU, 8192, desktop funcional, reinicio y aislamiento PASS**. [Dependency audit 50226527120](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527120) **SUCCESS**. La arquitectura formal y el SQLite v6 ya existen, pero embeddings/reranker/NLI reales, PageRank productivo, respuesta factual verificada y calidad estadística requerida **no están acreditados**. Para ejecución local segura y aprendizaje cruzado verificable consultar [**Corte operativo y lecciones transferibles**](docs/OPERATIVE_CONTINUITY.md) y [AGENTS.md](AGENTS.md); no iniciar certificación física de un candidato con FAIL semántico.
+
+
 ## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
 
 **IMPLEMENTED parcial; NO-GO; 0/8 ACCEPTED; sin certificación física.** Base exacta `00e3622181e567861cf7ad9274b3ea48a3d252630829f8a028d999250afcfb77`. [Candidate 50187723970](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50187723970) FAIL por `native_gguf_review_model_quality`, `native_encoder_prospective_quality` y `native_encoder_v3_quality`; [audit 50187723978](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50187723978) SUCCESS. No se relajan los gates ni se atribuyen resultados históricos al incremento actual.
