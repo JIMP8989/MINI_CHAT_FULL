@@ -31,6 +31,15 @@ struct App { engine: Mutex<Option<Engine>>, embedder: Mutex<Option<memory_semant
 #[tauri::command]
 fn physical_memory()->Result<resources::MemoryReading,String>{resources::capture()}
 #[tauri::command]
+async fn rank_sources(state:State<'_,App>,folder:String,query:String,documents:Vec<String>,operation_id:String)->Result<Vec<usize>,String>{
+    let engine=state.engine.try_lock().map_err(|_|"Motor ocupado")?;
+    if engine.is_some() || state.embedder.lock().await.is_some(){
+        return Err("Descarga de memoria el modelo de chat antes de ordenar fuentes".into())
+    }
+    let operation=state.operations.begin(&operation_id)?;
+    memory_semantic::sources::rank(&folder,&query,&documents,&operation.flag).await
+}
+#[tauri::command]
 async fn scan_models(folder: String) -> Result<Vec<Model>, String> {
     tokio::task::spawn_blocking(move || engine::scan(&folder)).await.map_err(|e| e.to_string())?
 }
@@ -624,6 +633,6 @@ fn main() {
         storage::init(&db).map_err(std::io::Error::other)?;
         app.manage(App {engine: Mutex::new(None), embedder:Mutex::new(None), operations: operations::Operations::default(), db, lab_verified:lab.is_some(), _instance:instance});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json,memory_get,memory_backup_create,memory_backup_list,memory_backup_preview,memory_backup_restore,memory_save,memory_delete,memory_clear,memory_set_enabled,memory_set_suggestions,memory_suggestion_allowed,memory_lookup_diagnostic,memory_claim_diagnostic,memory_lookup_typed,memory_formal_assess,memory_search,memory_similar,memory_merge,memory_recent_usage,memory_set_intelligent,memory_extract,memory_review,memory_revise,memory_revisions,memory_delete_revision,memory_semantic_start,memory_semantic_stop,memory_semantic_status,memory_consolidation_candidates,memory_candidate_dismiss,memory_candidate_approve,memory_restore_revision,memory_review_neighbors])
+    }).invoke_handler(tauri::generate_handler![physical_memory,scan_models,rank_sources,load_model,catalog_models,current_model,unload,cancel,chat,list_chats,save_chat,delete_chat,backup_history,get_chat,search_chats,estimate_memory,list_backups,import_backup,rename_chat,gpu_memory,estimate_hybrid_memory,export_chat_json,import_chat_json,memory_get,memory_backup_create,memory_backup_list,memory_backup_preview,memory_backup_restore,memory_save,memory_delete,memory_clear,memory_set_enabled,memory_set_suggestions,memory_suggestion_allowed,memory_lookup_diagnostic,memory_claim_diagnostic,memory_lookup_typed,memory_formal_assess,memory_search,memory_similar,memory_merge,memory_recent_usage,memory_set_intelligent,memory_extract,memory_review,memory_revise,memory_revisions,memory_delete_revision,memory_semantic_start,memory_semantic_stop,memory_semantic_status,memory_consolidation_candidates,memory_candidate_dismiss,memory_candidate_approve,memory_restore_revision,memory_review_neighbors])
     .run(context).expect("No se pudo iniciar MINI CHAT FULL");
 }

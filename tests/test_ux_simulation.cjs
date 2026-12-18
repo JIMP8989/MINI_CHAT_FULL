@@ -86,7 +86,8 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  case 'physical_memory':return {physical_available_bytes:8*2**30,physical_total_bytes:16*2**30,commit_available_bytes:12*2**30,logical_cpus:8};
  case 'search_chats':if(++historyCount===failHistoryAt)throw Error('Historial no disponible');return [...db.values()].filter(c=>c.title.toLowerCase().includes(args.query.toLowerCase())).slice(args.offset,args.offset+50).map(({id,title})=>({id,title}));
  case 'estimate_hybrid_memory':return {host_estimate_bytes:3*2**30,gpu_estimate_bytes:2**30,available_vram_bytes:3*2**30,fits_estimate:true,suggested_gpu_layers:19,suggested_gpu_estimate_bytes:2*2**30,suggestion_reserve_bytes:256*2**20};
- case 'scan_models':if(nextScan==='missing')throw Error('Carpeta no encontrada');return nextScan==='empty'?[]:nextScan==='split'?[model,{...bad,native_context:8192,metadata_status:'GGUF dividido'}]:[model,bad];
+ case 'rank_sources':return nextScan==='invalidRank'?[1,1]:[1,0];
+ case 'scan_models':if(nextScan==='rank'||nextScan==='invalidRank')return [model,...['Qwen3-Embedding-0.6B-Q8_0.gguf','qwen3-reranker-0.6b-q8_0.gguf'].map(name=>({...bad,name,path:name}))];if(nextScan==='missing')throw Error('Carpeta no encontrada');return nextScan==='empty'?[]:nextScan==='split'?[model,{...bad,native_context:8192,metadata_status:'GGUF dividido'}]:[model,bad];
  case 'load_model':if(nextLoad==='held'){
   args.onProgress.onmessage({operation_id:args.operationId,stage:'validating_model',bytes_read:null,bytes_total:null});
   args.onProgress.onmessage({operation_id:args.operationId,stage:'hashing_model',bytes_read:50,bytes_total:100});
@@ -508,4 +509,22 @@ test('formal verification renders bounded status without promotion and invalidat
  await e.click('memoryFormalVerify');assert.match(e.$('memoryFormalResult').textContent,/insuficiente/);
  await e.click('memoryToggle');assert.equal(e.$('memoryFormalResult').textContent,'');
  await e.click('memoryFormalVerify');assert.match(e.$('memoryFormalResult').textContent,/pausada/);
+});
+
+for(const mode of ['rank','invalidRank'])test('sources: opt-in ranking preserves exact excerpts and rejects duplicate IDs '+mode,async()=>{
+ const e=environment();await e.tick();e.setScan(mode);
+ await e.change('folder','C:/GGUF','input');await e.click('scan');
+ const f=e.$('researchFiles');
+ f.files=['alfa muestra','beta muestra'].map((text,i)=>{
+  const raw=new TextEncoder().encode(text);
+  return {name:i+'.md',size:raw.length,arrayBuffer:async()=>raw.buffer};
+ });
+ await f.dispatch('change');await e.change('researchQuery','muestra','input');await e.click('researchSearch');
+ const before=e.$('researchPreview').textContent;
+ assert.ok(before.indexOf('alfa')<before.indexOf('beta'));assert.equal(e.$('sourceRank').disabled,false);
+ await e.click('sourceRank');
+ const after=e.$('researchPreview').textContent;
+ if(mode==='rank'){assert.ok(after.indexOf('beta')<after.indexOf('alfa'));assert.match(e.$('researchNotice').textContent,/Qwen3/);}
+ else {assert.equal(after,before);assert.match(e.$('researchNotice').textContent,/conserva/);}
+ assert.equal(e.saved.length,0);assert.equal(e.state.busy,false);
 });

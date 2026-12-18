@@ -1,5 +1,16 @@
 # Inventario canónico — arquitectura, carpetas, archivos y software
 
+## FUSION-002 · Decisiones de integración
+
+| Procedencia | Decisión aplicada | Límite |
+|---|---|---|
+| MINI CHAT FULL | Conservar Tauri, SQLite, FTS5, ManagedChild, control de cancelación y RRF | Un único supervisor y modelos de fuentes sucesivos |
+| NEBULA-OMEN, research_evidence.py | Adaptar selección extractiva acotada y trazabilidad | Sin navegación ni segundo frontend |
+| NEXUSAGENT R6, approved_retrieval.py y physical_e2e.py | Adaptar identificación del contenido aprobado y conservar evidencias parciales | Sin importar bases ni campañas |
+| OMEN AI PACK, KcppAgent/Agent.cs | Mantener los documentos como datos no confiables y exigir revisión visible | Sin comandos del modelo ni SDK residente |
+
+Implementación propia. Sin incorporar archivos de los donantes, sin validación integral de sus dependencias y sin permiso de retiro.
+
 ## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
 
 Módulos nuevos `src-tauri/src/memory_formal.rs`, `memory_hybrid.rs`, `memory_v6.sql`, `tools/memory_neural_contract.py`, `tools/memory_neurosymbolic_campaign.py`. IPC explícito `memory_formal_assess`. Los modelos nuevos son sondas diagnósticas, no parte del runtime distribuido.

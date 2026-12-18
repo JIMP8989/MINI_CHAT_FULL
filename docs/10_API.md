@@ -1,5 +1,11 @@
 # 10 · Especificación API/IPC y contratos de datos
 
+## FUSION-002 · Ordenación documental local
+
+IPC rank_sources recibe folder, query, documents y operationId. Requiere una carpeta de disco con los dos GGUF identificados en source_ranking.rs. El usuario solicita la operación sin chat ni encoder residentes. Admite de dos a cuatro textos de hasta 2048 bytes por texto y una consulta de hasta 256 bytes. Cada modelo se verifica por tamaño y SHA-256 bajo reserva de lectura. El supervisor inicia y detiene cada proceso CPU por separado. La cancelación usa el identificador de la operación.
+
+La respuesta es una permutación de índices de base cero. La interfaz rechaza omisiones, duplicados y posiciones inválidas. Solo reordena los textos seleccionados y vuelve a aplicar el presupuesto de vista previa. La operación no escribe en SQLite, no activa E5 y no decide si una afirmación está respaldada.
+
 ### MEM-009: contrato de memoria
 - `memory_semantic_start` acredita canónico + v1/v2/v3 para activación ordinaria. `gate`: totales positivos/negativos, falsos rechazos y falsos admitidos. Sólo LAB fijado obtiene `rankings`, `diagnostics`, `prefix_contract` y `prospective_v3`; contrafactuales sin floor y k adaptativo nunca entran al prompt. Los scores son de fixtures sintéticos, no del historial del propietario. Fallo de calidad mantiene FTS5.
 - `memory_extract` analiza declaraciones independientes delimitadas, aun junto a pregunta/saludo/estado efímero inequívocos. Límite tres hechos, privacidad del turno completo, sin reescribir evidencia ni fallback si se extrajo sólo un segmento. No inserta recuerdos aprobados.

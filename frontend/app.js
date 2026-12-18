@@ -22,21 +22,27 @@ async function applyZoom(value,announce=true){
 $("zoom").addEventListener("change",()=>applyZoom($("zoom").value));
 let current=null, chats=[], ready=null, busy=false, phase="idle", pendingSave=false, pendingSaveKind=null, operationId=null, cancelPendingId=null, historyEpoch=0, historyOffset=0, historyTimer=null, scannedFolder=null, recentCatalog=[], recentPending=false;
 let estimateSnapshot=null,suggestedLayers=null;
+let rankModels=false,rankHits=[];
 let researchIndex=[],researchAddition="",researchEpoch=0,researchReading=false,researchFiles=0;
 function researchControls(){
  const locked=busy||pendingSave||researchReading;
  setDisabled(["researchFiles","researchQuery"],locked);
  setDisabled(["researchSearch"],locked||!researchIndex.length||!$("researchQuery").value.trim());
+ const available=rankModels&&scannedFolder===folderPath()&&rankHits.length>=2;
+ $("sourceRankGroup").hidden=!available;
+ $("sourceRankHint").textContent=ready?"Descarga el chat de memoria antes de ordenar.":"Experimental. Compara los extractos con dos modelos locales sucesivos. Revisa el resultado antes de insertarlo.";
+ setDisabled(["sourceRank"],locked||!api||!available||!!ready);
  setDisabled(["researchClear"],busy||pendingSave||(!researchFiles&&!researchReading));
  setDisabled(["researchInsert"],locked||!researchAddition||!MiniConversation.hasDraft($("prompt").value));
 }
 function clearResearch(){
- researchEpoch++;researchReading=false;researchIndex=[];researchAddition="";researchFiles=0;
+ rankHits=[];researchEpoch++;researchReading=false;researchIndex=[];researchAddition="";researchFiles=0;
  $("researchFiles").value="";$("researchQuery").value="";$("researchPreview").textContent="";$("researchPreview").hidden=true;
  $("researchCount").textContent="";$("researchNotice").textContent="Sin archivos seleccionados.";
  researchControls();
 }
 function resetResearchPreview(){
+ rankHits=[];
  researchAddition="";$("researchPreview").textContent="";$("researchPreview").hidden=true;
 }
 $("researchFiles").addEventListener("change",async()=>{
@@ -60,13 +66,37 @@ $("researchSearch").onclick=()=>{
  resetResearchPreview();
  try{
   const hits=MiniResearch.search(researchIndex,$("researchQuery").value);
-  const packed=MiniResearch.pack(hits);
-  researchAddition=packed.text;$("researchPreview").textContent=researchAddition;$("researchPreview").hidden=!researchAddition;
-  $("researchNotice").textContent=!hits.length?"Sin coincidencias léxicas.":
-   !packed.included?"Los extractos exceden el espacio disponible. Prueba con una búsqueda más específica.":
-   packed.included+" de "+hits.length+" extractos en la vista previa. "+(packed.omitted?"Se omitieron "+packed.omitted+" por el límite de 6 KiB. ":"")+"Revisa las fuentes antes de insertarlas.";
+  rankHits=hits;
+  showSources(hits,"");
  }catch(e){$("researchNotice").textContent=String(e);}
  researchControls();
+};
+function showSources(hits,prefix){
+  const packed=MiniResearch.pack(hits);
+  researchAddition=packed.text;$("researchPreview").textContent=researchAddition;$("researchPreview").hidden=!researchAddition;
+  const message=!hits.length?"Sin coincidencias léxicas.":
+   !packed.included?"Los extractos exceden el espacio disponible. Prueba con una búsqueda más específica.":
+   packed.included+" de "+hits.length+" extractos en la vista previa. "+(packed.omitted?"Se omitieron "+packed.omitted+" por el límite de 6 KiB. ":"")+"Revisa las fuentes antes de insertarlas.";
+  $("researchNotice").textContent=prefix+message;
+}
+$("sourceRank").onclick=async()=>{
+ if($("sourceRank").disabled)return;
+ const hits=rankHits,epoch=researchEpoch,id=crypto.randomUUID();
+ busy=true;phase="processing";operationId=id;controls();
+ $("researchNotice").textContent="Ordenando con Qwen3 Embedding y Reranker en CPU… Puedes detener la operación.";
+ try{
+  const order=await api.invoke("rank_sources",{folder:scannedFolder,query:$("researchQuery").value,documents:hits.map(h=>h.text),operationId:id});
+  if(epoch!==researchEpoch||hits!==rankHits||cancelPendingId===id)return;
+  if(!Array.isArray(order)||order.length!==hits.length||new Set(order).size!==hits.length||
+     order.some(i=>!Number.isInteger(i)||i<0||i>=hits.length))throw Error("Orden de extractos inválido.");
+  showSources(order.map(i=>hits[i]),"Orden combinado de búsqueda local y Qwen3. ");
+  rankHits=[];
+ }catch(e){
+  if(epoch===researchEpoch&&hits===rankHits)$("researchNotice").textContent="Se conserva el orden léxico. "+String(e);
+ }finally{
+  if(cancelPendingId===id&&hits===rankHits)$("researchNotice").textContent="Ordenación cancelada. Se conserva el orden léxico.";
+  busy=false;phase="idle";operationId=null;cancelPendingId=null;controls();
+ }
 };
 $("researchClear").onclick=()=>{if(!busy&&!pendingSave)clearResearch();};
 $("researchInsert").onclick=()=>{
@@ -839,6 +869,7 @@ $("applyGpuSuggestion").onclick=()=>{
 };
 $("historySearch").oninput=()=>{++historyEpoch;clearTimeout(historyTimer);historyTimer=setTimeout(()=>history().catch(e=>status(String(e))),200);};$("new").onclick=()=>newChat();try{document.body.classList.toggle("light",localStorage.getItem("mcf-theme")==="light");}catch(_){}refreshThemeLabel();$("theme").onclick=()=>{const light=document.body.classList.toggle("light");try{localStorage.setItem("mcf-theme",light?"light":"dark");}catch(_){}refreshThemeLabel();};$("toggle").onclick=()=>{setSettings($("settings").hidden,true);};
 function catalogPlaceholder(message){
+ rankModels=false;
  $("modelSearch").value="";$("modelSearchGroup").hidden=true;$("modelCount").textContent="";
  $("models").setAttribute("size","1");$("models").replaceChildren();
  const option=document.createElement("option");
@@ -853,6 +884,7 @@ $("scan").onclick=async()=>{
  try{
   const models=await api.invoke("scan_models",{folder});
   $("models").replaceChildren();scannedFolder=folder;
+  rankModels=["qwen3-embedding-0.6b-q8_0.gguf","qwen3-reranker-0.6b-q8_0.gguf"].every(name=>models.some(m=>m.name?.toLowerCase()===name));
   let admitted=0;
   for(const m of models){
    const o=document.createElement("option");o.value=m.path;

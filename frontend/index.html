@@ -124,6 +124,10 @@
           <label for="researchFiles">Archivos de texto</label>
           <input id="researchFiles" type="file" multiple accept=".txt,.md,.markdown,.csv,.json,.log,.py,.js,.ts,.tsx,.rs,.c,.cpp,.h,.hpp,.toml,.yaml,.yml,.sql,.ps1">
           <div class="row wrap"><label class="research-query" for="researchQuery">Buscar en fuentes<input id="researchQuery" maxlength="2048" type="text" placeholder="Términos o pregunta"></label><button id="researchSearch" type="button" disabled>Buscar</button><button id="researchClear" type="button" disabled>Quitar archivos</button></div>
+          <div id="sourceRankGroup" hidden>
+            <button type="button" id="sourceRank" disabled>Ordenar con Qwen3 · CPU</button>
+            <span id="sourceRankHint" class="research-note"></span>
+          </div>
           <div id="researchNotice" role="status" aria-live="polite">Sin archivos seleccionados.</div>
           <pre id="researchPreview" hidden tabindex="0" aria-label="Extractos que se insertarán"></pre>
           <button id="researchInsert" type="button" disabled>Insertar extractos en borrador</button>

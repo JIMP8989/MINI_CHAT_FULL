@@ -1,5 +1,12 @@
 # 16 · Manual de usuario y administrador — desde cero
 
+## Ordenar fuentes con Qwen3 (experimental)
+
+1. Busca la carpeta local que contiene Qwen3-Embedding-0.6B-Q8_0.gguf y qwen3-reranker-0.6b-q8_0.gguf. Las revisiones admitidas figuran en docs/TRACEABILITY.md. El programa no descarga modelos.
+2. Antes de cargar el modelo de chat, abre Fuentes locales, selecciona archivos de texto y busca términos. Si ya tienes un modelo cargado, pulsa Descargar de memoria. Tus archivos se conservan.
+3. Con al menos dos coincidencias aparece Ordenar con Qwen3. Esta acción usa CPU y vuelve a leer los pesos para verificar su identidad. Puedes detenerla. Si falla se conserva la búsqueda léxica.
+4. Revisa los fragmentos, escribe tu pregunta e insértalos en el borrador. Carga el modelo de chat para enviar. Los nombres, huellas y fragmentos enviados se guardan con el mensaje. El orden no acredita veracidad.
+
 ## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
 
 En Memoria, guardar una nota manual aprobada como «Mi laptop tiene 16 GB de RAM.»; abrir Verificar una afirmación y escribir una afirmación de gramática reconocida. Soporte es evidencia de las notas, no verdad del mundo. UNKNOWN no es refutación. El vaciado conserva digests y bloquea restauración de notas olvidadas. Copias y conversaciones siguen en disco.

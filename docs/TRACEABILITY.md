@@ -1,5 +1,13 @@
 # TRACEABILITY — Estado canónico y ruta crítica
 
+## FUSION-002 · R01, R02, R06, R08, R10, R13 y R18
+
+El lector Rust acotado inspeccionó 23 GGUF en la biblioteca local. La selección de chat excluyó cuatro archivos de recuperación, un contexto insuficiente y un GGUF con metadatos de partición. El resultado es admisión estática. La lectura con búfer conservó las 23 decisiones y tardó 3,24 s en una pasada de desarrollo. El control CLI con Qwen2.5 0.5B Q4_K_M procesó tres solicitudes cortas de 41 tokens con salida de tres tokens y TTFT mediana de 2,03 s con compilación concurrente. El ensayo de 8144 tokens agotó 180 s. Sin certificación 8K física.
+
+Los dos modelos de fuentes superaron por separado el contrato CPU sintético con llama.cpp. Se compararon los SHA-256 locales contra metadatos LFS de [Qwen3 Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/blob/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf) y [Qwen3 Reranker](https://huggingface.co/ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF/blob/a02f48bb4f057028298c21fa033da2b30d7742d5/qwen3-reranker-0.6b-q8_0.gguf). Ambos repositorios declaran Apache-2.0. Pesos externos, sin redistribución. El orden combina por RRF k=60 el ranking léxico, la similitud de 1024 dimensiones y el reranker. Solo afecta a extractos que el usuario puede inspeccionar.
+
+La regresión v4 de mDeBERTa ONNX produjo 78/90 aciertos, con 30/30 implicaciones, 22/30 neutrales y 26/30 contradicciones. Ocho falsos conflictos. No se activa como árbitro. [Candidate 50387083119](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50387083119) en 7cc7b9e registró funcional PASS y tres fallos semánticos. La revisión GGUF confundió preferencias opuestas con duplicados. Se reprodujo con inferencia local y se descartaron alternativas que confundían equivalencia y cambio. Se mantienen los denominadores y la decisión NO-GO.
+
 ## MCF-LOCAL-HANDOFF-001 — reconciliación real N01, lecciones transversales, 18/12/2026
 
 - **Entrada**, SHA del código ejecutado en CI: `9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa`, [commit N01](https://github.com/JIMP8989/MINI_CHAT_FULL/commit/9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa). Main única, sin cambios de archivos binarios ni requisitos en este corte.

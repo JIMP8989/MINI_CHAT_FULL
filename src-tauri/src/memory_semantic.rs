@@ -1,4 +1,4 @@
-//! Optional CPU-only E5 GGUF using the installed, attested llama.cpp runtime.
+//! CPU-only E5 memory and optional sequential Qwen3 source ordering using the installed, attested llama.cpp runtime.
 //! No network, ONNX binaries, model downloads, or untrusted SQLite extension loading.
 use crate::{engine::{self,Profile},process::ManagedChild};
 use std::{fs,net::TcpListener,path::Path,sync::atomic::{AtomicBool,Ordering},time::Duration,collections::HashMap};
@@ -30,18 +30,40 @@ fn admit_encoder(bytes:u64,dimension:Option<u64>,context:Option<u64>,architectur
  if !matches!(architecture,Some("bert"|"xlm-roberta"|"nomic-bert")){return Err(format!("Arquitectura del encoder no admitida: {architecture:?}"))}
  Ok(())
 }
+#[path="source_ranking.rs"]
+pub mod sources;
+
+#[derive(Clone,Copy,PartialEq)]
+enum Mode { E5, Passage, Rank }
+
 impl Embedder{
  pub async fn start(path:String,flag:&AtomicBool)->R<Self>{
+  Self::start_mode(path,flag,Mode::E5).await
+ }
+ async fn start_mode(path:String,flag:&AtomicBool,mode:Mode)->R<Self>{
   let reading=crate::resources::capture()?;
   if reading.physical_available_bytes<2*1024*1024*1024||reading.commit_available_bytes<2*1024*1024*1024{return Err("Se requieren 2 GiB libres de RAM y commit para habilitar embeddings CPU".into())}
   let folder=Path::new(&path).parent().and_then(Path::to_str).ok_or("Ruta de GGUF de embeddings inválida")?;
   let (model,lease)=engine::selected_locked(folder,&path)?;
-  admit_encoder(model.bytes,model.embedding_length,model.native_context,model.architecture.as_deref())?;
+  if mode==Mode::E5 {
+   admit_encoder(model.bytes,model.embedding_length,model.native_context,model.architecture.as_deref())?;
+  } else if model.bytes!=sources::identity(mode)?.0 {
+   return Err("Tamaño de modelo Qwen3 distinto al revisado".into())
+  }
   let sha=engine::fingerprint(Path::new(&model.path),model.bytes,flag,|_|{})?;
+  if mode!=Mode::E5 && sha!=sources::identity(mode)?.1 {
+   return Err("SHA-256 de modelo Qwen3 distinto al revisado".into())
+  }
   let dir=engine::Engine::prepare_runtime(&Profile{context:8192,gpu:false,layers:0,quant_kv:false},flag).await?;
   let listener=TcpListener::bind(("127.0.0.1",0)).map_err(err)?;let port=listener.local_addr().map_err(err)?.port();drop(listener);
   let key=uuid::Uuid::new_v4().simple().to_string();
-  let args=["--host","127.0.0.1","--port",&port.to_string(),"-m",&model.path,"-c","512","-np","1","-t","2","-b","512","-ub","512","--fit","off","--no-context-shift","--no-ui","--no-agent","--no-slots","--cache-ram","0","-ngl","0","--device","none","--no-kv-offload","--embedding","--pooling","mean"].into_iter().map(str::to_owned).collect::<Vec<_>>();
+  let (context,threads,batch,micro,task,pooling)=match mode {
+   Mode::E5=>("512","2","512","512","--embedding","mean"),
+   Mode::Passage=>("4096","4","256","128","--embedding","last"),
+   Mode::Rank=>("4096","4","256","128","--reranking","rank"),
+  };
+  let mut args=["--host","127.0.0.1","--port",&port.to_string(),"-m",&model.path,"-c",context,"-np","1","-t",threads,"-b",batch,"-ub",micro,"--fit","off","--no-context-shift","--no-ui","--no-agent","--no-slots","--cache-ram","0","-ngl","0","--device","none","--no-kv-offload",task,"--pooling",pooling].into_iter().map(str::to_owned).collect::<Vec<_>>();
+  if mode!=Mode::E5 {args.extend(["--alias".into(),sha.clone()]);}
   let child=ManagedChild::spawn(&dir.join("llama-server.exe"),&dir,&args,&key)?;
   let http=reqwest::Client::builder().no_proxy().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(2)).timeout(Duration::from_secs(30)).build().map_err(err)?;
   let s=Self{child,http,base:format!("http://127.0.0.1:{port}"),key,port,sha,name:model.name,_lease:lease};
@@ -53,7 +75,8 @@ impl Embedder{
     if let Ok(r)=s.http.get(format!("{}/health",s.base)).timeout(Duration::from_secs(2)).send().await{if r.status().is_success(){
      let denied=s.http.get(format!("{}/props",s.base)).timeout(Duration::from_secs(2)).send().await.map_err(err)?;
      if !matches!(denied.status().as_u16(),401|403){return Err("Encoder sin autenticación confirmada".into())}
-     s.embed(&["prueba de codificación".into()],true,flag).await?;return Ok(s)
+     if mode==Mode::E5 {s.embed(&["prueba de codificación".into()],true,flag).await?;}
+     return Ok(s)
     }}
    }
    sleep(Duration::from_millis(250)).await;
