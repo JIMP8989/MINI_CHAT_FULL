@@ -1,5 +1,6 @@
 """Localhost-only contracts for a trusted server or an explicit Windows CPU LAB.
 No downloads, private conversations, or physical hardware claims."""
+from contextlib import contextmanager
 import argparse,getpass,hashlib,json,math,os,pathlib,secrets,socket,statistics,subprocess,time,urllib.request,urllib.error
 from check_model import inspect_layout
 from stage_runtime import load_reference
@@ -250,8 +251,21 @@ def repeat_probe(port,key,ctx,near_limit=False,samples=3,warmup=False,probe_fn=p
             "scope":"trusted localhost server; no GPU, hardware memory or power certification"}
 
 
-def run_cpu_lab(directory, model, *, propositional_callback=None):
-    """Start only the attested Windows CPU runtime in a disposable test account."""
+def measure_cpu(port, key, *, screen=False, checkpoint=None):
+    """Keep screening separate from the mandatory near-limit contract."""
+    if screen:
+        return {"status":"SCREEN_ONLY","near_limit":"NOT_RUN",
+                "short":repeat_probe(port,key,8192,samples=3,warmup=True)}
+    short=probe(port,key,8192)
+    if checkpoint is not None:
+        checkpoint({"status":"INCOMPLETE","short":short,"near_limit":"PENDING"})
+    near=probe(port,key,8192,near_limit=True)
+    return {"status":"CPU_LAB_PASS","short":short,"near_limit":near}
+
+
+@contextmanager
+def cpu_lab_session(directory,model):
+    """Yield one authenticated loopback session and always reap the owned child."""
     if os.name!="nt":raise OSError("Windows CPU LAB required")
     d=pathlib.Path(directory).resolve(strict=True)
     if d.name!="cpu":raise ValueError("CPU runtime required")
@@ -286,26 +300,43 @@ def run_cpu_lab(directory, model, *, propositional_callback=None):
                 except (OSError,ValueError):pass
                 time.sleep(.5)
             loaded=time.monotonic()-started
-            short=probe(port,key,8192)
-            near=probe(port,key,8192,near_limit=True)
-            extra = {}
-            if propositional_callback is not None:
-                identity = {"model_sha256": model_sha, "runtime_manifest_sha256": hashlib.sha256(reference.read_bytes()).hexdigest(), "context": 8192, "backend": "CPU"}
-                report = propositional_callback(port, key, identity)
-                extra["propositional_lab"] = {"status": report["status"], "metrics": report["metrics"]}
-            return {**extra, "status":"CPU_LAB_PASS","model_sha256":model_sha,"model":lock["repository"],"license":lock["license"],
-                    "load_seconds":loaded,"layout":layout,"short":short,"near_limit":near,"scope":"Windows CI LAB, not owner hardware or desktop E2E"}
+            identity = {"model_sha256": model_sha, "runtime_manifest_sha256": hashlib.sha256(reference.read_bytes()).hexdigest(), "context": 8192, "backend": "CPU"}
+            yield port,key,identity,loaded,layout,lock
         finally:
             if child.poll() is None:
                 child.terminate()
                 try:child.wait(timeout=10)
                 except subprocess.TimeoutExpired:child.kill();child.wait(timeout=10)
+
+def run_cpu_lab(directory, model, *, propositional_callback=None, screen=False, checkpoint=None):
+    """Start only the attested Windows CPU runtime in a disposable test account."""
+    if screen and propositional_callback is not None:
+        raise ValueError("screening cannot replace the full propositional LAB")
+    with cpu_lab_session(directory,model) as (port,key,identity,loaded,layout,lock):
+        def partial(record):
+            if checkpoint is not None:
+                checkpoint({**identity,"load_seconds":loaded,**record})
+        result=measure_cpu(port,key,screen=screen,checkpoint=partial)
+        if propositional_callback is not None:
+            report = propositional_callback(port, key, identity)
+            result["propositional_lab"] = {"status": report["status"], "metrics": report["metrics"]}
+        return {**identity,**result,"model":lock["repository"],"license":lock["license"],
+                "load_seconds":loaded,"layout":layout,"scope":"Synthetic Windows CPU LAB only; no certification or desktop E2E"}
+
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--port",type=int);p.add_argument("--context",type=int,default=8192)
-    p.add_argument("--near-limit",action="store_true");p.add_argument("--samples",type=int,default=1);p.add_argument("--warmup",action="store_true");p.add_argument("--runtime-dir");p.add_argument("--model");p.add_argument("--isolated-lab",action="store_true");a=p.parse_args()
+    p.add_argument("--near-limit",action="store_true");p.add_argument("--samples",type=int,default=1);p.add_argument("--warmup",action="store_true");p.add_argument("--runtime-dir");p.add_argument("--model");p.add_argument("--isolated-lab",action="store_true");p.add_argument("--screen-short",action="store_true",help="CPU LAB: warmup and three short samples only, never a capacity PASS")
+    p.add_argument("--short-receipt",type=pathlib.Path,help="New partial receipt before the near-limit phase")
+    a=p.parse_args()
+    if (a.screen_short or a.short_receipt) and (not a.runtime_dir or a.near_limit or (a.screen_short and a.short_receipt)):
+        p.error("screen or partial receipt requires CPU LAB and mutually exclusive modes")
     if a.runtime_dir or a.model:
         if not (a.runtime_dir and a.model and a.isolated_lab) or a.port is not None or a.context!=8192 or a.samples!=1 or a.warmup:p.error("require explicit runtime, reviewed model and disposable 8192 LAB")
-        result=run_cpu_lab(a.runtime_dir,a.model)
+        def save_short(record):
+            with a.short_receipt.open("x",encoding="utf-8") as stream:
+                json.dump(record,stream,allow_nan=False,indent=2)
+        result=run_cpu_lab(a.runtime_dir,a.model,screen=a.screen_short,
+                           checkpoint=save_short if a.short_receipt else None)
     else:
         if a.port is None:p.error("require --port for an existing verified local server")
         key=getpass.getpass("Local server key: ")

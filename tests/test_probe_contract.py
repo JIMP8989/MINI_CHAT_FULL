@@ -14,6 +14,24 @@ DONE=b'data: [DONE]\n\n'
 USAGE=b'data: {"choices":[],"usage":{"prompt_tokens":8100,"completion_tokens":1}}\n\n'
 
 class TestContractStream(unittest.TestCase):
+    def test_short_evidence_survives_capacity_failure(self):
+        from unittest.mock import patch
+        from probe_contract import measure_cpu
+        saved=[]
+        with patch("probe_contract.probe",side_effect=[{"contract":"PASS"},TimeoutError()]):
+            with self.assertRaises(TimeoutError):
+                measure_cpu(1234,"synthetic",checkpoint=saved.append)
+        self.assertEqual(saved,[{"status":"INCOMPLETE","short":{"contract":"PASS"},"near_limit":"PENDING"}])
+
+    def test_screen_never_grants_capacity(self):
+        from unittest.mock import patch
+        from probe_contract import measure_cpu
+        with patch("probe_contract.repeat_probe",return_value={}) as run:
+            result=measure_cpu(1234,"synthetic",screen=True)
+        run.assert_called_once_with(1234,"synthetic",8192,samples=3,warmup=True)
+        self.assertEqual(result["status"],"SCREEN_ONLY")
+        self.assertEqual(result["near_limit"],"NOT_RUN")
+
     def test_shared_pinned_contract_vectors(self):
         cases=json.loads((pathlib.Path(__file__).parent/"fixtures/stream_contract.json").read_text(encoding="utf-8"))
         for case in cases:
