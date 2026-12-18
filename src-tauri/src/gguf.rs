@@ -7,7 +7,18 @@ const MAX_KEYS:u64=65536;
 const MAX_ARRAY:u64=2_000_000;
 type R<T>=Result<T,String>;
 #[derive(Default,Debug)]
-pub struct Metadata {pub architecture:Option<String>,pub declared_license:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
+pub struct Metadata {pub pooling_type:Option<u64>,pub architecture:Option<String>,pub declared_license:Option<String>,pub native_context:Option<u64>,pub file_type:Option<u64>,pub block_count:Option<u64>,pub embedding_length:Option<u64>,pub attention_heads:Option<u64>,pub kv_heads:Option<u64>,pub key_length:Option<u64>,pub value_length:Option<u64>}
+impl Metadata {
+ pub fn chat_issue(&self)->Option<&'static str>{
+  match (self.architecture.as_deref(),self.pooling_type){
+   (_,Some(4))=>Some("Reranker para ordenar documentos · sin chat"),
+   (Some("bert"|"xlm-roberta"|"nomic-bert"|"gemma-embedding"),_)|
+   (_,Some(1..=3))=>Some("Encoder para recuperación · sin chat"),
+   (_,Some(5..))=>Some("Pooling desconocido · chat no habilitado"),
+   _=>None,
+  }
+ }
+}
 struct Reader {f:File,pos:u64,end:u64}
 impl Reader {
  fn take<const N:usize>(&mut self)->R<[u8;N]>{self.bound(N as u64)?;let mut b=[0;N];self.f.read_exact(&mut b).map_err(|e|e.to_string())?;self.pos+=N as u64;Ok(b)}
@@ -54,11 +65,16 @@ fn read_metadata(path:&Path)->R<(Metadata,Reader,u64,u64,u64)>{
   }
   else if key=="general.architecture"{if kind!=8{return Err("Arquitectura GGUF inválida".into())}out.architecture=r.string(true)?;}
   else if key=="general.license"&&kind==8{out.declared_license=r.string(true)?.filter(|s|!s.trim().is_empty());}
+  else if key.ends_with(".pooling_type"){
+   let pooling=r.value(kind,true)?.ok_or("Tipo de pooling GGUF inválido")?;
+   contexts.insert(key,pooling);
+  }
   else if key=="general.file_type"||[".context_length",".block_count",".embedding_length",".attention.head_count",".attention.head_count_kv",".attention.key_length",".attention.value_length"].iter().any(|suffix|key.ends_with(*suffix)){if let Some(n)=r.value(kind,true)?{if key=="general.file_type"{out.file_type=Some(n)}else{contexts.insert(key,n);}}}
   else{r.value(kind,false)?;}
  }
  if let Some(a)=out.architecture.as_ref(){
   let get=|suffix:&str|contexts.get(&format!("{a}.{suffix}")).copied();
+  out.pooling_type=get("pooling_type");
   out.native_context=get("context_length");out.block_count=get("block_count");out.embedding_length=get("embedding_length");
   out.attention_heads=get("attention.head_count");out.kv_heads=get("attention.head_count_kv");
   out.key_length=get("attention.key_length");out.value_length=get("attention.value_length");
@@ -150,6 +166,25 @@ mod tests{
  }
  #[test]fn known_but_unmapped_type_is_not_certified(){
   let l=layout_bytes(&layout_fixture(16,256,0,128)).unwrap();assert!(!l.complete);
+ }
+ #[test]
+ fn chat_screening_respects_architecture_namespace(){
+  for (key,pool,blocked) in [("llama.pooling_type",0u32,false),("llama.pooling_type",3,true),
+       ("llama.pooling_type",4,true),("llama.pooling_type",99,true),("other.pooling_type",3,false)]{
+   let mut b=fixture(8192,false);
+   b[16..24].copy_from_slice(&3u64.to_le_bytes());
+   string(&mut b,key);
+   b.extend(4u32.to_le_bytes());
+   b.extend(pool.to_le_bytes());
+   let meta=inspect_bytes(&b).unwrap();
+   assert_eq!(meta.chat_issue().is_some(),blocked);
+   assert_eq!(meta.native_context,Some(8192));
+   let i=b.len()-8;
+   b[i..i+4].copy_from_slice(&6u32.to_le_bytes());
+   assert!(inspect_bytes(&b).is_err());
+  }
+  let encoder=Metadata{architecture:Some("gemma-embedding".into()),..Default::default()};
+  assert!(encoder.chat_issue().is_some());
  }
  #[test]fn native_context(){let m=inspect_bytes(&fixture(8192,false)).unwrap();assert_eq!(m.native_context,Some(8192));assert!(admit(m.native_context,8192).is_ok());assert!(admit(m.native_context,16384).is_err());}
  #[test]fn geometry_uses_exact_architecture(){

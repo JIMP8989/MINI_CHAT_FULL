@@ -13,7 +13,7 @@ fn calculate(weights:u64,context:u32,layers:u64,heads:u64,k:u64,v:u64,ram:u64,co
  Ok(Estimate{weights_bytes:weights,kv_bytes:kv,allowance_bytes:allowance,estimate_bytes:total,available_ram_bytes:ram,available_commit_bytes:commit,fits_estimate:total<=ram&&total<=commit})
 }
 pub fn estimate(m:&Model,context:u32)->Result<Estimate,String>{
- crate::gguf::admit(m.native_context,context)?;
+ m.admit_chat(context)?;
  if !matches!(m.architecture.as_deref(),Some("llama"|"qwen2"|"qwen3"|"granite")){return Err("Arquitectura no incluida en estimación F16 densa".into())}
  let layers=m.block_count.ok_or("Capas desconocidas")?;
  let heads=m.attention_heads.ok_or("Cabezas desconocidas")?;

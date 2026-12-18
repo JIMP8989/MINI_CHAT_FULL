@@ -67,7 +67,7 @@ fn check_catalog_schema(c:&Connection)->R<()>{
 pub struct CatalogEntry{pub id:String,pub model:Model,pub folder:String,pub sha256:String,pub profile:Profile,pub last_result:String,pub updated:i64}
 fn catalog_validate(model:&Model,sha:&str,profile:&Profile,last:&str)->R<String>{
  profile.validate()?;
- crate::gguf::admit(model.native_context,profile.context)?;
+ model.admit_chat(profile.context)?;
  if model.path.len()>32768||model.name.trim().is_empty()||model.name.len()>4096||model.bytes==0||sha.len()!=64
     ||!sha.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b))
     ||!matches!(last,"ready"|"start_failed"|"cancelled"){

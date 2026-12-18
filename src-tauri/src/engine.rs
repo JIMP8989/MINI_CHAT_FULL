@@ -30,6 +30,12 @@ fn model_file(p:&Path)->R<fs::Metadata>{
     #[cfg(windows)]{use std::os::windows::fs::MetadataExt;if m.file_attributes()&0x400!=0{return Err("GGUF debe ser un archivo regular".into())}}
     Ok(m)
 }
+impl Model {
+    pub fn admit_chat(&self,context:u32)->R<()>{
+        if self.metadata_status!="inspected"{return Err(self.metadata_status.clone())}
+        crate::gguf::admit(self.native_context,context)
+    }
+}
 fn model(p:&Path,selected:bool)->R<Model>{
     let m=model_file(p)?;
     let mut head=[0u8;8];fs::File::open(p).and_then(|mut f|f.read_exact(&mut head)).map_err(err)?;
@@ -40,6 +46,8 @@ fn model(p:&Path,selected:bool)->R<Model>{
     } else {
         match crate::gguf::inspect(p){Ok(x)=>(x,"inspected".to_string(),None),Err(error)=>(crate::gguf::Metadata::default(),error,None)}
     };
+    // Keep the dedicated encoder LAB path independent of chat eligibility.
+    let metadata_status=meta.chat_issue().map(String::from).unwrap_or(metadata_status);
     let mut result=Model{path:p.to_str().ok_or("Ruta no Unicode")?.to_string(),name:p.file_name().unwrap().to_string_lossy().into_owned(),bytes:m.len(),architecture:meta.architecture,declared_license:meta.declared_license,native_context:meta.native_context,file_type:meta.file_type,metadata_status,block_count:meta.block_count,embedding_length:meta.embedding_length,attention_heads:meta.attention_heads,kv_heads:meta.kv_heads,key_length:meta.key_length,value_length:meta.value_length,tensor_layout_status:None,stored_tensor_bytes:None,stored_block_bytes:Vec::new(),stored_nonblock_bytes:None};
     if let Some(layout)=layout{
         result.tensor_layout_status=Some(if layout.complete{"supported_layout_checked"}else{"directory_checked_partial_types"}.into());
@@ -165,7 +173,7 @@ impl Engine{
         Ok(dir)
     }
     pub async fn start(model:Model,p:Profile,sha256:String,dir:PathBuf,model_lease:fs::File,cancel:&AtomicBool)->R<Self>{
-        crate::gguf::admit(model.native_context, p.context)?;
+        model.admit_chat(p.context)?;
         if cancel.load(Ordering::SeqCst){return Err("Carga cancelada".into())}
         let bin=dir.join("llama-server.exe");
         let listener=TcpListener::bind(("127.0.0.1",0)).map_err(err)?;

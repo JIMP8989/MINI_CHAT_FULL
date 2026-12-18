@@ -58,7 +58,7 @@ async fn load_model(state: State<'_, App>, folder: String, path: String, profile
     load_progress(&on_progress,&operation_id,"validating_model",None);
     let (model,sha256,model_lease)=tokio::task::spawn_blocking(move || {
         let (model,model_lease)=engine::selected_locked(&folder,&path)?;
-        gguf::admit(model.native_context,context)?;
+        model.admit_chat(context)?;
         let bytes=model.bytes;
         load_progress(&progress,&progress_id,"hashing_model",Some((0,bytes)));
         let sha256=engine::fingerprint(std::path::Path::new(&model.path),bytes,&flag,
