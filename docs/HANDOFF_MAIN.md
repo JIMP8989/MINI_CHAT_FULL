@@ -1,5 +1,9 @@
 # Handoff vigente — 17/12/2026
 
+## FUSION-002 · Continuidad local del 18/12/2026
+
+Consultar [continuidad operativa](OPERATIVE_CONTINUITY.md) antes de reanudar. La ordenación de archivos con los dos GGUF de fuentes es manual y no cambia el contenido de los mensajes. Rust pasó 177 pruebas con 3 omitidas en la suite normal. La prueba omitida real_sequential_sources también se ejecutó aparte con ambos pesos verificados. JavaScript pasó 142 pruebas. Clippy terminó con advertencias y la línea base no cumple rustfmt. El resultado comercial sigue abierto.
+
 ## Relevo vigente confirmado — 18/12/2026
 
 **La sección inmediatamente siguiente (N01) relata la implementación, pero no el resultado final de su CI.** Último HEAD de código observado: `9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa`. [Candidate N01 50226527104](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527104) **FAIL** por `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. El mismo Windows job pasó Rust/build/CPU GGUF 8192/desktop funcional/reinicio/aislamiento; no confundir `functional_status: PASS` con aprobación. [Audit 50226527120](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527120) **SUCCESS**. HP OMEN físico no validado y 0/8 gates ACCEPTED. Documentación de continuidad actualizada para trabajo directo local en [OPERATIVE_CONTINUITY.md](OPERATIVE_CONTINUITY.md); conserva mandatos de seguridad y contratos cuantitativos, y resume lecciones verificadas de THUNDERSTORM y NEBULA sin incorporar código ajeno. Los cortes inferiores permanecen históricos. **El agente local debe verificar la revisión documental nueva antes de cualquier actualización, ya que el checkout del propietario puede contener ediciones sin sincronizar.**

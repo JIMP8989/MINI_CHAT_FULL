@@ -1,5 +1,9 @@
 # AGENTS.md — reglas de ingeniería de MINI CHAT FULL
 
+## FUSION-002 · Continuidad local del 18/12/2026
+
+Leer primero docs/OPERATIVE_CONTINUITY.md. Al reanudar, contrastar EVIDENCIAS/FUSION002/checkpoint.json, si existe, con HEAD, procesos vivos y recibos. Los donantes y sus logs quedan excluidos de Git y del producto. No ejecutar ni borrar los originales. Sin créditos de Actions, usar pruebas locales y evitar pushes que lancen workflows. Mantener la verificación SHA de cada modelo bajo reserva de lectura. El orden experimental de fuentes no autoriza memoria automática ni equivale a superar los gates semánticos.
+
 ## Corte operativo actualizado — 18/12/2026
 
 **Antes de cualquier trabajo local o remoto, leer [docs/OPERATIVE_CONTINUITY.md](docs/OPERATIVE_CONTINUITY.md).** Este corte es posterior al relevo MEM-012 y al incremento N01. Entrada confirmada `9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa`; [CI Candidate 50226527104](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527104) **FAIL global** con **Python/SDLC, JS, Rust, build, CPU GGUF 8192, Desktop funcional y reinicio PASS**. Tres fallos de calidad semántica: `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. [Auditoría de dependencias 50226527120](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527120) **SUCCESS**. La nota de `functional_status: PASS` no aprueba los tres gates ni la certificación física. **NO-GO comercial, 0/8 gates ACCEPTED**. Cualquier CI posterior debe inspeccionarse por SHA exacto.

@@ -1,5 +1,9 @@
 # MINI CHAT FULL
 
+## FUSION-002 · Continuidad local del 18/12/2026
+
+La aplicación admite una vista previa experimental de fuentes ordenadas con Qwen3 Embedding y Reranker locales. Consulta [el manual](docs/16_MANUAL.md) y [el estado verificado](docs/OPERATIVE_CONTINUITY.md). Los modelos se cargan sucesivamente en CPU a petición del usuario. Los pesos no se incluyen. El producto sigue en desarrollo sin aprobación comercial.
+
 ## Estado operativo confirmado — 18/12/2026
 
 **NO-GO; G0–G7 0/8 ACCEPTED.** El último N01 `9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa` está publicado. [Candidate CI 50226527104](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527104) **FAIL** sólo en el paso agregado de Desktop GGUF por tres comprobaciones de calidad semántica; **Python/SDLC, JavaScript, Rust, build, runtime CPU, 8192, desktop funcional, reinicio y aislamiento PASS**. [Dependency audit 50226527120](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527120) **SUCCESS**. La arquitectura formal y el SQLite v6 ya existen, pero embeddings/reranker/NLI reales, PageRank productivo, respuesta factual verificada y calidad estadística requerida **no están acreditados**. Para ejecución local segura y aprendizaje cruzado verificable consultar [**Corte operativo y lecciones transferibles**](docs/OPERATIVE_CONTINUITY.md) y [AGENTS.md](AGENTS.md); no iniciar certificación física de un candidato con FAIL semántico.

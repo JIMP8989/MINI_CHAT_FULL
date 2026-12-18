@@ -1,5 +1,13 @@
 # MCF — Corte operativo y lecciones transferibles (18/12/2026)
 
+## FUSION-002 · Continuidad local del 18/12/2026
+
+Se recuperó el checkout Windows mediante avance directo de 0f74dc6 a 7cc7b9e. El respaldo anterior está en EVIDENCIAS/FUSION002/base.bundle. El último Candidate remoto verificado para 7cc7b9e es [50387083119](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50387083119), funcional PASS y FAIL global por las mismas tres pruebas semánticas. La auditoría de dependencias [50387083038](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50387083038) pasó. Sin créditos de Actions, se continúa con regresión local. Estado comercial NO-GO, G0–G7 sin aceptar.
+
+La integración de Fuentes de 358b7e6 quedó verificada localmente con dos modelos Qwen3 reales en sucesión. La optimización de desarrollo 8d28385 conservó los hashes. La prueba nativa de tres textos pasó en 212,61 s antes y 20,49 s después en ejecuciones individuales con compilación concurrente. Se verificó el orden del caso sintético, no la suficiencia de respuestas generales. Ver docs/TRACEABILITY.md y docs/16_MANUAL.md.
+
+En este equipo el estado transaccional se conserva en EVIDENCIAS/FUSION002/checkpoint.json y los logs asociados. Los indicadores de ejecución corresponden al comando indicado en cada recibo. No usar como evidencia de una revisión posterior. Para reanudar, comprobar PID y ruta de los procesos marcados RUNNING y luego comprobar el resultado. Pendiente resolver calidad cruda GGUF y admisión semántica sin bajar criterios. Mantener E5 y NLI fuera de la ruta normal. No iniciar certificación física global.
+
 > **Registro de continuidad, no certificación ni sustituto de evidencia.** Fuente canónica: `JIMP8989/MINI_CHAT_FULL`, rama única `main`. HEAD de entrada verificado: `9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa` (N01). La documentación histórica sigue disponible; sus cortes antiguos no son el estado actual.
 
 ## Evidencia exacta recuperada
