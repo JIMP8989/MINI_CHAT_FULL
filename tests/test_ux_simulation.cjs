@@ -111,7 +111,7 @@ function environment({narrow=false,db=new Map(),storage=new Map(),recent=false,p
  case 'export_chat_json':return JSON.stringify(db.get(args.id));case 'import_chat_json':{const d=JSON.parse(args.raw);d.id=randomUUID();db.set(d.id,d);return structuredClone(d)};
  case 'backup_history':return 'fixture-backup.json';case 'list_backups':return ['fixture-backup.json'];case 'import_backup':return 1;default:throw Error('unexpected '+command)
  }}};
- const mq={matches:narrow,addEventListener(){}};const globals={console,document:doc,matchMedia:()=>mq,window:{matchMedia:()=>mq,__TAURI__:{core:backend,webview:{getCurrentWebview:()=>({setZoom:async v=>{zoom=v}})}}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},crypto:{randomUUID},structuredClone,TextEncoder,TextDecoder,confirm:()=>confirms.length?confirms.shift():true,prompt:()=>promptText,navigator:{clipboard:{writeText:async t=>clipboard=t}},setTimeout,clearTimeout,requestAnimationFrame:fn=>{const id=++fid;frames.set(id,fn);return id},cancelAnimationFrame:id=>frames.delete(id)};
+ const mq={matches:narrow,addEventListener(){}};const globals={console,document:doc,matchMedia:()=>mq,window:{matchMedia:()=>mq,__TAURI__:{core:backend,webview:{getCurrentWebview:()=>({setZoom:async v=>{zoom=v}})}}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},crypto:{randomUUID,subtle:require("node:crypto").webcrypto.subtle},structuredClone,TextEncoder,TextDecoder,confirm:()=>confirms.length?confirms.shift():true,prompt:()=>promptText,navigator:{clipboard:{writeText:async t=>clipboard=t}},setTimeout,clearTimeout,requestAnimationFrame:fn=>{const id=++fid;frames.set(id,fn);return id},cancelAnimationFrame:id=>frames.delete(id)};
  vm.createContext(globals);for(const file of ['conversation.js','renderer.js','stream.js','research.js','app.js'])vm.runInContext(fs.readFileSync(path.join(dir,file),'utf8'),globals,{filename:file});
  const tick=()=>new Promise(r=>setTimeout(r,0));const wait=async(f)=>{for(let i=0;i<100;i++){if(f())return;await tick()}throw Error('state timeout: '+$('status').textContent)};
  const click=async(id)=>{const e=typeof id==='string'?$(id):id;if(e.disabled||e.hidden)throw Error('disabled/hidden '+e.id);await e.dispatch('click');await tick()};const change=async(id,v,event='change')=>{$(id).value=v;await $(id).dispatch(event);await tick()};
@@ -302,7 +302,7 @@ test('sources: explicit local selection, preview, insertion, normal persistence 
  await e.change('prompt','Explica ZX42','input');
  assert.equal(e.$('researchInsert').disabled,false);await e.click('researchInsert');
  const draft=e.$('prompt').value;
- assert.ok(draft.startsWith('Explica ZX42'));assert.ok(draft.includes('prueba.md'));assert.equal(e.saved.length,0);
+ assert.ok(draft.startsWith('Explica ZX42'));assert.ok(draft.includes('prueba.md'));assert.match(draft,/\x22sha256\x22:\x22[a-f0-9]{64}\x22/);assert.equal(e.saved.length,0);
  await e.$('form').dispatch('submit');await e.wait(()=>!e.state.busy);
  assert.equal(e.saved[0].messages[0].content,draft.trim());assert.equal(e.$('researchCount').textContent,'');
  assert.equal(e.$('researchPreview').hidden,true);

@@ -60,8 +60,11 @@ $("researchSearch").onclick=()=>{
  resetResearchPreview();
  try{
   const hits=MiniResearch.search(researchIndex,$("researchQuery").value);
-  researchAddition=MiniResearch.context(hits);$("researchPreview").textContent=researchAddition;$("researchPreview").hidden=!researchAddition;
-  $("researchNotice").textContent=researchAddition?"Vista previa exacta; revisa antes de insertar.":"Sin coincidencias léxicas.";
+  const packed=MiniResearch.pack(hits);
+  researchAddition=packed.text;$("researchPreview").textContent=researchAddition;$("researchPreview").hidden=!researchAddition;
+  $("researchNotice").textContent=!hits.length?"Sin coincidencias léxicas.":
+   !packed.included?"Los extractos exceden el espacio disponible. Prueba con una búsqueda más específica.":
+   packed.included+" de "+hits.length+" extractos en la vista previa. "+(packed.omitted?"Se omitieron "+packed.omitted+" por el límite de 6 KiB. ":"")+"Revisa las fuentes antes de insertarlas.";
  }catch(e){$("researchNotice").textContent=String(e);}
  researchControls();
 };

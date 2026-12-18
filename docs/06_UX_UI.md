@@ -1,5 +1,11 @@
 # 06 · UX/UI — OBSIDIAN PREMIUM
 
+## FUSION-002 · 18/12/2026
+
+El selector excluye del chat los encoders reconocidos y GGUF con pooling de recuperación o ranking. Muestra el motivo aunque el contexto declarado supere 8K. El catálogo no garantiza que llama.cpp pueda cargar los demás modelos.
+
+Al elegir archivos se calcula el SHA-256 local de los bytes originales. Las copias idénticas se rechazan juntas y la selección anterior se conserva. La vista previa indica cuántos fragmentos íntegros caben en 6 KiB. Cada registro incluye archivo, huella, líneas y texto. Solo se incorpora al borrador tras pulsar Insertar. Al enviar el mensaje se guarda también esa evidencia.
+
 ## MCF-NEUROSYMBOLIC-MASTER-001 — incremento N01 (17/12/2026)
 
 Memoria > Verificar una afirmación: campo independiente, estado accesible aria-live y mensajes diferenciados. El resultado se invalida al editar la consulta o refrescar/modificar memoria. No se publica como respuesta de chat. El aviso de borrado explica revocaciones y copias históricas.

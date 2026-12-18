@@ -12,7 +12,7 @@ test('reject extensions and oversized files before reading',()=>{
  assert.equal(called,0);
 });
 test('read UTF-8 sources atomically and validate binary',async()=>{
- assert.deepEqual(await R.readSelection([fakeFile('México.md','Hola, piñata')]),[{name:'México.md',text:'Hola, piñata'}]);
+ assert.deepEqual(await R.readSelection([fakeFile('México.md','Hola, piñata')]),[{name:'México.md',text:'Hola, piñata',sha256:require('node:crypto').createHash('sha256').update('Hola, piñata').digest('hex')}]);
  await assert.rejects(R.readSelection([fakeFile('x.txt','hi\x00')]),/binario/);
  await assert.rejects(R.readSelection([{name:'a.txt',size:1,arrayBuffer:async()=>Uint8Array.of(255).buffer}]),/UTF-8/);
  await assert.rejects(R.readSelection([{name:'a.txt',size:9,arrayBuffer:async()=>Uint8Array.of(255).buffer}]),/tamaño/);
@@ -57,4 +57,15 @@ test('preset copies exact editable settings and rejects inherited keys',()=>{
  const p=C.samplerPreset('precision');assert.equal(p.temp,'0.2');p.temp='2';
  assert.equal(C.samplerPreset('precision').temp,'0.2');
  assert.throws(()=>C.samplerPreset('__proto__'),/desconocido/);
+});
+
+test('same bytes cannot amplify evidence across renamed copies',async()=>{
+ await assert.rejects(R.readSelection([fakeFile('a.md','texto'),fakeFile('b.md','texto')]),/duplicado/);
+});
+test('packing skips oversized evidence and cites only complete records',()=>{
+ const hit={name:'a.md',first:1,last:1,text:'dato'};
+ const packed=R.pack([{...hit,text:'x'.repeat(6200)},hit]);
+ assert.equal(packed.included,1);assert.equal(packed.omitted,1);
+ const record=JSON.parse(packed.text.split('\n').at(-1));
+ assert.equal(record.ref,'F1');assert.equal(record.texto,'dato');
 });
