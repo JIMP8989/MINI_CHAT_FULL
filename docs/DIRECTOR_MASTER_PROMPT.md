@@ -1,4 +1,7 @@
 # PROMPT MAESTRO CANÓNICO — DIRECCIÓN GENERAL DE MINI CHAT FULL (MCF)
+
+> **Addendum operativo de 18/12/2026**: El estado de MEM-012 descrito a continuación es histórico. El último commit de código N01 verificado es `9b0603a46021953043cc8819b0c873009403cab172499adb30e39dca18128eaa`; [CI Candidate 50226527104](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527104) terminó **FAIL global** por los tres controles semánticos crudos `native_gguf_review_model_quality`, `native_encoder_prospective_quality`, `native_encoder_v3_quality`. Compilación, Rust, CPU GGUF 8192, funcionalidad Desktop y reinicio superaron pasos individuales; [audit 50226527120](https://github.com/JIMP8989/MINI_CHAT_FULL/actions/runs/50226527120) **SUCCESS**. Los requisitos `MCF-NEUROSYMBOLIC-MASTER-001` de este proyecto siguen vigentes y no compensatorios. El relevo a Codex local debe leer primero [OPERATIVE_CONTINUITY.md](OPERATIVE_CONTINUITY.md) y [AGENTS.md](../AGENTS.md), verificar el árbol local antes de sincronizar y ejecutar correcciones efectivas sin relajar gates, sin borrar datos, sin ramas ni instalaciones paralelas. **NO-GO; 0/8 ACCEPTED**.
+
 ## MCF-DIR-RELEVO-013 · 16 de diciembre de 2026
 
 ### 1. Mandato y autoridad
