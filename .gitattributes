@@ -20,3 +20,4 @@
 /tests/fixtures/memory_nli_holdout_v4.json -text
 /tests/fixtures/memory_policy_shadow_v1.json -text
 /tests/fixtures/memory_durability_focus_v1.json -text
+/tests/fixtures/memory_claim_probe_v1.json -text
