@@ -12,3 +12,9 @@ __pycache__/
 **/obj/
 .env
 /EVIDENCIAS/
+# Local imports and generated Tauri schema cache are not distribution inputs.
+/NEBULA-OMEN/
+/NEBULA_REGRESION_R10.log
+/NEXUSAGENT_RESCATE_INGENIERIA/
+/OMEN_AI_PACK_SUPREMO/
+/src-tauri/gen/schemas/

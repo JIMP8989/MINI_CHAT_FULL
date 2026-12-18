@@ -1,1 +1,21 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- The .NET 10 GitHub provider rejects 64-digit Git object IDs.
+       Map only this repository, keeping the full revision in the PDB. -->
+  <Target Name="MapMiniChatSha256" AfterTargets="InitializeSourceControlInformation"
+          Condition="('$(PrivateRepositoryUrl)' == 'https://github.com/JIMP8989/MINI_CHAT_FULL.git' Or '$(PrivateRepositoryUrl)' == 'https://github.com/JIMP8989/MINI_CHAT_FULL') And $([System.Text.RegularExpressions.Regex]::IsMatch('$(SourceRevisionId)', '^[0-9a-f]{64}$'))">
+    <PropertyGroup>
+      <SourceLinkUrlInitializerTargets />
+    </PropertyGroup>
+    <ItemGroup>
+      <SourceRoot Update="@(SourceRoot)" Condition="'%(SourceRoot.RevisionId)' == '$(SourceRevisionId)'"
+                  SourceLinkUrl="https://raw.githubusercontent.com/JIMP8989/MINI_CHAT_FULL/$(SourceRevisionId)/*" />
+    </ItemGroup>
+  </Target>
+</Project>
